@@ -1,3 +1,4 @@
+import { databaseAtlasResponse } from "./research/atlas";
 import { safeErrorCategory } from "./security/logging";
 import { withSecurityHeaders } from "./security/responseHeaders";
 import { routeApi } from "./api/routes";
@@ -18,6 +19,8 @@ export default {
   async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     try {
       const url = new URL(request.url);
+      const atlas = databaseAtlasResponse(request);
+      if (atlas) return withSecurityHeaders(atlas, request, env);
       if (url.pathname.startsWith("/api/")) {
         // Only the explicit editorial/static allowlist below can read the
         // shared cache, and only for anonymous GETs. Registry records, facets,

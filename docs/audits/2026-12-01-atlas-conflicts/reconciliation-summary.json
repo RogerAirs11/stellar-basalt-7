@@ -1,0 +1,13 @@
+{
+  "rule_version": "2026-12-01.1",
+  "conflicts": 1123,
+  "historically_traced": 1123,
+  "by_classification": {
+    "historical_merge_review": 1028,
+    "visibility_or_chain_review": 81,
+    "dual_identifier_review": 14
+  },
+  "canonical_merges_performed": 0,
+  "automatic_name_only_merges": 0,
+  "proposals_not_decisions": true
+}

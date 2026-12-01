@@ -58,3 +58,9 @@ Next work remains evidence-based availability/identity decisions and an audience
 - [x] Offline safe source projection planner and8localPython safety checks.
 - [x] MainCI46635082330/deploy46635082268SUCCESS; runtime5d92f7b / Worker7938515b at100%. Independent live search/source-note payloads/visibility/no-store/analyticsguard verified.
 - [x] Refreshed both-provider visibility and exact source payload; verified private prewrite plan/rollback, imported8,000attributedfacts/4,043horses belowquota, exactreadback privately preserved; ledger3complete. Partial batch only.
+
+## Coworker schema atlas / evidence reconciliation
+- [x] Trace all1123visibility drift IDs to exact historical merge logs and refresh pair states; classify proposals conservatively.
+- [x] Build unlisted row-free professional schema atlas and offline reproducible generator.
+- [ ] Remote runtime/browser/typecheck/build/PG checks and verified production deploy.
+- [ ] Preserve private evidence/plan/baseline; surface dated, idempotent review findings in existing admin quality queue without bypassing guarded merges.

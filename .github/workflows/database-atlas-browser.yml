@@ -1,0 +1,33 @@
+name: Database atlas browser checks
+on:
+  workflow_dispatch: {}
+  push:
+    paths:
+      - 'src/research/**'
+      - 'tools/test-database-atlas-browser.mjs'
+      - '.github/workflows/database-atlas-browser.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install isolated browser harness (no app dependency change)
+        run: |
+          npm install --prefix /tmp/atlas-browser --no-save --package-lock=false playwright@1.57.0
+          /tmp/atlas-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Desktop, mobile, strict CSP, navigation and download checks
+        env:
+          ATLAS_PLAYWRIGHT_MODULE: /tmp/atlas-browser/node_modules/playwright/index.mjs
+        run: node tools/test-database-atlas-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: database-atlas-browser-evidence
+          path: artifacts/database-atlas-*
+          retention-days: 14
