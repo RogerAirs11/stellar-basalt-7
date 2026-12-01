@@ -1,0 +1,10 @@
+{
+  "repository": "RogerAirs11/horse-registry-vault",
+  "path": "recovery/2026-12-01-workspace-cleanup/private-agent-state.tar.gz",
+  "commit": "e5c0c22d426aaf424b44b3aa1612430eb9bcb20c",
+  "blob_sha": "cacde3e37ca9393a36bfd6eada0b977d089931d7",
+  "bytes": 9919098,
+  "sha256": "1681603d7dce88aeff60b7cd505b2570e1c59adb79668d8d333c445c9e1c5551",
+  "file_count": 128,
+  "scope": "Private operator/recovery/audit state; access material included ONLY in private vault, never public source or shared Drive"
+}

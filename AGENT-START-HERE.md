@@ -1,7 +1,7 @@
 # Start here on every turn
 
 1. Fetch the remote before trusting local files. Compare `git rev-parse HEAD` with `origin/main`; fast-forward only, never force-push another agent's work.
-2. Read [working memory](docs/continuity/MEMORY.md), [todo](docs/continuity/TODO.md), [worklog](docs/continuity/WORKLOG.md), and the latest dated audit/release receipt.
+2. Run `python tools/workspace-budget.py` (ALL files must stay below120,000,000 bytes; stop at110MB warning). No local dependency installs or data-repo clones; remote CI and GitHub/Drive hold durable data. Read [working memory](docs/continuity/MEMORY.md), [todo](docs/continuity/TODO.md), [worklog](docs/continuity/WORKLOG.md), and the latest dated audit/release receipt.
 3. Verify the real deployed provider binding before touching a database. Current measured mode on 2026-12-01 is D1; historical documents mention several different primaries.
 4. Keep credentials in environment variables / managed secrets. Private recovery locations are documented in memory; never commit tokens, token encodings, connection passwords, or raw private records to this public repository.
 5. Work in bounded, tested batches. Before data writes: preserve affected rows, specify identity/field rules, estimate index-inclusive quota cost, dry-run locally, keep a resumable receipt, and verify readback. Never resolve horse identity from a name alone.

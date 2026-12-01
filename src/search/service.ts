@@ -66,16 +66,21 @@ export async function searchHorses(db: D1Database, query: string, limit = 25): P
     // caller see one instead of an empty result.
     let discoveryFailures = 0;
     let firstDiscoveryError: unknown = null;
-    const collect = (task: Promise<{ results: { id: number }[] }>): Promise<void> =>
-      task.then((rows) => rows.results.forEach((r) => candidateIds.add(r.id))).catch((error) => {
+    // Await in parallel, but merge in declaration order. Adding to the Set
+    // inside each promise's completion handler made the 260-ID admission cap
+    // depend on network timing, sometimes evicting stronger exact candidates.
+    type DiscoveryRows = { id: number }[];
+    const collect = (task: Promise<{ results: DiscoveryRows }>): Promise<DiscoveryRows> =>
+      task.then((rows) => rows.results).catch((error) => {
         // Optional accelerators (FTS/trigram) and even exact/prefix paths may
         // fail on staged deployments; remaining sources still cover the query.
         // Individually survivable — tracked so a total outage is not silent.
         discoveryFailures += 1;
         firstDiscoveryError ??= error;
+        return [];
       });
 
-    const wave1: Promise<void>[] = [];
+    const wave1: Promise<DiscoveryRows>[] = [];
     for (const year of parsed.fields.year ?? []) {
       if (/^\d{4}$/.test(year)) {
         wave1.push(collect(db.prepare("SELECT id FROM horses WHERE birth_year=? AND deleted_at IS NULL LIMIT 150").bind(Number(year)).all<{ id: number }>()));
@@ -111,7 +116,9 @@ export async function searchHorses(db: D1Database, query: string, limit = 25): P
           .bind(parsed.normalized).all<{ id: number }>()));
       }
     }
-    await Promise.allSettled(wave1);
+    for (const rows of await Promise.all(wave1)) {
+      for (const row of rows) candidateIds.add(row.id);
+    }
 
     if (candidateIds.size < 30 && parsed.freeTokens.length) {
       // C4-1 bounded fuzzy candidate generation: typos that break exact/prefix/
@@ -129,7 +136,7 @@ export async function searchHorses(db: D1Database, query: string, limit = 25): P
         .filter((token) => token.length >= 3)
         .sort((a, b) => b.length - a.length)
         .slice(0, 3);
-      const wave2: Promise<void>[] = [];
+      const wave2: Promise<DiscoveryRows>[] = [];
       const first = truncateUtf8(parsed.freeTokens[0]!, 48);
       wave2.push(collect(db.prepare(`SELECT id FROM horses WHERE deleted_at IS NULL AND name_latin LIKE ? COLLATE NOCASE LIMIT 100`)
         .bind(`${first}%`).all<{ id: number }>()));
@@ -171,7 +178,9 @@ export async function searchHorses(db: D1Database, query: string, limit = 25): P
           }
         }
       }
-      await Promise.allSettled(wave2);
+      for (const rows of await Promise.all(wave2)) {
+        for (const row of rows) candidateIds.add(row.id);
+      }
     }
 
     // Only an EMPTY result is suspicious. If some sources succeeded, an empty
@@ -228,7 +237,7 @@ export async function searchHorses(db: D1Database, query: string, limit = 25): P
   return candidates
     .map((row) => scoreCandidate(row, parsed))
     .filter((r) => r.score > 0)
-    .sort((a, b) => b.score - a.score || a.name_latin.localeCompare(b.name_latin))
+    .sort((a, b) => b.score - a.score || a.name_latin.localeCompare(b.name_latin) || a.id - b.id)
     .slice(0, safeLimit);
 }
 

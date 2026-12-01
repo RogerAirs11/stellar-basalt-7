@@ -54,3 +54,6 @@
 - Live200 health/platform-meta/racing/registry withprivate,no-store. Both public count paths now90,995, maintained source; old analytics correctlystale/notready. Existing full-analytics audience guard409 preserved. No PII or permission decision added to shared cache.
 - Saved final report and safe CI/deployment/data/private-backup receipts. Refetched archive (unchanged89b7dfa). Final docs-only continuity commit/push will verify origin/main equality; it does not redeploy code.
 - Outstanding identity/withdrawal decisions, raw-to-accepted rating promotion and audience-safe derived-content rebuild remain in TODO, without pretending a blanket merge is finished.
+
+### 2026-12-01 — completeness/storage checkpoint
+Fetched main45bc1be. Archived and remotely verified private cleanup recovery before deleting local duplicates; verified Drive MD5s and archive remote HEAD, no remote deletions. Sparse checkout and all-file budget check bring local allocated size below93MB. Added/tested budget checker and conservative source annotation planner (8 Python checks pass). Fixed network-order-dependent search candidate admission and required a matching recognized basis for public source notes; remote runtime suite pending. No new production data writes at checkpoint. See completeness report for remaining disagreements and partial extraction scope.

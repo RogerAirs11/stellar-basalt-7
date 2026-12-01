@@ -50,3 +50,10 @@
 - [x] Push final report/receipts/memory and verify remote SHA (final command enforces equality).
 
 Next work remains evidence-based availability/identity decisions and an audience-safe derived analytics/content rebuild, not another blind mirror or duplicate scrape.
+
+## Completeness/storage continuation
+- [x] Preserve remotely verified private recovery before pruning local duplicates; no Drive/GitHub remote deletions.
+- [x] All-file workspace budget checker with110MBwarning/<120MBusermaximum; builds/tests on remote CI only.
+- [x] Offline safe source projection planner and8localPython safety checks.
+- [ ] Verify remote runtime/CI/deployment for deterministic search discovery and matching source-basis requirement.
+- [ ] Refresh provider visibility, back up immutable partial annotation plan+baseline privately, apply only approved additive facts within quota, exact readback and rollback receipt.
