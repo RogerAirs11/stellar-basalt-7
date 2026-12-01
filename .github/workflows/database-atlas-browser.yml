@@ -17,6 +17,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Atlas route and DOM regressions
+        run: |
+          npm ci --no-audit --no-fund
+          npx vitest run tests/unit/databaseAtlas.test.ts tests/unit/databaseAtlasDom.test.ts --maxWorkers=2
       - name: Install isolated browser harness (no app dependency change)
         run: |
           npm install --prefix /tmp/atlas-browser --no-save --package-lock=false playwright@1.57.0

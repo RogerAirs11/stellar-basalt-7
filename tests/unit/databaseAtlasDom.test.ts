@@ -1,4 +1,4 @@
-/** @vitest-environment jsdom */
+/** @vitest-environment happy-dom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import html from '../../src/research/atlas.html?raw';
 import client from '../../src/research/atlas-client.js?raw';
