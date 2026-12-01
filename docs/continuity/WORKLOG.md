@@ -30,3 +30,10 @@
 - Recorded exact native failures in independent-ci-receipt.json and TODO. Not expanded into a payment/refund product rewrite during a read-only data audit; no assertion skips or permission weakening. Missing seed/text/provider assumptions and five refund/access-review outcomes need follow-up.
 - Final report records measured provider divergence, preserved exports, import collisions, scan-cost fix, live receipt, partial private evidence backup and stale health-summary mismatch. No production database/schema writes, provider switch, source rescrape, paid resource or R2.
 - Final documentation-only continuity commit is intended to follow deployed runtime without redeployment; remote SHA checked after push.
+
+## 2026-12-01 — readiness follow-up started
+- Fresh-fetched/fast-forward checked origin/main at 8319236; read agent entrypoint and continuity. Reverified actual Worker binding d1_full using Cloudflare management API.
+- Highest-priority safe plan: restore all CI gates; correct cheap health/read-model freshness reporting; preserve every saved rating event in collision-safe, resumable D1 evidence storage without changing horse identities/parents/availability or guessing raw distances.
+- Investigated all nine native-suite failures. Restored historical synthetic-only seed/demo.sql from private legacy source; updated the listener test to execute current typed handler and verify same capture cleanup plus inside/outside scroll behavior; pinned both actual deploy configs to D1 rather than stale Supabase-primary expectation. Fixed only live-clock payment/refund test scenarios to use still-valid grants, preserving deterministic policy tests and all production permission predicates.
+- Focused real-SQLite/native rerun: 183/183 pass, zero skips. No product payment/refund code changed. No production writes yet in this follow-up.
+- Live preflight confirms runtime counter and analytics snapshots date from September; counter 78,089 is not live total. No D1 triggers currently maintain it. Avoid merely rewriting the old counter while it can drift again.
