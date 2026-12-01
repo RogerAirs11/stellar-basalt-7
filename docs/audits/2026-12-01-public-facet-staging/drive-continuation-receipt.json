@@ -1,0 +1,18 @@
+{
+  "at": "2026-12-01T14:15:41.339818+00:00",
+  "candidate_revision": "5d54cfd934b37801778697ae2faa8c1b2b89b202",
+  "base_remote_main": "9b1f7ffd97a91f7e1e09ab2af52772bd76ad91f3",
+  "publication_state": "local-candidate-not-pushed-not-deployed",
+  "drive_file_id": "1ienlWv8iR6nBN3hSHh5jXl85AR41EFMG",
+  "folder_id": "1BKAokluKBrWsiXM-fImL6bhXgCYyoD-m",
+  "url": "https://drive.google.com/file/d/1ienlWv8iR6nBN3hSHh5jXl85AR41EFMG/view?usp=drivesdk",
+  "name": "horse-registry-public-facets-staging-2026-12-01.zip",
+  "bytes": 57702,
+  "local_sha256": "46a1b1e2cd0eee2534258694f1205e82ab5dbb0be544985e3b51e36d9fdcc90f",
+  "local_and_independently_fetched_drive_md5": "e17ffb63dbca8033c26566fd830f4e76",
+  "drive_get_metadata_matches_upload_and_local_bytes": true,
+  "verification_scope": "Local ZIP CRC+manifest hashes and git bundle verify passed. Independently fetched remote Drive metadata length/MD5 matches local; remote bytes were not downloaded again. Archive captures the candidate above, not this later documentation-only receipt.",
+  "contains_credentials": false,
+  "contains_production_database_exports": false,
+  "restore_prerequisite": "GitHub base commit9b1f7ff and restored authenticated access for subsequent push/deploy; see bundle README."
+}
