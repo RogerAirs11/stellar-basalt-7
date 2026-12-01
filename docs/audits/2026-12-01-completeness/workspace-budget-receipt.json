@@ -1,0 +1,15 @@
+{
+  "root": "/home/user",
+  "apparent_bytes": 91000321,
+  "allocated_bytes": 94474240,
+  "files": 1487,
+  "top_level_apparent_bytes": {
+    "index.html": 101564,
+    ".cache": 7138977,
+    ".config": 1604,
+    "horse-registry-live": 83758176
+  },
+  "budget_bytes": 110000000,
+  "user_hard_limit_bytes": 120000000,
+  "within_budget": true
+}

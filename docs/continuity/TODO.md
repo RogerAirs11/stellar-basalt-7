@@ -35,7 +35,8 @@
 - [ ] Review 1,025 Turso-only IDs and thousands of disagreeing parent/date fields against evidence before any promotion.
 - [x] Add collision-safe evidence schema and import/verify all saved rating events, preserving codes/date/note/digests and source ordinals; no REPLACE.
 - [ ] Add career_as_of/career_basis compatibility; review 1,985 legacy-history gaps / 39 absent stats IDs for canonical promotion. All saved rating observations now exist in raw evidence, NOT as accepted new history. Do not lower verified career totals from stale scrape snapshots.
-- [ ] Plan eligible linked source-detail serving projection from Supabase to D1, after visibility reconciliation. Budget index-inclusive writes and checkpoint every batch.
+- [x] First conservative projection batch:8,000attributedfacts/4,043horses visible in both providers,20,046writes, exactreadback and private rollback/recovery preserved.
+- [ ] Review remaining eligible source fields for a separately backed-up/budgeted additive batch. First-batch empty-target operator must not be replayed.
 - [ ] Keep raw HTML/news/archive copies in GitHub/Drive rather than every small free-tier database.
 - [ ] Reconcile source_catalog queue against already archived pages before restarting a single permitted collector.
 - [ ] Add receipt/stamp-based scheduled drift detection; avoid full-book OFFSET scans and duplicate scrapers.
@@ -55,5 +56,5 @@ Next work remains evidence-based availability/identity decisions and an audience
 - [x] Preserve remotely verified private recovery before pruning local duplicates; no Drive/GitHub remote deletions.
 - [x] All-file workspace budget checker with110MBwarning/<120MBusermaximum; builds/tests on remote CI only.
 - [x] Offline safe source projection planner and8localPython safety checks.
-- [ ] Verify remote runtime/CI/deployment for deterministic search discovery and matching source-basis requirement.
+- [x] MainCI46635082330/deploy46635082268SUCCESS; runtime5d92f7b / Worker7938515b at100%. Independent live search/source-note payloads/visibility/no-store/analyticsguard verified.
 - [x] Refreshed both-provider visibility and exact source payload; verified private prewrite plan/rollback, imported8,000attributedfacts/4,043horses belowquota, exactreadback privately preserved; ledger3complete. Partial batch only.

@@ -2,6 +2,15 @@
 
 Updated: 2026-12-01. Read this and TODO.md / WORKLOG.md at the start of every session, after fetching GitHub. GitHub is the source of truth; never trust a surviving sandbox checkout without comparing its revision.
 
+## Latest verified state — completeness/storage batch finished
+- Current deployed runtime `5d92f7b2243692d2f61fa9f0f50c9c8d6c120af1`, Worker `7938515b-43c5-49a7-a4e9-1e18ae0e83f6` at100%. MainCI46635082330/deploy46635082268SUCCESS. Runtime2311pass/10skip;native801pass/0skip;Python289pass;all gates/build/PGparity/concurrency green. Later docs-only commits intentionally do not deploy.
+- D1 source tables now8,000facts/4,043basis rows, ledger3complete; exact payload/basis readback privately saved. Historical source-table-zero notes below are superseded. Only source-reported use/country/province annotations, no canonical/lifecycle edits. Partial batch, October18–19observations (13recheckedNov21), NOT newly scraped or all-source coverage.
+- Private prewrite plan/schema/bothvisibilitystates/operator/conditionalrollback: horse-registry-vault commit5a045830ee1439714d5e6ef89487d681111a89db, path audits/2026-12-01-source-projection/prewrite-plan-and-rollback.json.gz. Exactreadback commit12d3deb7954c5a815352bdb6d07239173252ee6b, samefolder/verified-readback.json.gz. Public receipts/runbook linked in completeness report. Never replay completed first-batch operator; it deliberately stops on nonempty targets/progress.
+- Live health/metadata/browse/search/source-note payloads verified, D1 primary/no failover,90,995publichorses. Unavailable notes empty; no-store and guarded stale analytics409 retained. No all-source completeness or search-content freshness claim.
+- ALL sandbox files recorded at94,474,240allocatedbytes/91,000,321apparentbytes,1,487files, safely<120,000,000maximum. Checker warns110MB; no OS quota guarantee. Keep remote CI/no local npm or data-repo clone rule. GitHub/Drive durable, sandbox temporary.
+- Remaining: evidence-based1123visibility decisions,1025Turso-only IDs, parent/date conflicts, remaining source facts, audience-safe derived-content rebuild, archive/queue reconciliation before permitted scraping. Do not treat unresolved history as authority to overwrite either provider.
+- Full latest report: docs/audits/2026-12-01-completeness/REPORT.md. Earlier checkpoint-pending statuses below are historical, superseded by this block.
+
 ## Repositories and deployment
 - Current deployed-source repository: RogerAirs11/stellar-basalt-7 (public). At audit start: `1cd0d9b37db12b481a511a4bae239a91efd81576`.
 - Recent scrape archive: RogerAirs11/basalt-data-vault (public). At audit start: `89b7dfa4272c4e69dd1016132c2866347f2d64de`.

@@ -1,0 +1,23 @@
+{
+  "rows": 8000,
+  "horses": 4043,
+  "by_field": {
+    "country_as_published": 3946,
+    "use_as_published": 3992,
+    "province_as_published": 62
+  },
+  "by_identity_basis": {
+    "chip_and_name": 3268,
+    "identifier_name_offspring": 83,
+    "chip_and_uel": 650,
+    "chip_and_registration": 42
+  },
+  "archive_dates": {
+    "2026-10-18": 2367,
+    "2026-10-19": 5633
+  },
+  "checked_dates": {
+    "not-recorded": 7987,
+    "2026-11-21": 13
+  }
+}
