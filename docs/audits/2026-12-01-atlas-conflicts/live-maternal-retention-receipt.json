@@ -1,0 +1,25 @@
+{
+  "at": "2026-12-01T12:12:13.534699+00:00",
+  "live_source_maternal_comparisons": 2,
+  "maternal_identifier_matches": 2,
+  "child_identifier_matches": 1,
+  "other_child_link_basis": "Existing reviewed source_reference, no matching stored identifier; not an independently confirmed identity.",
+  "canonical_changes": 0,
+  "cross_provider_disagreements_still_present": true,
+  "decision": "Both linked public pages name D1 mother, not secondary alternative. No justified blanket overwrite; retain D1 pending canonical review. NOT DNA verification or complete conflict resolution.",
+  "backup": {
+    "repository": "RogerAirs11/horse-registry-vault",
+    "path": "audits/2026-12-01-conflict-review/live-maternal-source-retention.json.gz",
+    "commit": "dac881e2e06383784a8b26765d7c241f0e22149c",
+    "bytes": 1271,
+    "sha256": "b5a587c1050278948a723f0cea25e5aebe9417e24eea0887862091a6c769d478",
+    "git_blob_sha": "ba343d54836c9e4f489452c7f92855ec5d9ea278"
+  },
+  "provenance_limitation": "Structured factual transcription of successful fetch_page normalized results, not original response bytes. Direct sandbox HTTPS archival failed TLS; no raw-HTML digest is claimed.",
+  "source_urls": [
+    "https://www.sheyhe.com/horses/pedigree/lion-bangali",
+    "https://www.sheyhe.com/horses/pedigree/asvadeh",
+    "https://www.sheyhe.com/horses/pedigree/romina-2",
+    "https://www.sheyhe.com/horses/pedigree/dahmeh"
+  ]
+}

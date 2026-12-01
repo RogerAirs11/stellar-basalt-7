@@ -1,0 +1,21 @@
+{
+  "father_id": {
+    "total_differences": 4601,
+    "secondary_has_value_primary_missing": 4372,
+    "same_historical_merge_terminal": 26,
+    "primary_has_value_secondary_missing": 203
+  },
+  "mother_id": {
+    "total_differences": 4771,
+    "same_historical_merge_terminal": 158,
+    "primary_has_value_secondary_missing": 204,
+    "secondary_has_value_primary_missing": 4407,
+    "different_nonempty_values": 2
+  },
+  "birth_year": {
+    "total_differences": 211,
+    "primary_has_value_secondary_missing": 112,
+    "different_nonempty_values": 99
+  },
+  "interpretation": "Comparison of saved Dec1 provider projections. Historical terminal equality explains a routing difference, NOT a new identity decision. Empty-to-filled differences are unaccepted enrichment candidates, not automatically correct."
+}

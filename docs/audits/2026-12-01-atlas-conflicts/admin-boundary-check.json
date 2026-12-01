@@ -1,0 +1,5 @@
+{
+  "unauthenticated_merge_preview_status": 403,
+  "admin_preview_still_requires_authenticated_capability": true,
+  "no_admin_session_created_or_permission_bypass_attempted": true
+}

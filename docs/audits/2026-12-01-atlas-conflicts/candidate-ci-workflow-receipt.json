@@ -1,0 +1,27 @@
+{
+  "run": {
+    "id": 46643315146,
+    "head_sha": "73f185423bb47d7dfa2c6754784f55b65fab35fd",
+    "status": "completed",
+    "conclusion": "success",
+    "html_url": "https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46643315146",
+    "created_at": "2026-12-01T12:09:16Z",
+    "updated_at": "2026-12-01T12:16:43Z"
+  },
+  "jobs": [
+    {
+      "id": 142627883245,
+      "name": "SQLite-to-PostgreSQL migration parity gate",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46643315146/job/142627883245"
+    },
+    {
+      "id": 142627883847,
+      "name": "Typecheck + Tests + Build",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46643315146/job/142627883847"
+    }
+  ]
+}

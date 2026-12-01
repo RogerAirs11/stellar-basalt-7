@@ -1,0 +1,25 @@
+{
+  "at": "2026-12-01T12:13:52.093764+00:00",
+  "issues_added": 2,
+  "detected_events_added": 2,
+  "statuses": "open; no false resolved/DNA/cross-provider certification",
+  "canonical_changes": 0,
+  "prewrite_backup": {
+    "repository": "RogerAirs11/horse-registry-vault",
+    "commit": "026a79e689838043e8b61f2dc5337f0524e622f8",
+    "path": "audits/2026-12-01-conflict-review/maternal-review-prewrite-plan.json.gz",
+    "bytes": 1501,
+    "git_blob_sha": "3658c99caa2fd7d096aabe8ef5189c1d98d69e16",
+    "sha256": "5a69144d5382f96139270fd20bc75789012925c0c1926dbb78367ce57e10dbef"
+  },
+  "postwrite_backup": {
+    "repository": "RogerAirs11/horse-registry-vault",
+    "commit": "98c038fefa260c0a09b1b0480c3aafa569005a0f",
+    "path": "audits/2026-12-01-conflict-review/maternal-review-exact-readback.json.gz",
+    "bytes": 873,
+    "git_blob_sha": "337f95e02678b5f3a83cdedc6f6169c854a381eb",
+    "sha256": "3f4eb07fd2c7d91dbf80ba09bf46f190e6b5278f58dc4247b76cb4f6aa96bff6"
+  },
+  "rows_written": 18,
+  "exact_readback_verified": true
+}
