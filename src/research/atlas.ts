@@ -1,6 +1,4 @@
-import html from './atlas.html?raw';
-import css from './atlas.css?raw';
-import client from './atlas-client.js?raw';
+import { atlasHtml as html, atlasCss as css, atlasClient as client } from './atlas-assets';
 import schema from './schema-snapshot.json';
 
 export const DATABASE_ATLAS_PATH = '/research/database-atlas';

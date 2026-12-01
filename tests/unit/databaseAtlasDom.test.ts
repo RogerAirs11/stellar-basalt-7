@@ -1,7 +1,6 @@
 /** @vitest-environment happy-dom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import html from '../../src/research/atlas.html?raw';
-import client from '../../src/research/atlas-client.js?raw';
+import { atlasHtml as html, atlasClient as client } from '../../src/research/atlas-assets';
 import schema from '../../src/research/schema-snapshot.json';
 
 const flush = async () => { for (let n = 0; n < 8; n++) await Promise.resolve(); };

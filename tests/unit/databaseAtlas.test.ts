@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { databaseAtlasResponse, DATABASE_ATLAS_PATH as root } from '../../src/research/atlas';
+import { atlasHtml, atlasCss, atlasClient } from '../../src/research/atlas-assets';
 import snapshot from '../../src/research/schema-snapshot.json';
 
 const response = (suffix = '', method = 'GET') => databaseAtlasResponse(new Request('https://registry.example' + root + suffix, { method }));
@@ -26,6 +27,9 @@ describe('unlisted, row-free database atlas', () => {
     expect(response('', 'DELETE')!.headers.get('allow')).toBe('GET, HEAD');
   });
   it('uses same-origin external assets compatible with production CSP; hidden is not private', async () => {
+    expect(atlasHtml).toBe(readFileSync('src/research/atlas.html', 'utf8'));
+    expect(atlasCss).toBe(readFileSync('src/research/atlas.css', 'utf8'));
+    expect(atlasClient).toBe(readFileSync('src/research/atlas-client.js', 'utf8'));
     const html = await response()!.text();
     expect(html).toContain('Unlisted ≠ private');
     expect(html).not.toMatch(/<style[\s>]|<script>\s*\S|onclick=/);
