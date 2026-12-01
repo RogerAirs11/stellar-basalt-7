@@ -71,9 +71,23 @@ def prepare(source: Path, generated_at: str | None = None, max_rows: int = 200_0
     # mode=ro rejects a nonexistent DB and never creates/updates canonical files.
     # No immutable=1: an actively changing local WAL must not be ignored.
     with closing(sqlite3.connect(source.as_uri() + "?mode=ro")) as conn:
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA query_only=ON")
-        conn.execute("BEGIN")  # stamp and all rows use one SQLite read snapshot
+        return prepare_connection(conn, generated_at, max_rows)
+
+
+def prepare_connection(conn: sqlite3.Connection, generated_at: str | None = None, max_rows: int = 200_000) -> dict:
+    """Same read-only preparation on an idle connection; caller owns closing it.
+
+    Also supports a bounded disposable in-memory projection assembled by a
+    separately revision-fenced export operator; no large local DB is required.
+    """
+    if conn.in_transaction:
+        raise ValueError("Preparation requires an idle connection")
+    if not 1 <= max_rows <= 1_000_000:
+        raise ValueError("max_rows must be between 1 and 1000000")
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA query_only=ON")
+    conn.execute("BEGIN")  # stamp and all rows use one SQLite read snapshot
+    try:
         stamp = conn.execute("SELECT canonical_revision FROM registry_state WHERE id=1").fetchone()
         if stamp is None or type(stamp[0]) is not int or stamp[0] < 0:
             raise ValueError("Missing or invalid canonical revision; do not invent freshness")
@@ -101,7 +115,8 @@ def prepare(source: Path, generated_at: str | None = None, max_rows: int = 200_0
             lifecycle[row["lifecycle"]] += 1
             for key in flags:
                 flags[key] += row[key]
-        conn.rollback()  # read transaction only; explicitly release snapshot
+    finally:
+        conn.rollback()
     facets = {key: _rank(counters[key], limit) for key, _, limit in FACETS}
     facets["decades"] = [{"value": year, "count": decades[year]} for year in sorted(decades, reverse=True)[:80]]
     facets["lifecycle"] = _rank(lifecycle, 2)

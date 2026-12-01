@@ -1,5 +1,6 @@
 import { databaseReadMemo, servingCounts } from "../db/servingCounts";
 import { publicBrowseBatch } from "../db/publicBrowseBatch";
+import { readPublicFacets } from "../db/publicFacets";
 import {horseSourceDetails} from './modules/sourceDetails';
 import { z } from "zod";
 import { routeMfa } from "../auth/mfa";
@@ -1358,8 +1359,10 @@ async function registryAnalytics(db: D1Database): Promise<Response> {
 }
 
 async function registryFacets(db: D1Database): Promise<Response> {
-  const runtime = await loadRuntimeSnapshot(db);
-  if (runtime.summary && !runtime.stale) return json({ ...runtime.summary.facets, snapshotStale: false }, publicSnapshotResponseInit(false));
+  // Broad legacy summaries have no verified audience policy. Facets use only
+  // their separately fenced public snapshot, or the live public predicates.
+  const snapshot = await readPublicFacets(db);
+  if (snapshot) return json({ ...snapshot.facets, snapshotStale: false, snapshotSource: "public-facets", audiencePolicy: "public-active-v1", facetRevision: snapshot.revision, generatedAt: snapshot.generatedAt }, publicSnapshotResponseInit(false));
   const [breeds, sexes, places, colors, mainStrains, importedFrom, decades, lifecycle, flags] = await db.batch([
     db.prepare(`SELECT breed_desc AS value,COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1 AND ${meaningfulSourceTextSql("breed_desc")} GROUP BY breed_desc ORDER BY count DESC,value COLLATE NOCASE LIMIT 40`),
     db.prepare(`SELECT sex_desc AS value,COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1 AND ${meaningfulSourceTextSql("sex_desc")} GROUP BY sex_desc ORDER BY count DESC,value COLLATE NOCASE LIMIT 20`),
