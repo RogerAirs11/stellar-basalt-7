@@ -1,41 +1,91 @@
-# Conflict investigation and database atlas — 1 December 2026
+# Database atlas and conflict investigation
 
-Checkpoint: runtime tests/deployment pending; no canonical mutations or new quality-queue writes yet.
+**Verified 1 December 2026.** The shareable schema reference is deployed. Conflict evidence is now substantially clearer and preserved in the admin review queue. **The underlying identity/provider disagreements have not all been resolved; no canonical horse records were guessed, merged or overwritten in this batch.**
 
-## Important new evidence
+## Share with a coworker
 
-All **1,123** D1-public/Supabase-unavailable IDs occur as losers in preserved historical merge logs, not an unexplained mass disappearance. Of these, 96 trace to turn26,1,019to turn28 and8to turn29. The old worklog explicitly records a D1 mirror stopped by quota exhaustion while Supabase/Turso progressed.
+### [Open the Database Atlas](https://equine-registry-live.rogerfires10.workers.dev/research/database-atlas)
 
-Historical merges are not automatically correct: the same worklog records bulk chip mis-entry and later chip repairs. A new offline classifier compares current D1/Supabase pairs, not timestamps or names alone. Results:14dual-identifier review proposals,1,028historical-merge reviews,81target-visibility/chaining reviews. All remain review proposals, not authorized merge decisions. Existing guarded merge preview/reference/consent/invariant checks must not be bypassed.
+The unlisted reference includes:
+- **186 application tables, 2,128 columns, 253 declared foreign-key column links and 9 subject domains.**
+- Table/column search, domain filters, declared types and nullability, primary keys, outgoing/incoming relationships and indexes.
+- A selected relationship diagram, downloadable schema JSON/data-dictionary CSV, print/PDF styling, and a dated structural fingerprint.
+- Clear separation of accepted canonical fields, attributed observations, raw evidence and derived search/analytics models.
 
-New online source search identified official SBAIR/FEIRI studbook PDFs and the WAHO country report. Current fetches were blocked by a suspended FEIRI host and a WAHO server error. Search snippets and plausible birth dates are not enough to edit a horse. No restricted API scraper was restarted.
+No main-menu link; noindex/nofollow/noarchive headers. **Unlisted is not private or password-protected.** The page contains reviewed structural metadata only—not horse, owner, account, medical or credential values. There is no SQL console, arbitrary introspection, or database query per visit.
 
-## Unlisted scientific schema reference
+This is a dated structural dictionary, not a restorable full DDL dump. Provider/test artifacts and FTS shadow objects are explicitly excluded. Views, trigger bodies, CHECK expressions, virtual-engine configuration and application-level validation rules are not reproduced; non-structural defaults are omitted. Declared SQL types do not imply strict SQLite typing, and NOT NULL is reported independently from primary-key semantics.
 
-Intended URL: `/research/database-atlas`. A shareable structural reference, not a secret administration interface. Includes186application tables,2,128columns and253declared FK column links across9subject domains. Domain/column search, incoming/outgoing relationships, keys/indexes, selected relationship diagram, JSON/CSV downloads, print styling, methodology/limitations and structural fingerprint.
+## What the conflict investigation found
 
-Only offline, reviewed metadata is bundled. No row values, credential values, database console, dynamic introspection or live database queries. Provider/test internals and FTS shadow objects are excluded explicitly; views/triggers are out of scope. No main-menu link; noindex/nofollow/noarchive headers. An unlisted URL is NOT authentication.
+### All 1,123 availability differences have a historical trace
 
-Runtime/browser test receipts and any bounded quality-queue import will be added after verification. The sandbox remains below120MB; dependencies/builds run remotely.
+Every D1-public/Supabase-unavailable ID appears as a loser in preserved historical merge logs: **96 from turn 26, 1,019 from turn 28 and 8 from turn 29**. The old worklog explicitly documents a quota-stopped D1 mirror while other providers advanced. This explains the drift; it does **not** establish that every historical merge was correct. The same history records chip mis-entry and subsequent repairs.
 
-## Verified review-queue improvement
+The exact logs are pinned to private `sheyhe-scraper` commit `b767068f75c60ee07242af316e4ee041e597df4d`. A conservative offline comparison of current pair states produces:
 
-Added **1,123 open warning findings and 1,123 detected events** to the existing, permission-gated admin quality queue. Each includes exact dated source-log references, pair comparison flags and an explicit warning that it is not an approved canonical change. Prewrite private backup and postwrite exact readback are verified;7,919D1writes below10,000budget. [Receipt](quality-review-receipt.json). No canonical horse rows, consent records, merges or lifecycle states were altered. Resolution must use the existing fresh-preview, permission/manifest/invariant-guarded merge workflow—not the historical bulk scripts.
+| Review class | Cases | Meaning |
+|---|---:|---|
+| Dual-identifier review | 14 | Matching chip and UELN, supporting names/year/sex and no known nonempty parent/registration conflict across the compared pair states; still requires fresh guarded merge/reference review |
+| Historical-merge review | 1,028 | Historical trace without all stronger corroboration checks |
+| Target visibility/chaining review | 81 | Target is unavailable or a chained/ambiguous reconciliation needs further review |
 
-The HTTP WAHO country page was subsequently accessible and describes the studbook authority's use of DNA parent verification; that is a population-level process statement, not proof for any disputed animal. [1](http://www.waho.org/iran/) The official FEIRI PDF URL still returned the hosting suspension page. A public HorseTelex profile was inspected as a source-discovery example, not promoted through a name-only join. [1](https://www.horsetelex.com/horses/pedigree/267441/alme-l)
+**No historical merge script was replayed.** Legitimate merges must use the application's current permission, consent/protected-reference, fresh manifest, anti-cycle and reversible-receipt checks. The anonymous merge-preview boundary still returns 403; no administrative session was fabricated.
 
-## More precise parent/date assessment
+### Most parent differences are missing values, not opposing claims
 
-The saved D1/Supabase comparison is not thousands of opposing nonempty parent claims:
-- Sire differences:4,372secondary-only fills,203primary-only fills,26historical-merge-equivalent targets; no other differing nonempty targets after tracing those historical mappings.
-- Dam differences:4,407secondary-only fills,204primary-only fills,158historical-merge-equivalent targets, and **two** remaining differing nonempty targets.
-- Birth years:112primary values missing in secondary and99differing nonempty values. Calendar/precision/source review remains mandatory; do not automatically repeat old “junk year” cleanup rules.
-- All1,025Turso-only IDs report source origin `sheyhe`; that is source-declared metadata, not permission to reinsert records missing from both other providers.
+From the saved D1/Supabase comparison:
 
-Read-only online checks followed the two linked child pages and their mother pages. Both name the current D1 mother rather than the secondary alternative: [Lion Bangali](https://www.sheyhe.com/horses/pedigree/lion-bangali), [Asvadeh](https://www.sheyhe.com/horses/pedigree/asvadeh), [Romina](https://www.sheyhe.com/horses/pedigree/romina-2), [Dahmeh](https://www.sheyhe.com/horses/pedigree/dahmeh). The maternal profiles match stored identifiers, but only one child has a matching stored identifier; the other relies on an existing reviewed source-reference link. This is **limited source corroboration, not DNA proof or independent identity confirmation for both children**. Accordingly, no D1 overwrite is justified, no secondary provider was silently edited and no finding was falsely closed. Two additional open maternal-review findings/events preserve this evidence in the admin queue.
+| Difference type | Sire | Dam |
+|---|---:|---:|
+| Secondary has a value, D1 missing | 4,372 | 4,407 |
+| D1 has a value, secondary missing | 203 | 204 |
+| Same terminal target in historical merge logs | 26 | 158 |
+| Other differing nonempty values | 0 | **2** |
 
-The four fetch_page responses succeeded; direct sandbox raw-HTML archival failed TLS. The private receipt therefore preserves a structured factual transcription and explicitly does **not** claim an original-byte source hash. [Source comparison receipt](live-maternal-retention-receipt.json) · [Two review findings](maternal-review-queue-receipt.json) · [Parent/date breakdown](parent-date-drift-classification.json) · [Turso-only origin](turso-only-origin-summary.json).
+Historical-target equivalence is explanatory, not approval of an old identity decision. Many proposed fills came from older name-based parent/stub enrichment, so absence alone is not authority to promote them. Birth years still have 112 D1-only values and 99 differing nonempty values; calendar, precision and source provenance require review. All 1,025 Turso-only IDs report origin `sheyhe`, which is not permission to reinsert them into both other providers.
 
-## Candidate verification
+[Detailed parent/date classification](parent-date-drift-classification.json) · [Turso-only origin summary](turso-only-origin-summary.json)
 
-Final candidate73f185423bb47d7dfa2c6754784f55b65fab35fd: fullCI46643315146SUCCESS; dedicated browser/route/DOM checks46643315074SUCCESS. Desktop/mobile screenshots inspected; strict same-origin CSP, CSV export, navigation, no horizontal overflow and zero browser errors verified. First candidate failures were test harness issues (DOM type declaration, missing jsdom rather than installed happy-dom, and default Vitest CSS stubbing) plus unsupported latest Ubuntu browser runner; corrected without weakening product permissions. Main CI/deployment independently repeat the full release gates; final deployment receipt follows.
+### Two maternal source comparisons favor retaining D1
+
+Current linked Sheyhe child pages name D1's existing mothers rather than the secondary alternatives:
+- [Lion Bangali](https://www.sheyhe.com/horses/pedigree/lion-bangali) → [Romina](https://www.sheyhe.com/horses/pedigree/romina-2).
+- [Asvadeh](https://www.sheyhe.com/horses/pedigree/asvadeh) → [Dahmeh](https://www.sheyhe.com/horses/pedigree/dahmeh).
+
+The maternal profiles match stored identifiers. Only one child has a matching stored identifier; the other relies on an existing reviewed source-reference link. This is **limited source corroboration, not DNA proof or independent identity confirmation for both children**. Therefore D1 was retained, no secondary provider was silently edited and neither finding was falsely marked resolved.
+
+The four page fetches succeeded. Direct sandbox raw-HTML archival failed TLS; the private evidence preserves a structured factual transcription and explicitly does **not** claim an original-byte source hash. [Source comparison receipt](live-maternal-retention-receipt.json).
+
+Official-source discovery also found the WAHO country report and FEIRI/SBAIR studbook PDFs. The WAHO report is useful background about registration practice, not proof for a disputed individual. [1](http://www.waho.org/iran/) The FEIRI PDF host returned a suspension page. No restricted API scraper was restarted and no search snippet was used as an identity join.
+
+## Concrete database improvement: actionable evidence, not false resolution
+
+Added **1,125 open warning findings and 1,125 detected events** to the existing permission-gated admin quality queue: 1,123 availability cases plus the two maternal discrepancies. Each has dated supporting references, comparison flags and explicit limitations.
+
+- Historical review batch: **7,919 D1 rows written**, below its 10,000 budget; 25,455 write-phase rows read.
+- Two maternal findings: **18 rows written**.
+- Private immutable prewrite plans/baselines and exact postwrite readbacks were verified remotely before declaring success.
+- Canonical horse, parent, lifecycle, consent and provider-mode changes: **zero**. All findings remain open for legitimate review; no blanket completeness claim.
+
+[Historical queue receipt](quality-review-receipt.json) · [Maternal queue receipt](maternal-review-queue-receipt.json) · [Admin boundary check](admin-boundary-check.json)
+
+## Release verification
+
+- Runtime source: `a783217d044e8a643dbb5c4acdc718224d7caa39`.
+- Cloudflare Worker: `f65d07b4-91ba-4f47-b764-ebc3f1bad7a4` at **100%**.
+- Main CI **46645135105**, automatic deployment **46645134828**, and dedicated browser checks **46645134751**: **success**.
+- Runtime **2,316 passed / 10 skipped**; native **801 passed / 0 failed / 0 skipped**; Python **297 passed**. Typecheck, source/boundary gates, minified build and disposable PostgreSQL parity/concurrency/rehearsal passed.
+- Desktop/mobile browser evidence: strict same-origin CSP, filtering/navigation, CSV download, no horizontal overflow and zero browser errors. Screenshots inspected.
+- Independently verified the deployed commit/version, exact HTML/CSS/JS source equality, exact schema JSON/hash, GET/HEAD, unknown-resource 404 and write-method 405, noindex/privacy headers and main-app health.
+- D1 remains primary without failover; 90,995 maintained public horses. Stale analytics remain correctly flagged and guarded with 409. Compressed Worker: **556.97 KiB**.
+
+The first deploy exposed a real integration difference: direct Wrangler bundling does not implement Vite `?raw` imports. It failed before upload. Generated plain-TypeScript asset strings, exact-source freshness assertions and a complete rerun fixed this; the final live checks verify actual deployed bytes, not only a static preview. Earlier test-harness failures are superseded by the final green receipts.
+
+[Live deployment receipt](deployment-receipt.json) · [Main CI](main-ci-receipt.json) · [Final browser workflow](final-browser-workflow-receipt.json)
+
+## Storage and remaining work
+
+Recorded all-file sandbox use: **102,031,360 allocated bytes**, safely below the 110 MB warning and strict 120,000,000-byte user limit. No local dependency installation, large clone, paid service or R2 was used. Builds/browser checks ran remotely; GitHub/Drive remain durable sources. The storage checker is not an OS-enforced quota.
+
+Further work remains evidence-based review of the queued identity cases, missing parent fills, date precision/calendars, Turso-only identities, and audience-safe analytics/search-content freshness. More scraping is useful only when permitted and when existing archives cannot answer the specific question. “As perfect as possible” must not become invented certainty.

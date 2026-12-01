@@ -1,0 +1,41 @@
+{
+  "run": {
+    "id": 46645135105,
+    "name": "CI",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "a783217d044e8a643dbb5c4acdc718224d7caa39",
+    "html_url": "https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46645135105",
+    "created_at": "2026-12-01T12:20:23Z",
+    "updated_at": "2026-12-01T12:27:46Z"
+  },
+  "jobs": [
+    {
+      "id": 142634258794,
+      "name": "Typecheck + Tests + Build",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46645135105/job/142634258794"
+    },
+    {
+      "id": 142634259205,
+      "name": "SQLite-to-PostgreSQL migration parity gate",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46645135105/job/142634259205"
+    }
+  ],
+  "validation": {
+    "runtime_passed": 2316,
+    "runtime_skipped": 10,
+    "native_passed": 801,
+    "native_failed": 0,
+    "native_skipped": 0,
+    "python_passed": 297,
+    "typecheck": "passed",
+    "source_boundary_gates": "passed",
+    "minified_build": "passed",
+    "postgresql_parity_concurrency_rehearsal": "passed",
+    "dedicated_atlas_browser_route_dom_checks": "passed"
+  }
+}
