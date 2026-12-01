@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-01",
+  "provider": "d1_full",
+  "import": {
+    "import_id": "asb-rating-evidence-v1:5cf3529b4484e929712f1b982c462d0daff22ff814bcbc81ce1a96bc0bed1dcf",
+    "source_name": "asb-rating-evidence-v1",
+    "source_uri": "github://RogerAirs11/basalt-data-vault/scrape-2026-11-25/extracted/rating_history.csv",
+    "source_sha256": "5cf3529b4484e929712f1b982c462d0daff22ff814bcbc81ce1a96bc0bed1dcf",
+    "expected_rows": 3394,
+    "expected_events": 3391,
+    "status": "complete",
+    "created_at": "2026-12-01 10:22:54",
+    "completed_at": "2026-12-01 10:24:16"
+  },
+  "verification": {
+    "verified_events": 3391,
+    "verified_occurrences": 3394,
+    "payload_sha256_verified": true
+  },
+  "legacy_rating_rows_unchanged": 1400,
+  "legacy_rating_payload_sha256": "d310a3350ad07d2dbfc1f29e41c21dd86a4f1964c092b7036148a4ed0f74d2cd",
+  "serving_counts": {
+    "horses": 90995,
+    "search_rows": 90995,
+    "actual_horses": 90995,
+    "actual_search_rows": 90995
+  },
+  "single_counter_read_meta": {
+    "served_by": "v3-prod",
+    "served_by_region": "APAC",
+    "served_by_colo": "HKG",
+    "served_by_primary": true,
+    "timings": {
+      "sql_duration_ms": 0.0928
+    },
+    "duration": 0.0928,
+    "changes": 0,
+    "last_row_id": 3394,
+    "changed_db": false,
+    "size_after": 452915200,
+    "rows_read": 1,
+    "rows_written": 0,
+    "total_attempts": 1
+  },
+  "counter_query_plan": [
+    {
+      "id": 2,
+      "parent": 0,
+      "notused": 33,
+      "detail": "SEARCH registry_serving_counts USING INTEGER PRIMARY KEY (rowid=?)"
+    }
+  ],
+  "operations": {
+    "api_queries": 128,
+    "billed_rows_read": 586833,
+    "billed_rows_written": 16983,
+    "hard_write_stop": 30000,
+    "estimated_source_import_rows_written_budget": 23766
+  },
+  "new_schema": [
+    "registry_serving_counts (+6 SQLite triggers)",
+    "source_evidence_imports",
+    "asb_rating_event_evidence",
+    "asb_rating_event_occurrences"
+  ],
+  "canonical_horse_identity_parent_visibility_or_career_record_updates": 0,
+  "notes": [
+    "Raw distance codes remain unchanged",
+    "No public evidence API or accepted rating/identity promotion",
+    "No changes to Supabase or Turso",
+    "No paid service or R2",
+    "Counter initialization and verification incur one-time scans; hot count read is 1 primary-key row"
+  ]
+}

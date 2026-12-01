@@ -1,0 +1,10 @@
+{
+  "repository": "RogerAirs11/horse-registry-vault",
+  "path": "audits/2026-12-01-readiness/prewrite-baseline.tar.gz",
+  "commit": "0206c785f2f641cb330698a06e46663475be8595",
+  "blob_sha": "f7cb19ec403fc7c6317e9074a107e9a0bdc1c535",
+  "bytes": 713234,
+  "sha256": "d5dce28be455a1dfe4991e26c4980ed6adc6fd33a5c9050a6e63c138ffa02fb1",
+  "plan_sha256": "542cd0efd26c2e22c353d6f9ac069f873c0a4a638f2dd876b9c4aa64ed02b272",
+  "scope": "Selected prewrite schema/legacy ratings plus immutable evidence plan; NOT a full database backup"
+}

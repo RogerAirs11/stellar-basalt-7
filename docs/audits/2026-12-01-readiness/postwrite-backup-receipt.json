@@ -1,0 +1,9 @@
+{
+  "repository": "RogerAirs11/horse-registry-vault",
+  "path": "audits/2026-12-01-readiness/verified-readback.tar.gz",
+  "commit": "e7de952978a0681f088c71bcf74785d2c16ae801",
+  "blob_sha": "df470e6abc878638d89bf9284260dd8989add56a",
+  "bytes": 365270,
+  "sha256": "9a177e351fae99268174b4f270ff7a18ba53fedc5d651a5840c189c6d1aa548c",
+  "scope": "Verified new evidence readback and exact operator source, no credentials; not a full database backup"
+}

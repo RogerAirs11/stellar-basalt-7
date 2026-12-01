@@ -15,16 +15,26 @@
 - [x] Verify final automatic full-suite/deployment gate and live health/racing reads; record exact version/revision.
 - [x] Prepare and push final report/memory/todo/worklog; final push command checks remote SHA.
 
-## Remaining QA — no blanket production certification
-- [ ] Independent CI is still red: native-review suite 792 passed / nine failed. Investigate missing seed/demo.sql, obsolete source listener matcher, Supabase-primary assertion, demo-grant case and five refund/access-review cases. Do not weaken permission assertions. Exact failures: docs/audits/2026-12-01/independent-ci-receipt.json.
-- [ ] After those repairs, rerun the full native suite and the later source/boundary + broad Python gates skipped by that CI failure. Runtime/deployment gates and disposable PostgreSQL job already pass.
+## Readiness follow-up — implemented 1 December
+- [x] Diagnose and repair nine failing native-review checks without weakening product permissions; native suite 801/801 green.
+- [x] Run all source/boundary gates, broad Python (281/281), typecheck/build and complete candidate GitHub CI (46625839801, both jobs green).
+- [x] Back up selected affected state and immutable import plan privately before any production writes.
+- [x] Install/verify optional transactional D1 serving counts; one-row hot read, lifecycle/rollback/randomized parity tests.
+- [x] Import entire rating export to collision-safe attributed evidence: 3,391 events and all 3,394 occurrences, exact content/ordinal readback, legacy 1,400 rows untouched.
+- [x] Save verified postwrite readback and operator source privately, with public aggregate receipts.
+- [ ] Verify final main CI, strengthened automatic deployment and actual live health/metadata/racing reads; record exact SHA and Worker version.
+
+## Earlier QA findings — superseded by readiness receipts, no blanket feature certification
+- [x] Initial native-review suite 792/9 failure record preserved in docs/audits/2026-12-01/independent-ci-receipt.json. All nine diagnosed/repaired; current native suite 801/801, no permission code changes.
+- [x] Rerun full native, later source/boundary and broad Python gates; candidate CI fully green. Final main receipt is tracked above.
 
 ## Next data work — not silently performed during audit
-- [ ] Review health snapshot provenance/invalidation: stored count 78,089 vs live active/nondeleted 90,995, despite snapshotStale=false. Budget any refresh before writes.
+- [x] Correct health/metadata live count reporting using independently maintained serving counts; flag analytics mismatch.
+- [ ] Rebuild/review the separate audience-safe analytic/facet/search-content derived datasets; count parity does NOT prove content freshness.
 - [ ] Urgent: decide intended visibility state for 1,123 common IDs available in D1 but unavailable in Supabase, using mutation/import history.
 - [ ] Review 1,025 Turso-only IDs and thousands of disagreeing parent/date fields against evidence before any promotion.
-- [ ] Add a reversible, collision-safe rating-event evidence schema, preserving original distance codes/time/note/digest. Do not INSERT OR REPLACE the six conflicting keys.
-- [ ] Add career_as_of/career_basis compatibility and review 1,985 absent rating keys / 39 absent stats IDs. Do not lower verified career totals from stale scrape snapshots.
+- [x] Add collision-safe evidence schema and import/verify all saved rating events, preserving codes/date/note/digests and source ordinals; no REPLACE.
+- [ ] Add career_as_of/career_basis compatibility; review 1,985 legacy-history gaps / 39 absent stats IDs for canonical promotion. All saved rating observations now exist in raw evidence, NOT as accepted new history. Do not lower verified career totals from stale scrape snapshots.
 - [ ] Plan eligible linked source-detail serving projection from Supabase to D1, after visibility reconciliation. Budget index-inclusive writes and checkpoint every batch.
 - [ ] Keep raw HTML/news/archive copies in GitHub/Drive rather than every small free-tier database.
 - [ ] Reconcile source_catalog queue against already archived pages before restarting a single permitted collector.

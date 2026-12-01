@@ -1,0 +1,134 @@
+{
+  "run": {
+    "id": 46625839801,
+    "name": "CI",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "3964dfe5c68270b2b3d172ff21a7e11911e9fe19",
+    "html_url": "https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46625839801",
+    "created_at": "2026-12-01T10:22:01Z",
+    "updated_at": "2026-12-01T10:30:52Z"
+  },
+  "jobs": [
+    {
+      "name": "Typecheck + Tests + Build",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout",
+          "conclusion": "success"
+        },
+        {
+          "name": "Setup Node",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install dependencies",
+          "conclusion": "success"
+        },
+        {
+          "name": "Typecheck (tsc --noEmit)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Tests (vitest, real SQLite)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete native review regression suites (R95-R106)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Source and boundary gates",
+          "conclusion": "success"
+        },
+        {
+          "name": "Python regression suites (includes overlapping native bridge)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Build (cloudflare bundle, anti-theft minified)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Setup Node",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Checkout",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "name": "SQLite-to-PostgreSQL migration parity gate",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Initialize containers",
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout",
+          "conclusion": "success"
+        },
+        {
+          "name": "Setup Node",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install dependencies",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run pg-parity-gate (migrations + integrity probes)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run pg-execution-parity (P01: same seed + command sequence on PostgreSQL, isolated schema)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Create disposable hr_test database (R96 N02/N03 gating rule)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run pg-r96-concurrency (R96 N02: adapter-backed refund/standing/consent races)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run r96-n03-rehearse (R96 N03: R95->R96 SQLite upgrade + blocked-migration stop condition)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Setup Node",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Checkout",
+          "conclusion": "success"
+        },
+        {
+          "name": "Stop containers",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ]
+}

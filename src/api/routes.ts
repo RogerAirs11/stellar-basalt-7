@@ -1268,9 +1268,12 @@ async function platformMeta(env: Env): Promise<Response> {
   if (runtime.summary && !runtime.stale) {
     // R131: the two independent lookups used to run back-to-back; together
     // they set the floor of every page boot, so they now resolve in parallel.
-    const [activeUsers, capabilities] = await Promise.all([activeUserCountCached(env.DB), platformCapabilities(env)]);
-    const currentHorseCount = runtime.currentHorseCount ?? runtime.summary.stats.horses;
-    const health = publicHealthSnapshot(env, runtime, currentHorseCount, runtime.summary.stats.searchRows, activeUsers);
+    const [activeUsers, capabilities, counts] = await Promise.all([
+      activeUserCountCached(env.DB), platformCapabilities(env), servingCounts(env.DB),
+    ]);
+    const currentHorseCount = counts.horses;
+    const summaryMismatch = runtime.summary.stats.horses !== counts.horses || runtime.summary.stats.searchRows !== counts.searchRows;
+    const health = publicHealthSnapshot(env, { ...runtime, stale: summaryMismatch }, counts.horses, counts.searchRows, activeUsers);
     return json({
       contractVersion: PLATFORM_CONTRACT_VERSION,
       application: { name: "Equine Registry", shortName: "Registry" },
@@ -1281,8 +1284,9 @@ async function platformMeta(env: Env): Promise<Response> {
         passportReceiverLinks: runtime.summary.stats.passportReceiverLinks, horsesWithBothParents: runtime.summary.stats.horsesWithBothParents,
         horsesWithDnaData: runtime.summary.stats.horsesWithDnaData, openQualityIssues: runtime.summary.stats.openQualityIssues,
       },
-      source: runtime.summary.source, capabilities, featureCatalog: buildPlatformFeatureCatalog(capabilities), snapshotStale: runtime.stale, health, demoAdminLoginAvailable: isDemoAdminLoginAvailable(env),
-    }, publicSnapshotResponseInit(runtime.stale));
+      source: runtime.summary.source, capabilities, featureCatalog: buildPlatformFeatureCatalog(capabilities), snapshotStale: health.snapshotStale,
+      health: { ...health, countsSource: counts.source, analyticsCountParity: !summaryMismatch }, demoAdminLoginAvailable: isDemoAdminLoginAvailable(env),
+    }, publicSnapshotResponseInit(health.snapshotStale));
   }
   const results = await env.DB.batch([
     env.DB.prepare("SELECT COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1"),

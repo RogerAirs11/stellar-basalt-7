@@ -67,5 +67,10 @@ describe("serving counters and DB-scoped request coalescing", () => {
     expect(body.snapshotStale).toBe(true); expect(body.analyticsReady).toBe(false);
     expect(body.analyticsCountParity).toBe(false); expect(body.countsSource).toBe("maintained");
     expect(response.headers.get("cache-control")).toBe("private, no-store");
+    const metaResponse = await routeApi(new Request("https://registry.test/api/platform/meta"), { DB: db, APP_ENV: "production" } as Env);
+    const meta = await metaResponse.json() as { stats: { horses: number }; snapshotStale: boolean; health: { horses: number; snapshotStale: boolean } };
+    expect(meta.stats.horses).toBe(1); expect(meta.health.horses).toBe(1);
+    expect(meta.snapshotStale).toBe(true); expect(meta.health.snapshotStale).toBe(true);
+    expect(metaResponse.headers.get("x-registry-snapshot-stale")).toBe("1");
   });
 });
