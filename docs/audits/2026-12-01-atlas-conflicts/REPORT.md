@@ -12,8 +12,14 @@ New online source search identified official SBAIR/FEIRI studbook PDFs and the W
 
 ## Unlisted scientific schema reference
 
-Intended URL: `/research/database-atlas`. A shareable structural reference, not a secret administration interface. Includes186application tables,2,128columns and253declared FK column links across10subject domains. Domain/column search, incoming/outgoing relationships, keys/indexes, selected relationship diagram, JSON/CSV downloads, print styling, methodology/limitations and structural fingerprint.
+Intended URL: `/research/database-atlas`. A shareable structural reference, not a secret administration interface. Includes186application tables,2,128columns and253declared FK column links across9subject domains. Domain/column search, incoming/outgoing relationships, keys/indexes, selected relationship diagram, JSON/CSV downloads, print styling, methodology/limitations and structural fingerprint.
 
 Only offline, reviewed metadata is bundled. No row values, credential values, database console, dynamic introspection or live database queries. Provider/test internals and FTS shadow objects are excluded explicitly; views/triggers are out of scope. No main-menu link; noindex/nofollow/noarchive headers. An unlisted URL is NOT authentication.
 
 Runtime/browser test receipts and any bounded quality-queue import will be added after verification. The sandbox remains below120MB; dependencies/builds run remotely.
+
+## Verified review-queue improvement
+
+Added **1,123 open warning findings and 1,123 detected events** to the existing, permission-gated admin quality queue. Each includes exact dated source-log references, pair comparison flags and an explicit warning that it is not an approved canonical change. Prewrite private backup and postwrite exact readback are verified;7,919D1writes below10,000budget. [Receipt](quality-review-receipt.json). No canonical horse rows, consent records, merges or lifecycle states were altered. Resolution must use the existing fresh-preview, permission/manifest/invariant-guarded merge workflow—not the historical bulk scripts.
+
+The HTTP WAHO country page was subsequently accessible and describes the studbook authority's use of DNA parent verification; that is a population-level process statement, not proof for any disputed animal. [1](http://www.waho.org/iran/) The official FEIRI PDF URL still returned the hosting suspension page. A public HorseTelex profile was inspected as a source-discovery example, not promoted through a name-only join. [1](https://www.horsetelex.com/horses/pedigree/267441/alme-l)

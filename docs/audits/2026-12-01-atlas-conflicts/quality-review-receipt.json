@@ -1,0 +1,61 @@
+{
+  "status": "complete",
+  "at": "2026-12-01T12:02:41.417146+00:00",
+  "prewrite_backup": {
+    "repository": "RogerAirs11/horse-registry-vault",
+    "commit": "4320a98c7ee54c2c3f97d7420e6ef9299a825347",
+    "path": "audits/2026-12-01-conflict-review/prewrite-evidence-and-plan.json.gz",
+    "bytes": 310253,
+    "git_blob_sha": "eaf33b9ba66dd480eaf0c1fc15103b6f6d0502ce",
+    "sha256": "97ed81032919f9398a207441c63357ac9ffe0a07ea5a7a73189c4c6bbad1a936"
+  },
+  "postwrite_backup": {
+    "repository": "RogerAirs11/horse-registry-vault",
+    "commit": "1934ce20b445777bbcd4ec7624843cb433dc0efc",
+    "path": "audits/2026-12-01-conflict-review/verified-quality-readback.json.gz",
+    "bytes": 34212,
+    "git_blob_sha": "396ebf1a05b85c9a6c6dad3b34b891f59c6c2366",
+    "sha256": "427f6e68368b92c9be8171b3c3486d98ea59c8986b7683a89304ac67a0c47ce8"
+  },
+  "summary": {
+    "rule_version": "2026-12-01.1",
+    "conflicts": 1123,
+    "historically_traced": 1123,
+    "by_classification": {
+      "historical_merge_review": 1028,
+      "visibility_or_chain_review": 81,
+      "dual_identifier_review": 14
+    },
+    "canonical_merges_performed": 0,
+    "automatic_name_only_merges": 0,
+    "proposals_not_decisions": true
+  },
+  "issues_added": 1123,
+  "detected_events_added": 1123,
+  "exact_details_and_event_readback": true,
+  "canonical_horse_rows_changed": 0,
+  "statement_batches": 58,
+  "write_phase_rows_written": 7919,
+  "write_phase_rows_read": 25455,
+  "max_write_budget": 10000,
+  "source_references": [
+    {
+      "repository": "RogerAirs11/sheyhe-scraper",
+      "commit": "b767068f75c60ee07242af316e4ee041e597df4d",
+      "path": "data/turn26_merge_log.csv",
+      "git_blob_sha": "b972cc432e26ea01b16a5bd45c88b70b3d877bbe"
+    },
+    {
+      "repository": "RogerAirs11/sheyhe-scraper",
+      "commit": "b767068f75c60ee07242af316e4ee041e597df4d",
+      "path": "data/turn28_merge_log.csv",
+      "git_blob_sha": "6be80daee15aa9e0097eba8441e4cfb7b029d3f4"
+    },
+    {
+      "repository": "RogerAirs11/sheyhe-scraper",
+      "commit": "b767068f75c60ee07242af316e4ee041e597df4d",
+      "path": "data/turn29_merge_strong.csv",
+      "git_blob_sha": "6b5fff90d85b3db2604d400de9aadb24c009d93c"
+    }
+  ]
+}

@@ -41,6 +41,7 @@ describe('unlisted, row-free database atlas', () => {
   });
   it('publishes structure only with explicit snapshot scope, keys and engine semantics', () => {
     expect(snapshot.tables).toHaveLength(186);
+    expect(snapshot.domains).toHaveLength(9);
     expect(snapshot.tables.reduce((n, table) => n + table.columns.length, 0)).toBe(2128);
     expect(snapshot.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(snapshot.scope).toContain('No row data');
