@@ -65,3 +65,14 @@ Next work remains evidence-based availability/identity decisions and an audience
 - [x] Finalruntimea783217 / Workerf65d07b4at100%;CI46645135105/deploy46645134828/browser46645134751SUCCESS. Exactliveassets/schema/hash/privacy/methodrouting andmainapphealthverified.
 - [x] Preserved/reverified private prewrite evidence/plan/baseline and exact postwrite readback;1123availability+2maternalopenfindings/events added. Zero canonical edits; never replay old merges.
 - [ ] Fresh authorized manifest/protected-reference review of14dual-identifier candidates,1028historical-only and81targetchain/visibility cases; live-source maternal evidence remains limited, not DNA proof or resolved provider parity.
+
+
+## Browse quota efficiency — completed 1 December
+- [x] Use existing public transactional counter for unfiltered SQLite pages; preserve exact filtered/PostgreSQL counts, live fallback, privacy and batched page/count behavior.
+- [x] Measure once on production:95,113->1D1rowsread, both90,995total, zero writes; preserve aggregate receipts. Retrieved query analytics, no repeated verification scans.
+- [x] Add23unit/4realSQLiteAPI/3Pythoncases; candidate/main/deployfullgatesgreen, runtime2343pass/10skip,native801pass,Python300pass.
+- [x] Independently verify runtime2216839/Worker44c80c89at100%, livepaging/filteredtotal/no-store/D1nofailover, unchangedatlas andstaleanalyticsguard.
+- [x] Record durable report/receipts/continuity and keep workspaceapproximately103MB, below110MBwarning/120MBmaximum; no localdependencies.
+- [ ] Lower priority: stop existing Happy DOM atlas stylesheet fetches to localhost during unit tests; logs can emit connection-refused/AbortError on teardown. Same warning exists in earlier release; all tests/gates pass. Do not weaken real Chromium/CSP/resource-loading checks to hide this harness noise.
+
+Next substantial work remains the separately budgeted public-audience analytics/facet/search-content rebuild and guarded evidence review. This optimization does not close any of the1,125findings or certify all-source completeness.

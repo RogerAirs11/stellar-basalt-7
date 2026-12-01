@@ -1,0 +1,63 @@
+{
+  "at": "2026-12-01T12:47:08.496317+00:00",
+  "database": "horse-registry",
+  "database_uuid": "f527d88f-c274-4a11-8d17-37dc43ba9027",
+  "scope": "One read-only comparison of count statements; not the complete browse endpoint. No canonical or derived-data writes.",
+  "queries": [
+    {
+      "kind": "previous exact unfiltered count",
+      "sql": "SELECT COUNT(*) AS count FROM horses h WHERE h.deleted_at IS NULL AND h.is_active=1",
+      "result": [
+        {
+          "count": 90995
+        }
+      ],
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "APAC",
+        "served_by_colo": "HKG",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 46.3816
+        },
+        "duration": 46.3816,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 456462336,
+        "rows_read": 95113,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "kind": "transactional public counter with live fallback",
+      "sql": "SELECT COALESCE(\n  (SELECT horses FROM registry_serving_counts\n   WHERE id=1 AND typeof(horses)='integer' AND horses BETWEEN 0 AND 9007199254740991),\n  (SELECT COUNT(*) FROM horses WHERE deleted_at IS NULL AND is_active=1)\n) AS count",
+      "result": [
+        {
+          "count": 90995
+        }
+      ],
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "APAC",
+        "served_by_colo": "HKG",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 0.1643
+        },
+        "duration": 0.1643,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 456462336,
+        "rows_read": 1,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    }
+  ],
+  "row_read_reduction": 95112,
+  "no_production_database_writes": true,
+  "quotas": "Metrics preflight reported 2,062,146 account rows read and44,966 written today; analytics may lag, not a hard remaining-quota guarantee."
+}

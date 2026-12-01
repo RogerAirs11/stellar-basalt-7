@@ -1,0 +1,20 @@
+{
+  "at": "2026-12-01T12:55:28.720799+00:00",
+  "sqlite_version": "3.46.1",
+  "shipped_count_sql_sha256": "e024e2254246277b20bb7a5925423f2d1fc3aa28bb095d2969ac02588d97ee86",
+  "fixture": "in-memory, all public horses, no production IO",
+  "preparation_warmed": true,
+  "maintained_2000": {
+    "total": 2000,
+    "vm_steps": 27
+  },
+  "maintained_100000": {
+    "total": 100000,
+    "vm_steps": 27
+  },
+  "exact_100000": {
+    "total": 100000,
+    "vm_steps": 600011
+  },
+  "not_d1_billing_metadata": true
+}

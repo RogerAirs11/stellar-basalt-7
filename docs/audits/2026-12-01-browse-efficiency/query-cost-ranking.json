@@ -1,0 +1,81 @@
+{
+  "from": "2026-12-01T00:00:00+00:00",
+  "to": "2026-12-01T12:55:08.022826+00:00",
+  "database": "horse-registry",
+  "source": "Cloudflare GraphQL d1QueriesAdaptiveGroups top10 by sum_rowsRead_DESC",
+  "scope": "Reported today-to-date per-query metrics; includes this audit and earlier diagnostic traffic. Not a representative organic traffic benchmark, complete history, or guaranteed current quota balance. No production DB statements executed to retrieve metrics.",
+  "queries": [
+    {
+      "label": "Previous unfiltered public browse count (includes this audit comparison)",
+      "sql_sha256": "cef7d2ab6b25db61e329653f457b6fb7b878f907ca4bcda57db7f8e8a8fcff55",
+      "reported_executions": 3,
+      "reported_rows_read": 285339,
+      "reported_rows_written": 0
+    },
+    {
+      "label": "One-off racing-result audit aggregate",
+      "sql_sha256": "0b4fe5002c34e21bbac3a6f8e5079a6894646aa9952bc6d5336b85ee1fc78ba3",
+      "reported_executions": 1,
+      "reported_rows_read": 122807,
+      "reported_rows_written": 0
+    },
+    {
+      "label": "One-off horse-person link census",
+      "sql_sha256": "d98a5378420fc5aeec29069fdb2c54a22c4c351ad452bf2c61efd93d22cd8598",
+      "reported_executions": 1,
+      "reported_rows_read": 110469,
+      "reported_rows_written": 0
+    },
+    {
+      "label": "One-off total horse census",
+      "sql_sha256": "afdf501a3610e17937504cb4d08a2e0a919468b5301761e53b4292ae57f8240a",
+      "reported_executions": 1,
+      "reported_rows_read": 95652,
+      "reported_rows_written": 0
+    },
+    {
+      "label": "One-off horse visibility audit aggregate",
+      "sql_sha256": "e362edd38697207a5eaa5eb43c115dc9cfbca7d7144618ecbd0dabd2a37f1f53",
+      "reported_executions": 1,
+      "reported_rows_read": 95652,
+      "reported_rows_written": 0
+    },
+    {
+      "label": "Historical expensive racing-link query (already repaired in an earlier release)",
+      "sql_sha256": "dc3bbdd73e64809cb024dee814f7662bc445728e1202d987b73984339df9e6d3",
+      "reported_executions": 1,
+      "reported_rows_read": 90880,
+      "reported_rows_written": 0
+    },
+    {
+      "label": "Racing race-count census",
+      "sql_sha256": "088592cf87e5f4f7c3bb70ee0db4f3bd7be9ddbc979d149eaa2e67e606c988d9",
+      "reported_executions": 6,
+      "reported_rows_read": 77700,
+      "reported_rows_written": 0
+    },
+    {
+      "label": "Public racing browse total",
+      "sql_sha256": "b0efac27ae3fb147819b372f70dc0090f1265ac8aa7271a064db4f900e9db13b",
+      "reported_executions": 5,
+      "reported_rows_read": 64750,
+      "reported_rows_written": 0
+    },
+    {
+      "label": "Source-details verification count",
+      "sql_sha256": "5e401dd8d539bc1cd8295f00bc939929ffdd3903454af27646889c0316556e2d",
+      "reported_executions": 4,
+      "reported_rows_read": 24000,
+      "reported_rows_written": 0
+    },
+    {
+      "label": "Bounded horse-state projection for audit",
+      "sql_sha256": "2d84985c67e3c27bd1fc86e4077ab349b3d6db6d3fc7d5d06f4fb6c2d8e8e720",
+      "reported_executions": 3,
+      "reported_rows_read": 15000,
+      "reported_rows_written": 0
+    }
+  ],
+  "raw_sql_retained_privately": true,
+  "public_output_excludes_literal_queries_and_parameter_values": true
+}

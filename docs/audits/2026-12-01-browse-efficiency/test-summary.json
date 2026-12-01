@@ -1,0 +1,21 @@
+{
+  "revision": "221683973c807e519a1cc4d4546e0cea97a4901d",
+  "source": "successful deployment job142654281555 and main CI job142654282581; remote Node24 disposable databases, no local dependencies",
+  "tests": {
+    "runtime_passed": 2343,
+    "runtime_skipped": 10,
+    "native_passed": 801,
+    "native_failed": 0,
+    "native_skipped": 0,
+    "python_passed": 300,
+    "new_unit_cases": 23,
+    "new_real_sqlite_api_cases": 4,
+    "new_python_cases": 3
+  },
+  "all_source_boundary_typecheck_minified_build_gates_passed": true,
+  "postgres_migration_execution_concurrency_rehearsal_gates_passed": true,
+  "main_ci_id": 46650841210,
+  "deployment_run_id": 46650840974,
+  "worker_gzip_kib": 557.18,
+  "known_nonfatal_harness_noise": "Existing Happy DOM CSS resource loading can emit localhost:3000 connection-refused or teardown AbortError messages; tests and gates pass. Same teardown warning confirmed in earlier atlas deployment job142634256138. No production provider request from these localhost fetches. Lower-priority harness cleanup recorded separately."
+}

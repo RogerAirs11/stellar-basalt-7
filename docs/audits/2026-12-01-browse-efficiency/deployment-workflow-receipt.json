@@ -1,0 +1,162 @@
+{
+  "run": {
+    "id": 46650840974,
+    "name": "Deploy to Cloudflare",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "221683973c807e519a1cc4d4546e0cea97a4901d",
+    "html_url": "https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46650840974",
+    "created_at": "2026-12-01T12:54:31Z",
+    "updated_at": "2026-12-01T13:02:11Z"
+  },
+  "jobs": [
+    {
+      "id": 142654281555,
+      "run_id": 46650840974,
+      "workflow_name": "Deploy to Cloudflare",
+      "head_branch": "main",
+      "run_url": "https://api.github.com/repos/RogerAirs11/stellar-basalt-7/actions/runs/46650840974",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOV5HoFM8AAAAhNtuXUw",
+      "head_sha": "221683973c807e519a1cc4d4546e0cea97a4901d",
+      "url": "https://api.github.com/repos/RogerAirs11/stellar-basalt-7/actions/jobs/142654281555",
+      "html_url": "https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46650840974/job/142654281555",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-01T12:54:31Z",
+      "started_at": "2026-12-01T12:54:34Z",
+      "completed_at": "2026-12-01T13:02:10Z",
+      "name": "deploy",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-01T12:54:34Z",
+          "completed_at": "2026-12-01T12:54:35Z"
+        },
+        {
+          "name": "Checkout",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-01T12:54:35Z",
+          "completed_at": "2026-12-01T12:54:37Z"
+        },
+        {
+          "name": "Setup Node 24",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-01T12:54:37Z",
+          "completed_at": "2026-12-01T12:54:39Z"
+        },
+        {
+          "name": "Install dependencies",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-01T12:54:39Z",
+          "completed_at": "2026-12-01T12:54:44Z"
+        },
+        {
+          "name": "Typecheck",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-01T12:54:44Z",
+          "completed_at": "2026-12-01T12:55:07Z"
+        },
+        {
+          "name": "Runtime and visibility regressions (real SQLite)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-01T12:55:07Z",
+          "completed_at": "2026-12-01T12:57:20Z"
+        },
+        {
+          "name": "Native review regression suites",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-01T12:57:20Z",
+          "completed_at": "2026-12-01T12:58:42Z"
+        },
+        {
+          "name": "Source and database boundary gates",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-01T12:58:42Z",
+          "completed_at": "2026-12-01T12:58:46Z"
+        },
+        {
+          "name": "Python regression suites (imports, counters, migrations)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-01T12:58:46Z",
+          "completed_at": "2026-12-01T13:01:03Z"
+        },
+        {
+          "name": "Build (validators + vite + minify + dist asset validation)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-01T13:01:03Z",
+          "completed_at": "2026-12-01T13:01:34Z"
+        },
+        {
+          "name": "Deploy to Cloudflare Workers",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-01T13:01:34Z",
+          "completed_at": "2026-12-01T13:02:00Z"
+        },
+        {
+          "name": "Verify live health",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-01T13:02:00Z",
+          "completed_at": "2026-12-01T13:02:09Z"
+        },
+        {
+          "name": "Post Setup Node 24",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 23,
+          "started_at": "2026-12-01T13:02:09Z",
+          "completed_at": "2026-12-01T13:02:09Z"
+        },
+        {
+          "name": "Post Checkout",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 24,
+          "started_at": "2026-12-01T13:02:09Z",
+          "completed_at": "2026-12-01T13:02:09Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 25,
+          "started_at": "2026-12-01T13:02:09Z",
+          "completed_at": "2026-12-01T13:02:09Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/RogerAirs11/stellar-basalt-7/check-runs/142654281555",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_id": 1000005704,
+      "runner_name": "GitHub Actions 1000005704",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    }
+  ]
+}

@@ -1,0 +1,286 @@
+{
+  "run": {
+    "id": 46649519550,
+    "name": "CI",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "221683973c807e519a1cc4d4546e0cea97a4901d",
+    "html_url": "https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46649519550",
+    "created_at": "2026-12-01T12:46:42Z",
+    "updated_at": "2026-12-01T12:54:09Z"
+  },
+  "jobs": [
+    {
+      "id": 142649626821,
+      "run_id": 46649519550,
+      "workflow_name": "CI",
+      "head_branch": "perf/public-browse-counts",
+      "run_url": "https://api.github.com/repos/RogerAirs11/stellar-basalt-7/actions/runs/46649519550",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOV5HoFM8AAAAhNpSQxQ",
+      "head_sha": "221683973c807e519a1cc4d4546e0cea97a4901d",
+      "url": "https://api.github.com/repos/RogerAirs11/stellar-basalt-7/actions/jobs/142649626821",
+      "html_url": "https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46649519550/job/142649626821",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-01T12:46:42Z",
+      "started_at": "2026-12-01T12:46:45Z",
+      "completed_at": "2026-12-01T12:54:08Z",
+      "name": "Typecheck + Tests + Build",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-01T12:46:46Z",
+          "completed_at": "2026-12-01T12:46:47Z"
+        },
+        {
+          "name": "Checkout",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-01T12:46:47Z",
+          "completed_at": "2026-12-01T12:46:49Z"
+        },
+        {
+          "name": "Setup Node",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-01T12:46:49Z",
+          "completed_at": "2026-12-01T12:46:55Z"
+        },
+        {
+          "name": "Install dependencies",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-01T12:46:55Z",
+          "completed_at": "2026-12-01T12:47:07Z"
+        },
+        {
+          "name": "Typecheck (tsc --noEmit)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-01T12:47:07Z",
+          "completed_at": "2026-12-01T12:47:30Z"
+        },
+        {
+          "name": "Tests (vitest, real SQLite)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-01T12:47:30Z",
+          "completed_at": "2026-12-01T12:49:44Z"
+        },
+        {
+          "name": "Complete native review regression suites (R95-R106)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-01T12:49:44Z",
+          "completed_at": "2026-12-01T12:51:07Z"
+        },
+        {
+          "name": "Source and boundary gates",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-01T12:51:07Z",
+          "completed_at": "2026-12-01T12:51:11Z"
+        },
+        {
+          "name": "Python regression suites (includes overlapping native bridge)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-01T12:51:11Z",
+          "completed_at": "2026-12-01T12:53:35Z"
+        },
+        {
+          "name": "Build (cloudflare bundle, anti-theft minified)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-01T12:53:35Z",
+          "completed_at": "2026-12-01T12:54:05Z"
+        },
+        {
+          "name": "Post Setup Node",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19,
+          "started_at": "2026-12-01T12:54:05Z",
+          "completed_at": "2026-12-01T12:54:06Z"
+        },
+        {
+          "name": "Post Checkout",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20,
+          "started_at": "2026-12-01T12:54:06Z",
+          "completed_at": "2026-12-01T12:54:06Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21,
+          "started_at": "2026-12-01T12:54:06Z",
+          "completed_at": "2026-12-01T12:54:06Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/RogerAirs11/stellar-basalt-7/check-runs/142649626821",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_id": 1000005702,
+      "runner_name": "GitHub Actions 1000005702",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 142649627148,
+      "run_id": 46649519550,
+      "workflow_name": "CI",
+      "head_branch": "perf/public-browse-counts",
+      "run_url": "https://api.github.com/repos/RogerAirs11/stellar-basalt-7/actions/runs/46649519550",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOV5HoFM8AAAAhNpSSDA",
+      "head_sha": "221683973c807e519a1cc4d4546e0cea97a4901d",
+      "url": "https://api.github.com/repos/RogerAirs11/stellar-basalt-7/actions/jobs/142649627148",
+      "html_url": "https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46649519550/job/142649627148",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-01T12:46:42Z",
+      "started_at": "2026-12-01T12:46:45Z",
+      "completed_at": "2026-12-01T12:47:53Z",
+      "name": "SQLite-to-PostgreSQL migration parity gate",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-01T12:46:46Z",
+          "completed_at": "2026-12-01T12:46:47Z"
+        },
+        {
+          "name": "Initialize containers",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-01T12:46:47Z",
+          "completed_at": "2026-12-01T12:47:10Z"
+        },
+        {
+          "name": "Checkout",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-01T12:47:10Z",
+          "completed_at": "2026-12-01T12:47:13Z"
+        },
+        {
+          "name": "Setup Node",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-01T12:47:13Z",
+          "completed_at": "2026-12-01T12:47:23Z"
+        },
+        {
+          "name": "Install dependencies",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-01T12:47:23Z",
+          "completed_at": "2026-12-01T12:47:35Z"
+        },
+        {
+          "name": "Run pg-parity-gate (migrations + integrity probes)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-01T12:47:35Z",
+          "completed_at": "2026-12-01T12:47:41Z"
+        },
+        {
+          "name": "Run pg-execution-parity (P01: same seed + command sequence on PostgreSQL, isolated schema)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-01T12:47:41Z",
+          "completed_at": "2026-12-01T12:47:45Z"
+        },
+        {
+          "name": "Create disposable hr_test database (R96 N02/N03 gating rule)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-01T12:47:45Z",
+          "completed_at": "2026-12-01T12:47:46Z"
+        },
+        {
+          "name": "Run pg-r96-concurrency (R96 N02: adapter-backed refund/standing/consent races)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-01T12:47:46Z",
+          "completed_at": "2026-12-01T12:47:48Z"
+        },
+        {
+          "name": "Run r96-n03-rehearse (R96 N03: R95->R96 SQLite upgrade + blocked-migration stop condition)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-01T12:47:48Z",
+          "completed_at": "2026-12-01T12:47:49Z"
+        },
+        {
+          "name": "Post Setup Node",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18,
+          "started_at": "2026-12-01T12:47:49Z",
+          "completed_at": "2026-12-01T12:47:49Z"
+        },
+        {
+          "name": "Post Checkout",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19,
+          "started_at": "2026-12-01T12:47:49Z",
+          "completed_at": "2026-12-01T12:47:50Z"
+        },
+        {
+          "name": "Stop containers",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20,
+          "started_at": "2026-12-01T12:47:50Z",
+          "completed_at": "2026-12-01T12:47:51Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21,
+          "started_at": "2026-12-01T12:47:51Z",
+          "completed_at": "2026-12-01T12:47:51Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/RogerAirs11/stellar-basalt-7/check-runs/142649627148",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_id": 1000005703,
+      "runner_name": "GitHub Actions 1000005703",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    }
+  ]
+}
