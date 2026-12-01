@@ -104,3 +104,8 @@ Runtimea783217d044e8a643dbb5c4acdc718224d7caa39 deployed via automaticgate466451
 - Report/runbook/localtest/budgetreceiptsandlocalcandidatecommitprepared. Credential-freeDrivecontinuationGitbundle+patch+source+testspreservesworkbecauseauthenticatedGitHubpushblocked. Restorecredentialssecurely/reconcilefreshmain/runfullgates/auditrevisionfences/budget+backupprojectionbeforeproductionpublication. Do not confuse thisofflinecandidatewithlatestverifiedruntime2216839.
 
 - Durability completed: localcandidate5d54cfd934b37801778697ae2faa8c1b2b89b202 saved inDrive1ienlWv8iR6nBN3hSHh5jXl85AR41EFMG as57,702byteZIP;independentgetMD5/size matchlocal. ZIPCRC+ninefilemanifesthashes+gitbundleverify passed. SHA25646a1b1e2cd0eee2534258694f1205e82ab5dbb0be544985e3b51e36d9fdcc90f. Thebundlepinsbase9b1f7ffandcandidate;laterdocumentationreceiptisnotincludedinthatimmutablebundle. No actualGitHubpushordeployavailable;explicitblockerandnextstepsreported.
+
+
+## 2026-12-01 — credentials restored; facet publication continuation started
+- User supplied replacement credentials; GitHub identity and Cloudflare account token verified without publishing values. Recreated private excluded access/askpass, publicorigin/worktreeconfig and fresh-fetchedmain9b1f7ff. Worker management confirms d1_full and runtime2216839/44c80c89at100%. No R2 use.
+- Publication blocker resolved. Preserving prior offlinecandidate357cbf3 to GitHub before further work; historical blocked-status sections remain dated evidence, not a current blocker. Next: separately fenced public-facet publication, not a full analytics/search rebuild or blind identity sync.
