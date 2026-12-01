@@ -17,11 +17,11 @@ async function fixture(){
   for (const [id,role] of [['owner','admin'],['buyer','user'],['other','user'],['staff','user']]) await fx.seedUser(db,id,role);
   return db;
 }
-async function paid(db,key='r97-paid',lines){
+async function paid(db,key='r97-paid',lines,verifiedAt='2026-10-01T00:00:00.000Z'){
   if (!await db.prepare('SELECT id FROM billing_prices LIMIT 1').first()) await fx.seedBillingPrices(db);
   const order = await fx.createOrder(db,{buyer:'buyer',key,lines});
   const {attemptId} = await fx.reserveAttempt(db,order.id,'buyer');
-  await fx.verifyOrder(db,order,attemptId,crypto.randomUUID(),'2026-10-01T00:00:00.000Z');
+  await fx.verifyOrder(db,order,attemptId,crypto.randomUUID(),verifiedAt);
   return {order,attemptId};
 }
 const policy={kind:'partial_consumed',sku:'farm_workspace_monthly',granted_days:30,consumed_days:4,remaining_days:26,access_action:'none',history_note:'R97 synthetic fixture'};
@@ -29,8 +29,8 @@ async function requestRefund(db,p){
   await db.batch(refunds.requestRefundStatements(db,{orderId:p.order.id,attemptId:p.attemptId,buyerUserId:'buyer',reason:'Synthetic cancellation request',generation:1},policy));
   return (await db.prepare('SELECT id FROM refund_requests WHERE payment_attempt_id=?').bind(p.attemptId).first()).id;
 }
-async function proposed(db,id){
-  return alloc.proposeRefundAllocation(db,{refundId:id,operatorUserId:'owner',nowIso:NOW});
+async function proposed(db,id,nowIso=NOW){
+  return alloc.proposeRefundAllocation(db,{refundId:id,operatorUserId:'owner',nowIso});
 }
 async function approveAllocation(db,id,actor='owner'){
   const a=await db.prepare("SELECT * FROM refund_allocations WHERE refund_request_id=? AND status='proposed'").bind(id).first();
@@ -169,7 +169,12 @@ test('monthly deferral does not spend an idempotency window before any provider 
 });
 
 async function confirmedPartial(db,key='r97-review') {
-  const p=await paid(db,key);const id=await requestRefund(db,p);await proposed(db,id);await approveAllocation(db,id);
+  // This scenario needs LIVE paid access: the production confirmation uses
+  // the actual database clock to distinguish expired credits. Keep deterministic
+  // allocation-policy unit tests above on NOW; only this live fixture moves.
+  const now=Date.now();
+  const p=await paid(db,key,undefined,new Date(now-4*86400000).toISOString());
+  const id=await requestRefund(db,p);await proposed(db,id,new Date(now).toISOString());await approveAllocation(db,id);
   await db.batch(refunds.approveRefundStatements(db,{refundId:id,operatorUserId:'owner',note:'Allocation reviewed'}));
   await db.batch(refunds.recordProviderRefundOutcomeStatements(db,{refundId:id,operatorUserId:'owner',kind:'partial_consumed',result:{outcome:'confirmed',providerReference:'review-fixture'}}));
   const grant=await db.prepare("SELECT id FROM entitlement_events WHERE payment_attempt_id=? AND kind IN ('grant','renewal')").bind(p.attemptId).first();

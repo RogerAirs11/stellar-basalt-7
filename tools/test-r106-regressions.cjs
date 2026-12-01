@@ -242,14 +242,20 @@ test('R106 synthetic database executes actual directory/workspace authority and 
 // Executes the exact registration/cleanup tail; not a mounted React renderer.
 test('R106 registry columns remove the same capture scroll listener on cleanup', () => {
   const source=fs.readFileSync(path.join(root,'src/web/main.tsx'),'utf8');
-  const start=source.indexOf('const onScroll=()=>setColumnsOpen(false);');
+  const start=source.indexOf('const onScroll=(e:Event)=>');
   assert.ok(start>=0);
   const end=source.indexOf('},[columnsOpen]);',start);assert.ok(end>start);
-  const listeners=[];const removed=[];let open=true;
+  const listeners=[];const removed=[];let measures=0;
+  class FakeNode {}
+  const inside=new FakeNode();
+  const columnsPanelRef={current:{contains:node=>node===inside}};
   const target={addEventListener:(...args)=>listeners.push(args),removeEventListener:(...args)=>removed.push(args)};
-  const cleanup=Function('window','document','setColumnsOpen','measure','onDocPointer','onKey',source.slice(start,end))(target,target,v=>open=v,()=>{},()=>{},()=>{});
+  const js=require('typescript').transpileModule(source.slice(start,end),{compilerOptions:{target:require('typescript').ScriptTarget.ES2022}}).outputText;
+  const cleanup=Function('window','document','Node','columnsPanelRef','measure','onDocPointer','onKey',js)(target,target,FakeNode,columnsPanelRef,()=>measures++,()=>{},()=>{});
   const scroll=listeners.find(([name])=>name==='scroll');assert.ok(scroll);assert.equal(scroll[2].capture,true);
-  scroll[1]();assert.equal(open,false);cleanup();
+  scroll[1]({target:inside});assert.equal(measures,0,'scroll inside the panel must not reposition');
+  scroll[1]({target:new FakeNode()});assert.equal(measures,1,'outside scroll repositions rather than closing the panel');
+  cleanup();
   assert.ok(removed.some(([name,handler,capture])=>name==='scroll'&&handler===scroll[1]&&capture===true));
   const banner=source.split('\n').find(line=>line.includes('health && health.dataMode!=="client"&&<div className="data-state demo"'));
   assert.match(banner,/health\.dataMode==="empty"/);assert.doesNotMatch(banner,/Load the client workbook into local D1/);

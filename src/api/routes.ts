@@ -1,3 +1,4 @@
+import { databaseReadMemo, servingCounts } from "../db/servingCounts";
 import {horseSourceDetails} from './modules/sourceDetails';
 import { z } from "zod";
 import { routeMfa } from "../auth/mfa";
@@ -202,17 +203,17 @@ export async function routeApi(request: Request, env: Env): Promise<Response> {
 
   if (path === "/api/health" && method === "GET") {
     const runtime = await loadRuntimeSnapshot(env.DB);
-    // Prefer the precomputed snapshot: it already carries the authoritative
-    // active-horse and search-row counts, so a healthy snapshot costs ZERO
-    // scans. Fall back to the memoised pair only when the snapshot is stale.
-    const snapHorses = runtime.currentHorseCount ?? runtime.summary?.stats?.horses;
-    const snapSearch = runtime.summary?.stats?.searchRows;
-    const haveSnap = !runtime.stale && Number.isSafeInteger(snapHorses) && Number.isSafeInteger(snapSearch);
-    const [{ horses: horseCount, searchRows: indexedCount }, users] = await Promise.all([
-      haveSnap ? Promise.resolve({ horses: Number(snapHorses), searchRows: Number(snapSearch) }) : counterPair(env.DB),
-      activeUserCountCached(env.DB),
+    // Never use an analytics/import counter as a live availability count.
+    // Optional D1 triggers maintain these counts in the same write transaction;
+    // unsupported providers use coalesced, DB-scoped measured fallbacks.
+    const [counts, users] = await Promise.all([
+      servingCounts(env.DB), activeUserCountCached(env.DB),
     ]);
-    return json(publicHealthSnapshot(env, runtime, horseCount, indexedCount, users));
+    const summaryMismatch = Boolean(runtime.summary && (
+      runtime.summary.stats.horses !== counts.horses || runtime.summary.stats.searchRows !== counts.searchRows
+    ));
+    const health = publicHealthSnapshot(env, { ...runtime, stale: runtime.stale || summaryMismatch }, counts.horses, counts.searchRows, users);
+    return json({ ...health, countsSource: counts.source, analyticsCountParity: runtime.summary ? !summaryMismatch : null });
   }
 
   if (path === "/api/auth/login" && method === "POST") return login(request, env);
@@ -1248,36 +1249,11 @@ async function platformCapabilities(env: Env): Promise<PlatformCapabilities> {
 }
 
 // ---------------------------------------------------------------------------
-// Quota guard: memoise the two counter scans that every page boot used to pay for.
-// A cold isolate pays once; a warm isolate pays nothing. TTL is short so the
-// numbers cannot drift meaningfully, and the snapshot row remains the source of
-// truth for anything that needs to be exact.
-const COUNTER_TTL_MS = 5 * 60 * 1000;
-type CounterPair = { horses: number; searchRows: number; at: number };
-let counterMemo: CounterPair | null = null;
-
-async function counterPair(db: D1Database): Promise<{ horses: number; searchRows: number }> {
-  const now = Date.now();
-  if (counterMemo && now - counterMemo.at < COUNTER_TTL_MS) {
-    return { horses: counterMemo.horses, searchRows: counterMemo.searchRows };
-  }
-  const [horses, searchRows] = await db.batch([
-    db.prepare("SELECT COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1"),
-    db.prepare("SELECT COUNT(*) AS count FROM horse_search_source s JOIN horses h ON h.id=s.horse_id WHERE h.deleted_at IS NULL AND h.is_active=1"),
-  ]);
-  const val = (r: D1Result | undefined) => Number((r?.results?.[0] as { count?: number } | undefined)?.count ?? 0);
-  const pair = { horses: val(horses), searchRows: val(searchRows), at: now };
-  counterMemo = pair;
-  return { horses: pair.horses, searchRows: pair.searchRows };
-}
-
-let userMemo: { count: number; at: number } | null = null;
+// This is only a low-sensitivity approximate population statistic, NEVER an
+// authorization decision. Scope the memo to its DB object and coalesce misses.
+const memoActiveUsers = databaseReadMemo<number>(5 * 60 * 1000);
 async function activeUserCountCached(db: D1Database): Promise<number> {
-  const now = Date.now();
-  if (userMemo && now - userMemo.at < COUNTER_TTL_MS) return userMemo.count;
-  const n = await activeUserCount(db);
-  userMemo = { count: n, at: now };
-  return n;
+  return memoActiveUsers(db, () => activeUserCount(db));
 }
 
 async function activeUserCount(db: D1Database): Promise<number> {

@@ -42,8 +42,21 @@ jobs:
       - name: Runtime and visibility regressions (real SQLite)
         run: npx vitest run --maxWorkers=4
 
-      - name: Offline export reconciliation tests
-        run: python -m unittest discover -s tests/python -p 'test_asb_export_audit.py'
+      - name: Native review regression suites
+        run: npm run test:review-native
+
+      - name: Source and database boundary gates
+        run: |
+          npm run validate:all-source-syntax
+          npm run validate:sql-bindings
+          npm run validate:navigation
+          npm run validate:heritage-boundary
+          npm run validate:css
+
+      - name: Python regression suites (imports, counters, migrations)
+        run: |
+          python -m pip install --quiet openpyxl
+          npm run test:python
 
       - name: Build (validators + vite + minify + dist asset validation)
         run: npm run build
@@ -57,6 +70,15 @@ jobs:
       - name: Verify live health
         run: |
           sleep 8
-          curl -sf "https://equine-registry-live.rogerfires10.workers.dev/api/health" | head -c 400
-          echo ""
-          echo "Deploy verification complete."
+          curl --fail --silent --show-error --retry 2 --retry-delay 3 \
+            "https://equine-registry-live.rogerfires10.workers.dev/api/health" > /tmp/registry-health.json
+          python - <<'PY'
+          import json
+          with open('/tmp/registry-health.json') as handle:
+              health = json.load(handle)
+          assert health.get('ok') is True, 'Live health is not OK'
+          assert health.get('database', {}).get('active') == 'd1', 'Unexpected active database'
+          assert health.get('database', {}).get('failoverUsed') is False, 'Unexpected failover'
+          assert isinstance(health.get('horses'), int) and health['horses'] > 0, 'No serving horses'
+          print('Verified production D1 health, no failover, populated serving counts.')
+          PY

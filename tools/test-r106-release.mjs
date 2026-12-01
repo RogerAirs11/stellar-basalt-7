@@ -16,9 +16,12 @@ test('R106 JSONC preserves URLs, escaped quotes and comma-like strings',()=>{
 test('R106 JSONC malformed/unterminated inputs fail closed',()=>{
   for(const text of ['{','{"key":','{/* not closed','{"a":1,,}']) assert.throws(()=>parseJsonc(text),/config_invalid_jsonc/);
 });
-test('R106 deployed root configuration is parsed as production Supabase authority',()=>{
+test('deployed root and deploy configurations agree on production D1 authority',()=>{
   const c=parseJsonc(fs.readFileSync(new URL('../wrangler.jsonc',import.meta.url),'utf8'));
-  assert.equal(c.vars.APP_ENV,'production');assert.equal(c.vars.DB_PROVIDER_MODE,'supabase_full');
+  assert.equal(c.vars.APP_ENV,'production');assert.equal(c.vars.DB_PROVIDER_MODE,'d1_full');
+  const deployed=parseJsonc(fs.readFileSync(new URL('../wrangler.deploy.jsonc',import.meta.url),'utf8'));
+  assert.equal(deployed.vars.DB_PROVIDER_MODE,c.vars.DB_PROVIDER_MODE);
+  assert.equal(deployed.d1_databases.find(b=>b.binding==='DB').database_id,c.d1_databases.find(b=>b.binding==='DB').database_id);
   assert.equal(c.hyperdrive.filter(b=>b.binding==='SUPABASE_HYPERDRIVE').length,1);
 });
 test('R106 freshness gate uses GET only and excludes API secrets from attestation',async()=>{

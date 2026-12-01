@@ -123,16 +123,18 @@ test('scope keys separate organization and personal purchases',()=>{
 test('demo and production grants never merge, and demo cannot satisfy a production entitlement gate',async()=>{
   const gates=require('../src/commerce/entitlementGates.ts');
   const db=await fixture();
+  const now=new Date().toISOString();
+  const expectedExpiry=new Date(Date.parse(now)+30*86400000).toISOString().slice(0,19).replace('T',' ');
   const demoOrder=await order(db,{key:'demo-order'}),demoAttempt=(await reserve(db,demoOrder,'demo-request','demo')).attempt;
-  await verify(db,demoOrder,demoAttempt);
+  await verify(db,demoOrder,demoAttempt,{now});
   assert.equal(await gates.findActiveEntitlement(db,'buyer','farm_workspace_monthly'),null);
   const realOrder=await order(db,{key:'real-order'}),realAttempt=(await reserve(db,realOrder,'real-request','zarinpal')).attempt;
-  await verify(db,realOrder,realAttempt);
+  await verify(db,realOrder,realAttempt,{now});
   const rows=(await db.prepare("SELECT grant_scope,expires_at FROM entitlements WHERE holder_key='user:buyer' AND sku='farm_workspace_monthly' ORDER BY grant_scope").all()).results;
   assert.deepEqual(rows.map(r=>r.grant_scope),['demo','production']);
-  assert.equal(rows[0].expires_at,'2026-11-02 00:00:00');
-  assert.equal(rows[1].expires_at,'2026-11-02 00:00:00');
-  assert.equal((await gates.findActiveEntitlement(db,'buyer','farm_workspace_monthly')).expires_at,'2026-11-02 00:00:00');
+  assert.equal(rows[0].expires_at,expectedExpiry);
+  assert.equal(rows[1].expires_at,expectedExpiry);
+  assert.equal((await gates.findActiveEntitlement(db,'buyer','farm_workspace_monthly')).expires_at,expectedExpiry);
 });
 test('dynamic date addition has an explicit PostgreSQL translation',()=>{
   const sql=sqliteSqlToPostgres("UPDATE entitlements SET expires_at=datetime(CASE WHEN datetime(expires_at)>datetime(?) THEN expires_at ELSE ? END, ?) WHERE holder_key=?");

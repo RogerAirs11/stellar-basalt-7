@@ -9,8 +9,12 @@ const failures = [];
 function walk(dir) {
   for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
     const file = path.join(dir, entry.name);
-    if (entry.isDirectory()) walk(file);
-    else if (/\.[cm]?[jt]sx?$/.test(file) && !file.endsWith('.d.ts')) {
+    // Nested donor builds install their own dependencies. Validate our source,
+    // not generated/vendor trees or declaration syntax with the wrong parser.
+    if (entry.isDirectory()) {
+      if (!['node_modules', 'dist', '.git', '.cache', '.tmp'].includes(entry.name)) walk(file);
+    }
+    else if (/\.[cm]?[jt]sx?$/.test(file) && !/\.d\.[cm]?ts$/.test(file)) {
       count++;
       const kind = file.endsWith('.tsx') ? ts.ScriptKind.TSX : file.endsWith('.jsx') ? ts.ScriptKind.JSX : /\.[cm]?js$/.test(file) ? ts.ScriptKind.JS : ts.ScriptKind.TS;
       const source = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, kind);
