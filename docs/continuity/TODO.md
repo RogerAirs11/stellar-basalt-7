@@ -73,7 +73,7 @@ Next work remains evidence-based availability/identity decisions and an audience
 - [x] Add23unit/4realSQLiteAPI/3Pythoncases; candidate/main/deployfullgatesgreen, runtime2343pass/10skip,native801pass,Python300pass.
 - [x] Independently verify runtime2216839/Worker44c80c89at100%, livepaging/filteredtotal/no-store/D1nofailover, unchangedatlas andstaleanalyticsguard.
 - [x] Record durable report/receipts/continuity and keep workspaceapproximately103MB, below110MBwarning/120MBmaximum; no localdependencies.
-- [ ] Lower priority: stop existing Happy DOM atlas stylesheet fetches to localhost during unit tests; logs can emit connection-refused/AbortError on teardown. Same warning exists in earlier release; all tests/gates pass. Do not weaken real Chromium/CSP/resource-loading checks to hide this harness noise.
+- [x] Completed with public-facet release: stop existing Happy DOM atlas stylesheet fetches to localhost during unit tests; logs can emit connection-refused/AbortError on teardown. Same warning exists in earlier release; all tests/gates pass. Do not weaken real Chromium/CSP/resource-loading checks to hide this harness noise.
 
 Next substantial work remains the separately budgeted public-audience analytics/facet/search-content rebuild and guarded evidence review. This optimization does not close any of the1,125findings or certify all-source completeness.
 
@@ -87,3 +87,12 @@ Next substantial work remains the separately budgeted public-audience analytics/
 - [ ] Reconcile/push candidate and run full remote Node24CI/typecheck/build/provider/browser gates before claiming a release.
 - [ ] Audit facet-input invalidation/revision coverage; budget/backup a minimal consistent projection; implement separate atomic audience/revision-checked publication/readback/rollback tests and loader.
 - [ ] Complete broader analytics/search/people/quality rebuild separately. Keep analytics409/stale guard and1125openfindings unchanged until evidence and publication prerequisites are satisfied.
+
+
+## Public-facet live release — latest status, supersedes offline checklist
+- [x] Restore authenticated access, reconcile/push candidate, preserve private recovery; no secrets in public repo.
+- [x] Independent epoch/revision/exact-trigger CAS protocol, ordinary-mutation invalidation tests, optional runtime reader/exact fallback.
+- [x] Private prewrite backup, one minimal projection, independent offlineSQL verification, guarded publication/readback; DO NOT REPLAY.
+- [x] Candidate and main full Node24CI/PostgreSQL/browser/build gates; automatic gated production deployment and independent exactSHA/100%/D1/livefacet/atlas/privacy/authorization checks.
+- [x] Atlas edition02 live;187tables/2134columns/253FKlinks/9domains. Final receipts in2026-12-01-public-facets-release.
+- [ ] Broader public-audience analytics/search/people/quality rebuild remains a separate budgeted task; maintain409guard and1125openfindings. Guarded authorized evidence review remains; no guessed identities or blanket synchronization.

@@ -1,0 +1,17 @@
+{
+  "root": "/home/user",
+  "apparent_bytes": 88019483,
+  "allocated_bytes": 92372992,
+  "files": 1781,
+  "top_level_apparent_bytes": {
+    "index.html": 101564,
+    "horse-registry-public-facets-staging-2026-12-01.zip": 57702,
+    ".cache": 3344018,
+    ".config": 1604,
+    "horse-registry-live": 84432328,
+    "continuation-public-facets": 82267
+  },
+  "budget_bytes": 110000000,
+  "user_hard_limit_bytes": 120000000,
+  "within_budget": true
+}

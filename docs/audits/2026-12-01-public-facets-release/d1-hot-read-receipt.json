@@ -1,0 +1,28 @@
+{
+  "at": "2026-12-01T19:09:42.816367+00:00",
+  "query": "SELECT epoch,revision,payload_json FROM registry_public_facet_state\nWHERE id=1 AND audience_policy='public-active-v1' AND payload_revision=revision",
+  "d1_meta": {
+    "served_by": "v3-prod",
+    "served_by_region": "APAC",
+    "served_by_colo": "HKG",
+    "served_by_primary": true,
+    "timings": {
+      "sql_duration_ms": 0.1554
+    },
+    "duration": 0.1554,
+    "changes": 0,
+    "last_row_id": 0,
+    "changed_db": false,
+    "size_after": 456474624,
+    "rows_read": 1,
+    "rows_written": 0,
+    "total_attempts": 1
+  },
+  "payload_matches_privately_backed_publication_exactly": true,
+  "facet_groups": 9,
+  "public_horse_count": 90995,
+  "policy": "public-active-v1",
+  "epoch": "70d74a637930db936bc2ca3430014c8d",
+  "revision": 0,
+  "scope": "Measured hot SQL read only, not a complete HTTP request. No repeated old multi-scan baseline executed; SQL timing is one sample, not benchmark."
+}

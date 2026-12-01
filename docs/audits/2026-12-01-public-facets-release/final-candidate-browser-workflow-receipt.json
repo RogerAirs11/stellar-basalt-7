@@ -1,0 +1,123 @@
+{
+  "run": {
+    "id": 46722938887,
+    "name": "Database atlas browser checks",
+    "head_branch": "work/public-facet-staging-20261201",
+    "head_sha": "185ac853af143da70ecfb6e7a58d8028afb6a4ea",
+    "status": "completed",
+    "conclusion": "success",
+    "html_url": "https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46722938887",
+    "created_at": "2026-12-01T19:08:47Z",
+    "updated_at": "2026-12-01T19:12:55Z"
+  },
+  "jobs": [
+    {
+      "id": 142912995487,
+      "run_id": 46722938887,
+      "workflow_name": "Database atlas browser checks",
+      "head_branch": "work/public-facet-staging-20261201",
+      "run_url": "https://api.github.com/repos/RogerAirs11/stellar-basalt-7/actions/runs/46722938887",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOV5HoFM8AAAAhRkdAnw",
+      "head_sha": "185ac853af143da70ecfb6e7a58d8028afb6a4ea",
+      "url": "https://api.github.com/repos/RogerAirs11/stellar-basalt-7/actions/jobs/142912995487",
+      "html_url": "https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46722938887/job/142912995487",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-01T19:08:48Z",
+      "started_at": "2026-12-01T19:08:51Z",
+      "completed_at": "2026-12-01T19:12:55Z",
+      "name": "browser",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-01T19:08:52Z",
+          "completed_at": "2026-12-01T19:08:53Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-01T19:08:53Z",
+          "completed_at": "2026-12-01T19:08:55Z"
+        },
+        {
+          "name": "Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-01T19:08:55Z",
+          "completed_at": "2026-12-01T19:08:56Z"
+        },
+        {
+          "name": "Atlas route and DOM regressions",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-01T19:08:56Z",
+          "completed_at": "2026-12-01T19:09:02Z"
+        },
+        {
+          "name": "Install isolated browser harness (no app dependency change)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-01T19:09:02Z",
+          "completed_at": "2026-12-01T19:12:47Z"
+        },
+        {
+          "name": "Desktop, mobile, strict CSP, navigation and download checks",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-01T19:12:47Z",
+          "completed_at": "2026-12-01T19:12:50Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-01T19:12:50Z",
+          "completed_at": "2026-12-01T19:12:51Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-01T19:12:51Z",
+          "completed_at": "2026-12-01T19:12:51Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-01T19:12:51Z",
+          "completed_at": "2026-12-01T19:12:51Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2026-12-01T19:12:51Z",
+          "completed_at": "2026-12-01T19:12:51Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/RogerAirs11/stellar-basalt-7/check-runs/142912995487",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "runner_id": 1000005711,
+      "runner_name": "GitHub Actions 1000005711",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    }
+  ]
+}

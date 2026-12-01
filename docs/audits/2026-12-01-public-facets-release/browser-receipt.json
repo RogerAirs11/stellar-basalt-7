@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "desktop": "1440x1100",
+  "mobile": "390x844",
+  "tables": 187,
+  "csp": "strict same-origin, no inline code",
+  "csvDownload": true,
+  "horizontalOverflow": false,
+  "browserErrors": []
+}
