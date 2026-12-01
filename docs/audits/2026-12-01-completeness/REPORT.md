@@ -20,4 +20,16 @@
 - Audience-safe analytics/facet/search-content rebuild remains separate. Maintained horse counts are not freshness proof. Old registry_state revision 0 / stale 0 is not a valid freshness certificate.
 - Reconcile archived pages against the old scrape queue before new permitted collection. Respect Asbdavani's `/api` robots restriction.
 
-At this checkpoint: new Python safety tests 8/8 pass locally, remote runtime/CI pending. No new production data writes yet. Final receipts will supersede this checkpoint.
+## Verified partial data improvement
+
+- Privately backed up immutable plan, source linkage/visibility states, empty affected-table baseline, operator and conditional rollback **before writes** (private vault commit `5a045830ee1439714d5e6ef89487d681111a89db`). Refreshed source payload/basis and both providers' visibility, rehearsed production SQL and verified zero-change replay.
+- Imported and exactly verified **8,000 attributed source facts for 4,043 horses** in 241 bounded statements. Source use/country/province only; no canonical horse rows, parent/date/lifecycle or provider settings changed.
+- Actual write phase: **20,046 D1 rows written**, below24,116budget;24,091rows read. Readback28,043rows read; identity preflight8,086rows read. These are measured selected-phase costs, not a complete account-day total.
+- Exact full payload and basis readback saved privately, commit `12d3deb7954c5a815352bdb6d07239173252ee6b`; public aggregate [receipt](source-projection-receipt.json). `source_imports` ledger3complete. Do not replay this first-batch operator against now-nonempty tables.
+- This is a partial historical annotation improvement, not a new scrape or all-source freshness certification. Do not extrapolate8,000to all47,648Supabase source fields.
+
+## Code verification
+
+Candidate `5d92f7b` passed full CI [46633640584](https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46633640584): runtime/realSQLite, native review, broadPython, source/boundary gates, typecheck/build and disposablePostgreSQL parity/concurrency/rehearsal jobs. New local Python checks8/8. Main deployment verification remains pending at this checkpoint.
+
+Operating/rollback details: [source annotation runbook](../../operations/SOURCE-ANNOTATION-PROJECTION.md).

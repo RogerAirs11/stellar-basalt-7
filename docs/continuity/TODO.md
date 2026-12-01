@@ -56,4 +56,4 @@ Next work remains evidence-based availability/identity decisions and an audience
 - [x] All-file workspace budget checker with110MBwarning/<120MBusermaximum; builds/tests on remote CI only.
 - [x] Offline safe source projection planner and8localPython safety checks.
 - [ ] Verify remote runtime/CI/deployment for deterministic search discovery and matching source-basis requirement.
-- [ ] Refresh provider visibility, back up immutable partial annotation plan+baseline privately, apply only approved additive facts within quota, exact readback and rollback receipt.
+- [x] Refreshed both-provider visibility and exact source payload; verified private prewrite plan/rollback, imported8,000attributedfacts/4,043horses belowquota, exactreadback privately preserved; ledger3complete. Partial batch only.

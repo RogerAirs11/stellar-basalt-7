@@ -1,0 +1,48 @@
+{
+  "status": "complete",
+  "completed_at": "2026-12-01T11:17:35.740008+00:00",
+  "plan": {
+    "at": "2026-12-01T11:10:44.827287+00:00",
+    "rehearsal": {
+      "verified_rows": 8000,
+      "verified_horses": 4043,
+      "exact_payload_and_basis_parity": true
+    },
+    "schema_version": 1,
+    "candidate_rows": 8000,
+    "approved_rows": 8000,
+    "approved_horses": 4043,
+    "held_rows_by_reason": {},
+    "rows_written_upper_budget": 24116,
+    "payload_sha256": "4545db90731d4c367c44eb8ed8f2e5467208e73537b407e599b1c7fef1a45068",
+    "d1_preflight_identity_rows_read": 8086
+  },
+  "prewrite_backup": {
+    "repository": "RogerAirs11/horse-registry-vault",
+    "path": "audits/2026-12-01-source-projection/prewrite-plan-and-rollback.json.gz",
+    "commit": "5a045830ee1439714d5e6ef89487d681111a89db",
+    "git_blob_sha": "7358523f1e88555be40eeac65a17a17eec86b55d",
+    "bytes": 337388,
+    "sha256": "d092efd9488b57d384ff022aa2caf9584e50d63787a9feb20bd2c0327e98cfd0"
+  },
+  "postwrite_backup": {
+    "repository": "RogerAirs11/horse-registry-vault",
+    "path": "audits/2026-12-01-source-projection/verified-readback.json.gz",
+    "commit": "12d3deb7954c5a815352bdb6d07239173252ee6b",
+    "git_blob_sha": "0ee7678cec0da0de2f4f899b074b477580355806",
+    "bytes": 80984,
+    "sha256": "9210ba45191aa0846cdbadf52ac1f0ddc193a4db9afc28a685f12c5d4dad1c9b"
+  },
+  "verification": {
+    "verified_rows": 8000,
+    "verified_horses": 4043,
+    "exact_payload_and_basis_parity": true
+  },
+  "ledger_id": 3,
+  "statement_batches": 241,
+  "write_phase_rows_read": 24091,
+  "write_phase_rows_written": 20046,
+  "readback_rows_read": 28043,
+  "canonical_horse_rows_changed": 0,
+  "provider_mode_changed": false
+}
