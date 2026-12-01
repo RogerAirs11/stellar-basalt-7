@@ -1,4 +1,5 @@
 import { databaseReadMemo, servingCounts } from "../db/servingCounts";
+import { publicBrowseBatch } from "../db/publicBrowseBatch";
 import {horseSourceDetails} from './modules/sourceDetails';
 import { z } from "zod";
 import { routeMfa } from "../auth/mfa";
@@ -1448,16 +1449,18 @@ async function browseHorses(db: D1Database, url: URL): Promise<Response> {
     isSupabaseD1Database(db) ? "postgres" : "sqlite",
   );
   // Imported restricted records are private until explicitly activated.
-  // Historical materialized counters include inactive rows, so the public
-  // page and its total must use the same live visibility predicate.
+  // Only the optional transactional public counter has this same predicate;
+  // historical analytics counters must never supply browse totals.
   plan.where += " AND h.is_active=1";
   const prepareRows = () => shouldDeferRegistryProjection(plan)
     ? db.prepare(registryHorseDeepPageSelectSql(plan)).bind(...plan.bindings, plan.limit, plan.offset)
     : db.prepare(`${registryHorseSelectSql(plan.where)} ORDER BY ${plan.sortSql} ${plan.directionSql}, h.id ASC LIMIT ? OFFSET ?`).bind(...plan.bindings, plan.limit, plan.offset);
-  const [rows, totalResult] = await db.batch([
+  const [rows, totalResult] = await publicBrowseBatch(
+    db,
     prepareRows(),
     db.prepare(`SELECT COUNT(*) AS count FROM horses h${plan.countJoinsSql} WHERE ${plan.where}`).bind(...plan.bindings),
-  ]);
+    !plan.hasFilters && !isSupabaseD1Database(db),
+  );
   return registryBrowseResponse(rows, Number((totalResult.results?.[0] as { count?: number } | undefined)?.count ?? 0), plan);
 }
 
