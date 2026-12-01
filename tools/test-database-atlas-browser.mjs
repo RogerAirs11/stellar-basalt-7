@@ -24,9 +24,9 @@ try {
   desktop.on('console', (message) => { if (message.type() === 'error' && !message.text().includes('favicon.ico')) errors.push(message.text()); });
   await desktop.goto(base);
   await desktop.getByRole('status').waitFor();
-  await desktop.waitForFunction(() => document.querySelector('#load-state').textContent.includes('186 tables'));
+  await desktop.waitForFunction(() => document.querySelector('#load-state').textContent.includes('187 tables'));
   await desktop.screenshot({ path: 'artifacts/database-atlas-desktop.png', fullPage: true });
-  assert.equal(await desktop.locator('#table-list button').count(), 186);
+  assert.equal(await desktop.locator('#table-list button').count(), 187);
   await desktop.locator('#search').fill('microchip_no');
   assert.ok(await desktop.locator('#table-list button').count() > 0);
   await desktop.locator('#table-list button').first().click();
@@ -46,11 +46,11 @@ try {
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
   mobile.on('pageerror', (error) => errors.push(error.message));
   await mobile.goto(base);
-  await mobile.waitForFunction(() => document.querySelector('#load-state').textContent.includes('186 tables'));
+  await mobile.waitForFunction(() => document.querySelector('#load-state').textContent.includes('187 tables'));
   assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
   await mobile.screenshot({ path: 'artifacts/database-atlas-mobile.png', fullPage: true });
   assert.deepEqual(errors, []);
-  const result = { passed: true, desktop: '1440x1100', mobile: '390x844', tables: 186, csp: 'strict same-origin, no inline code', csvDownload: true, horizontalOverflow: false, browserErrors: errors };
+  const result = { passed: true, desktop: '1440x1100', mobile: '390x844', tables: 187, csp: 'strict same-origin, no inline code', csvDownload: true, horizontalOverflow: false, browserErrors: errors };
   await fs.writeFile('artifacts/database-atlas-browser-receipt.json', JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result));
 } finally { await browser.close(); await new Promise((resolve) => server.close(resolve)); }

@@ -44,12 +44,15 @@ describe('unlisted, row-free database atlas', () => {
     expect(worker.indexOf('const atlas = databaseAtlasResponse')).toBeLessThan(worker.indexOf('await resolveDatabaseForRequest'));
   });
   it('publishes structure only with explicit snapshot scope, keys and engine semantics', () => {
-    expect(snapshot.tables).toHaveLength(186);
+    expect(snapshot.tables).toHaveLength(187);
     expect(snapshot.domains).toHaveLength(9);
-    expect(snapshot.tables.reduce((n, table) => n + table.columns.length, 0)).toBe(2128);
+    expect(snapshot.tables.reduce((n, table) => n + table.columns.length, 0)).toBe(2134);
     expect(snapshot.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(snapshot.scope).toContain('No row data');
     expect(snapshot.tables.some((table) => table.name.endsWith('_fts_data'))).toBe(false);
+    const facetCache = snapshot.tables.find((table) => table.name === 'registry_public_facet_state')!;
+    expect(facetCache.domain).toBe('Search & analytics');
+    expect(facetCache.columns.map(c => c.name)).toEqual(['id','epoch','revision','payload_revision','audience_policy','payload_json']);
     const horses = snapshot.tables.find((table) => table.name === 'horses')!;
     expect(horses.foreignKeys.some((fk) => fk.from === 'father_id' && fk.table === 'horses')).toBe(true);
     for (const table of snapshot.tables) {

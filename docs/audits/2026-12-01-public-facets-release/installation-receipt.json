@@ -1,0 +1,28 @@
+{
+  "at": "2026-12-01T19:06:02.721554+00:00",
+  "preinstall_private_backup": {
+    "path": "audits/2026-12-01-public-facets/preinstall-backup-and-operator.json.gz",
+    "blob_sha": "9d1ff8b72bb2aedf7ea310cd14331474e2688669",
+    "sha256": "a3ad8b0f16609236ac69d38b71473cfdffea19ae869767a85b5ba89fd92acb19",
+    "bytes": 6668,
+    "commit": "f46792501c76d575e708fbd11c46ebc2917533c0"
+  },
+  "private_credential_recovery_preserved": {
+    "commit": "29e88536ec01399b81045669173b11c11841b9e3",
+    "path": "recovery/2026-12-01-public-facets/private-access-state.json.gz",
+    "bytes": 930,
+    "sha256": "6c418fc4c62e08039181bd478fc22ee00785fc058bfcc310de40e070e9ce9634"
+  },
+  "epoch": "70d74a637930db936bc2ca3430014c8d",
+  "revision": 0,
+  "trigger_names": [
+    "public_facets_insert",
+    "public_facets_delete",
+    "public_facets_update"
+  ],
+  "new_derived_rows_only": true,
+  "canonical_or_legacy_analytics_writes": 0,
+  "d1_rows_read": 1260,
+  "d1_rows_written": 6,
+  "installer_sha256": "3ae8ddaff134412a5adac8bbebe358f084283c3697daed59760671e59a056458"
+}

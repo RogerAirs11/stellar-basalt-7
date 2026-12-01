@@ -6,7 +6,15 @@ import schema from '../../src/research/schema-snapshot.json';
 const flush = async () => { for (let n = 0; n < 8; n++) await Promise.resolve(); };
 afterEach(() => { vi.unstubAllGlobals(); document.body.replaceChildren(); history.replaceState(null, '', '/'); });
 async function boot(ok = true) {
-  document.documentElement.innerHTML = html.slice(html.indexOf('<head>'));
+  // This unit fixture evaluates the client explicitly and stubs its fetch.
+  // Strip resource loaders BEFORE inserting markup so Happy DOM cannot launch
+  // independent native localhost CSS/script fetches. The original HTML, asset
+  // URLs, actual loading and strict CSP remain covered by route + Chromium tests.
+  const inert = html.slice(html.indexOf('<head>'))
+    .replace(/<link\b[^>]*rel="stylesheet"[^>]*>/gi, '')
+    .replace(/<script\b[^>]*src="[^"]*"[^>]*><\/script>/gi, '');
+  document.documentElement.innerHTML = inert;
+  expect(document.querySelector('link[rel="stylesheet"],script[src]')).toBeNull();
   const fetcher = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => ({ ok, json: async () => structuredClone(schema) }));
   vi.stubGlobal('fetch', fetcher);
   window.eval(client);
@@ -18,7 +26,7 @@ describe('scientific atlas interaction', () => {
     const fetcher = await boot();
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(fetcher.mock.calls[0][0]).toBe('/research/database-atlas/schema.json');
-    expect(document.querySelector('#load-state')!.textContent).toContain('186 tables');
+    expect(document.querySelector('#load-state')!.textContent).toContain('187 tables');
     expect(document.querySelector('#table-detail h3')!.textContent).toBe('horses');
     expect(document.querySelector('#table-detail')!.textContent).toContain('INCOMING RELATIONSHIPS');
     const search = document.querySelector<HTMLInputElement>('#search')!;

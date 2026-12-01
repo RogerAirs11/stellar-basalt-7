@@ -16,7 +16,7 @@ DOMAINS = {
  'Registry & pedigree': ('horses','horse_alias','horse_identifier','horse_lifecycle','horse_merge','horse_redirect','horse_ownership','horse_people','horse_registry','horse_reference','breeding_record','registry_metadata','registry_certificate','registry_extract','people','person_registry'),
  'Racing & competition': ('asb_','racing_','horse_racing','competition'),
  'Evidence & quality': ('source_','import_','identifier_conflict','data_quality','reconciliation','field_claim','change_request','canonical_','audit_','merge_'),
- 'Search & analytics': ('horse_search','horse_role_search','analytics_','registry_filter','registry_runtime','registry_serving','registry_state'),
+ 'Search & analytics': ('horse_search','horse_role_search','analytics_','registry_filter','registry_runtime','registry_serving','registry_public_facet','registry_state'),
  'Care & genetics': ('equine_','genetic_'),
  'Trust & access': ('attestation','issuer','horse_access','horse_claim','professional_access','person_credential','credential_','organization','directory_','publication_','registry_policy','registry_rule'),
  'Media & publishing': ('content_','horse_media','media_','dossier_','request_evidence'),
@@ -35,6 +35,7 @@ DESCRIPTIONS = {
  'asb_rating_event_occurrences':'Source-row occurrence mapping, preserving duplicate occurrences without collapsing evidence.',
  'horse_search_source':'Derived search documents. Row-count parity cannot certify document freshness.',
  'registry_serving_counts':'Transactional serving-count accelerator, not a content or source-freshness certificate.',
+ 'registry_public_facet_state':'Public-only facet cache with transactionally maintained invalidation revision and installation epoch; not general analytics/search freshness.',
  'registry_state':'Generation stamps. Older stale flags must be corroborated with current audience/content checks.',
  'users':'Account model. This page includes structure only, never account or credential records.',
 }

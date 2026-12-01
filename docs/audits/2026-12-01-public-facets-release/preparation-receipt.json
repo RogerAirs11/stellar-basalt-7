@@ -1,0 +1,26 @@
+{
+  "at": "2026-12-01T19:07:02.897073+00:00",
+  "epoch": "70d74a637930db936bc2ca3430014c8d",
+  "revision": 0,
+  "public_horse_count": 90995,
+  "fence_unchanged_through_export": true,
+  "candidate_content_sha256": "5a6237d0ca78fcd772526a14a1d2b1dd00252e896120308236059002fe3ae591",
+  "public_projection_fingerprint": "80f49a8fd2de8e88d4be138eb936b89491f0e552655098004d7d63fb052e7002",
+  "private_projection": {
+    "path": "audits/2026-12-01-public-facets/bounded-public-projection.jsonl.gz",
+    "blob_sha": "772454f769c0d8c2a59ceb3d0574a5cd4ea93e81",
+    "sha256": "fa87c3cff93230e45e8947ba2482ae7f7071f564b29e418fcb5d5aaebd3868e0",
+    "bytes": 573479,
+    "commit": "e8f521ef57916ddf6ca36b4eae9971087e6eafd3"
+  },
+  "private_prepublication_plan": {
+    "path": "audits/2026-12-01-public-facets/prepublication-plan-and-rollback.json.gz",
+    "blob_sha": "6be4d30d946ba96d52e6f63974754450cc3cbcdf",
+    "sha256": "e919b837ea8f73b05f959a8578c14fec11e89a3db0268a326f5f20e935384225",
+    "bytes": 4530,
+    "commit": "8273fcfe8322df177e48f7b205bfec2e4e13cd5f"
+  },
+  "d1_rows_read": 96915,
+  "d1_rows_written": 0,
+  "no_full_database_or_duplicate_source_import": true
+}

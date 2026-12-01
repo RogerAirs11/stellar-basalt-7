@@ -1,0 +1,15 @@
+{
+  "captured_at": "2026-12-01T19:07:18.129477+00:00",
+  "tables": 187,
+  "columns": 2134,
+  "foreign_key_column_links": 253,
+  "domains": 9,
+  "new_table": "registry_public_facet_state",
+  "all_prior_table_metadata_identical": true,
+  "structural_sha256": "3651dff5ce9e164d4def07ef44e1810b8c8e293f1f625be808df6a7600f380d3",
+  "no_rows_or_trigger_bodies_published": true,
+  "d1_rows_read": 1102,
+  "d1_rows_written": 0,
+  "row_data_requested": false,
+  "raw_sql_inventory_kept_private": true
+}

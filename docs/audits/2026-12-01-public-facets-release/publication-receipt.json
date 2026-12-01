@@ -1,0 +1,20 @@
+{
+  "at": "2026-12-01T19:07:16.687855+00:00",
+  "epoch": "70d74a637930db936bc2ca3430014c8d",
+  "revision": 0,
+  "public_horse_count": 90995,
+  "exact_payload_readback": true,
+  "guarded_update_changes": 1,
+  "legacy_analytics_state_unchanged": true,
+  "canonical_horse_or_provider_writes": 0,
+  "d1_rows_read": 2516,
+  "d1_rows_written": 1,
+  "private_readback": {
+    "path": "audits/2026-12-01-public-facets/exact-publication-readback.json.gz",
+    "blob_sha": "8bbad1a242354f09bd938bb5d88d5a084eb6f5fe",
+    "sha256": "60815ca00699318205c14bf87ffa3abc0daa51c724cbf95809af7981ed7b9a50",
+    "bytes": 6433,
+    "commit": "006cb6c2e5ff84148c511fd25c936f0e100e94e9"
+  },
+  "published_content_sha256": "5a6237d0ca78fcd772526a14a1d2b1dd00252e896120308236059002fe3ae591"
+}

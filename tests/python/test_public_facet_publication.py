@@ -137,6 +137,14 @@ class PublicFacetPublicationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 protocol.publication_params(candidate, *self.state(), self.trigger_sql())
 
+    def test_independent_sql_grouping_verifies_all_facet_lists_and_counts(self):
+        candidate = prepare.prepare(self.source)
+        with closing(sqlite3.connect(self.source)) as conn:
+            self.assertTrue(protocol.verify_sqlite_content(conn, candidate))
+            candidate['content']['facets']['breeds'][0]['count'] += 1
+            with self.assertRaisesRegex(ValueError, 'Independent offline SQL'):
+                protocol.verify_sqlite_content(conn, candidate)
+
     def test_randomized_updates_remain_exact_after_republication(self):
         rng = random.Random(5401)
         for _ in range(35):

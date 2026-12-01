@@ -70,3 +70,22 @@ def envelope(candidate, epoch, revision):
 def publication_params(candidate, epoch, revision, actual_trigger_sql):
     return [canonical_json(envelope(candidate, epoch, revision)), revision, POLICY, epoch, revision,
             *validate_triggers(actual_trigger_sql)]
+
+
+def verify_sqlite_content(conn, candidate):
+    """Independent SQL GROUP BY checks on the OFFLINE projection, no cloud IO."""
+    from prepare_public_facets import FACETS, FLAGS
+    visible = 'deleted_at IS NULL AND is_active=1'
+    result = {}
+    for key, column, limit in FACETS:
+        meaningful = f"{column} IS NOT NULL AND trim({column})<>'' AND upper(trim({column})) NOT IN ('NULL','N/A','NA','UNKNOWN','NONE','0') AND replace(trim({column}),'-','')<>''"
+        extra = ' AND is_imported=1' if key == 'importedFrom' else ''
+        rows = conn.execute(f'SELECT {column},COUNT(*) AS n FROM horses WHERE {visible}{extra} AND {meaningful} GROUP BY {column} ORDER BY n DESC,{column} COLLATE NOCASE,{column} LIMIT ?', (limit,))
+        result[key] = [{'value': row[0], 'count': row[1]} for row in rows]
+    result['decades'] = [{'value': r[0], 'count': r[1]} for r in conn.execute(f'SELECT CAST(birth_year/10 AS INTEGER)*10 AS decade,COUNT(*) FROM horses WHERE {visible} AND birth_year BETWEEN 1500 AND 2200 GROUP BY decade ORDER BY decade DESC LIMIT 80')]
+    result['lifecycle'] = [{'value': r[0], 'count': r[1]} for r in conn.execute(f"SELECT CASE WHEN is_dead=1 THEN 'deceased' ELSE 'active' END AS label,COUNT(*) AS n FROM horses WHERE {visible} GROUP BY label ORDER BY n DESC,label COLLATE NOCASE,label")]
+    result['flags'] = [{'value': key, 'count': conn.execute(f'SELECT COUNT(*) FROM horses WHERE {visible} AND {column}=1').fetchone()[0]} for key, column in FLAGS]
+    total = conn.execute(f'SELECT COUNT(*) FROM horses WHERE {visible}').fetchone()[0]
+    if candidate['content'] != {'publicHorseCount': total, 'facets': result}:
+        raise ValueError('Independent offline SQL facet verification failed')
+    return True
