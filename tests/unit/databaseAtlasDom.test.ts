@@ -31,7 +31,7 @@ describe('scientific atlas interaction', () => {
     search.value = 'does_not_exist_976'; search.dispatchEvent(new Event('input'));
     expect(document.querySelector('#table-list')!.textContent).toContain('No matching tables');
     search.value = ''; search.dispatchEvent(new Event('input'));
-    const domain = document.querySelector<HTMLSelectElement>('#domain')!;
+    const domain = document.querySelector('#domain')! as unknown as HTMLSelectElement;
     domain.value = 'Racing & competition'; domain.dispatchEvent(new Event('change'));
     expect(document.querySelector('#table-list')!.textContent).toContain('racing_results');
     expect(document.querySelector('#table-list')!.textContent).not.toContain('auth_mfa_factors');
