@@ -76,3 +76,14 @@ Next work remains evidence-based availability/identity decisions and an audience
 - [ ] Lower priority: stop existing Happy DOM atlas stylesheet fetches to localhost during unit tests; logs can emit connection-refused/AbortError on teardown. Same warning exists in earlier release; all tests/gates pass. Do not weaken real Chromium/CSP/resource-loading checks to hide this harness noise.
 
 Next substantial work remains the separately budgeted public-audience analytics/facet/search-content rebuild and guarded evidence review. This optimization does not close any of the1,125findings or certify all-source completeness.
+
+
+## Offline public-facet continuation — NOT a live release
+- [x] Recheck coworker atlas using page-fetch tool; preserve schema-only/privacy distinction and unchanged assets.
+- [x] Restore public Git origin after snapshot reset and fresh-fetch9b1f7ff; verify missing authenticated push is a real blocker, not a claimed completed push.
+- [x] Prepare read-only/offline/public-only facet candidate builder + verifier, separate artifact kind, one projection, local snapshot/revision/hash/budget/overwrite guards.
+- [x]16newcases/41focusedPythonpasses, zero productionDBqueries or writes, no localdependencies; stage credential-free Gitbundle/patch/report in Drive for reset recovery.
+- [ ] Restore GitHub write/bootstrap private-vault access and Cloudflare management/deployment credentials securely. No app-side bypass or public secret encoding.
+- [ ] Reconcile/push candidate and run full remote Node24CI/typecheck/build/provider/browser gates before claiming a release.
+- [ ] Audit facet-input invalidation/revision coverage; budget/backup a minimal consistent projection; implement separate atomic audience/revision-checked publication/readback/rollback tests and loader.
+- [ ] Complete broader analytics/search/people/quality rebuild separately. Keep analytics409/stale guard and1125openfindings unchanged until evidence and publication prerequisites are satisfied.
