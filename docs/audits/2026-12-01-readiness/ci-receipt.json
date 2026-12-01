@@ -1,0 +1,156 @@
+{
+  "run": {
+    "id": 46627638480,
+    "name": "CI",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "6eec3f6e6cbd9d5d9726b0cfd489e4163e99f95c",
+    "html_url": "https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46627638480",
+    "created_at": "2026-12-01T10:32:42Z",
+    "updated_at": "2026-12-01T10:41:22Z"
+  },
+  "jobs": [
+    {
+      "name": "SQLite-to-PostgreSQL migration parity gate",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Initialize containers",
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout",
+          "conclusion": "success"
+        },
+        {
+          "name": "Setup Node",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install dependencies",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run pg-parity-gate (migrations + integrity probes)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run pg-execution-parity (P01: same seed + command sequence on PostgreSQL, isolated schema)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Create disposable hr_test database (R96 N02/N03 gating rule)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run pg-r96-concurrency (R96 N02: adapter-backed refund/standing/consent races)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run r96-n03-rehearse (R96 N03: R95->R96 SQLite upgrade + blocked-migration stop condition)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Setup Node",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Checkout",
+          "conclusion": "success"
+        },
+        {
+          "name": "Stop containers",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "name": "Typecheck + Tests + Build",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout",
+          "conclusion": "success"
+        },
+        {
+          "name": "Setup Node",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install dependencies",
+          "conclusion": "success"
+        },
+        {
+          "name": "Typecheck (tsc --noEmit)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Tests (vitest, real SQLite)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete native review regression suites (R95-R106)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Source and boundary gates",
+          "conclusion": "success"
+        },
+        {
+          "name": "Python regression suites (includes overlapping native bridge)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Build (cloudflare bundle, anti-theft minified)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Setup Node",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Checkout",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "log_summaries": [
+    {
+      "job_name": "SQLite-to-PostgreSQL migration parity gate",
+      "conclusion": "success",
+      "summary": [
+        "2026-12-01T10:33:36.4993391Z pg-r96-concurrency: 9/9 scenarios passed"
+      ]
+    },
+    {
+      "job_name": "Typecheck + Tests + Build",
+      "conclusion": "success",
+      "summary": [
+        "2026-12-01T10:36:26.9378281Z  Test Files  221 passed | 1 skipped (222)",
+        "2026-12-01T10:36:26.9393915Z       Tests  2309 passed | 10 skipped (2319)",
+        "2026-12-01T10:38:12.0611989Z \u2139 tests 801",
+        "2026-12-01T10:38:12.0612972Z \u2139 pass 801",
+        "2026-12-01T10:38:12.0613319Z \u2139 fail 0",
+        "2026-12-01T10:40:41.8560054Z Ran 281 tests in 142.962s",
+        "2026-12-01T10:41:19.2555380Z Production frontend asset validation passed (dist): heritage=7, equidata-elite=7, retro-astra=0, fei-classic=2, classic-registry=0, modern-horse=0."
+      ]
+    }
+  ]
+}

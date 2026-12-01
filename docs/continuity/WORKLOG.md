@@ -46,3 +46,11 @@
 - Actual total operation cost (schema/counter/import/verification): 16,983 billed row writes and 586,833 reads, below 30,000 write stop and conservative import budget. D1 size after: 452,915,200 bytes. No paid service/R2.
 - Verified private postwrite readback/operator-source archive e7de9529...; selected backups only, not full DB snapshots.
 - Added metadata-path correction alongside health: /platform/meta now uses maintained current horse/search counts and flags its remaining September-derived summary stale, rather than contradicting /health. Focused real-DB regression passes; final main CI/deploy receipt still pending.
+
+
+## 2026-12-01 — final readiness release verified
+- Main runtime `6eec3f6e6cbd9d5d9726b0cfd489e4163e99f95c` passed BOTH complete CI jobs in run 46627638480. No remaining red check: runtime2,309 pass/10skip, native801/801, Python281/281, source/boundary gates, typecheck/build, disposable PG parity/execution/concurrency9/9/rehearsal all green.
+- Strengthened deployment run 46627638297 succeeded only after runtime/native/source/Python/build gates; Worker `a9391486-4154-47d4-99e8-e0029f9c2141` serves100%. Deployment annotation equals sourceSHA, actual DB binding/mode stillD1/no failover.
+- Live200 health/platform-meta/racing/registry withprivate,no-store. Both public count paths now90,995, maintained source; old analytics correctlystale/notready. Existing full-analytics audience guard409 preserved. No PII or permission decision added to shared cache.
+- Saved final report and safe CI/deployment/data/private-backup receipts. Refetched archive (unchanged89b7dfa). Final docs-only continuity commit/push will verify origin/main equality; it does not redeploy code.
+- Outstanding identity/withdrawal decisions, raw-to-accepted rating promotion and audience-safe derived-content rebuild remain in TODO, without pretending a blanket merge is finished.

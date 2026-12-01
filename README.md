@@ -4,6 +4,8 @@
 
 **1 December 2026:** production `equine-registry-live` uses **D1 (`d1_full`)**. Supabase and Turso accept real SQL again, but their contents differ; they are not interchangeable synchronized copies. See the [fresh database/scrape audit](docs/audits/2026-12-01/REPORT.md) and its exact evidence. The release notes below are preserved history, not current provider/count assertions.
 
+**Latest readiness follow-up:** [verified improvements and release](docs/audits/2026-12-01-readiness/REPORT.md). All nine native failures repaired; full main CI and strengthened deployment green. D1 now preserves all 3,394 saved rating-source occurrences without guessing identities/distances, and health/metadata use current one-row maintained counts. See [safe operation/rollback](docs/operations/D1-SERVING-AND-EVIDENCE.md); provider conflicts and audience-safe analytics rebuild are still explicit follow-up work.
+
 ---
 
 # R147 — historical local implementation candidate (0.89.0 / contract 2.32.0)

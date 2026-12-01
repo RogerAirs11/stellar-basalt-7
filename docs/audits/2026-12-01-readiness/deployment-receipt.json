@@ -1,0 +1,148 @@
+{
+  "date": "2026-12-01",
+  "source_revision": "6eec3f6e6cbd9d5d9726b0cfd489e4163e99f95c",
+  "github_actions": {
+    "id": 46627638297,
+    "name": "Deploy to Cloudflare",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "6eec3f6e6cbd9d5d9726b0cfd489e4163e99f95c",
+    "html_url": "https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46627638297",
+    "created_at": "2026-12-01T10:32:42Z",
+    "updated_at": "2026-12-01T10:41:57Z"
+  },
+  "cloudflare_deployment": {
+    "id": "0f5ce968-088a-4aab-a7af-0ec49065d421",
+    "source": "wrangler",
+    "strategy": "percentage",
+    "annotations": {
+      "workers/message": "GitHub 6eec3f6e6cbd9d5d9726b0cfd489e4163e99f95c",
+      "workers/triggered_by": "deployment"
+    },
+    "versions": [
+      {
+        "version_id": "a9391486-4154-47d4-99e8-e0029f9c2141",
+        "percentage": 100
+      }
+    ],
+    "created_on": "2026-12-01T10:41:43.155888Z"
+  },
+  "provider_mode": "d1_full",
+  "d1_database_id": "f527d88f-c274-4a11-8d17-37dc43ba9027",
+  "validation": {
+    "runtime_tests_passed": 2309,
+    "runtime_tests_skipped": 10,
+    "native_tests_passed": 801,
+    "native_tests_failed": 0,
+    "python_tests_passed": 281,
+    "full_main_ci": "success",
+    "source_and_boundary_gates": "passed",
+    "typecheck": "passed",
+    "build_minification_asset_validation": "passed",
+    "postgresql_parity_execution_concurrency_rehearsal": "passed"
+  },
+  "live_checks": [
+    {
+      "path": "/api/health",
+      "status": 200,
+      "seconds": 0.571,
+      "cache_control": "private, no-store",
+      "health": {
+        "ok": true,
+        "applicationVersion": "0.101.0",
+        "contractVersion": "2.35.0",
+        "analyticsReady": false,
+        "analyticsSchemaVersion": "2.1.0",
+        "analyticsAlgorithmVersion": "2.1.0",
+        "analyticsSourceRevision": "sha256:a5406054702e6188e9a4dac44004b64e3c0af6ae358d02c12abd9117744000cf",
+        "horses": 90995,
+        "searchRows": 90995,
+        "users": 2,
+        "env": "production",
+        "dataMode": "client",
+        "datasetProvenance": "unspecified",
+        "searchReady": true,
+        "snapshotStale": true,
+        "database": {
+          "mode": "d1_full",
+          "primary": "d1",
+          "active": "d1",
+          "failoverUsed": false
+        },
+        "countsSource": "maintained",
+        "analyticsCountParity": false
+      }
+    },
+    {
+      "path": "/api/platform/meta",
+      "status": 200,
+      "seconds": 0.837,
+      "cache_control": "private, no-store",
+      "horse_count": 90995,
+      "snapshot_stale": true,
+      "health_horse_count": 90995,
+      "stale_header": "1"
+    },
+    {
+      "path": "/api/racing/races?limit=1",
+      "status": 200,
+      "seconds": 0.357,
+      "cache_control": "private, no-store",
+      "returned_rows": 1,
+      "total": 12950
+    },
+    {
+      "path": "/api/horses?limit=1",
+      "status": 200,
+      "seconds": 0.401,
+      "cache_control": "private, no-store",
+      "returned_rows": 1,
+      "total": 90995
+    },
+    {
+      "path": "/api/analytics/registry",
+      "status": 409,
+      "seconds": 0.349,
+      "cache_control": "private, no-store",
+      "guard_preserved": true,
+      "response_keys": [
+        "error"
+      ]
+    }
+  ],
+  "counter_read_meta": {
+    "served_by": "v3-prod",
+    "served_by_region": "APAC",
+    "served_by_colo": "HKG",
+    "served_by_primary": true,
+    "timings": {
+      "sql_duration_ms": 0.1405
+    },
+    "duration": 0.1405,
+    "changes": 0,
+    "last_row_id": 0,
+    "changed_db": false,
+    "size_after": 452915200,
+    "rows_read": 1,
+    "rows_written": 0,
+    "total_attempts": 1
+  },
+  "release_job_summaries": [
+    {
+      "job_name": "deploy",
+      "conclusion": "success",
+      "summary": [
+        "2026-12-01T10:36:35.0410522Z  Test Files  221 passed | 1 skipped (222)",
+        "2026-12-01T10:36:35.0423797Z       Tests  2309 passed | 10 skipped (2319)",
+        "2026-12-01T10:38:21.4267851Z \u2139 tests 801",
+        "2026-12-01T10:38:21.4268547Z \u2139 pass 801",
+        "2026-12-01T10:38:21.4268824Z \u2139 fail 0",
+        "2026-12-01T10:40:57.3999638Z Ran 281 tests in 148.924s",
+        "2026-12-01T10:41:36.5268496Z Production frontend asset validation passed (dist): heritage=7, equidata-elite=7, retro-astra=0, fei-classic=2, classic-registry=0, modern-horse=0.",
+        "2026-12-01T10:41:41.3339800Z Total Upload: 2055.05 KiB / gzip: 524.82 KiB",
+        "2026-12-01T10:41:44.5991269Z Current Version ID: a9391486-4154-47d4-99e8-e0029f9c2141"
+      ]
+    }
+  ],
+  "source_archive_revision": "89b7dfa4272c4e69dd1016132c2866347f2d64de"
+}

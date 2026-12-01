@@ -22,7 +22,7 @@
 - [x] Install/verify optional transactional D1 serving counts; one-row hot read, lifecycle/rollback/randomized parity tests.
 - [x] Import entire rating export to collision-safe attributed evidence: 3,391 events and all 3,394 occurrences, exact content/ordinal readback, legacy 1,400 rows untouched.
 - [x] Save verified postwrite readback and operator source privately, with public aggregate receipts.
-- [ ] Verify final main CI, strengthened automatic deployment and actual live health/metadata/racing reads; record exact SHA and Worker version.
+- [x] Final main CI 46627638480 and strengthened automatic deployment 46627638297 both green. Live health/metadata/racing/horse reads verified; exact SHA/version in readiness deployment receipt.
 
 ## Earlier QA findings — superseded by readiness receipts, no blanket feature certification
 - [x] Initial native-review suite 792/9 failure record preserved in docs/audits/2026-12-01/independent-ci-receipt.json. All nine diagnosed/repaired; current native suite 801/801, no permission code changes.
@@ -41,3 +41,12 @@
 - [ ] Add receipt/stamp-based scheduled drift detection; avoid full-book OFFSET scans and duplicate scrapers.
 
 **No blanket synchronization or full partner-data completeness is claimed.**
+
+
+## Final readiness checkpoint
+- [x] Deployed runtime 6eec3f6; Worker a9391486-4154-47d4-99e8-e0029f9c2141 at 100%, D1 primary, no failover.
+- [x] Final gates: runtime 2,309 pass/10 skip; native801/801; Python281/281; complete source gates/build/typecheck and disposable PG job green.
+- [x] Health and metadata both report90,995 horses and flag old analytic summary stale; analytics audience guard still returns409 rather than exposing an unverified cohort.
+- [x] Push final report/receipts/memory and verify remote SHA (final command enforces equality).
+
+Next work remains evidence-based availability/identity decisions and an audience-safe derived analytics/content rebuild, not another blind mirror or duplicate scrape.
