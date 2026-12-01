@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-01",
+  "source_revision": "f6a9a040d35aa02d6b4b887d839f1d49e9395cce",
+  "github_actions": {
+    "id": 46617417622,
+    "name": "Deploy to Cloudflare",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "f6a9a040d35aa02d6b4b887d839f1d49e9395cce",
+    "html_url": "https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46617417622",
+    "created_at": "2026-12-01T09:32:03Z",
+    "updated_at": "2026-12-01T09:35:37Z"
+  },
+  "cloudflare_deployment": {
+    "id": "38a8e1a3-e372-415b-b72f-76a9790e32f4",
+    "source": "wrangler",
+    "strategy": "percentage",
+    "annotations": {
+      "workers/message": "GitHub f6a9a040d35aa02d6b4b887d839f1d49e9395cce",
+      "workers/triggered_by": "deployment"
+    },
+    "versions": [
+      {
+        "version_id": "fcec3fec-cb02-4c3e-ab63-ae9945974ef2",
+        "percentage": 100
+      }
+    ],
+    "created_on": "2026-12-01T09:35:24.206597Z"
+  },
+  "provider_mode": "d1_full",
+  "live_checks": [
+    {
+      "path": "/api/health",
+      "status": 200,
+      "seconds": 0.377,
+      "cache_control": "private, no-store",
+      "body_valid_json": true,
+      "health": {
+        "ok": true,
+        "applicationVersion": "0.101.0",
+        "contractVersion": "2.35.0",
+        "analyticsReady": true,
+        "analyticsSchemaVersion": "2.1.0",
+        "analyticsAlgorithmVersion": "2.1.0",
+        "analyticsSourceRevision": "sha256:a5406054702e6188e9a4dac44004b64e3c0af6ae358d02c12abd9117744000cf",
+        "horses": 78089,
+        "searchRows": 78089,
+        "users": 2,
+        "env": "production",
+        "dataMode": "client",
+        "datasetProvenance": "unspecified",
+        "searchReady": true,
+        "snapshotStale": false,
+        "database": {
+          "mode": "d1_full",
+          "primary": "d1",
+          "active": "d1",
+          "failoverUsed": false
+        }
+      }
+    },
+    {
+      "path": "/api/racing/races?limit=1",
+      "status": 200,
+      "seconds": 0.382,
+      "cache_control": "private, no-store",
+      "body_valid_json": true,
+      "returned_rows": 1,
+      "total": 12950
+    },
+    {
+      "path": "/api/horses?limit=1",
+      "status": 200,
+      "seconds": 0.213,
+      "cache_control": "private, no-store",
+      "body_valid_json": true,
+      "returned_rows": 1,
+      "total": 90995
+    }
+  ],
+  "database_data_writes_in_this_audit": 0,
+  "validation": {
+    "runtime_tests_passed": 2304,
+    "runtime_tests_skipped": 10,
+    "offline_audit_tests_passed": 4,
+    "typecheck": "passed",
+    "build_and_asset_validation": "passed"
+  }
+}

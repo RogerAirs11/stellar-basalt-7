@@ -1,0 +1,9 @@
+{
+  "repository": "RogerAirs11/horse-registry-vault",
+  "path": "audits/2026-12-01/selected-audit-snapshots.tar.gz",
+  "commit": "06cd24132b809c48eb489604fb9e0fbe6550b710",
+  "blob_sha": "336bff971c166e57ade6f89556295503c64544b1",
+  "bytes": 3063774,
+  "sha256": "eab93602a1ca9dbb57c03959cb4d50a5a202857302ea5fb6b2c650317f0dd400",
+  "scope": "Partial audit projections and selected source tables, NOT a complete database backup"
+}

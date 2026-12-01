@@ -25,7 +25,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: "24"
           cache: npm
 
       - name: Install dependencies
@@ -34,22 +34,8 @@ jobs:
       - name: Typecheck (tsc --noEmit)
         run: npm run typecheck
 
-      - name: Tests (vitest)
-        env:
-          # wrangler requires a local Postgres string to resolve the Hyperdrive
-          # binding in cloudflare mode. The tests never open it — they only need
-          # binding resolution to succeed. Without this the whole suite aborts
-          # at startup with "no local hyperdrive connection string".
-          CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_SUPABASE_HYPERDRIVE: postgres://user:pass@localhost:5432/postgres
-        # --mode cloudflare skips the local-SQLite dev plugin (vite.config.ts
-        # selects localSqliteApiPlugin only outside cloudflare mode). Without
-        # the mode, vitest initialises that plugin and aborts because
-        # data/generated/horse-registry.sqlite is generated, never committed.
-        run: npx vitest run --mode cloudflare
-      # Known pre-existing failures unrelated to this tree:
-      #   tests/unit/offers.test.ts            (needs a seeded local SQLite DB)
-      #   tests/unit/privacyMatrix.test.ts     (cache-header assertion drift)
-      #   tests/integration/r108-*.test.tsx    (journey harness, same root cause)
+      - name: Tests (vitest, real SQLite)
+        run: npx vitest run --maxWorkers=4
 
       - name: Complete native review regression suites (R95-R106)
         run: npm run test:review-native
@@ -73,7 +59,7 @@ jobs:
   # SQLite side (vitest + python migration smoke run there and on main deploys);
   # this job proves the ENTIRE migrations/*.sql chain translates through the
   # production translator (src/db/sqliteSqlToPostgres.ts) and applies cleanly to a
-  # disposable PostgreSQL (production runs supabase_full — Postgres is canonical),
+  # disposable PostgreSQL (production currently runs d1_full; Postgres remains a supported adapter),
   # producing the integrity objects verified live in R74. postgres:15 remains
   # a historical compatibility baseline; it does not attest the deployed major.
   # R108 release approval additionally requires the same suite on the current
@@ -103,7 +89,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: "24"
           cache: npm
 
       - name: Install dependencies

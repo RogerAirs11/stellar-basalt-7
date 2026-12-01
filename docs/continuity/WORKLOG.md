@@ -16,3 +16,9 @@
 - Restored missing test configuration; full local tests exposed two old regressions (expired fixed-date test grant, aggregate cache policy). Fixed both; 36 relevant tests passed. Full initial run: 2,302 passed, 2 failed, 10 skipped. Typecheck passed with 1.5 GB heap; production build/minification and frontend asset validation passed.
 - Added offline export audit + four Python tests. No production data writes or paid resources.
 - Configured missing encrypted Cloudflare Actions secrets. Code push will exercise full automatic deployment gate; final status belongs in a separate verified receipt.
+
+## 2026-12-01 — verified deploy and independent CI follow-up
+- Runtime revision f6a9a04 deployed successfully by Actions run 46617417622. Full runtime: 2,304 pass / 10 skip; Python audit: 4 pass; typecheck and build passed. Worker fcec3fec-cb02-4c3e-ab63-ae9945974ef2 serves 100%, d1_full. Live health, one-horse registry page and one-race page returned 200/private,no-store.
+- Selected private identity/stat/schema evidence backed up to horse-registry-vault with SHA-256/blob/size verification (partial snapshots, NOT full backups).
+- Separate historical CI workflow exposed two more harness problems: Node22 instead of the tested Node24 runtime, and dossier live-world fixture expiry fixed at midnight Dec 1. Updating CI runtime/worker cap and fixture lifetime; strengthened F4 to require both authorized claims and counter=2 instead of letting two denied claims pass. No product permission logic changed.
+- Health summary reports 78,089 horses/searchRows while current registry page reports 90,995 active/nondeleted. snapshotStale=false does not establish fresh parity; do not present the health cached count as live total. Follow-up snapshot provenance/refresh review needed; no summary data changed here.

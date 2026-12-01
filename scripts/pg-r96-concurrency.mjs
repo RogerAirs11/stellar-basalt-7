@@ -350,7 +350,9 @@ async function main() {
     const [linkInsert] = await dbA.batch(dossierCommands.createDossierLinkStatements(dbA, {
       operationId: crypto.randomUUID(), actorUserId: "n07-seller", actorRole: "user",
       dossierId: Number(dossierRow.id), tokenHash: "f".repeat(63) + String(linkIndex),
-      expiresAt: "2026-12-01T00:00:00.000Z", recipientUserId: null,
+      // The production claim also checks the database clock, not only NOW.
+      // A fixed December 1 expiry made this live-world fixture expire in CI.
+      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), recipientUserId: null,
     }));
     return Number(linkInsert.meta.last_row_id);
   }
@@ -390,7 +392,7 @@ async function main() {
   const raceF4 = await Promise.allSettled([claimChanges(dbA, n07Link3), claimChanges(dbB, n07Link3)]);
   const f4Claims = raceF4.map((r) => (r.status === "fulfilled" ? r.value : pgErrorClass(r.reason)));
   const f4Counter = Number((await admin.unsafe(`SELECT access_count::int AS n FROM dossier_share_links WHERE id=$1`, [n07Link3]))[0].n);
-  record("F4-dossier-claims-never-lost-or-double-counted", f4Counter === f4Claims.reduce((sum, v) => sum + (v === 1 ? 1 : 0), 0),
+  record("F4-dossier-claims-never-lost-or-double-counted", f4Claims.every((claim) => claim === 1) && f4Counter === 2,
     `claims=${JSON.stringify(f4Claims)}, counter=${f4Counter}`);
 
   // -----------------------------------------------------------------------
