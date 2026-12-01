@@ -21,15 +21,15 @@ Updated: 2026-12-01. Read this and TODO.md / WORKLOG.md at the start of every se
 - Keep database writes explicit, backed up, resumable, idempotent, and within a measured read/write budget. Never merge horses using name alone.
 - One authoritative writer; do not silently switch provider or overwrite richer secondary data.
 - Registry endpoints are deliberately excluded from shared edge caching because visibility withdrawal and consent must take effect immediately. Do not follow the old blanket-cache suggestion without an invalidation design.
-- Existing auto-deploy workflow triggers on all main pushes. Use `[skip ci]` for documentation-only checkpoints. Runtime changes need tests and an explicit deployment receipt, not a docs-triggered deploy.
+- Auto-deploy now triggers on main pushes except docs/** and **/*.md-only changes. Use `[skip ci]` for documentation-only checkpoints. Runtime changes need tests and an explicit deployment receipt, not a docs-triggered deploy.
 - Never assume historical documentation proves a job completed. Check actual table contents and receipts.
 
 ## Dec 1 findings so far (read-only)
 - D1 has 95,652 horses, 122,807 racing_results, 14,757 horse_racing_stats, 4,254 horse_profiles_archive, 119 doping verdicts, 65 drug observations, 1,400 rating-history rows.
 - D1 archive reduced to 256 rows (not 17,659); cleanup therefore partially happened since the old report. Do not blindly rerun destructive cleanup.
 - D1 source detail/basis and rating_observations tables are empty.
-- Supabase contains substantial additional source datasets (public source details, news, rankings, source_catalog) absent from D1. Estimated table statistics are not exact counts.
-- Drive contains newer Nov 27 v2 exports: 5,647 horse summaries, 34,253 race rows, 490 doping rows, 3,394 rating-history rows. Verify file hashes/content and ingestion status before claiming they are merged.
+- Supabase contains substantial additional source datasets (public source details, news, rankings, source_catalog) absent from D1. Exact targeted counts and full relevant table/column inventory are in the dated audit.
+- Drive contains newer Nov 27 v2 exports: 5,647 horse summaries, 34,253 race rows, 490 doping rows, 3,394 rating-history rows. Hashes are now verified: all four equal the GitHub exports ignoring BOM; ingestion is partial, not complete.
 - The GitHub connector is unsupported here; authenticated Git/REST works. Drive connector works. Tokens must stay in environment/temporary excluded credential paths and managed secrets, not public repos.
 
 
@@ -48,3 +48,17 @@ Updated: 2026-12-01. Read this and TODO.md / WORKLOG.md at the start of every se
 - GitHub Actions previously had NO Cloudflare secrets and every deploy failed. Configured encrypted CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (names only in Git). deploy.yml now gates full Vitest + offline audit tests, then build and --minify deploy. Docs-only paths ignored. No new provider credential was committed.
 - Baseline deployed Worker version before this work: 4392c452-eae3-44fd-9d5f-52681c7d0c67. Final version is recorded in dated deployment receipt, not guessed from package version.
 - NO production database/schema writes, horse creation, parent replacement or mass sync in this audit. This avoids destroying richer secondary data while actual field precedence is unresolved.
+
+
+## Verified release and follow-up validation
+- Runtime revision f6a9a04 deployed successfully with 2,304 runtime tests passed / 10 skipped, 4 Python audit tests passed, typecheck/build/asset validation passed. Follow-up revision 28a2edd only aligns independent CI/runtime fixtures; use docs/audits/2026-12-01/deployment-receipt.json for the final deployed version/SHA.
+- Private audit projection archive is now durably stored in horse-registry-vault/audits/2026-12-01/selected-audit-snapshots.tar.gz. Remote blob and size verified; SHA-256 receipt in public audit. This is a partial audit backup, not all records/tables.
+- Independent CI initially failed on --mode cloudflare bundling node:sqlite in frontend tests, plus expired fixed December 1 PostgreSQL concurrency fixture. Follow-up uses tested Node24/plain Vitest and current-clock link expiry; strengthens F4 two-claim invariant. Final independent-CI outcome is recorded in dated validation evidence, not assumed from deployment success.
+- Live health counts remain based on a stored 78,089-horse summary; registry page and SQL show 90,995 active/nondeleted. Health snapshotStale=false is not proof of count parity. Investigate provenance/invalidation before refreshing with quota-expensive scans or treating it as new data loss.
+
+
+## Final Dec 1 release receipt
+- Latest deployed source revision: 28a2edd060c88a89ae4f60dbd4af171532c31ada; Worker version ad9ac120-726f-444a-8097-a05c52408432 at 100%, d1_full. Successful deploy run 46618526727; exact deployment annotation and live three-endpoint 200 checks verified.
+- Independent CI run 46618527669: PostgreSQL migration/execution/concurrency/rehearsal job PASS (9/9 concurrency). Quality job passed typecheck and all 2,304 runtime tests /10 skipped, then native-review suite 792 PASS /9 FAIL. Later source gates/broad Python/build there were skipped; deployment workflow built successfully separately. Overall CI remains RED; never claim all CI passed.
+- Native failures: missing seed/demo.sql; obsolete source-text listener matcher; hard-coded supabase_full-primary expectation versus d1_full; demo/production entitlement null fixture; five refund/access-review tests returning null/wrong outcome. Payment/refund cases need investigation, not silent test weakening or permissions changes. See independent-ci-receipt.json for exact test names.
+- Final documentation-only commit follows deployed source; no runtime divergence or additional deploy is intended for documentation-only changes.

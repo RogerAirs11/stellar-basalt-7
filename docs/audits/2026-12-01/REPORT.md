@@ -51,7 +51,7 @@ Keyset-exported each provider's horse IDs and a small identity-state projection,
 - Turso contains every D1 ID **plus 1,025 additional IDs**. It also differs from D1 on 287 sire IDs, 367 dam IDs, and 3,626 birth years among common IDs.
 - Common D1/Turso IDs have identical activity/deletion flags, but that is not proof the rest of their facts agree.
 
-`identity-drift-summary.json` contains aggregate proof. The private vault holds compressed identity projections for a controlled follow-up. Parent disagreements are not automatically resolved in either direction.
+`identity-drift-summary.json` contains aggregate proof. The private vault holds compressed identity projections for a controlled follow-up, with remote blob/size/hash verification recorded in `private-backup-receipt.json`. This is a **partial audit snapshot, not a complete database backup**. Parent disagreements are not automatically resolved in either direction.
 
 ## 3. Are the saved scrapes complete and merged?
 
@@ -136,7 +136,25 @@ The existing privacy test also caught aggregate HTTP-cache drift. Public snapsho
 - Automatic deploy now runs the full runtime test suite and the offline audit tests before building/deploying. Worker deployment explicitly minifies code. Documentation-only changes do not trigger that deploy.
 - Minification is a size/reading-speed deterrent, not a promise that browser code cannot be copied. Extra runtime obfuscation was not added.
 
-The final deployment receipt and test results are recorded separately once completed. Initial full-suite run was 2,302 passed, two failed, ten skipped; both identified failures were fixed and their focused suites passed. Do not mistake that initial run for the final gate.
+The first verified release (`f6a9a04`, Actions run `46617417622`) passed **2,304 runtime tests**, with ten skipped, plus **four offline audit tests**, typecheck and production build/asset validation. It deployed successfully with D1 still primary. Initial full-suite results (2,302 passed / two failed) are historical failure evidence, not the final gate.
+
+The separate older CI workflow then exposed two additional test-harness issues: its `--mode cloudflare` tried to bundle `node:sqlite` in two frontend journey tests, and the real PostgreSQL concurrency fixture had a fixed dossier-link expiry at midnight on 1 December. The follow-up aligns CI with the verified Node 24/plain Vitest setup, removes that expired fixture date, and **strengthens** the two-authorized-claim check to require two increments, rather than permitting two zero-row claims to pass. Product dossier permissions were not changed. Final release/CI receipts below record the follow-up outcome.
+
+### Final verified release and remaining QA limits
+
+- **Deployed source:** `28a2edd060c88a89ae4f60dbd4af171532c31ada`.
+- **Successful automatic deployment:** [Actions run 46618526727](https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46618526727).
+- **Cloudflare Worker version:** `ad9ac120-726f-444a-8097-a05c52408432`, serving 100%; deployment annotation matches that exact GitHub SHA. Provider remains `d1_full` with no failover.
+- **Release gate:** 2,304 runtime tests passed / ten skipped; four offline export-audit tests passed; typecheck, build, minification and frontend asset validation passed. Worker gzip upload: 524.56 KiB. This is not the total browser download size.
+- **Independent PostgreSQL job:** migration-chain parity, execution parity, all nine concurrency scenarios and the blocked-migration rehearsal passed on disposable PostgreSQL 15. This does not certify a different production PostgreSQL major.
+- **Independent CI overall is NOT green:** [run 46618527669](https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46618527669) passed the same 2,304 runtime tests, then its separate older native-review suite finished **792 passed / nine failed (801 total)**. Failures include missing `seed/demo.sql`, a source-text scroll-listener check, a hard-coded Supabase-primary assertion despite current D1 config, one demo/production-grant fixture, and five refund/access-review cases. The latter cases require focused investigation; they are not automatically dismissed as harmless fixture failures. No product payment/refund permissions were relaxed to make them pass.
+- Consequently that CI job skipped its later source/boundary gates, broad Python suite and build. The **deployment workflow's** own typecheck/runtime/offline-audit/build gates passed independently. Deployment success is **not** blanket approval of every historical application feature.
+
+Exact receipts: `deployment-receipt.json` and `independent-ci-receipt.json`. The remaining native-suite failures are preserved in TODO rather than hidden, skipped or reclassified as success.
+
+### Health summary limitation found after deployment
+
+All three live checks returned HTTP 200 and `private, no-store`: health, a one-row horse page and a one-row race page. However, the health endpoint's stored summary reports **78,089** horses/search rows while the registry page and fresh SQL report **90,995** active/nondeleted horses. Health also says `snapshotStale=false`. Therefore its summary freshness marker is **not proof of count parity**. Review summary provenance and invalidation before using health to prove import completeness. No snapshot refresh or database repair was attempted here.
 
 ## 7. Next work, in safe dependency order
 
@@ -146,6 +164,7 @@ The final deployment receipt and test results are recorded separately once compl
 4. Stage the 1,985 missing rating keys and 39 absent stats IDs for exact-source-ID review, not name matching. Reconcile performance rows with verified source runner IDs; keep unresolved rows as attributed evidence.
 5. Bring eligible, explicitly linked Supabase source details and necessary dictionaries to the D1 serving projection. Keep bulky raw archives/news in GitHub/Drive rather than copying them to every free-tier database. Calculate index-inclusive D1 write costs first, stop at the daily budget, and resume from committed batch receipts.
 6. Reconcile both archive pipelines with the stale public-page queue before collecting more pages. Never assume a sandbox background task runs after a turn.
-7. Add an inexpensive scheduled drift check using per-table import/checksum/version receipts; perform full ID scans only when a small drift stamp changes. Verify the actual provider binding on every release.
+7. Investigate the 78,089 health-summary count versus the current 90,995 registry count; fix provenance/invalidation and review any refresh budget before writes.
+8. Add an inexpensive scheduled drift check using per-table import/checksum/version receipts; perform full ID scans only when a small drift stamp changes. Verify the actual provider binding on every release.
 
 **Not done:** no blanket three-way data sync, new horse creation, uncertain rating conversion, parent replacement, source rescrape, or paid upgrade. These are deliberate boundaries, not claims that the outstanding data work has already completed.

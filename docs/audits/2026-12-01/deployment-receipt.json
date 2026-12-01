@@ -1,38 +1,38 @@
 {
   "date": "2026-12-01",
-  "source_revision": "f6a9a040d35aa02d6b4b887d839f1d49e9395cce",
+  "source_revision": "28a2edd060c88a89ae4f60dbd4af171532c31ada",
   "github_actions": {
-    "id": 46617417622,
+    "id": 46618526727,
     "name": "Deploy to Cloudflare",
     "status": "completed",
     "conclusion": "success",
-    "head_sha": "f6a9a040d35aa02d6b4b887d839f1d49e9395cce",
-    "html_url": "https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46617417622",
-    "created_at": "2026-12-01T09:32:03Z",
-    "updated_at": "2026-12-01T09:35:37Z"
+    "head_sha": "28a2edd060c88a89ae4f60dbd4af171532c31ada",
+    "html_url": "https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46618526727",
+    "created_at": "2026-12-01T09:38:35Z",
+    "updated_at": "2026-12-01T09:42:21Z"
   },
   "cloudflare_deployment": {
-    "id": "38a8e1a3-e372-415b-b72f-76a9790e32f4",
+    "id": "8a65c377-2785-49a3-b731-8bdec398a866",
     "source": "wrangler",
     "strategy": "percentage",
     "annotations": {
-      "workers/message": "GitHub f6a9a040d35aa02d6b4b887d839f1d49e9395cce",
+      "workers/message": "GitHub 28a2edd060c88a89ae4f60dbd4af171532c31ada",
       "workers/triggered_by": "deployment"
     },
     "versions": [
       {
-        "version_id": "fcec3fec-cb02-4c3e-ab63-ae9945974ef2",
+        "version_id": "ad9ac120-726f-444a-8097-a05c52408432",
         "percentage": 100
       }
     ],
-    "created_on": "2026-12-01T09:35:24.206597Z"
+    "created_on": "2026-12-01T09:42:07.503935Z"
   },
   "provider_mode": "d1_full",
   "live_checks": [
     {
       "path": "/api/health",
       "status": 200,
-      "seconds": 0.377,
+      "seconds": 0.512,
       "cache_control": "private, no-store",
       "body_valid_json": true,
       "health": {
@@ -62,7 +62,7 @@
     {
       "path": "/api/racing/races?limit=1",
       "status": 200,
-      "seconds": 0.382,
+      "seconds": 0.349,
       "cache_control": "private, no-store",
       "body_valid_json": true,
       "returned_rows": 1,
@@ -71,7 +71,7 @@
     {
       "path": "/api/horses?limit=1",
       "status": 200,
-      "seconds": 0.213,
+      "seconds": 0.375,
       "cache_control": "private, no-store",
       "body_valid_json": true,
       "returned_rows": 1,
@@ -85,5 +85,13 @@
     "offline_audit_tests_passed": 4,
     "typecheck": "passed",
     "build_and_asset_validation": "passed"
-  }
+  },
+  "log_summary": [
+    "2026-12-01T09:41:29.7129403Z  Test Files  220 passed | 1 skipped (221)",
+    "2026-12-01T09:41:29.7143763Z       Tests  2304 passed | 10 skipped (2314)",
+    "2026-12-01T09:41:29.9692978Z Ran 4 tests in 0.003s",
+    "2026-12-01T09:42:00.9547661Z Production frontend asset validation passed (dist): heritage=7, equidata-elite=7, retro-astra=0, fei-classic=2, classic-registry=0, modern-horse=0.",
+    "2026-12-01T09:42:05.4392822Z Total Upload: 2054.28 KiB / gzip: 524.56 KiB",
+    "2026-12-01T09:42:09.0569007Z Current Version ID: ad9ac120-726f-444a-8097-a05c52408432"
+  ]
 }

@@ -22,3 +22,11 @@
 - Selected private identity/stat/schema evidence backed up to horse-registry-vault with SHA-256/blob/size verification (partial snapshots, NOT full backups).
 - Separate historical CI workflow exposed two more harness problems: Node22 instead of the tested Node24 runtime, and dossier live-world fixture expiry fixed at midnight Dec 1. Updating CI runtime/worker cap and fixture lifetime; strengthened F4 to require both authorized claims and counter=2 instead of letting two denied claims pass. No product permission logic changed.
 - Health summary reports 78,089 horses/searchRows while current registry page reports 90,995 active/nondeleted. snapshotStale=false does not establish fresh parity; do not present the health cached count as live total. Follow-up snapshot provenance/refresh review needed; no summary data changed here.
+
+
+## 2026-12-01 — final verified outcome
+- Follow-up 28a2edd deployed via successful Actions run 46618526727. Exact live version ad9ac120-726f-444a-8097-a05c52408432, 100%, annotation matches source SHA; d1_full/no failover. Three live endpoints returned 200/private,no-store. Final deployment again passed 2,304 runtime tests /10 skipped, four audit tests, typecheck and build.
+- Separate CI run 46618527669: PostgreSQL migration/execution/concurrency/rehearsal job green; concurrency 9/9. Typecheck and all runtime tests green; older native-review suite 792 pass/9 fail. Overall CI remains red. Later source/boundary, broad Python and build steps in that separate job skipped. Deployment's own build passed independently.
+- Recorded exact native failures in independent-ci-receipt.json and TODO. Not expanded into a payment/refund product rewrite during a read-only data audit; no assertion skips or permission weakening. Missing seed/text/provider assumptions and five refund/access-review outcomes need follow-up.
+- Final report records measured provider divergence, preserved exports, import collisions, scan-cost fix, live receipt, partial private evidence backup and stale health-summary mismatch. No production database/schema writes, provider switch, source rescrape, paid resource or R2.
+- Final documentation-only continuity commit is intended to follow deployed runtime without redeployment; remote SHA checked after push.

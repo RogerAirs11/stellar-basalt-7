@@ -1,0 +1,156 @@
+{
+  "run": {
+    "id": 46618527669,
+    "name": "CI",
+    "status": "completed",
+    "conclusion": "failure",
+    "head_sha": "28a2edd060c88a89ae4f60dbd4af171532c31ada",
+    "html_url": "https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46618527669",
+    "created_at": "2026-12-01T09:38:35Z",
+    "updated_at": "2026-12-01T09:42:47Z"
+  },
+  "jobs": [
+    {
+      "name": "SQLite-to-PostgreSQL migration parity gate",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Initialize containers",
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout",
+          "conclusion": "success"
+        },
+        {
+          "name": "Setup Node",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install dependencies",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run pg-parity-gate (migrations + integrity probes)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run pg-execution-parity (P01: same seed + command sequence on PostgreSQL, isolated schema)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Create disposable hr_test database (R96 N02/N03 gating rule)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run pg-r96-concurrency (R96 N02: adapter-backed refund/standing/consent races)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run r96-n03-rehearse (R96 N03: R95->R96 SQLite upgrade + blocked-migration stop condition)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Setup Node",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Checkout",
+          "conclusion": "success"
+        },
+        {
+          "name": "Stop containers",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ],
+      "summary": [
+        "2026-12-01T09:39:28.6432101Z pg-r96-concurrency: 9/9 scenarios passed"
+      ],
+      "failed_native_tests": []
+    },
+    {
+      "name": "Typecheck + Tests + Build",
+      "conclusion": "failure",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout",
+          "conclusion": "success"
+        },
+        {
+          "name": "Setup Node",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install dependencies",
+          "conclusion": "success"
+        },
+        {
+          "name": "Typecheck (tsc --noEmit)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Tests (vitest, real SQLite)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete native review regression suites (R95-R106)",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Source and boundary gates",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Python regression suites (includes overlapping native bridge)",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Build (cloudflare bundle, anti-theft minified)",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Setup Node",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Checkout",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ],
+      "summary": [
+        "2026-12-01T09:41:26.7311336Z  Test Files  220 passed | 1 skipped (221)",
+        "2026-12-01T09:41:26.7322189Z       Tests  2304 passed | 10 skipped (2314)",
+        "2026-12-01T09:42:43.6630209Z \u2139 tests 801",
+        "2026-12-01T09:42:43.6630803Z \u2139 pass 792",
+        "2026-12-01T09:42:43.6631024Z \u2139 fail 9"
+      ],
+      "failed_native_tests": [
+        "R106 synthetic database executes actual directory/workspace authority and CAS commands",
+        "R106 registry columns remove the same capture scroll listener on cleanup",
+        "R106 deployed root configuration is parsed as production Supabase authority",
+        "demo and production grants never merge, and demo cannot satisfy a production entitlement gate",
+        "review rejects the whole batch when one grant belongs to another payment",
+        "credit_review remains open and reports review_required",
+        "retain resolves confirmed complete grant set and reconciles request status",
+        "exact confirmed interval cancellation is operation-bound and repeat safe",
+        "inexact combined interval cannot be marked cancelled or review resolved"
+      ]
+    }
+  ]
+}
