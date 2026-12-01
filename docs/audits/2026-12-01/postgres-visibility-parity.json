@@ -1,0 +1,31 @@
+{
+  "before": [
+    {
+      "label": "empty"
+    },
+    {
+      "label": "max"
+    },
+    {
+      "label": "null"
+    },
+    {
+      "label": "valid"
+    }
+  ],
+  "after": [
+    {
+      "label": "empty"
+    },
+    {
+      "label": "max"
+    },
+    {
+      "label": "null"
+    },
+    {
+      "label": "valid"
+    }
+  ],
+  "equal": true
+}

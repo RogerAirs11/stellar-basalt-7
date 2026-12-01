@@ -1,0 +1,7 @@
+[
+  {
+    "default_read_only": "off",
+    "transaction_read_only": "off",
+    "in_recovery": false
+  }
+]

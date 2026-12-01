@@ -1,0 +1,53 @@
+{
+  "horses": {
+    "d1_only_columns": [],
+    "supabase_only_columns": [],
+    "d1_column_count": 89,
+    "supabase_column_count": 89
+  },
+  "racing_results": {
+    "d1_only_columns": [],
+    "supabase_only_columns": [],
+    "d1_column_count": 38,
+    "supabase_column_count": 38
+  },
+  "horse_racing_stats": {
+    "d1_only_columns": [],
+    "supabase_only_columns": [
+      "career_as_of",
+      "career_basis"
+    ],
+    "d1_column_count": 15,
+    "supabase_column_count": 17
+  },
+  "horse_public_source_details": {
+    "d1_only_columns": [],
+    "supabase_only_columns": [],
+    "d1_column_count": 6,
+    "supabase_column_count": 6
+  },
+  "asb_rating_observations": {
+    "d1_only_columns": [
+      "archive_date",
+      "verified_sha256"
+    ],
+    "supabase_only_columns": [
+      "archived_by"
+    ],
+    "d1_column_count": 6,
+    "supabase_column_count": 5
+  },
+  "asb_rating_history": {
+    "d1_only_columns": [
+      "asbdavani_horse_id",
+      "distance",
+      "jalali_date",
+      "note",
+      "rating",
+      "week_date"
+    ],
+    "supabase_only_columns": [],
+    "d1_column_count": 6,
+    "supabase_column_count": 0
+  }
+}

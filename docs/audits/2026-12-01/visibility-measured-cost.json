@@ -1,0 +1,42 @@
+{
+  "before": {
+    "rows_returned": 1,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "APAC",
+      "served_by_colo": "HKG",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 25.0318
+      },
+      "duration": 25.0318,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 450797568,
+      "rows_read": 90880,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  },
+  "after": {
+    "rows_returned": 1,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "APAC",
+      "served_by_colo": "HKG",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.498
+      },
+      "duration": 0.498,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 450797568,
+      "rows_read": 2,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  }
+}

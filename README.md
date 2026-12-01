@@ -1,4 +1,12 @@
-# R147 — current local implementation candidate (0.89.0 / contract 2.32.0)
+# Horse Registry — current working source
+
+**Start here:** [agent entrypoint](AGENT-START-HERE.md), [working memory](docs/continuity/MEMORY.md), [todo](docs/continuity/TODO.md), [worklog](docs/continuity/WORKLOG.md).
+
+**1 December 2026:** production `equine-registry-live` uses **D1 (`d1_full`)**. Supabase and Turso accept real SQL again, but their contents differ; they are not interchangeable synchronized copies. See the [fresh database/scrape audit](docs/audits/2026-12-01/REPORT.md) and its exact evidence. The release notes below are preserved history, not current provider/count assertions.
+
+---
+
+# R147 — historical local implementation candidate (0.89.0 / contract 2.32.0)
 
 Read [R147_START_HERE.md](R147_START_HERE.md) and [the implementation/remaining-work handoff](docs/R147_IMPLEMENTATION_AND_REMAINING_WORK.md). This package includes migrations0110–0116 and the actual implementation described there. It has not been deployed or qualified for unrestricted production. Current verification is in [R147_VALIDATION.md](docs/R147_VALIDATION.md).
 

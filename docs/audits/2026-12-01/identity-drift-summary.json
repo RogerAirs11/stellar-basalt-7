@@ -1,0 +1,47 @@
+{
+  "d1_vs_supabase": {
+    "only_d1": 0,
+    "only_supabase": 0,
+    "common_ids": 95652,
+    "differing_fields": {
+      "is_active": 8,
+      "deleted_at": 1204,
+      "row_version": 37,
+      "father_id": 4601,
+      "mother_id": 4771,
+      "birth_year": 211
+    },
+    "active_in_d1_not_supabase": 1123,
+    "active_in_supabase_not_d1": 0
+  },
+  "d1_vs_turso": {
+    "only_d1": 0,
+    "only_turso": 1025,
+    "common_ids": 95652,
+    "differing_fields": {
+      "is_active": 0,
+      "deleted_at": 0,
+      "row_version": 0,
+      "father_id": 287,
+      "mother_id": 367,
+      "birth_year": 3626
+    },
+    "active_in_d1_not_turso": 0,
+    "active_in_turso_not_d1": 0
+  },
+  "supabase_vs_turso": {
+    "only_supabase": 0,
+    "only_turso": 1025,
+    "common_ids": 95652,
+    "differing_fields": {
+      "is_active": 8,
+      "deleted_at": 1204,
+      "row_version": 37,
+      "father_id": 4866,
+      "mother_id": 5096,
+      "birth_year": 3738
+    },
+    "active_in_supabase_not_turso": 0,
+    "active_in_turso_not_supabase": 1123
+  }
+}

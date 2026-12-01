@@ -1159,16 +1159,14 @@ async function loadRuntimeSnapshot(db: D1Database): Promise<RuntimeSnapshot> {
   }
 }
 
-function publicSnapshotResponseInit(stale = false, shared = false): ResponseInit {
-  // Snapshot-served payloads are byte-identical for every visitor and only change when the
-  // scheduled rebuild runs, so they are safe to cache at the edge. That turns repeat traffic
-  // into zero database reads, which is what keeps us inside the free-tier rows-read allowance.
-  // Live-scan responses stay no-store.
-  const cacheable = shared && !stale;
+function publicSnapshotResponseInit(stale = false): ResponseInit {
+  // A stored summary saves origin scans, but does not establish global cache
+  // revocation when a horse becomes unavailable. Keep HTTP copies no-store;
+  // optimize the database work without weakening the visibility boundary.
   return {
     headers: {
-      "cache-control": cacheable ? "public, max-age=60, s-maxage=300" : "private, no-store",
-      vary: cacheable ? "Accept-Encoding" : "Cookie",
+      "cache-control": "private, no-store",
+      vary: "Cookie",
       ...(stale ? { "x-registry-snapshot-stale": "1" } : {}),
     },
   };
@@ -1380,7 +1378,7 @@ async function registryAnalytics(db: D1Database): Promise<Response> {
 
 async function registryFacets(db: D1Database): Promise<Response> {
   const runtime = await loadRuntimeSnapshot(db);
-  if (runtime.summary && !runtime.stale) return json({ ...runtime.summary.facets, snapshotStale: false }, publicSnapshotResponseInit(false, true));
+  if (runtime.summary && !runtime.stale) return json({ ...runtime.summary.facets, snapshotStale: false }, publicSnapshotResponseInit(false));
   const [breeds, sexes, places, colors, mainStrains, importedFrom, decades, lifecycle, flags] = await db.batch([
     db.prepare(`SELECT breed_desc AS value,COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1 AND ${meaningfulSourceTextSql("breed_desc")} GROUP BY breed_desc ORDER BY count DESC,value COLLATE NOCASE LIMIT 40`),
     db.prepare(`SELECT sex_desc AS value,COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1 AND ${meaningfulSourceTextSql("sex_desc")} GROUP BY sex_desc ORDER BY count DESC,value COLLATE NOCASE LIMIT 20`),
@@ -1402,7 +1400,7 @@ async function registryFacets(db: D1Database): Promise<Response> {
 
 async function publicQualitySummary(db: D1Database): Promise<Response> {
   const runtime = await loadRuntimeSnapshot(db);
-  if (runtime.summary && !runtime.stale) return json({ ...runtime.summary.quality, snapshotStale: false }, publicSnapshotResponseInit(false, true));
+  if (runtime.summary && !runtime.stale) return json({ ...runtime.summary.quality, snapshotStale: false }, publicSnapshotResponseInit(false));
   const [total, severities, codes] = await db.batch([
     db.prepare("SELECT COUNT(*) AS count FROM data_quality_issues WHERE resolved_at IS NULL AND (horse_id IS NULL OR EXISTS(SELECT 1 FROM horses qh WHERE qh.id=data_quality_issues.horse_id AND qh.deleted_at IS NULL AND qh.is_active=1))"),
     db.prepare("SELECT severity AS value,COUNT(*) AS count FROM data_quality_issues WHERE resolved_at IS NULL AND (horse_id IS NULL OR EXISTS(SELECT 1 FROM horses qh WHERE qh.id=data_quality_issues.horse_id AND qh.deleted_at IS NULL AND qh.is_active=1)) GROUP BY severity ORDER BY count DESC"),

@@ -1,0 +1,46 @@
+[
+  {
+    "name": "horses",
+    "n": 95652
+  },
+  {
+    "name": "racing_results",
+    "n": 122389
+  },
+  {
+    "name": "racing_races",
+    "n": 12950
+  },
+  {
+    "name": "horse_racing_stats",
+    "n": 14795
+  },
+  {
+    "name": "horse_public_source_details",
+    "n": 47648
+  },
+  {
+    "name": "horse_public_source_basis",
+    "n": 24185
+  },
+  {
+    "name": "asb_rating_observations",
+    "n": 22755
+  },
+  {
+    "name": "asb_horse_snapshot",
+    "n": 7000
+  },
+  {
+    "name": "asb_runner_snapshot",
+    "n": 122389
+  },
+  {
+    "name": "competition_results",
+    "n": 3444
+  },
+  {
+    "name": "genetic_tests",
+    "n": 3927
+  }
+]

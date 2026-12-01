@@ -1,0 +1,100 @@
+[
+  {
+    "kind": "horses",
+    "tab": "info",
+    "state": "done",
+    "n": 173,
+    "last_attempt": "2026-11-21 10:01:55.222169+00"
+  },
+  {
+    "kind": "horses",
+    "tab": "info",
+    "state": "held",
+    "n": 5,
+    "last_attempt": "2026-11-21 09:06:38.08306+00"
+  },
+  {
+    "kind": "horses",
+    "tab": "info",
+    "state": "pending",
+    "n": 7489,
+    "last_attempt": null
+  },
+  {
+    "kind": "horses",
+    "tab": "pedigree",
+    "state": "done",
+    "n": 42,
+    "last_attempt": "2026-11-20 14:40:15.312547+00"
+  },
+  {
+    "kind": "horses",
+    "tab": "pedigree",
+    "state": "held",
+    "n": 1,
+    "last_attempt": null
+  },
+  {
+    "kind": "horses",
+    "tab": "pedigree",
+    "state": "pending",
+    "n": 136,
+    "last_attempt": null
+  },
+  {
+    "kind": "horses",
+    "tab": "productions",
+    "state": "pending",
+    "n": 173,
+    "last_attempt": null
+  },
+  {
+    "kind": "horses",
+    "tab": "ratings",
+    "state": "done",
+    "n": 16,
+    "last_attempt": "2026-11-20 13:36:03.951298+00"
+  },
+  {
+    "kind": "horses",
+    "tab": "ratings",
+    "state": "pending",
+    "n": 157,
+    "last_attempt": null
+  },
+  {
+    "kind": "human",
+    "tab": "coach",
+    "state": "pending",
+    "n": 1705,
+    "last_attempt": null
+  },
+  {
+    "kind": "human",
+    "tab": "owner",
+    "state": "done",
+    "n": 66,
+    "last_attempt": "2026-11-20 15:09:37.115402+00"
+  },
+  {
+    "kind": "human",
+    "tab": "owner",
+    "state": "pending",
+    "n": 1639,
+    "last_attempt": null
+  },
+  {
+    "kind": "human",
+    "tab": "productions",
+    "state": "pending",
+    "n": 1705,
+    "last_attempt": null
+  },
+  {
+    "kind": "human",
+    "tab": "rider",
+    "state": "pending",
+    "n": 1705,
+    "last_attempt": null
+  }
+]

@@ -1,0 +1,134 @@
+[
+  {
+    "name": "asb_card_owner_display",
+    "n": 1301
+  },
+  {
+    "name": "asb_card_weather",
+    "n": 116
+  },
+  {
+    "name": "asb_horse_snapshot",
+    "n": 7000
+  },
+  {
+    "name": "asb_list_entry",
+    "n": 297
+  },
+  {
+    "name": "asb_list_page",
+    "n": 8
+  },
+  {
+    "name": "asb_meeting_reading",
+    "n": 21
+  },
+  {
+    "name": "asb_performance_reading",
+    "n": 265
+  },
+  {
+    "name": "asb_profile_identity_reading",
+    "n": 68
+  },
+  {
+    "name": "asb_profile_reading",
+    "n": 78
+  },
+  {
+    "name": "asb_public_card",
+    "n": 130
+  },
+  {
+    "name": "asb_public_entry",
+    "n": 1308
+  },
+  {
+    "name": "asb_public_race_extras",
+    "n": 129
+  },
+  {
+    "name": "asb_race_snapshot",
+    "n": 12950
+  },
+  {
+    "name": "asb_rating_event_reading",
+    "n": 146
+  },
+  {
+    "name": "asb_registration_snapshot",
+    "n": 290
+  },
+  {
+    "name": "asb_runner_snapshot",
+    "n": 122389
+  },
+  {
+    "name": "caspian_stallions",
+    "n": 22
+  },
+  {
+    "name": "federation_rankings",
+    "n": 5330
+  },
+  {
+    "name": "feiorg_rankings",
+    "n": 1105
+  },
+  {
+    "name": "feiri_news_messages",
+    "n": 19020
+  },
+  {
+    "name": "feiri_news_show_results",
+    "n": 6663
+  },
+  {
+    "name": "horse_breeder_coat_notes",
+    "n": 2
+  },
+  {
+    "name": "horse_ir_posts",
+    "n": 767
+  },
+  {
+    "name": "market_ads",
+    "n": 6152
+  },
+  {
+    "name": "provincial_board_posts",
+    "n": 888
+  },
+  {
+    "name": "provincial_boards",
+    "n": 31
+  },
+  {
+    "name": "provincial_tg_messages",
+    "n": 18219
+  },
+  {
+    "name": "provincial_tg_show_results",
+    "n": 2675
+  },
+  {
+    "name": "racing_doping_sanctions",
+    "n": 159
+  },
+  {
+    "name": "racing_leagues",
+    "n": 184
+  },
+  {
+    "name": "racing_news",
+    "n": 7573
+  },
+  {
+    "name": "show_humans",
+    "n": 3264
+  },
+  {
+    "name": "show_scorecards",
+    "n": 1363
+  }
+]

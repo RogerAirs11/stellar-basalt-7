@@ -1,0 +1,102 @@
+[
+  {
+    "kind": "asb_bulletin_documents",
+    "n": 103
+  },
+  {
+    "kind": "asb_bulletin_index",
+    "n": 103
+  },
+  {
+    "kind": "asb_current_news",
+    "n": 1
+  },
+  {
+    "kind": "asb_document_status",
+    "n": 3541
+  },
+  {
+    "kind": "asb_empty_meeting_header",
+    "n": 2
+  },
+  {
+    "kind": "asb_equine_chip",
+    "n": 2
+  },
+  {
+    "kind": "asb_notice_reference",
+    "n": 74
+  },
+  {
+    "kind": "asb_person_archive",
+    "n": 1637
+  },
+  {
+    "kind": "asb_test_document",
+    "n": 20
+  },
+  {
+    "kind": "breeder_coat",
+    "n": 2
+  },
+  {
+    "kind": "current_details",
+    "n": 63
+  },
+  {
+    "kind": "dressage_placing",
+    "n": 11
+  },
+  {
+    "kind": "endurance_completion",
+    "n": 23
+  },
+  {
+    "kind": "eventing_placing",
+    "n": 7
+  },
+  {
+    "kind": "federation_parentage",
+    "n": 246
+  },
+  {
+    "kind": "icsb_reference",
+    "n": 2120
+  },
+  {
+    "kind": "jumping_placing",
+    "n": 88
+  },
+  {
+    "kind": "public_source_page",
+    "n": 29
+  },
+  {
+    "kind": "race_placing",
+    "n": 138
+  },
+  {
+    "kind": "ranking",
+    "n": 188
+  },
+  {
+    "kind": "sheyhe_connection_labels",
+    "n": 12357
+  },
+  {
+    "kind": "sheyhe_horse",
+    "n": 35483
+  },
+  {
+    "kind": "sheyhe_parent",
+    "n": 47901
+  },
+  {
+    "kind": "sheyhe_pedigree_refs",
+    "n": 25435
+  },
+  {
+    "kind": "sheyhe_province",
+    "n": 5912
+  }
+]

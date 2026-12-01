@@ -1,0 +1,423 @@
+{
+  "result": [
+    {
+      "results": [
+        {
+          "name": "horses",
+          "n": 95652
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "APAC",
+        "served_by_colo": "HKG",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 32.5333
+        },
+        "duration": 32.5333,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 450797568,
+        "rows_read": 95652,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "name": "people",
+          "n": 26646
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "APAC",
+        "served_by_colo": "HKG",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 18.979
+        },
+        "duration": 18.979,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 450797568,
+        "rows_read": 26646,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "name": "horse_people",
+          "n": 110469
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "APAC",
+        "served_by_colo": "HKG",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 53.8386
+        },
+        "duration": 53.8386,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 450797568,
+        "rows_read": 110469,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "name": "racing_results",
+          "n": 122807
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "APAC",
+        "served_by_colo": "HKG",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 125.6855
+        },
+        "duration": 125.6855,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 450797568,
+        "rows_read": 122807,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "name": "racing_races",
+          "n": 12950
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "APAC",
+        "served_by_colo": "HKG",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 11.8339
+        },
+        "duration": 11.8339,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 450797568,
+        "rows_read": 12950,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "name": "horse_racing_stats",
+          "n": 14757
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "APAC",
+        "served_by_colo": "HKG",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 13.8231
+        },
+        "duration": 13.8231,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 450797568,
+        "rows_read": 14757,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "name": "racing_results_archive",
+          "n": 256
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "APAC",
+        "served_by_colo": "HKG",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 0.2262
+        },
+        "duration": 0.2262,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 450797568,
+        "rows_read": 256,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "name": "horse_profiles_archive",
+          "n": 4254
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "APAC",
+        "served_by_colo": "HKG",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 1.3319
+        },
+        "duration": 1.3319,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 450797568,
+        "rows_read": 4254,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "name": "asb_doping_verdicts",
+          "n": 119
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "APAC",
+        "served_by_colo": "HKG",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 0.0803
+        },
+        "duration": 0.0803,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 450797568,
+        "rows_read": 119,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "name": "asb_drug_observations",
+          "n": 65
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "APAC",
+        "served_by_colo": "HKG",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 0.1543
+        },
+        "duration": 0.1543,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 450797568,
+        "rows_read": 65,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "name": "asb_rating_history",
+          "n": 1400
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "APAC",
+        "served_by_colo": "HKG",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 1.6605
+        },
+        "duration": 1.6605,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 450797568,
+        "rows_read": 1400,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "name": "asb_rating_observations",
+          "n": 0
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "APAC",
+        "served_by_colo": "HKG",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 0.1235
+        },
+        "duration": 0.1235,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 450797568,
+        "rows_read": 1,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "name": "horse_public_source_details",
+          "n": 0
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "APAC",
+        "served_by_colo": "HKG",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 0.221
+        },
+        "duration": 0.221,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 450797568,
+        "rows_read": 1,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "name": "horse_public_source_basis",
+          "n": 0
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "APAC",
+        "served_by_colo": "HKG",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 0.1341
+        },
+        "duration": 0.1341,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 450797568,
+        "rows_read": 1,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "name": "equine_clinical_events",
+          "n": 0
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "APAC",
+        "served_by_colo": "HKG",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 0.117
+        },
+        "duration": 0.117,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 450797568,
+        "rows_read": 1,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    },
+    {
+      "results": [
+        {
+          "name": "source_imports",
+          "n": 2
+        }
+      ],
+      "success": true,
+      "meta": {
+        "served_by": "v3-prod",
+        "served_by_region": "APAC",
+        "served_by_colo": "HKG",
+        "served_by_primary": true,
+        "timings": {
+          "sql_duration_ms": 0.1165
+        },
+        "duration": 0.1165,
+        "changes": 0,
+        "last_row_id": 0,
+        "changed_db": false,
+        "size_after": 450797568,
+        "rows_read": 2,
+        "rows_written": 0,
+        "total_attempts": 1
+      }
+    }
+  ],
+  "errors": [],
+  "messages": [],
+  "success": true
+}

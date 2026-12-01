@@ -1,0 +1,40 @@
+{
+  "horses": [
+    {
+      "n": "96677"
+    }
+  ],
+  "people": [
+    {
+      "n": "26646"
+    }
+  ],
+  "horse_people": [
+    {
+      "n": "110469"
+    }
+  ],
+  "racing_results": [
+    {
+      "n": "122329"
+    }
+  ],
+  "racing_races": [
+    {
+      "n": "12950"
+    }
+  ],
+  "horse_racing_stats": [
+    {
+      "n": "14757"
+    }
+  ],
+  "racing_results_archive": "MISSING TABLE",
+  "horse_profiles_archive": "MISSING TABLE",
+  "asb_doping_verdicts": "MISSING TABLE",
+  "asb_drug_observations": "MISSING TABLE",
+  "asb_rating_history": "MISSING TABLE",
+  "asb_rating_observations": "MISSING TABLE",
+  "horse_public_source_details": "MISSING TABLE",
+  "horse_public_source_basis": "MISSING TABLE"
+}

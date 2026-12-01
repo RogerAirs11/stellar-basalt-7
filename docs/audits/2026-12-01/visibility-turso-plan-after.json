@@ -1,0 +1,20 @@
+[
+  {
+    "id": "4",
+    "parent": "0",
+    "notused": "59",
+    "detail": "SEARCH rr USING INDEX idx_racing_results_race_id (race_id=?)"
+  },
+  {
+    "id": "16",
+    "parent": "0",
+    "notused": "0",
+    "detail": "CORRELATED SCALAR SUBQUERY 1"
+  },
+  {
+    "id": "20",
+    "parent": "16",
+    "notused": "33",
+    "detail": "SEARCH visible_horse USING INTEGER PRIMARY KEY (rowid=?)"
+  }
+]

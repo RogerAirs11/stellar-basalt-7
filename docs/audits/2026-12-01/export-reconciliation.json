@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "mode": "offline_read_only",
+  "datasets": {
+    "horse_summary": {
+      "file": "horse_summary.csv",
+      "bytes": 491696,
+      "sha256": "cb649b8153cc3044f2e3000aa9143150a7e09e4d25c00ba1e8e24f21eb52f6b5",
+      "utf8_without_bom_sha256": "6bfc5f2cd869f85eacadd9987e093f8ea7950eb21ffc2a3eb78b6f5742052f82",
+      "fields": [
+        "asbdavani_horse_id",
+        "name",
+        "age",
+        "sex",
+        "breed",
+        "starts",
+        "win",
+        "second",
+        "third",
+        "ior_best",
+        "ior_distance",
+        "ior_1200",
+        "ior_1000"
+      ],
+      "rows": 5647,
+      "unique_full_rows": 5647,
+      "duplicate_full_rows": 0,
+      "distinct_source_horses": 5647
+    },
+    "race_rows": {
+      "file": "race_rows.csv",
+      "bytes": 11391909,
+      "sha256": "9eeebb7515a5af0226ac884df7bf0177deb5d087d94915521a8f5ee55f08470d",
+      "utf8_without_bom_sha256": "34ce052eff13d3f6a5ade24a4c708b83b9dbe42d62d478b78c40f82f48d25f12",
+      "fields": [
+        "asbdavani_horse_id",
+        "horse_name",
+        "week_date",
+        "race_label",
+        "cells",
+        "doping_raw"
+      ],
+      "rows": 34253,
+      "unique_full_rows": 34253,
+      "duplicate_full_rows": 0,
+      "distinct_source_horses": 5094
+    },
+    "doping_rows": {
+      "file": "doping_rows.csv",
+      "bytes": 48842,
+      "sha256": "3179dd411591ff635507c1b44ffdd5679b58217d4333220c3640111706b013b4",
+      "utf8_without_bom_sha256": "0f2af7c6d14679bccb798b68b584d952a2ce668314c63babb112c8c14ee9c335",
+      "fields": [
+        "asbdavani_horse_id",
+        "horse_name",
+        "week_date",
+        "raw"
+      ],
+      "rows": 490,
+      "unique_full_rows": 490,
+      "duplicate_full_rows": 0,
+      "distinct_source_horses": 413
+    },
+    "rating_history": {
+      "file": "rating_history.csv",
+      "bytes": 388904,
+      "sha256": "c2a42359564a7cd41a3cbd784b3e14d63d962cf70c5fe5826638beeb5a42bce8",
+      "utf8_without_bom_sha256": "5cf3529b4484e929712f1b982c462d0daff22ff814bcbc81ce1a96bc0bed1dcf",
+      "fields": [
+        "asbdavani_horse_id",
+        "distance",
+        "jalali_date",
+        "week_date",
+        "rating",
+        "note"
+      ],
+      "rows": 3394,
+      "unique_full_rows": 3391,
+      "duplicate_full_rows": 3,
+      "distinct_source_horses": 512
+    }
+  },
+  "warnings": [
+    "Some rating events collide on the current primary key but have different notes/dates. Preserve raw events; do not resolve with INSERT OR REPLACE.",
+    "Distance values 1/2/3 appear in the archived source itself. Their meaning is not established here; do not guess a metres mapping.",
+    "Race-row export does not supply canonical runner/race IDs. A name/date coincidence is not an identity crosswalk.",
+    "A missing side-table row does not by itself establish missing master horses or justify a new registration.",
+    "Do not copy source counters over verified, dated summaries without source/as-of reconciliation."
+  ],
+  "rating_review": {
+    "distinct_existing_schema_keys": 3385,
+    "rows_colliding_on_existing_schema_key": 9,
+    "keys_with_conflicting_payloads": 6,
+    "distance_values_as_published": {
+      "1": 939,
+      "1000": 170,
+      "1200": 181,
+      "1600": 185,
+      "2": 953,
+      "3": 966
+    },
+    "unresolved_distance_code_rows": 2858,
+    "stored_keys": 1400,
+    "overlapping_keys": 1400,
+    "export_keys_not_stored": 1985,
+    "stored_keys_not_exported": 0,
+    "overlapping_keys_with_payload_difference": 0
+  },
+  "summary_review": {
+    "source_ids": 5647,
+    "already_in_stats": 5608,
+    "absent_from_stats": 39,
+    "matching_source_ids_with_field_differences": {
+      "starts": 2682,
+      "win": 104,
+      "second": 105,
+      "third": 107,
+      "ior_1000": 333,
+      "ior_1200": 333
+    },
+    "source_starts_lower_than_stored": 2252
+  }
+}

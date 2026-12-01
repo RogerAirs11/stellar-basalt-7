@@ -175,7 +175,9 @@ describe("P19 entitlement gates (real database — R95-N08 atomic capacity)", ()
     await seedBillingPrices(db);
     const order = await createOrder(db, { buyer: "user-1", key: "active-plan-order" });
     const { attemptId } = await reserveAttempt(db, order!.id, "user-1");
-    await verifyOrder(db, order!, attemptId!);
+    // This handler checks SQLite's real clock. The shared helper's historic
+    // October fixture has expired by December; grant this live-clock case now.
+    await verifyOrder(db, order!, attemptId!, crypto.randomUUID(), new Date().toISOString());
     const second = await createWorkspace(request({ name: "Second farm" }, "/api/workspaces", session), env(db));
     expect(second.status).toBe(201);
   });

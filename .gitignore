@@ -8,3 +8,5 @@ dist/
 !.env.example
 .tmp/
 coverage/
+__pycache__/
+*.py[cod]

@@ -20,6 +20,7 @@
  */
 import { HttpError, json } from "../http";
 import type { D1Database } from "@cloudflare/workers-types";
+import { RACING_VISIBLE_RESULT_SQL } from "./racingVisibility";
 
 export const RACING_DATA_SOURCE = "asbdavani";
 export const RACING_TRUST_LEVEL = "imported_unverified";
@@ -49,7 +50,7 @@ const RESULT_COLUMNS = "racehorse_id, race_id, week_id, week_date, season, locat
 
 // An import crosswalk must not re-publish an unavailable registry subject.
 // Source-only/unlinked entries remain source records and never match by name.
-const VISIBLE_RESULT = `(rr.registry_horse_id IS NULL OR rr.registry_horse_id='' OR EXISTS(SELECT 1 FROM horses visible_horse WHERE CAST(visible_horse.id AS TEXT)=rr.registry_horse_id AND visible_horse.deleted_at IS NULL AND visible_horse.is_active=1))`;
+const VISIBLE_RESULT = RACING_VISIBLE_RESULT_SQL;
 
 function raceProvenance() {
   return { source: RACING_DATA_SOURCE, trust_level: RACING_TRUST_LEVEL, identity_crosswalk: RACING_IDENTITY_CROSSWALK_NOTE };
