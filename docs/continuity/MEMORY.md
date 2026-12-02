@@ -1,3 +1,10 @@
+## Source investigation — current meaningful data candidate
+- Found official WAHO public profiles for 2024 Iran Trophy horse Leis Toyleh, 2023 winner Chafiyeh, and 2010 winner Yafteh. Bounded read-only production D1 lookup (exact name values, then compare selected birth/year/color/parent fields) yielded one exact-name hit each; 40 measured D1 rows read,0written.
+- Leis/Chafiyeh key facts align subject to transliteration variants; Yafteh source pages say1992 while D1 says1993. D1 `data_origin` null; rowversion1 and no matching audit event. Stored private evidence; HOLD correction pending registrar/studbook. Sex semantics also unclear: DB Colt/Filly vs WAHO mature stallion/mare.
+- WAHO2025 Iran report expected a 2021-23 studbook then; current publication state is unknown. Source-expansion plan asks for dated authorized release and written rights. Do not scrape/mirror ICSB: public terms expressly prohibit electronic reproduction/storage without permission.
+- No source import, database write or external contact performed. Report docs include source links and acquisition/rights plan.
+- Clean candidate full CI passed run469075 on code tree; subsequent source-investigation docs only. PR remains draft.
+
 ## Independent public-tree review correction — Dec 2
 - I independently found the prior draft had included a non-secret credential-recovery locator (Drive item ID and private paths), although not credential values. Removed the locator file and IDs from the public branch tree, squashed the candidate to a clean single commit to remove the visible prior PR commit chain, and retained generic recovery guidance only. Never publish private recovery locations.
 - Current PR draft #1 branch SHA `5fc87d2e07ac0a0458957241a5a94a451c22fab8`; exact remote full CI re-dispatch run `46907455539` pending at checkpoint. Earlier code SHA `8a9cdecd78fcd5f2d9788612548157fd56884613` had all full CI jobs pass. Current clean-tree rerun must pass before asserting latest tree verified.
