@@ -1,3 +1,8 @@
+## Independent public-tree review correction — Dec 2
+- I independently found the prior draft had included a non-secret credential-recovery locator (Drive item ID and private paths), although not credential values. Removed the locator file and IDs from the public branch tree, squashed the candidate to a clean single commit to remove the visible prior PR commit chain, and retained generic recovery guidance only. Never publish private recovery locations.
+- Current PR draft #1 branch SHA `5fc87d2e07ac0a0458957241a5a94a451c22fab8`; exact remote full CI re-dispatch run `46907455539` pending at checkpoint. Earlier code SHA `8a9cdecd78fcd5f2d9788612548157fd56884613` had all full CI jobs pass. Current clean-tree rerun must pass before asserting latest tree verified.
+- Drive ID/path not repeated here. Private credential copies unchanged and remain privately verified. No database writes/merge/deploy.
+
 ## Additional read-only write-boundary inspection
 - Inspected live D1 source-annotation target DDL/indexes/triggers. Details key is `(horse_id,field)`; basis table has `horse_id INTEGER PRIMARY KEY` so only one basis row per horse; no triggers on either table; aggregate duplicate groups zero. This strengthens safe-operator requirements: no REPLACE; conflicts must compare exact existing source/basis and stop on mismatch. Does not authorize writes. Report evidence: `increment-target-write-boundary.json`.
 - Still do not apply proposal: original source identity needs review, dependency/derived effects and quota budget need certified; exact fresh write-boundary reread and exact readback required.
