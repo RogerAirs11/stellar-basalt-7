@@ -1,3 +1,8 @@
+## Yafteh exact-ID cross-provider follow-up (2026-12-02)
+- Read-only selected horse 5876 plus parent IDs/names from production D1, Supabase and canonical Turso: all returned one candidate, year 1993, parents linked. Supabase lineage is `original_import:horse-allll.xlsx/2026-08-24`; D1 and canonical Turso have null `data_origin`. All row versions 1.
+- D1/Turso are not independent votes; original spreadsheet does not identify a primary source. This provides no resolution against WAHO's 1992 public statements. Hold for direct registrar document and no field change.
+- Exactly three rows read and zero writes in each D1/Turso SQL check. Minimal comparison archived privately in horse-registry-vault, commit `5475f41238281bda7a2c7be7913ec2c08f2498b9`; summary `/home/user/yafteh-cross-provider-summary.json`.
+
 ## Registry source outreach draft — prepared, unsent
 - Prepared `docs/audits/restored-access-reconciliation/REGISTRY-DATA-REQUEST-DRAFT.md` asking the relevant Iranian Arabian registrar for current issued volumes/addenda, identifiers/field definitions, correction workflow, and written permission for precise storage/reuse. Separate request asks ICS/ Iranian Caspian authority for licensed structured export because ICSB terms restrict storage. No email was sent and no contact is being represented as approved.
 - Preferred acquisition priority: direct official dated machine-readable export / lookup with written rights, not mirror scrape. Keep unique registration IDs/microchip/UELN and source-version fields; avoid owner contacts, names alone, and distributing copyrighted studbook data.
