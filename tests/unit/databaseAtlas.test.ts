@@ -31,7 +31,9 @@ describe('unlisted, row-free database atlas', () => {
     expect(atlasCss).toBe(readFileSync('src/research/atlas.css', 'utf8'));
     expect(atlasClient).toBe(readFileSync('src/research/atlas-client.js', 'utf8'));
     const html = await response()!.text();
-    expect(html).toContain('Unlisted ≠ private');
+    expect(html).toContain('فهرست‌نشده');
+    expect(html).toContain('<html lang="fa" dir="rtl">');
+    expect(html).toContain('name="color-scheme" content="dark"');
     expect(html).not.toMatch(/<style[\s>]|<script>\s*\S|onclick=/);
     expect(html).toContain('src="/research/database-atlas/atlas.js"');
     expect(html).toContain('href="/research/database-atlas/atlas.css"');

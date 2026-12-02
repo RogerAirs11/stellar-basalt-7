@@ -1,0 +1,9 @@
+{
+  "scope": "Offline synthetic reproduction using exact loadRuntimeSnapshot SQL plus literal route conditions; not executing TypeScript route handler.",
+  "runtime_stale": false,
+  "health_snapshot_stale": true,
+  "quality_shortcut_taken": true,
+  "quality_shortcut_reports_snapshot_stale": false,
+  "maintained_public_total": 2,
+  "old_summary_total": 3
+}

@@ -1,0 +1,40 @@
+{
+  "generatedAt": "2026-12-02T09:38:33.720345+00:00",
+  "status": "real private review proposal only; not import-ready or source-freshness certification",
+  "summary": {
+    "input_observations": 1000,
+    "unique_observations": 1000,
+    "proposed_annotation_rows": 995,
+    "proposed_basis_rows": 521,
+    "dispositions": {
+      "unreviewed_or_name_only_linkage": 5
+    },
+    "new_observations_archived_before_execution_day": 995,
+    "latest_or_complete_dataset_certified": false,
+    "canonical_mutations_authorized": 0,
+    "database_writes_performed": 0,
+    "apply_commands_emitted": 0,
+    "all_provider_sync_authorized": false
+  },
+  "candidateHorses": 524,
+  "observationDates": {
+    "2026-10-18": 316,
+    "2026-10-19": 684
+  },
+  "sourceRecheckMethod": "saved-source-payload",
+  "privateBackup": {
+    "path": "audits/2026-12-02-reconciliation/incremental-annotation-review.json.gz",
+    "commit": "cb84b70a14a0e4dcb1d77d67a4151f5b368d4afc",
+    "sha256": "df2555efc6ab2a472151d5926f4c86eccae5dbe7371e6a7d31cf335e2f4413aa",
+    "bytes": 29663,
+    "exactReadback": true
+  },
+  "limitations": [
+    "Source payload was reread from Supabase, not rescraped from origin. Preserve observation dates.",
+    "Linkage categories are stored assertions; protected source/identity evidence must be revalidated before apply.",
+    "Sequential input capture is not an atomic cross-provider snapshot.",
+    "No production apply operator prepared or authorized."
+  ],
+  "d1MeasuredRowsRead": 10620,
+  "d1MeasuredRowsWritten": 0
+}

@@ -184,6 +184,8 @@ export interface PlatformMetaResponse {
   };
   limits: PlatformLimits;
   stats: PlatformStats;
+  /** Exact public SQL, not certification of the separate analytics snapshot. */
+  statsSource?: "live-public-sql";
   /** Safe canonical-import provenance. Raw source payloads remain server-only. */
   source: PlatformSourceProvenance | null;
   /** Simple availability map retained for lightweight consumers. */
@@ -1247,6 +1249,8 @@ export interface RegistryAnalyticsResponse {
 }
 
 export interface QualitySummaryResponse {
+  /** Current public-predicate SQL; never inferred from a broad legacy summary. */
+  summarySource?: "live-public-sql";
   openIssues: number;
   severities: Array<{ value: string; count: number }>;
   topIssueCodes: Array<{ value: string; count: number }>;

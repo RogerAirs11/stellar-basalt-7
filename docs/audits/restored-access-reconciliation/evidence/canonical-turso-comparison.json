@@ -1,0 +1,669 @@
+{
+  "checkedAt": "2026-12-02T09:34:35.454632+00:00",
+  "database": "horse-registry-canonical-20261122",
+  "counts": {
+    "horses": {
+      "n": 96677,
+      "version_sum": 122481,
+      "max_updated": "2026-11-22T15:22:28Z"
+    },
+    "people": {
+      "n": 26646,
+      "max_updated": "2026-08-24 18:45:29"
+    },
+    "horse_people": {
+      "n": 110469
+    }
+  },
+  "comparisons": {
+    "horses": {
+      "only_d1": 0,
+      "only_secondary": 1025,
+      "common_keys": 95652,
+      "rows_with_differing_selected_fields": 4112,
+      "differing_fields": {
+        "birth_year": 3626,
+        "mother_id": 367,
+        "father_id": 287
+      },
+      "d1_empty_secondary_nonempty": {
+        "mother_id": 360,
+        "father_id": 283
+      },
+      "secondary_empty_d1_nonempty": {
+        "birth_year": 3626,
+        "father_id": 3,
+        "mother_id": 7
+      }
+    },
+    "people": {
+      "only_d1": 0,
+      "only_secondary": 0,
+      "common_keys": 26646,
+      "rows_with_differing_selected_fields": 0,
+      "differing_fields": {},
+      "d1_empty_secondary_nonempty": {},
+      "secondary_empty_d1_nonempty": {}
+    },
+    "horse_people": {
+      "only_d1": 0,
+      "only_secondary": 0,
+      "common_keys": 110469,
+      "rows_with_differing_selected_fields": 0,
+      "differing_fields": {},
+      "d1_empty_secondary_nonempty": {},
+      "secondary_empty_d1_nonempty": {}
+    }
+  },
+  "schema": [
+    {
+      "table_name": "horse_people",
+      "column_name": "horse_id",
+      "data_type": "INTEGER"
+    },
+    {
+      "table_name": "horse_people",
+      "column_name": "person_id",
+      "data_type": "INTEGER"
+    },
+    {
+      "table_name": "horse_people",
+      "column_name": "role",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horse_people",
+      "column_name": "is_current",
+      "data_type": "INTEGER"
+    },
+    {
+      "table_name": "horse_people",
+      "column_name": "created_at",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horse_racing_stats",
+      "column_name": "asbdavani_horse_id",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horse_racing_stats",
+      "column_name": "registry_horse_id",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horse_racing_stats",
+      "column_name": "sheyhe_slug",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horse_racing_stats",
+      "column_name": "name",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horse_racing_stats",
+      "column_name": "starts",
+      "data_type": "INTEGER"
+    },
+    {
+      "table_name": "horse_racing_stats",
+      "column_name": "win",
+      "data_type": "INTEGER"
+    },
+    {
+      "table_name": "horse_racing_stats",
+      "column_name": "second",
+      "data_type": "INTEGER"
+    },
+    {
+      "table_name": "horse_racing_stats",
+      "column_name": "third",
+      "data_type": "INTEGER"
+    },
+    {
+      "table_name": "horse_racing_stats",
+      "column_name": "ior",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horse_racing_stats",
+      "column_name": "match_method",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horse_racing_stats",
+      "column_name": "updated_at",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horse_racing_stats",
+      "column_name": "ior_1000",
+      "data_type": "INTEGER"
+    },
+    {
+      "table_name": "horse_racing_stats",
+      "column_name": "ior_1200",
+      "data_type": "INTEGER"
+    },
+    {
+      "table_name": "horse_racing_stats",
+      "column_name": "ior_mile",
+      "data_type": "INTEGER"
+    },
+    {
+      "table_name": "horse_racing_stats",
+      "column_name": "data_origin",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "id",
+      "data_type": "INTEGER"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "company_code",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "register_no",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "microchip_no",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "file_number",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "name_latin",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "name_native",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "father_id",
+      "data_type": "INTEGER"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "mother_id",
+      "data_type": "INTEGER"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "book_version",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "is_active",
+      "data_type": "INTEGER"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "originality",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "birth_date",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "birth_year",
+      "data_type": "INTEGER"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "birth_place_code",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "birth_place_desc",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "breed_type",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "breed_desc",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "sex_code",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "sex_desc",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "color_code",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "color_desc",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "main_strain_no",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "main_strain_desc",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "sub_strain_no",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "sub_strain_desc",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "uel_no",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "lab_no",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "dna_status",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "dna_desc",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "life_number",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "passport_no",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "passport_date",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "passport_deliver_date",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "is_stallion",
+      "data_type": "INTEGER"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "is_sport",
+      "data_type": "INTEGER"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "is_imported",
+      "data_type": "INTEGER"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "imported_date",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "imported_from_code",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "imported_from_desc",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "import_register_no",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "export_certificate",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "horse_sr_no",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "is_dead",
+      "data_type": "INTEGER"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "death_date",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "is_register_sport",
+      "data_type": "INTEGER"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "has_sport_card",
+      "data_type": "INTEGER"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "allow_stallion",
+      "data_type": "INTEGER"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "description",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "source_created_at",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "raw_json",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "created_at",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "updated_at",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "deleted_at",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "row_version",
+      "data_type": "INTEGER"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "last_mutation_id",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "birth_date_value",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "birth_date_precision",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "birth_date_calendar",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "birth_date_source",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "death_date_value",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "death_date_precision",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "death_date_calendar",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "castration_date_value",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "castration_date_precision",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "castration_date_calendar",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "birth_city",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "birth_province",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "keeping_city",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "keeping_province",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "precise_address",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "data_origin",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "profile_image_url",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "profile_image_credit",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "name_native_provenance",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "markings",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "height_cm",
+      "data_type": "REAL"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "birth_name",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "previous_names_json",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "passport_issuer",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "passport_issue_date_value",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "passport_issue_date_precision",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "passport_issue_date_calendar",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "passport_expiry_value",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "passport_expiry_precision",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "passport_expiry_calendar",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "foreign_registration_no",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "foreign_registration_issuer",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "horses",
+      "column_name": "life_status",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "people",
+      "column_name": "id",
+      "data_type": "INTEGER"
+    },
+    {
+      "table_name": "people",
+      "column_name": "name_native",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "people",
+      "column_name": "name_latin",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "people",
+      "column_name": "created_at",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "people",
+      "column_name": "updated_at",
+      "data_type": "TEXT"
+    },
+    {
+      "table_name": "people",
+      "column_name": "deleted_at",
+      "data_type": "TEXT"
+    }
+  ],
+  "note": "Compared fresh canonical projections against D1 projections captured minutes earlier; coarse fences matched, not atomic across providers. Supplied v5 endpoint is a different database.",
+  "databaseWrites": 0,
+  "private_backup_receipts": [
+    {
+      "provider": "turso_canonical",
+      "table": "horses",
+      "rows": 96677,
+      "bytes": 679872,
+      "sha256": "1d90fc55c52ebb833ef01f80675d1372399e97fe40b9e4be1d1a116c958fbb2d",
+      "path": "audits/2026-12-02-reconciliation/turso_canonical-horses.json.gz",
+      "commit": "e88edb52f3ee3e9f42f6bcc4b9b1eed4fe12614c",
+      "exact_readback": true
+    },
+    {
+      "provider": "turso_canonical",
+      "table": "people",
+      "rows": 26646,
+      "bytes": 370696,
+      "sha256": "7cd251fcc4b41e2be655c5778b2cd23110dc7b0284ec395aef81a6370a9c0196",
+      "path": "audits/2026-12-02-reconciliation/turso_canonical-people.json.gz",
+      "commit": "04e4d92551939e517b70b62db29deb37641d8aa3",
+      "exact_readback": true
+    },
+    {
+      "provider": "turso_canonical",
+      "table": "horse_people",
+      "rows": 110469,
+      "bytes": 512977,
+      "sha256": "184c76d5b095a957954018b617d17286793ddd054cc1c7ba9b8c4ecc76c606de",
+      "path": "audits/2026-12-02-reconciliation/turso_canonical-horse_people.json.gz",
+      "commit": "5ed914583922b71bbe4e22da48392c7396b13adc",
+      "exact_readback": true
+    }
+  ]
+}

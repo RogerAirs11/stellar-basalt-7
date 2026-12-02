@@ -291,12 +291,21 @@ describe("F18: missing rate-limiter bindings fail closed in production", () => {
   describe("R156: D1 counter failure with bindings present", () => {
     const limiterEnv = () => ({
       APP_ENV: "production",
+      DB_PROVIDER_MODE: "supabase_full", // Explicit secondary limiter-store exception.
       PUBLIC_RATE_LIMITER: { limit: () => ({ success: true }) },
       AUTH_RATE_LIMITER: { limit: () => ({ success: true }) },
       EXPENSIVE_RATE_LIMITER: { limit: () => ({ success: true }) },
       WRITE_RATE_LIMITER: { limit: () => ({ success: true }) },
       // env.DB intentionally missing → every counter write throws
     }) as unknown as Env;
+
+    it.each(["d1_full", "d1_only", "d1_mirror", undefined, "unknown"])("fails closed on expensive/write counters in primary or unknown mode %s", async mode => {
+      const env = { ...limiterEnv(), DB_PROVIDER_MODE: mode } as unknown as Env;
+      for (const kind of ["expensive", "write"] as const) {
+        await expect(enforceRateLimit(new Request("https://registry.example/api/horses", { method: kind === "write" ? "POST" : "GET" }), env, kind))
+          .rejects.toMatchObject({ status: 503, code: "rate_limiter_unavailable" });
+      }
+    });
 
     it("auth class stays fail-closed (503)", async () => {
       await expect(enforceRateLimit(new Request("https://registry.example/api/auth/login", { method: "POST" }), limiterEnv(), "auth"))

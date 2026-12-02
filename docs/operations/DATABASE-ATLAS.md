@@ -44,3 +44,12 @@ The Dec1 investigation traced1,123availability differences to historical merge l
 The completed quality import added1,123availability and2maternal findings, with detected events. Do not replay the first-import operator. Preserve append-only review history; supersede bad findings through legitimate resolution/reopen/note events rather than deleting another reviewer's work. No case was falsely marked resolved and no canonical horse row was changed.
 
 Merges must use the application's fresh authenticated preview, approved manifest digest, protected-reference/consent policy, graph invariants and reversible receipts. Do not manufacture an application session from infrastructure access. Current-source agreement is not DNA proof; one maternal child link still lacks an independent stored identifier. Do not lower source-quality standards to make provider counts match.
+
+
+## Pending interface03: Persian-first dark/compact presentation
+
+The local hardening branch prepares dark Persian-default RTL with an English URL switch (`?lang=en`), isolated LTR identifiers, a local font, bounded phone table lists/native table selection, JSON/CSV exports and explicit scope/terminology. This is a UI change, not a new schema capture; structural hash/counts stay unchanged. It is not deployed merely because a preview exists.
+
+Run `python tools/preview-schema-atlas.py --port 4173` for an explicitly allowlisted row-free local preview, or export a self-contained candidate file with `python tools/export-atlas-preview.py --out /home/user/database-atlas-fa-dark-preview.html`. The exporter refuses accidental overwrite unless `--overwrite` is supplied. Offline inline assets are preview-only; production retains external same-origin assets and CSP.
+
+Run the real browser matrix through full CI: Persian/English, desktop and320/360/390/768px, keyboard/native selection, filtering, deep links, error/retry, downloads, strict CSP and no page overflow. Static contrast/markup checks are not a substitute for rendered mobile or assistive-technology review. Preserve schema identifier spellings and ISO/Gregorian UTC timestamps; translate explanations, not SQL identifiers or exported machine-readable column names. See the latest hardening candidate report for release/access/budget blockers.

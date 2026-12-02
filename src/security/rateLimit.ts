@@ -16,21 +16,17 @@ import { normalizeIranianPhone, isProductionAuth } from "../auth/publicAuthPolic
  *  2. The D1 fixed-window counter (rate_limit_counters, migration 0040) —
  *     the actual ENFORCEMENT layer for the abuse-critical classes (auth,
  *     write, expensive, per-account). One atomic upsert per request both
- *     records and returns the usage. Public reads stay on the binding only
- *     (they are cheap, cache-friendly and never state-changing).
+ *     records and returns the usage. Public reads stay binding-only; expensive
+ *     aggregate fallbacks still need separately budgeted abuse/capacity checks.
  *
  * Fail-closed doctrine (F18) applies to BOTH layers for the AUTH class and to
  * the bindings everywhere: production without a binding = honest 503, and a
  * broken counter must never open the credential surface.
  *
- * R156 availability amendment: the counter lives on D1, but D1 is only the
- * FAILOVER database — the canonical primary and write target is Supabase
- * (DB_PROVIDER_MODE=supabase_full). When the D1 counter write fails (e.g. the
- * free-tier daily row-write limit, error 7500), a platform-wide 503 used to
- * take down EVERY mutation and expensive read even though the real database
- * was healthy. So for the non-auth classes the counter failure now admits the
- * request (warn-logged): the binding limiter still throttles at the edge, and
- * mutations simply proceed to the healthy primary. Auth keeps the honest 503.
+ * Historical R156 allowed non-auth counter failure when D1 was only a
+ * secondary limiter store. Current D1-primary and unknown modes fail closed:
+ * the same quota/outage affects canonical operations. Only explicit
+ * supabase_full/turso_full retains secondary-store availability behavior.
  */
 
 /** Per-class per-minute budgets (mirrors the binding configuration). */
@@ -71,13 +67,11 @@ async function enforceD1Window(db: D1Database, env: Env, key: string, limit: num
     if (!Number.isSafeInteger(count) || count < 1) throw new Error("Invalid rate-limit counter result");
   } catch (cause) {
     // F18: the credential surface stays fail-closed in production.
-    if (isProductionAuth(env) && kind === "auth") {
+    if (isProductionAuth(env) && (kind === "auth" || !["supabase_full", "turso_full"].includes(env.DB_PROVIDER_MODE ?? ""))) {
       throw new HttpError(503, "rate_limiter_unavailable", "The service is temporarily unavailable; please try again shortly.");
     }
-    // R156 availability amendment: D1 is the FAILOVER database while the
-    // canonical primary/write target is Supabase — a D1-side outage (free-tier
-    // daily row-write quota, error 7500, ...) must not 503 the whole platform.
-    // Admit and warn; the binding limiter still applies at the edge.
+    // Secondary-store availability exception requires an explicit non-D1
+    // canonical mode. It is not a blanket production fail-open policy.
     if (isProductionAuth(env)) {
       console.warn("D1 rate-limit counter unavailable — admitting (binding limiter still active)", { kind, errorType: safeErrorCategory(cause) });
       return;

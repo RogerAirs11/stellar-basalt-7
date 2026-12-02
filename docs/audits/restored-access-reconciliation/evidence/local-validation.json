@@ -1,0 +1,7 @@
+{
+  "focusedPythonTests": 80,
+  "failures": 0,
+  "errors": 0,
+  "transliteratorReproduction": "26604 of 26604 differing common native-name values exactly match current deterministic code output",
+  "scope": "Focused local checks; full supported CI not yet certified"
+}

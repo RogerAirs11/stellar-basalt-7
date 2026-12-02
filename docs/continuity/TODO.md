@@ -1,6 +1,32 @@
 # Todo — 2026-12-01
 
-## This audit / release
+## Current authenticated reconciliation — supersedes access-blocked checklist below
+- [x] Preserve owner-requested recovery in owner-only Drive and verified private GitHub vault; keep public source free of credentials.
+- [x] Verify actual CF production binding/deployment and distinguish old Turso v5 from canonical database.
+- [x] Compare fresh selected horse, people and relationship projections across all four targets; preserve12private projections with exact readback.
+- [x] Identify251Supabase-only people and734/911relationship differences, without automatic identity merges.
+- [x] Prove all26,604native-name differences reproduce generated transliterations, not verified original spellings.
+- [x] Reconfirm schema/source coverage gaps and prepare actual995-row private annotation review proposal (not an import).
+- [ ] Review original evidence/identity basis, refresh preparation receipts, inspect trigger/index/derived effects, budget and rehearse guarded incremental operator before writes.
+- [ ] Review source-only people and relationship differences using provenance and historical lifecycle/merge logs.
+- [ ] Keep generated transliterations labeled/separate; obtain original spellings before canonical promotion.
+- [ ] Continue1,025canonical-Turso-only horse and parent/year/visibility adjudication; never blind-sync.
+- [ ] Run candidate remote full supported CI/browser gates; resolve metadata fallback cost before any main merge/deploy.
+
+## Earlier offline next-data batch checklist
+- [x] State bounded historical import coverage and freshness limitations; preserve observation dates.
+- [x] Check three public endpoints and save aggregate receipt; do not treat it as private-state certification.
+- [x] Implement incremental review-only preflight for nonempty targets, with private output and conflict/visibility guards.
+- [x] Pass 16 synthetic/CLI tests and combined 80 focused offline checks.
+- [ ] Restore least-privilege managed access and protected evidence; verify authority/quota.
+- [ ] Reconcile archive/catalog/queue/import-ledger/current target state before permitted bounded refetches.
+- [ ] Prepare a real private incremental candidate plan; none exists yet.
+- [ ] Approve backup, index/trigger-inclusive quota, guarded insert-only operator, rehearsal and exact readback before any import.
+- [ ] Independently review 1,125 open findings; no name-only merge, blind parent/year fill, reinstatement or replica overwrite.
+- [ ] Budget audience-safe analytics/search-content work; current general analytics guard stays.
+- [ ] Resolve prior hardening candidate metadata cost and full Node24/PG/browser gates before shipping.
+
+## Historical audit / release
 - [x] Fresh-fetch source, archive, both sister-source histories and Drive project folder.
 - [x] Verify actual production binding: D1; all three providers accept real SQL.
 - [x] Measure core/additional table counts, relevant columns, Turso billing state and Supabase recovery.
@@ -96,3 +122,15 @@ Next substantial work remains the separately budgeted public-audience analytics/
 - [x] Candidate and main full Node24CI/PostgreSQL/browser/build gates; automatic gated production deployment and independent exactSHA/100%/D1/livefacet/atlas/privacy/authorization checks.
 - [x] Atlas edition02 live;187tables/2134columns/253FKlinks/9domains. Final receipts in2026-12-01-public-facets-release.
 - [ ] Broader public-audience analytics/search/people/quality rebuild remains a separate budgeted task; maintain409guard and1125openfindings. Guarded authorized evidence review remains; no guessed identities or blanket synchronization.
+
+
+## Hardening / Persian dark atlas — local candidate, not released
+- [x] Prepare Persian-first RTL + English dark atlas, compact phone explorer, scoped expert explanations and row-free offline/live-local previews.
+- [x] Prepare legacy quality/meta trust correction, explicit provenance, source diagnostics and D1-primary limiter failure policy.
+- [x] Prepare unified exact-SHA approved deployment/required fullCI+PG+browser gates, retired duplicate shipping path and postflight tools.
+- [x] Lockfile-only root/nested advisory remediation; both audits zero.64offlinechecks passed.
+- [ ] Restore managed authenticated GitHub/Cloudflare access; fetch/reconcile remote main; do not expose credentials in source/archives.
+- [ ] Final-revision Node24typecheck/Vitest/native/Python/PostgreSQL/build/advisory/Chromium gates and bilingual desktop/mobile screenshots; no local full-suite certification yet.
+- [ ] **Before deploying metadata fix:** approve measured aggregate-query quota/capacity budget or replace with an independently certified public read model. Atlas changes may be separated if needed.
+- [ ] Verify actual GitHub required jobs/environment protections/approvalSHA and isolate limiter enforcement probe; review post-invalidation capacity and recovery rehearsal separately.
+- [ ] Deploy only after all gates/budgets/approval; preserve exactSHA/version/provider/liveasset/freshness/privacy receipts. Current production stays185ac853/b670a3fe until then.

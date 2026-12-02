@@ -1,0 +1,19 @@
+{
+  "modules": [
+    "test_d1_serving_db",
+    "test_prepare_public_facets",
+    "test_public_browse_counts",
+    "test_public_facet_publication",
+    "test_schema_atlas",
+    "test_serving_counts",
+    "test_source_projection",
+    "test_release_gate",
+    "test_atlas_localization",
+    "test_public_summary_guards"
+  ],
+  "tests_run": 64,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "scope": "Dependency-free offline checks only. Not Node24 Vitest/native/PostgreSQL/build/Chromium proof."
+}

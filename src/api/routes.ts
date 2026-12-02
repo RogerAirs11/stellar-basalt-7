@@ -1267,29 +1267,9 @@ async function activeUserCount(db: D1Database): Promise<number> {
 
 async function platformMeta(env: Env): Promise<Response> {
   const runtime = await loadRuntimeSnapshot(env.DB);
-  if (runtime.summary && !runtime.stale) {
-    // R131: the two independent lookups used to run back-to-back; together
-    // they set the floor of every page boot, so they now resolve in parallel.
-    const [activeUsers, capabilities, counts] = await Promise.all([
-      activeUserCountCached(env.DB), platformCapabilities(env), servingCounts(env.DB),
-    ]);
-    const currentHorseCount = counts.horses;
-    const summaryMismatch = runtime.summary.stats.horses !== counts.horses || runtime.summary.stats.searchRows !== counts.searchRows;
-    const health = publicHealthSnapshot(env, { ...runtime, stale: summaryMismatch }, counts.horses, counts.searchRows, activeUsers);
-    return json({
-      contractVersion: PLATFORM_CONTRACT_VERSION,
-      application: { name: "Equine Registry", shortName: "Registry" },
-      limits: platformLimits(),
-      stats: {
-        horses: currentHorseCount, people: runtime.summary.stats.people, ownerLinks: runtime.summary.stats.ownerLinks,
-        breederLinks: runtime.summary.stats.breederLinks, importerLinks: runtime.summary.stats.importerLinks,
-        passportReceiverLinks: runtime.summary.stats.passportReceiverLinks, horsesWithBothParents: runtime.summary.stats.horsesWithBothParents,
-        horsesWithDnaData: runtime.summary.stats.horsesWithDnaData, openQualityIssues: runtime.summary.stats.openQualityIssues,
-      },
-      source: runtime.summary.source, capabilities, featureCatalog: buildPlatformFeatureCatalog(capabilities), snapshotStale: health.snapshotStale,
-      health: { ...health, countsSource: counts.source, analyticsCountParity: !summaryMismatch }, demoAdminLoginAvailable: isDemoAdminLoginAvailable(env),
-    }, publicSnapshotResponseInit(health.snapshotStale));
-  }
+  // Legacy runtime summaries have no public-audience/input-revision certificate.
+  // Even equal horse counts cannot authorize their people/link/quality fields.
+  // Use exact public predicates until a separately fenced model is installed.
   const results = await env.DB.batch([
     env.DB.prepare("SELECT COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1"),
     env.DB.prepare("SELECT COUNT(*) AS count FROM people WHERE deleted_at IS NULL"),
@@ -1307,7 +1287,7 @@ async function platformMeta(env: Env): Promise<Response> {
   const sourceRow = results[9]?.results?.[0] as { source_filename?: string; source_sha256?: string; source_sheet?: string; source_rows?: number; completed_at?: string | null; status?: "running" | "complete" | "failed" } | undefined;
   const horseCount = count(0);
   const [activeUsers, capabilities] = await Promise.all([activeUserCountCached(env.DB), platformCapabilities(env)]);
-  const health = publicHealthSnapshot(env, runtime, horseCount, count(10), activeUsers);
+  const health = publicHealthSnapshot(env, { ...runtime, stale: true }, horseCount, count(10), activeUsers);
   return json({
     contractVersion: PLATFORM_CONTRACT_VERSION,
     application: { name: "Equine Registry", shortName: "Registry" },
@@ -1333,9 +1313,9 @@ async function platformMeta(env: Env): Promise<Response> {
     } : null,
     capabilities,
     featureCatalog: buildPlatformFeatureCatalog(capabilities),
-    health,
+    health, snapshotStale: true, statsSource: "live-public-sql",
     demoAdminLoginAvailable: isDemoAdminLoginAvailable(env),
-  });
+  }, publicSnapshotResponseInit(true));
 }
 
 async function registryAnalytics(db: D1Database): Promise<Response> {
@@ -1362,7 +1342,9 @@ async function registryFacets(db: D1Database): Promise<Response> {
   // Broad legacy summaries have no verified audience policy. Facets use only
   // their separately fenced public snapshot, or the live public predicates.
   const snapshot = await readPublicFacets(db);
-  if (snapshot) return json({ ...snapshot.facets, snapshotStale: false, snapshotSource: "public-facets", audiencePolicy: "public-active-v1", facetRevision: snapshot.revision, generatedAt: snapshot.generatedAt }, publicSnapshotResponseInit(false));
+  if (snapshot) return json({ ...snapshot.facets, snapshotStale: false, snapshotSource: "public-facets", audiencePolicy: "public-active-v1", facetRevision: snapshot.revision, generatedAt: snapshot.generatedAt }, {
+    headers: { "cache-control": "private, no-store", vary: "Cookie", "x-registry-facet-source": "published" },
+  });
   const [breeds, sexes, places, colors, mainStrains, importedFrom, decades, lifecycle, flags] = await db.batch([
     db.prepare(`SELECT breed_desc AS value,COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1 AND ${meaningfulSourceTextSql("breed_desc")} GROUP BY breed_desc ORDER BY count DESC,value COLLATE NOCASE LIMIT 40`),
     db.prepare(`SELECT sex_desc AS value,COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1 AND ${meaningfulSourceTextSql("sex_desc")} GROUP BY sex_desc ORDER BY count DESC,value COLLATE NOCASE LIMIT 20`),
@@ -1379,19 +1361,21 @@ async function registryFacets(db: D1Database): Promise<Response> {
       UNION ALL SELECT 'sport_card',COUNT(*) FROM horses WHERE deleted_at IS NULL AND is_active=1 AND has_sport_card=1
     )`),
   ]);
-  return json({ breeds: breeds.results, sexes: sexes.results, places: places.results, colors: colors.results, mainStrains: mainStrains.results, importedFrom: importedFrom.results, decades: decades.results, lifecycle: lifecycle.results, flags: flags.results });
+  return json({ breeds: breeds.results, sexes: sexes.results, places: places.results, colors: colors.results, mainStrains: mainStrains.results, importedFrom: importedFrom.results, decades: decades.results, lifecycle: lifecycle.results, flags: flags.results }, {
+    headers: { "cache-control": "private, no-store", vary: "Cookie", "x-registry-facet-source": "live-public-sql" },
+  });
 }
 
 async function publicQualitySummary(db: D1Database): Promise<Response> {
-  const runtime = await loadRuntimeSnapshot(db);
-  if (runtime.summary && !runtime.stale) return json({ ...runtime.summary.quality, snapshotStale: false }, publicSnapshotResponseInit(false));
+  // Quality inputs change independently of horse counts. Never label an old
+  // broad runtime summary fresh based on its legacy global stale bit.
   const [total, severities, codes] = await db.batch([
     db.prepare("SELECT COUNT(*) AS count FROM data_quality_issues WHERE resolved_at IS NULL AND (horse_id IS NULL OR EXISTS(SELECT 1 FROM horses qh WHERE qh.id=data_quality_issues.horse_id AND qh.deleted_at IS NULL AND qh.is_active=1))"),
     db.prepare("SELECT severity AS value,COUNT(*) AS count FROM data_quality_issues WHERE resolved_at IS NULL AND (horse_id IS NULL OR EXISTS(SELECT 1 FROM horses qh WHERE qh.id=data_quality_issues.horse_id AND qh.deleted_at IS NULL AND qh.is_active=1)) GROUP BY severity ORDER BY count DESC"),
     db.prepare("SELECT issue_code AS value,COUNT(*) AS count FROM data_quality_issues WHERE resolved_at IS NULL AND (horse_id IS NULL OR EXISTS(SELECT 1 FROM horses qh WHERE qh.id=data_quality_issues.horse_id AND qh.deleted_at IS NULL AND qh.is_active=1)) GROUP BY issue_code ORDER BY count DESC LIMIT 12"),
   ]);
   const count = Number((total.results?.[0] as { count?: number } | undefined)?.count ?? 0);
-  return json({ openIssues: count, severities: severities.results, topIssueCodes: codes.results });
+  return json({ openIssues: count, severities: severities.results, topIssueCodes: codes.results, summarySource: "live-public-sql" });
 }
 
 async function listPeople(db: D1Database, url: URL): Promise<Response> {

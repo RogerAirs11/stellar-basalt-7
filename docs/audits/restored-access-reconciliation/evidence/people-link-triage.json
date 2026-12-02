@@ -1,0 +1,58 @@
+{
+  "checkedAt": "2026-12-02T09:35:20.233132+00:00",
+  "scope": "Aggregate triage of protected selected projections; normalization used only for comparison, never to authorize identity merges",
+  "common_native_name_differences": 26604,
+  "equal_after_cumulative_normalization": {
+    "NFC": 0,
+    "NFC_and_Arabic_Persian_letter_mapping": 0,
+    "plus_whitespace_and_joiner_mapping": 0
+  },
+  "supabase_only_people": 251,
+  "supabase_only_people_by_origin": {
+    "feiorg-jumping-rankings:2026-10": 233,
+    "caspianhorse-stallion-owners:2026-10": 18
+  },
+  "supabase_only_people_referenced_in_supabase_links": 0,
+  "supabase_only_links": 734,
+  "supabase_only_links_to_people_absent_from_d1": 0,
+  "supabase_only_links_to_horses_absent_from_d1": 0,
+  "supabase_only_links_by_role": {
+    "owner": 420,
+    "breeder": 266,
+    "importer": 21,
+    "passport_receiver": 27
+  },
+  "d1_only_links": 911,
+  "d1_only_links_by_role": {
+    "owner": 513,
+    "breeder": 344,
+    "importer": 25,
+    "passport_receiver": 29
+  },
+  "name_encoding_triage": {
+    "d1_contains_arabic_script": 0,
+    "supabase_contains_arabic_script": 26604,
+    "supabase_contains_replacement_character": 0,
+    "supabase_equals_html_escaped_d1": 0,
+    "supabase_contains_d1_as_substring": 0,
+    "repair_d1_latin1": 0,
+    "repair_d1_cp1252": 0
+  },
+  "name_representation_triage": {
+    "d1_ascii_only": 26604,
+    "d1_contains_literal_unicode_escape": 0,
+    "d1_native_equals_nonempty_latin": 26604,
+    "NFKC_names_equal": 0,
+    "d1_generic_person_or_owner_prefix": 0
+  },
+  "transliterator_reproduction": {
+    "rows": 26604,
+    "exact_old_transliterator_output": 19748,
+    "exact_current_transliterator_output": 26604,
+    "exact_either_output": 26604
+  },
+  "transliterator_source_hashes": {
+    "scripts/r158-transliterator.mjs": "2923a0e431b98c8ae126174da283bd9c241d8479d6c54702cf32a80e93183f02",
+    "scripts/r158-transliterator-orig.mjs": "4320309962a567d17b6a15764fffe223b4e61bb6bf7c3c86ed92a8bcd62b54d2"
+  }
+}

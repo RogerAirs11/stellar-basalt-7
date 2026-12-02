@@ -1,0 +1,143 @@
+{
+  "scope": "Six unauthenticated HTML GETs; up to three same-origin script/style HEADs per entry. Not browser rendering or authenticated workflow testing.",
+  "checks": [
+    {
+      "path": "/",
+      "status": 200,
+      "html_bytes_read": 1040,
+      "final_url": "https://equine-registry-live.rogerfires10.workers.dev/",
+      "asset_checks": [
+        {
+          "path": "/fonts/fonts.css",
+          "status": 200,
+          "content_type": "text/css"
+        },
+        {
+          "path": "/assets/index-c1MnuPoQ.js",
+          "status": 200,
+          "content_type": "text/javascript"
+        },
+        {
+          "path": "/assets/index-7x2ZW7Bb.css",
+          "status": 200,
+          "content_type": "text/css"
+        }
+      ]
+    },
+    {
+      "path": "/f/equidata-elite/",
+      "status": 200,
+      "html_bytes_read": 1040,
+      "final_url": "https://equine-registry-live.rogerfires10.workers.dev/f/equidata-elite/",
+      "asset_checks": [
+        {
+          "path": "/fonts/fonts.css",
+          "status": 200,
+          "content_type": "text/css"
+        },
+        {
+          "path": "/assets/index-c1MnuPoQ.js",
+          "status": 200,
+          "content_type": "text/javascript"
+        },
+        {
+          "path": "/assets/index-7x2ZW7Bb.css",
+          "status": 200,
+          "content_type": "text/css"
+        }
+      ]
+    },
+    {
+      "path": "/f/retro-astra/",
+      "status": 200,
+      "html_bytes_read": 1040,
+      "final_url": "https://equine-registry-live.rogerfires10.workers.dev/f/retro-astra/",
+      "asset_checks": [
+        {
+          "path": "/fonts/fonts.css",
+          "status": 200,
+          "content_type": "text/css"
+        },
+        {
+          "path": "/assets/index-c1MnuPoQ.js",
+          "status": 200,
+          "content_type": "text/javascript"
+        },
+        {
+          "path": "/assets/index-7x2ZW7Bb.css",
+          "status": 200,
+          "content_type": "text/css"
+        }
+      ]
+    },
+    {
+      "path": "/f/fei-classic/",
+      "status": 200,
+      "html_bytes_read": 1040,
+      "final_url": "https://equine-registry-live.rogerfires10.workers.dev/f/fei-classic/",
+      "asset_checks": [
+        {
+          "path": "/fonts/fonts.css",
+          "status": 200,
+          "content_type": "text/css"
+        },
+        {
+          "path": "/assets/index-c1MnuPoQ.js",
+          "status": 200,
+          "content_type": "text/javascript"
+        },
+        {
+          "path": "/assets/index-7x2ZW7Bb.css",
+          "status": 200,
+          "content_type": "text/css"
+        }
+      ]
+    },
+    {
+      "path": "/f/classic-registry/",
+      "status": 200,
+      "html_bytes_read": 1040,
+      "final_url": "https://equine-registry-live.rogerfires10.workers.dev/f/classic-registry/",
+      "asset_checks": [
+        {
+          "path": "/fonts/fonts.css",
+          "status": 200,
+          "content_type": "text/css"
+        },
+        {
+          "path": "/assets/index-c1MnuPoQ.js",
+          "status": 200,
+          "content_type": "text/javascript"
+        },
+        {
+          "path": "/assets/index-7x2ZW7Bb.css",
+          "status": 200,
+          "content_type": "text/css"
+        }
+      ]
+    },
+    {
+      "path": "/f/modern-horse/",
+      "status": 200,
+      "html_bytes_read": 1650,
+      "final_url": "https://equine-registry-live.rogerfires10.workers.dev/f/modern-horse/",
+      "asset_checks": [
+        {
+          "path": "/fonts/fonts.css",
+          "status": 200,
+          "content_type": "text/css"
+        },
+        {
+          "path": "/f/modern-horse/assets/index-DXSoLbbk.js",
+          "status": 200,
+          "content_type": "text/javascript"
+        },
+        {
+          "path": "/f/modern-horse/assets/Shell-W6qTUj6B.js",
+          "status": 200,
+          "content_type": "text/javascript"
+        }
+      ]
+    }
+  ]
+}

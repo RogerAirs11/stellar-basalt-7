@@ -1,0 +1,8 @@
+{
+  "path": "audits/2026-12-02-reconciliation/read-only-operators.tar.gz",
+  "commit": "3153775dbdd6e7896743010682f775da2a162144",
+  "sha256": "14e433b65dc15fd8ba2a8db83cb91da0b4ef4407e061bab7302ad4b2adb6068d",
+  "bytes": 5767,
+  "exactReadback": true,
+  "scope": "Credential-free selected-projection reader/comparator and review-stage builder; requires private access state, no apply operator"
+}

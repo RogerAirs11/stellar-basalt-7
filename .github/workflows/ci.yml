@@ -31,6 +31,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Dependency advisory policy (root and nested frontend)
+        run: |
+          npm audit --package-lock-only --ignore-scripts --audit-level=high
+          npm audit --package-lock-only --ignore-scripts --audit-level=high --prefix src/donor-apps/modern-horse
+
       - name: Typecheck (tsc --noEmit)
         run: npm run typecheck
 
@@ -120,3 +125,7 @@ jobs:
 
       - name: "Run r96-n03-rehearse (R96 N03: R95->R96 SQLite upgrade + blocked-migration stop condition)"
         run: npm run db:r96:n03-rehearse
+
+  atlas-browser:
+    name: Atlas browser checks
+    uses: ./.github/workflows/database-atlas-browser.yml
