@@ -1,3 +1,7 @@
+## Registry source outreach draft — prepared, unsent
+- Prepared `docs/audits/restored-access-reconciliation/REGISTRY-DATA-REQUEST-DRAFT.md` asking the relevant Iranian Arabian registrar for current issued volumes/addenda, identifiers/field definitions, correction workflow, and written permission for precise storage/reuse. Separate request asks ICS/ Iranian Caspian authority for licensed structured export because ICSB terms restrict storage. No email was sent and no contact is being represented as approved.
+- Preferred acquisition priority: direct official dated machine-readable export / lookup with written rights, not mirror scrape. Keep unique registration IDs/microchip/UELN and source-version fields; avoid owner contacts, names alone, and distributing copyrighted studbook data.
+
 ## Source investigation — current meaningful data candidate
 - Found official WAHO public profiles for 2024 Iran Trophy horse Leis Toyleh, 2023 winner Chafiyeh, and 2010 winner Yafteh. Bounded read-only production D1 lookup (exact name values, then compare selected birth/year/color/parent fields) yielded one exact-name hit each; 40 measured D1 rows read,0written.
 - Leis/Chafiyeh key facts align subject to transliteration variants; Yafteh source pages say1992 while D1 says1993. D1 `data_origin` null; rowversion1 and no matching audit event. Stored private evidence; HOLD correction pending registrar/studbook. Sex semantics also unclear: DB Colt/Filly vs WAHO mature stallion/mare.
