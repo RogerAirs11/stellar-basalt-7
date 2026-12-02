@@ -6,7 +6,7 @@
 
 Dear Registrar,
 
-We maintain a research-oriented equine registry and are reviewing the provenance and correction process for Iranian Arabian and other Iranian-breed records. A World Arabian Horse Organization report from 2025 stated that the next Iranian Arabian studbook was expected to cover foals born 2021–2023. We have not verified whether it has since been published.
+We maintain a research-oriented equine registry and are reviewing the provenance and correction process for Iranian Arabian and other Iranian-breed records. A World Arabian Horse Organization report from 2025 stated that Volume IX (2019–2020 births) had recently been published and that the next Iranian Arabian studbook was expected to cover foals born 2021–2023. The FEIRI-hosted Volume IX PDF URL remains indexed, but the official host currently returns an account-suspended page; we have not verified whether the 2021–2023 volume has since been published.
 
 Could you please advise:
 

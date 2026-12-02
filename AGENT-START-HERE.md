@@ -1,3 +1,7 @@
+## Newly verified official source availability (2026-12-02)
+- WAHO Iran 2025 report says Volume IX (2019-2020) was recently published and the *following* book (2021-23 foals) was forthcoming. Search indexed the official FEIRI Volume IX PDF and foreword, confirming scope and official compiler; direct URL over HTTP and HTTPS currently resolves to an account-suspended hosting page. Did not download/store it. No indexed result establishing Volume X release. Clarified source note and unsent request draft; next volume status still unknown.
+- Means public web evidence does not presently permit primary-document Yafteh check. No inference/correction and no outside message sent.
+
 ## Yafteh exact-ID cross-provider follow-up (2026-12-02)
 - Read-only selected horse 5876 plus parent IDs/names from production D1, Supabase and canonical Turso: all returned one candidate, year 1993, parents linked. Supabase lineage is `original_import:horse-allll.xlsx/2026-08-24`; D1 and canonical Turso have null `data_origin`. All row versions 1.
 - D1/Turso are not independent votes; original spreadsheet does not identify a primary source. This provides no resolution against WAHO's 1992 public statements. Hold for direct registrar document and no field change.
