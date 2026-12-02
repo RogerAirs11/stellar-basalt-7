@@ -33,6 +33,7 @@ import "./compact-r88.css";
 import "./ui-polish.css";
 import "./Navigation.css";
 import "./ui-system.css";
+import "./responsive-finish.css";
 
 const ID="fei-classic";
 type Local={kind:"home"}|{kind:"people"}|{kind:"pedigree";id?:number}|{kind:"analytics"}|{kind:"rankings"}|{kind:"timeline"}|{kind:"places"}|{kind:"quality"}|{kind:"workflows"}|{kind:"management"}|{kind:"auth"}|{kind:"breeding"}|{kind:"platform"}|{kind:"content";slug?:string}|{kind:"assistant";horseId?:number}|{kind:"competitions"}|{kind:"competition";id:number}|{kind:"market"}|{kind:"listing";id:string}|{kind:"directory-profile";personId?:number}|{kind:"organization-profile";organizationId?:number}|{kind:"workspaces";workspaceId?:number}|{kind:"directory"}|{kind:"directory-person";id:number}|{kind:"services";id?:number}|{kind:"unknown"};

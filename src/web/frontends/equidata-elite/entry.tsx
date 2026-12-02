@@ -42,6 +42,7 @@ import "./density-tokens.css";
 import "./compact-r88.css";
 import "./Navigation.css";
 import "./ui-system.css";
+import "./responsive-finish.css";
 
 const FRONTEND_ID = "equidata-elite";
 

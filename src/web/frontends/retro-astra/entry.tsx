@@ -6,6 +6,7 @@ import "./transplant/density-tokens.css";
 import "./transplant/compact-r88.css";
 import "./transplant/styles/desk-polish.css";
 import "./transplant/styles/hierarchical-navigation.css";
+import "./transplant/styles/responsive-finish.css";
 
 /** Native routes, including profile entry forms, share Retro's locale and appearance workspace. */
 export default function RetroAstraFrontend(runtime: FrontendRuntimeProps) {

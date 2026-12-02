@@ -1,0 +1,30 @@
+/* Federation Classic: precise plum-accented accessibility and readable dense records. */
+.fei-classic-ui {
+  --fei-access-ring: #762c72;
+  -webkit-tap-highlight-color: transparent;
+}
+.fei-classic-ui :is(button, a, input, select, textarea, summary) { touch-action: manipulation; }
+.fei-classic-ui :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--fei-access-ring) !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 2px #fff;
+}
+.fei-classic-ui :is(input, select, textarea) { min-height: 44px; font-size: max(16px, 1em); }
+.fei-classic-ui :is(.fc-table, .fei-data-table) { font-variant-numeric: tabular-nums; }
+.fei-classic-ui :is(.fei-table-scroll, .fc-table-scroll, .table-scroll) {
+  max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain;
+  scrollbar-gutter: stable; -webkit-overflow-scrolling: touch;
+}
+.fei-classic-ui :is(.fc-pagination, .fei-pagination) button { min-width: 40px; min-height: 40px; }
+@media (max-width: 640px) {
+  .fei-classic-ui { font-size: 15px; }
+  .fei-classic-ui :is(.fc-btn, .fc-pagination button, .fei-pagination button) { min-height: 44px !important; }
+  .fei-classic-ui :is(.fc-main, .fei-main, .fei-page) { min-width: 0; max-width: 100%; }
+  .fei-classic-ui :is(.fc-hero, .fc-profile-head, .fei-results-head) { overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fei-classic-ui *, .fei-classic-ui *::before, .fei-classic-ui *::after {
+    scroll-behavior: auto !important; animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important; transition-duration: .01ms !important;
+  }
+}
