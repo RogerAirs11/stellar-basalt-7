@@ -84,7 +84,22 @@ export default {
               fallback: fallbackEnv.DB_RUNTIME?.active,
               errorType: safeErrorCategory(cause),
             });
-            response = await routeApi(request, fallbackEnv);
+            try {
+              response = await routeApi(request, fallbackEnv);
+            } catch (fallbackCause) {
+              if (fallbackCause instanceof HttpError) throw fallbackCause;
+              const secondFallback = await resolveReadFallbackAfterFailure(request, env, fallbackEnv);
+              if (!secondFallback) throw fallbackCause;
+              if (fallbackEnv.DB !== databaseEnv.DB) await releaseDatabaseForRequest(fallbackEnv);
+              fallbackEnv = secondFallback;
+              responseEnv = fallbackEnv;
+              console.warn("Retrying public read against secondary database fallback", {
+                primary: databaseEnv.DB_RUNTIME?.active,
+                fallback: fallbackEnv.DB_RUNTIME?.active,
+                errorType: safeErrorCategory(fallbackCause),
+              });
+              response = await routeApi(request, fallbackEnv);
+            }
           }
           const secured = withSecurityHeaders(response, request, responseEnv);
           if (cache && secured.status === 200 && secured.body) {

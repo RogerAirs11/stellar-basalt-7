@@ -1,5 +1,4 @@
 import type { D1Database } from "@cloudflare/workers-types";
-import { isSupabaseD1Database } from "./supabaseCompat";
 
 export const PUBLIC_FACET_READ_SQL = `SELECT epoch,revision,payload_json FROM registry_public_facet_state
 WHERE id=1 AND audience_policy='public-active-v1' AND payload_revision=revision`;
@@ -16,12 +15,12 @@ function object(value: unknown): value is Record<string, unknown> { return Boole
  * runtime summaries or uninstalled preparation artifacts. No global freshness
  * or search-ready flag is inferred from this facet-only read model. */
 export async function readPublicFacets(db: D1Database): Promise<PublicFacets | null> {
-  if (isSupabaseD1Database(db) || (missingUntil.get(db) ?? 0) > Date.now()) return null;
+  if ((missingUntil.get(db) ?? 0) > Date.now()) return null;
   let row: { epoch: string; revision: number; payload_json: string } | null;
   try {
     row = await db.prepare(PUBLIC_FACET_READ_SQL).first();
   } catch (error) {
-    if (/no such table:\s*(?:main\.)?registry_public_facet_state\b/i.test(String(error))) {
+    if (/(?:no such table:\s*(?:main\.)?registry_public_facet_state\b|relation\s+"?registry_public_facet_state"?\s+does not exist)/i.test(String(error))) {
       missingUntil.set(db, Date.now() + 300_000);
       return null;
     }

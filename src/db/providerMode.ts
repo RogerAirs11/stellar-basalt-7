@@ -26,7 +26,14 @@ export type DatabaseProviderMode =
    *  dataset snapshot (fixed horse count, pinned revisions) which is
    *  incompatible with a writeable primary. Emergency recovery requires a verified current replica and an explicit
    *  promotion runbook. Never redirect canonical writes to a stale snapshot. */
-  | "supabase_full";
+  | "supabase_full"
+  /** Multi-tier read failover modes: canonical writes & private/authenticated
+   *  reads stay strictly on the primary write authority while reviewed anonymous
+   *  public reads fail over across all three synchronized stores
+   *  (D1 -> Supabase -> Turso, or vice versa). */
+  | "d1_primary_with_read_failover"
+  | "supabase_primary_with_read_failover"
+  | "turso_primary_with_read_failover";
 
 export function parseDatabaseProviderMode(value?: string): DatabaseProviderMode {
   switch ((value ?? "supabase_full").trim().toLowerCase()) {
@@ -43,6 +50,9 @@ export function parseDatabaseProviderMode(value?: string): DatabaseProviderMode 
     case "turso_with_supabase_read_failover":
     case "supabase_read_with_d1_write":
     case "supabase_full":
+    case "d1_primary_with_read_failover":
+    case "supabase_primary_with_read_failover":
+    case "turso_primary_with_read_failover":
       return (value ?? "supabase_full").trim().toLowerCase() as DatabaseProviderMode;
     default:
       throw new HttpError(500, "invalid_database_provider_mode", "Database provider mode is invalid");

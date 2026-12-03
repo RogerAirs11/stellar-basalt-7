@@ -67,7 +67,11 @@ async function enforceD1Window(db: D1Database, env: Env, key: string, limit: num
     if (!Number.isSafeInteger(count) || count < 1) throw new Error("Invalid rate-limit counter result");
   } catch (cause) {
     // F18: the credential surface stays fail-closed in production.
-    if (isProductionAuth(env) && (kind === "auth" || !["supabase_full", "turso_full"].includes(env.DB_PROVIDER_MODE ?? ""))) {
+    const mode = env.DB_PROVIDER_MODE ?? "";
+    const expensiveReadFailoverAdmit =
+      kind === "expensive" &&
+      ["d1_primary_with_read_failover", "supabase_primary_with_read_failover", "turso_primary_with_read_failover"].includes(mode);
+    if (isProductionAuth(env) && !expensiveReadFailoverAdmit && (kind === "auth" || !["supabase_full", "turso_full"].includes(mode))) {
       throw new HttpError(503, "rate_limiter_unavailable", "The service is temporarily unavailable; please try again shortly.");
     }
     // Secondary-store availability exception requires an explicit non-D1

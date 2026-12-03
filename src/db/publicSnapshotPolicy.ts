@@ -17,3 +17,39 @@ export function publicSnapshotReadEligible(request: Request, intent: string): bo
         return false;
     return PUBLIC_SNAPSHOT_PATHS.has(url.pathname) || /^\/api\/horses\/[1-9]\d*\/pedigree$/.test(url.pathname);
 }
+
+/** Reviewed anonymous public read surface for synchronized multi-tier failover
+ *  modes (*_primary_with_read_failover). Strictly GET/HEAD, zero credentials,
+ *  zero signed query params; authenticated, private, and mutating traffic
+ *  always stays on the canonical write authority. */
+const MULTI_FAILOVER_PUBLIC_PATHS = new Set([
+    "/api/health",
+    "/api/platform/meta",
+    "/api/horses",
+    "/api/people",
+    "/api/racing/races",
+    "/api/content/posts",
+    "/api/content/comments",
+    "/api/search",
+    "/api/search/meta",
+    "/api/registry/facets",
+    "/api/analytics/registry",
+    "/api/quality/summary",
+    "/api/relationship",
+    "/api/relationship/coefficients",
+]);
+export function publicMultiFailoverReadEligible(request: Request, intent: string): boolean {
+    if (intent !== "canonical_read" || !["GET", "HEAD"].includes(request.method.toUpperCase()))
+        return false;
+    if (["authorization", "cookie", "x-api-key"].some((name) => request.headers.has(name)))
+        return false;
+    const url = new URL(request.url);
+    if (["token", "signature", "access_token"].some((key) => url.searchParams.has(key)))
+        return false;
+    const p = url.pathname;
+    if (MULTI_FAILOVER_PUBLIC_PATHS.has(p))
+        return true;
+    return /^\/api\/horses\/[1-9]\d*(?:\/(?:pedigree|racing|sources))?$/.test(p)
+        || /^\/api\/racing\/races\/[^/]+$/.test(p)
+        || /^\/api\/content\/posts\/[^/]+$/.test(p);
+}

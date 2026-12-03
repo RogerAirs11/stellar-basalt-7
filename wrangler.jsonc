@@ -26,7 +26,7 @@
   "vars": {
     "APP_ENV": "production",
     "SESSION_COOKIE_NAME": "horse_registry_session",
-    "DB_PROVIDER_MODE": "d1_full",
+    "DB_PROVIDER_MODE": "d1_primary_with_read_failover",
     "DB_HEALTH_CACHE_MS": "2000",
     "ENABLE_DEMO_ADMIN_LOGIN": "0",
     "AI_ASSISTANT_ENABLED": "1",

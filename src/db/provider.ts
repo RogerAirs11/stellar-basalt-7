@@ -1,6 +1,6 @@
 import { associateDatabaseRuntimeIdentity } from "./runtimeIdentity";
 import { safeErrorCategory } from "../security/logging";
-import { publicSnapshotReadEligible } from "./publicSnapshotPolicy";
+import { publicMultiFailoverReadEligible, publicSnapshotReadEligible } from "./publicSnapshotPolicy";
 import { HttpError } from "../api/http";
 import { closeTursoD1Database, createTursoD1Database } from "./tursoCompat";
 import { closeSupabaseD1Database, createSupabaseD1Database } from "./supabaseCompat";
@@ -41,6 +41,7 @@ type Probe = {
 type ProviderSpec = {
   primary: DatabaseProviderName;
   fallback?: DatabaseProviderName;
+  fallbacks?: DatabaseProviderName[];
   /** Canonical write primary for split read/write modes (R56). Reads pull
    *  from `primary`; mutations and other non-read intents route here. */
   write?: DatabaseProviderName;
@@ -111,7 +112,23 @@ function specFor(mode: DatabaseProviderMode): ProviderSpec {
   if (mode === "turso_with_supabase_read_failover") return { primary: "turso", fallback: "supabase" };
   if (mode === "supabase_read_with_d1_write") return { primary: "supabase", fallback: "turso", write: "d1" };
   if (mode === "supabase_full") return { primary: "supabase", write: "supabase" };
+  if (mode === "d1_primary_with_read_failover") return { primary: "d1", fallback: "supabase", fallbacks: ["supabase", "turso"], write: "d1" };
+  if (mode === "supabase_primary_with_read_failover") return { primary: "supabase", fallback: "d1", fallbacks: ["d1", "turso"], write: "supabase" };
+  if (mode === "turso_primary_with_read_failover") return { primary: "turso", fallback: "supabase", fallbacks: ["supabase", "d1"], write: "turso" };
   return { primary: "d1" };
+}
+
+function isMultiFailoverMode(mode: DatabaseProviderMode): boolean {
+  return (
+    mode === "d1_primary_with_read_failover" ||
+    mode === "supabase_primary_with_read_failover" ||
+    mode === "turso_primary_with_read_failover"
+  );
+}
+
+function fallbackOrderForSpec(spec: ProviderSpec): DatabaseProviderName[] {
+  if (spec.fallbacks?.length) return spec.fallbacks;
+  return spec.fallback ? [spec.fallback] : [];
 }
 
 function boundedInteger(value: string | undefined, fallback: number, min: number, max: number): number {
@@ -344,59 +361,69 @@ async function eligibleFallback(
   spec: ProviderSpec,
   reason: DatabaseRuntimeSelection["reason"],
   expectedCanonicalRevision?: number,
+  candidates: DatabaseProviderName[] = fallbackOrderForSpec(spec),
 ): Promise<Env> {
-  if (!spec.fallback || !canonicalReadFailoverEligible(request)) {
+  const multi = isMultiFailoverMode(mode);
+  const eligible = multi
+    ? publicMultiFailoverReadEligible(request, classifyDatabaseRequestIntent(request))
+    : canonicalReadFailoverEligible(request);
+  if (!candidates.length || !eligible) {
     throw new HttpError(503, "database_unavailable", "Database fallback is not allowed for this request");
   }
   const timeoutMs = boundedInteger(env.DB_HEALTH_TIMEOUT_MS, DEFAULT_HEALTH_TIMEOUT_MS, 250, 10_000);
   const healthCacheMs = boundedInteger(env.DB_HEALTH_CACHE_MS, DEFAULT_HEALTH_CACHE_MS, 0, 30_000);
-  let fallback: Awaited<ReturnType<typeof freshHealthyProvider>> | undefined;
-  try {
-    fallback = await freshHealthyProvider(spec.fallback, env, timeoutMs, healthCacheMs);
-    // Every provider is independently pinned to the deployed serving generation
-    // by assertCompleteDataset(), including canonical revision and derived-data
-    // source revision. When a primary revision was observed in this isolate, also
-    // require exact primary/fallback revision parity. This keeps cold-start
-    // failover fail-closed even when the primary dies before its first probe.
-    if (expectedCanonicalRevision !== undefined && fallback.probe.canonicalRevision !== expectedCanonicalRevision) {
-      throw new Error(
-        `${spec.fallback} canonical revision mismatch: ${fallback.probe.canonicalRevision} != ${expectedCanonicalRevision}`,
-      );
+  for (const candidate of candidates) {
+    let fallback: Awaited<ReturnType<typeof freshHealthyProvider>> | undefined;
+    try {
+      fallback = await freshHealthyProvider(candidate, env, timeoutMs, healthCacheMs);
+      // Every provider is independently pinned to the deployed serving generation
+      // by assertCompleteDataset(), including canonical revision and derived-data
+      // source revision. When a primary revision was observed in this isolate, also
+      // require exact primary/fallback revision parity. This keeps cold-start
+      // failover fail-closed even when the primary dies before its first probe.
+      if (expectedCanonicalRevision !== undefined && fallback.probe.canonicalRevision !== expectedCanonicalRevision) {
+        throw new Error(
+          `${candidate} canonical revision mismatch: ${fallback.probe.canonicalRevision} != ${expectedCanonicalRevision}`,
+        );
+      }
+      return cloneEnvWithDb(env, fallback.db, runtime(mode, spec, candidate, true, true, reason));
+    } catch {
+      if (fallback) await releaseProviderDatabase(fallback.db);
     }
-    return cloneEnvWithDb(env, fallback.db, runtime(mode, spec, spec.fallback, true, true, reason));
-  } catch (cause) {
-    if (fallback) await releaseProviderDatabase(fallback.db);
-    throw new HttpError(503, "database_unavailable", "Primary database is unavailable and the read-only fallback is not eligible", {
-      primary: spec.primary,
-      fallback: spec.fallback,
-    });
   }
+  throw new HttpError(503, "database_unavailable", "Primary database is unavailable and the read-only fallback is not eligible", {
+    primary: spec.primary,
+    fallback: candidates[0],
+  });
 }
 
 export async function resolveDatabaseForRequest(request: Request, env: Env): Promise<Env> {
   const mode = parseMode(env.DB_PROVIDER_MODE);
   const spec = specFor(mode);
   const intent = classifyDatabaseRequestIntent(request);
+  const multiFailover = isMultiFailoverMode(mode);
   // Pure AI-state requests do not need a canonical registry provider at all.
   // Keep the original canonical D1 binding available for auth and let AI_DB
   // (or DB in a validated single-provider mode) own assistant persistence —
   // EXCEPT in full Supabase mode, where AI state is canonical in Supabase too.
   if (intent === "ai_state_read" || intent === "ai_state_write") {
-    if (mode === "supabase_full" || mode === "d1_full" || mode === "turso_full") {
+    if (mode === "supabase_full" || mode === "d1_full" || mode === "turso_full" || multiFailover) {
       const db = providerDb(spec.primary, env, { write: true });
       return cloneEnvWithDb(env, db, runtime(mode, spec, spec.primary, false, false, "manual_single_provider"));
     }
     return { ...env, AUTH_DB: env.AUTH_DB ?? env.DB };
   }
 
-  const failoverEligible = Boolean(spec.fallback) && canonicalReadFailoverEligible(request, intent);
+  const failoverEligible = multiFailover
+    ? fallbackOrderForSpec(spec).length > 0 && publicMultiFailoverReadEligible(request, intent)
+    : Boolean(spec.fallback) && canonicalReadFailoverEligible(request, intent);
 
   // R98: a read replica's horse-data revision does not prove freshness of
   // private grants, leads, payments or publication consent. In split mode only
   // reviewed anonymous public-snapshot requests may use the read provider.
   // Everything else, including authenticated GETs and hybrid AI, uses the
   // canonical write authority (and never falls back).
-  if (spec.write && !publicSnapshotReadEligible(request, intent)) {
+  if (spec.write && !(multiFailover ? publicMultiFailoverReadEligible(request, intent) : publicSnapshotReadEligible(request, intent))) {
     const writeIsPrimary = spec.write === spec.primary;
     const db = providerDb(spec.write, env, { write: true });
     return cloneEnvWithDb(env, db, runtime(mode, spec, spec.write, false, false, writeIsPrimary ? "manual_single_provider" : "primary"));
@@ -490,17 +517,28 @@ export async function resolveReadFallbackAfterFailure(request: Request, original
   // occurred before a registry read failure. Proactive failover is still used.
   if (classifyDatabaseRequestIntent(request) !== "canonical_read") return null;
   const selected = selectedEnv.DB_RUNTIME;
-  if (!selected || selected.failoverUsed || !selected.failoverEligible || !selected.fallback) return null;
+  if (!selected || !selected.failoverEligible) return null;
 
   const mode = parseMode(originalEnv.DB_PROVIDER_MODE);
   const spec = specFor(mode);
-  if (spec.primary !== selected.active || spec.fallback !== selected.fallback) return null;
+  const order = fallbackOrderForSpec(spec);
+  if (!order.length) return null;
+
+  const multi = isMultiFailoverMode(mode);
+  if (!multi && (selected.failoverUsed || spec.primary !== selected.active || spec.fallback !== selected.fallback)) {
+    return null;
+  }
+
+  const remaining = selected.active === spec.primary
+    ? order
+    : order.slice(order.indexOf(selected.active) + 1);
+  if (!remaining.length) return null;
 
   const cooldownMs = boundedInteger(originalEnv.DB_FAILOVER_COOLDOWN_MS, DEFAULT_COOLDOWN_MS, 1_000, 300_000);
   const { circuitOpenUntil, healthCache } = healthStateFor(originalEnv);
-  const cached = healthCache.get(spec.primary);
-  healthCache.delete(spec.primary);
-  circuitOpenUntil.set(spec.primary, Date.now() + cooldownMs);
+  const primaryCached = healthCache.get(spec.primary);
+  healthCache.delete(selected.active);
+  circuitOpenUntil.set(selected.active, Date.now() + cooldownMs);
 
   return eligibleFallback(
     request,
@@ -508,7 +546,8 @@ export async function resolveReadFallbackAfterFailure(request: Request, original
     mode,
     spec,
     "primary_request_failed",
-    cached?.probe.canonicalRevision,
+    primaryCached?.probe.canonicalRevision,
+    remaining,
   );
 }
 
