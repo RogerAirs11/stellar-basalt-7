@@ -136,10 +136,11 @@ export default {
     // At */5 that is 1/12th of the database work for the same end result.
     const minute = Number(new Date(event.scheduledTime).getUTCMinutes());
     const hourly = minute < 5;
-    // Warm only paths on the current editorial/static allowlist. Registry
-    // reads intentionally remain uncached and would add unnecessary DB work.
+    if (!hourly) return;
+    // Warm only paths on the current editorial/static allowlist once an hour.
+    // Registry reads intentionally remain uncached and would add unnecessary DB work.
     if (env.CACHE_WARM_DISABLED !== "1") {
-      const origin = env.SITE_ORIGIN ?? "https://iraho.ir";
+      const origin = env.SITE_ORIGIN ?? "https://equine-registry-live.rogerfires10.workers.dev";
       const warmUrls = [
         "/api/content/posts?limit=50",
         "/api/ai/status",
@@ -157,7 +158,6 @@ export default {
         }
       })().catch(() => undefined));
     }
-    if (!hourly) return;
     // Lease writes are canonical writes: resolve the write primary the same
     // way a mutation request does (a synthetic canonical-write request), so
     // the worker never drains a stale replica.

@@ -49,7 +49,8 @@
     "AI_GEMINI_WEB_GROUNDING_ENABLED": "1",
     "GEMINI_BASE_URL": "https://gateway.ai.cloudflare.com/v1/d75bc9215eaa1c0fc53b7f716195fdfc/horse-registry/google-ai-studio/v1beta",
     "DEMO_PAYMENTS_ENABLED": "0",
-    "DEMO_NOTIFICATIONS_ENABLED": "0"
+    "DEMO_NOTIFICATIONS_ENABLED": "0",
+    "SITE_ORIGIN": "https://equine-registry-live.rogerfires10.workers.dev"
   },
   "d1_databases": [
     {
@@ -100,6 +101,6 @@
   // R95-N09: the durable notification worker cadence (bounded batch drain).
   // This is a dispatch attempt cadence, NOT a delivery SLA.
   "triggers": {
-    "crons": ["*/5 * * * *"]
+    "crons": ["0 * * * *"]
   }
 }

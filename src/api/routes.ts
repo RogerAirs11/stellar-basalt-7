@@ -1510,7 +1510,7 @@ function registryPersonDisplayFallbackSql(role: "owner" | "breeder" | "importer"
 
 function registryHorseProjectionSql(fromSql: string, whereSql = ""): string {
   const person = (role: "owner" | "breeder" | "importer" | "passport_receiver", column: "name_latin" | "name_native", materializedColumn: string) =>
-    `COALESCE(ps.${materializedColumn},${registryPersonDisplayFallbackSql(role,column)}) AS ${materializedColumn}`;
+    `CASE WHEN ps.horse_id IS NOT NULL THEN ps.${materializedColumn} ELSE ${registryPersonDisplayFallbackSql(role,column)} END AS ${materializedColumn}`;
   return `SELECT ${PUBLIC_HORSE_COLUMNS_H.replace("h.father_id", "f.id AS father_id").replace("h.mother_id", "m.id AS mother_id")}, f.name_latin AS father_name, f.name_native AS father_name_native, m.name_latin AS mother_name, m.name_native AS mother_name_native,
     ${person("owner","name_latin","owner_name")}, ${person("owner","name_native","owner_name_native")},
     ${person("breeder","name_latin","breeder_name")}, ${person("breeder","name_native","breeder_name_native")},

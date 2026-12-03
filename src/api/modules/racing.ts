@@ -21,6 +21,7 @@
 import { HttpError, json } from "../http";
 import type { D1Database } from "@cloudflare/workers-types";
 import { RACING_VISIBLE_RESULT_SQL } from "./racingVisibility";
+import { publicRacingBrowseBatch } from "../../db/publicRacing";
 
 export const RACING_DATA_SOURCE = "asbdavani";
 export const RACING_TRUST_LEVEL = "imported_unverified";
@@ -117,17 +118,34 @@ export async function racesList(db: D1Database, url: URL): Promise<Response> {
   if (weekId) { where.push("week_id=?"); binds.push(weekId); }
   const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
 
-  const [countResult, rowsResult] = await db.batch([
+  const [countResult, rowsResult] = await publicRacingBrowseBatch(
+    db,
     db.prepare(`SELECT COUNT(*) AS total FROM racing_races ${whereSql}`).bind(...binds),
     db.prepare(`
-      SELECT ${RACE_COLUMNS},
-        (SELECT COUNT(*) FROM racing_results rr WHERE rr.race_id=racing_races.race_id AND ${VISIBLE_RESULT}) AS entries_count,
-        (SELECT COUNT(*) FROM racing_results rr WHERE rr.race_id=racing_races.race_id AND rr.is_run=1 AND ${VISIBLE_RESULT}) AS starters_count,
-        (SELECT COUNT(*) FROM racing_results rr WHERE rr.race_id=racing_races.race_id AND rr.is_run=1 AND rr.rank=1 AND ${VISIBLE_RESULT}) AS decided_count
-      FROM racing_races ${whereSql}
-      ORDER BY week_date DESC, race_id ASC LIMIT ${limit} OFFSET ${offset}
+      WITH page_races AS MATERIALIZED (
+        SELECT ${RACE_COLUMNS}
+        FROM racing_races ${whereSql}
+        ORDER BY week_date DESC, race_id ASC LIMIT ${limit} OFFSET ${offset}
+      ),
+      page_counts AS (
+        SELECT rr.race_id,
+          COUNT(*) AS entries_count,
+          SUM(CASE WHEN rr.is_run=1 THEN 1 ELSE 0 END) AS starters_count,
+          SUM(CASE WHEN rr.is_run=1 AND rr.rank=1 THEN 1 ELSE 0 END) AS decided_count
+        FROM racing_results rr
+        WHERE rr.race_id IN (SELECT race_id FROM page_races) AND ${VISIBLE_RESULT}
+        GROUP BY rr.race_id
+      )
+      SELECT pr.*,
+        COALESCE(pc.entries_count, 0) AS entries_count,
+        COALESCE(pc.starters_count, 0) AS starters_count,
+        COALESCE(pc.decided_count, 0) AS decided_count
+      FROM page_races pr
+      LEFT JOIN page_counts pc ON pc.race_id=pr.race_id
+      ORDER BY pr.week_date DESC, pr.race_id ASC
     `).bind(...binds),
-  ]);
+    where.length === 0,
+  );
   return json({
     total: Number((countResult.results?.[0] as { total?: number } | undefined)?.total ?? 0),
     limit,
