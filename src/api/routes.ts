@@ -2,6 +2,7 @@ import { databaseReadMemo, servingCounts } from "../db/servingCounts";
 import { publicBrowseBatch } from "../db/publicBrowseBatch";
 import { readPublicFacets } from "../db/publicFacets";
 import { readPublicMeta } from "../db/publicMeta";
+import { readPublicPeopleReady } from "../db/publicPeople";
 import {horseSourceDetails} from './modules/sourceDetails';
 import { z } from "zod";
 import { routeMfa } from "../auth/mfa";
@@ -1416,6 +1417,19 @@ async function listPeople(db: D1Database, url: URL): Promise<Response> {
   const like = q ? d1ContainsLikePattern(q, "q") : null;
   const bindings = like ? [like, like] : [];
 
+  if (await readPublicPeopleReady(db)) {
+    const fastWhere = like ? "(ps.name_latin LIKE ? COLLATE NOCASE OR ps.name_native LIKE ?)" : "1=1";
+    const fastRows = await db.prepare(`
+      SELECT ps.person_id AS id,ps.name_latin,ps.name_native,
+        ps.owner_count,ps.breeder_count,ps.importer_count,ps.passport_receiver_count,ps.horse_count
+      FROM registry_public_people_stats ps
+      WHERE ${fastWhere} ${role ? "AND ps.breeder_count > 0" : ""}
+      ORDER BY ps.has_name DESC,ps.horse_count DESC,ps.name_latin COLLATE NOCASE,ps.person_id
+      LIMIT ? OFFSET ?
+    `).bind(...bindings, limit + 1, offset).all();
+    return page(fastRows.results);
+  }
+
   // Normal deployment precomputes role counts once. This removes a 26k-person /
   // 110k-link GROUP BY from every people-page request while returning identical
   // counts and ordering. If the derived model is absent, preserve the old exact path.
@@ -1449,7 +1463,7 @@ async function listPeople(db: D1Database, url: URL): Promise<Response> {
     WHERE ${where}
     GROUP BY p.id,p.name_latin,p.name_native
     ${role ? "HAVING SUM(CASE WHEN hp.role='breeder' THEN 1 ELSE 0 END)>0" : ""}
-    ORDER BY horse_count DESC,p.name_latin COLLATE NOCASE,p.id
+    ORDER BY (CASE WHEN COALESCE(TRIM(p.name_latin),'')<>'' OR COALESCE(TRIM(p.name_native),'')<>'' THEN 0 ELSE 1 END),horse_count DESC,p.name_latin COLLATE NOCASE,p.id
     LIMIT ? OFFSET ?
   `).bind(...bindings, limit+1, offset).all();
   return page(rows.results);
