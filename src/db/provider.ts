@@ -89,10 +89,10 @@ function healthStateFor(env: Env): ProviderHealthState {
 // DB_FAILOVER_REQUIRED_* — D1 and Turso stay at the previous generation until
 // their mirror catch-up, so failover modes must arm those env vars (or remain
 // unused) until then.
-const DEFAULT_REQUIRED_SOURCE_SHA = "466cce97efad531d79e37a72a76efae03db644bf51af08c5170e890c03d5d4e6";
-const DEFAULT_REQUIRED_HORSES = 93_896;
+const DEFAULT_REQUIRED_SOURCE_SHA = "36fea1dcc2e5bee3b406a153f71e54b752417b6754820259aa4a6ad93ac02a68";
+const DEFAULT_REQUIRED_HORSES = 91_883;
 const DEFAULT_REQUIRED_CANONICAL_REVISION = 0;
-const DEFAULT_REQUIRED_ANALYTICS_SOURCE_REVISION = "sha256:c6fea7b1bf29fb256e4605210c402927b994adea30b4740fdf275f40d89b135f";
+const DEFAULT_REQUIRED_ANALYTICS_SOURCE_REVISION = "sha256:6127041eb5b9ce53e0965d2d027819cccb3af83bd54cadcba9af626a674adde6";
 const DEFAULT_HEALTH_TIMEOUT_MS = 2_500;
 const DEFAULT_HEALTH_CACHE_MS = 2_000;
 const DEFAULT_COOLDOWN_MS = 30_000;

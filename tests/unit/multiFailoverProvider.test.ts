@@ -5,16 +5,16 @@ import type { D1Database } from "@cloudflare/workers-types";
 
 function makeD1Stub(opts: { failProbe?: boolean; failQuery?: boolean } = {}): D1Database {
   const probeRow = {
-    horse_count: 93896,
-    source_sha256: "466cce97efad531d79e37a72a76efae03db644bf51af08c5170e890c03d5d4e6",
+    horse_count: 91883,
+    source_sha256: "36fea1dcc2e5bee3b406a153f71e54b752417b6754820259aa4a6ad93ac02a68",
     import_status: "complete",
     filter_counts: 412,
     canonical_revision: 0,
     analytics_stale: 0,
-    analytics_source_revision: "sha256:c6fea7b1bf29fb256e4605210c402927b994adea30b4740fdf275f40d89b135f",
-    registry_snapshot_revision: "sha256:c6fea7b1bf29fb256e4605210c402927b994adea30b4740fdf275f40d89b135f",
-    filter_revision_min: "sha256:c6fea7b1bf29fb256e4605210c402927b994adea30b4740fdf275f40d89b135f",
-    filter_revision_max: "sha256:c6fea7b1bf29fb256e4605210c402927b994adea30b4740fdf275f40d89b135f",
+    analytics_source_revision: "sha256:6127041eb5b9ce53e0965d2d027819cccb3af83bd54cadcba9af626a674adde6",
+    registry_snapshot_revision: "sha256:6127041eb5b9ce53e0965d2d027819cccb3af83bd54cadcba9af626a674adde6",
+    filter_revision_min: "sha256:6127041eb5b9ce53e0965d2d027819cccb3af83bd54cadcba9af626a674adde6",
+    filter_revision_max: "sha256:6127041eb5b9ce53e0965d2d027819cccb3af83bd54cadcba9af626a674adde6",
   };
   const makeBuilder = (sql: string) => ({
     bind: () => makeBuilder(sql),
