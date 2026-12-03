@@ -22,7 +22,8 @@ import { privateEvidenceSessionPredicate } from "../../access/privateEvidence";
 // identically on every provider with zero infrastructure; the metadata table
 // stays payload-free for listing queries. Uploads start 'pending' and federation
 // staff verify them — the two-tier information model the client asked for.
-// Scale-out path (R2 object storage) is documented in the runbook.
+// Scale-out path (Supabase Storage `horse-media` + Google Drive / GitHub cold archives;
+// Cloudflare R2 intentionally omitted) is documented in docs/operations/STORAGE-WITHOUT-R2.md.
 
 const MAX_MEDIA_BYTES = 3 * 1024 * 1024; // 3 MB per file
 const BLOB_CHUNK_BYTES = 512 * 1024;     // 512 KB chunks — D1-friendly row sizes

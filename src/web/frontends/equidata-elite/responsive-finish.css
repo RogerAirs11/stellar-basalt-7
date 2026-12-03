@@ -1,0 +1,30 @@
+/* EquiData: retain the observatory aesthetic; sharpen focus, touch and compact mobile data. */
+.equidata-elite-ui {
+  --edx-access-ring: #69f0ff;
+  -webkit-tap-highlight-color: transparent;
+}
+.equidata-elite-ui :is(button, a, input, select, textarea, summary) { touch-action: manipulation; }
+.equidata-elite-ui :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--edx-access-ring) !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 5px rgb(105 240 255 / 16%);
+}
+.equidata-elite-ui :is(input, select, textarea) { min-height: 44px; font-size: max(16px, 1em); }
+.equidata-elite-ui :is(.edx-data-grid, .edx-registry-list-row, .edx-market-grid, .edx-record-grid) { min-width: 0; }
+.equidata-elite-ui :is(.edx-table-scroll, .edx-registry-table-scroll, .table-scroll) {
+  max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain;
+  scrollbar-gutter: stable; -webkit-overflow-scrolling: touch;
+}
+.equidata-elite-ui :is(table, [role="table"]) { font-variant-numeric: tabular-nums; }
+@media (max-width: 620px) {
+  .equidata-elite-ui { font-size: 15px; }
+  .equidata-elite-ui :is(.edx-tabs, .edx-observatory-tabs, .edx-module-tabs) button { min-height: 44px; }
+  .equidata-elite-ui :is(.edx-section-head, .edx-filterbar, .edx-page-toolbar) { min-width: 0; }
+  .equidata-elite-ui :is(.edx-section-head, .edx-page-toolbar) :is(h1, h2) { overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .equidata-elite-ui *, .equidata-elite-ui *::before, .equidata-elite-ui *::after {
+    scroll-behavior: auto !important; animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important; transition-duration: .01ms !important;
+  }
+}

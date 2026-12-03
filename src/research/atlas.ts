@@ -2,6 +2,8 @@ import { atlasHtml as html, atlasCss as css, atlasClient as client } from './atl
 import schema from './schema-snapshot.json';
 
 export const DATABASE_ATLAS_PATH = '/research/database-atlas';
+// Immutable serialization is shared across requests; no per-resource re-stringify.
+const schemaJson = JSON.stringify(schema);
 
 /** Row-free static reference. Deliberately runs before database resolution.
  * An unlisted URL is NOT authentication. Only reviewed structural metadata is
@@ -15,7 +17,7 @@ export function databaseAtlasResponse(request: Request): Response | null {
     '/': [html, 'text/html; charset=utf-8'],
     '/atlas.css': [css, 'text/css; charset=utf-8'],
     '/atlas.js': [client, 'text/javascript; charset=utf-8'],
-    '/schema.json': [JSON.stringify(schema), 'application/json; charset=utf-8'],
+    '/schema.json': [schemaJson, 'application/json; charset=utf-8'],
   };
   const key = path.slice(DATABASE_ATLAS_PATH.length);
   const resource = Object.hasOwn(resources, key) ? resources[key] : undefined;

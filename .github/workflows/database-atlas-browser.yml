@@ -1,11 +1,7 @@
 name: Database atlas browser checks
 on:
+  workflow_call: {}
   workflow_dispatch: {}
-  push:
-    paths:
-      - 'src/research/**'
-      - 'tools/test-database-atlas-browser.mjs'
-      - '.github/workflows/database-atlas-browser.yml'
 permissions:
   contents: read
 jobs:

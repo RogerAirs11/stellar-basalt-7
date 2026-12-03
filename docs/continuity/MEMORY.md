@@ -1,8 +1,78 @@
+## User asked to continue autonomously: source reconciliation + non-Core/Modern UI polish + runtime efficiency
+- Latest source audit shows Asbdavani/Sheyhe are partial. Read-only D1 vs Supabase: racing results 122807 vs 122389; stats 14757 vs 14795; Sheyhe source details 8000/4043 horses vs 47648/24185. No imports or merges due to provider drift and need preserve source policy. D1 summary queries read 162565 rows for counts (0 writes): acknowledge and never repeat broad count scans; use import ledgers/indexed deltas.
+- Added first responsive accessibility layers for Classic Registry, EquiData Elite, FEI Classic, Retro Astra. Retro Astra's <10px phone secondary text corrected to 12px, touch targets to 44px. New `tools/validate-responsive-finish.mjs` wired into `npm run check`. Restored missing `tsconfig.frontend-kit.json`; typecheck now passes.
+- Validators passing: responsive finish, frontend integration, frontend-kit typecheck, design systems, CSS architecture, mobile UX, registry-mobile. Production source-assets validator still fails due pre-existing absent image/font assets; full production build not validated. Core/Modern unchanged.
+- Four-skin makeover is an initial pass, not finished. Need browser screenshot/journey QA; then refine each theme. Source-row reconciliation/staging also remains, no writes/deployment yet.
+
+## Newly verified official source availability (2026-12-02)
+- WAHO Iran 2025 report says Volume IX (2019-2020) was recently published and the *following* book (2021-23 foals) was forthcoming. Search indexed the official FEIRI Volume IX PDF and foreword, confirming scope and official compiler; direct URL over HTTP and HTTPS currently resolves to an account-suspended hosting page. Did not download/store it. No indexed result establishing Volume X release. Clarified source note and unsent request draft; next volume status still unknown.
+- Means public web evidence does not presently permit primary-document Yafteh check. No inference/correction and no outside message sent.
+
+## Yafteh exact-ID cross-provider follow-up (2026-12-02)
+- Read-only selected horse 5876 plus parent IDs/names from production D1, Supabase and canonical Turso: all returned one candidate, year 1993, parents linked. Supabase lineage is `original_import:horse-allll.xlsx/2026-08-24`; D1 and canonical Turso have null `data_origin`. All row versions 1.
+- D1/Turso are not independent votes; original spreadsheet does not identify a primary source. This provides no resolution against WAHO's 1992 public statements. Hold for direct registrar document and no field change.
+- Exactly three rows read and zero writes in each D1/Turso SQL check. Minimal comparison archived privately in horse-registry-vault, commit `5475f41238281bda7a2c7be7913ec2c08f2498b9`; summary `/home/user/yafteh-cross-provider-summary.json`.
+
+## Registry source outreach draft — prepared, unsent
+- Prepared `docs/audits/restored-access-reconciliation/REGISTRY-DATA-REQUEST-DRAFT.md` asking the relevant Iranian Arabian registrar for current issued volumes/addenda, identifiers/field definitions, correction workflow, and written permission for precise storage/reuse. Separate request asks ICS/ Iranian Caspian authority for licensed structured export because ICSB terms restrict storage. No email was sent and no contact is being represented as approved.
+- Preferred acquisition priority: direct official dated machine-readable export / lookup with written rights, not mirror scrape. Keep unique registration IDs/microchip/UELN and source-version fields; avoid owner contacts, names alone, and distributing copyrighted studbook data.
+
+## Source investigation — current meaningful data candidate
+- Found official WAHO public profiles for 2024 Iran Trophy horse Leis Toyleh, 2023 winner Chafiyeh, and 2010 winner Yafteh. Bounded read-only production D1 lookup (exact name values, then compare selected birth/year/color/parent fields) yielded one exact-name hit each; 40 measured D1 rows read,0written.
+- Leis/Chafiyeh key facts align subject to transliteration variants; Yafteh source pages say1992 while D1 says1993. D1 `data_origin` null; rowversion1 and no matching audit event. Stored private evidence; HOLD correction pending registrar/studbook. Sex semantics also unclear: DB Colt/Filly vs WAHO mature stallion/mare.
+- WAHO2025 Iran report expected a 2021-23 studbook then; current publication state is unknown. Source-expansion plan asks for dated authorized release and written rights. Do not scrape/mirror ICSB: public terms expressly prohibit electronic reproduction/storage without permission.
+- No source import, database write or external contact performed. Report docs include source links and acquisition/rights plan.
+- Clean candidate full CI passed run469075 on code tree; subsequent source-investigation docs only. PR remains draft.
+
+## Independent public-tree review correction — Dec 2
+- I independently found the prior draft had included a non-secret credential-recovery locator (Drive item ID and private paths), although not credential values. Removed the locator file and IDs from the public branch tree, squashed the candidate to a clean single commit to remove the visible prior PR commit chain, and retained generic recovery guidance only. Never publish private recovery locations.
+- Current PR draft #1 branch SHA `5fc87d2e07ac0a0458957241a5a94a451c22fab8`; exact remote full CI re-dispatch run `46907455539` pending at checkpoint. Earlier code SHA `8a9cdecd78fcd5f2d9788612548157fd56884613` had all full CI jobs pass. Current clean-tree rerun must pass before asserting latest tree verified.
+- Drive ID/path not repeated here. Private credential copies unchanged and remain privately verified. No database writes/merge/deploy.
+
+## Additional read-only write-boundary inspection
+- Inspected live D1 source-annotation target DDL/indexes/triggers. Details key is `(horse_id,field)`; basis table has `horse_id INTEGER PRIMARY KEY` so only one basis row per horse; no triggers on either table; aggregate duplicate groups zero. This strengthens safe-operator requirements: no REPLACE; conflicts must compare exact existing source/basis and stop on mismatch. Does not authorize writes. Report evidence: `increment-target-write-boundary.json`.
+- Still do not apply proposal: original source identity needs review, dependency/derived effects and quota budget need certified; exact fresh write-boundary reread and exact readback required.
+
+## Draft PR created — hold unmerged
+- Open public-repository draft PR #1 at https://github.com/RogerAirs11/stellar-basalt-7/pull/1 . It is an independent-review vehicle, draft=true, state=open, mergeable/clean at creation. PR body explicitly forbids treating CI as merge/deploy approval and lists metadata cost hold; contains no credentials.
+- Full required candidate gates passed at code SHA 8a9cdecd78fcd5f2d9788612548157fd56884613 (run46856967655). Latest PR HEAD 18447874c120003e6a77d697ea96ba7cb155d952 has documentation-only updates after that successful code SHA. No merge, main edit, database edit, or deployment.
+- Before any merge: decide the exact-fallback metadata cost policy or design/measure/certify a bounded lower-cost freshness-preserving read model; independently review large 68-file PR; verify release controls and deployment runbook. Data correctness work remains staged/aggregate-only; annotation proposal is private and not apply-ready.
+
+## Latest remote quality gate and next safe step — Dec 2
+- Follow-up full remote CI run `46856967655`, exact code SHA `8a9cdecd78fcd5f2d9788612548157fd56884613`, PASSED all jobs: typecheck+full tests+build, PostgreSQL parity, atlas browser.
+- Current branch HEAD `53ef8dde0edc923490cace042f8a090c354905f1` adds report/continuity documentation only after tested code. No code drift since passing SHA. Main remains `e74be7b2f39cbfb0849d0e1fef29deac936634b5`; no deployment.
+- Next: arrange a draft PR for independent review, keep it unmerged. Do not auto-deploy or claim production release. Runtime metadata exact-fallback-11 aggregate/quota blocker remains unresolved and requires explicit cost/product decision or a certified lower-cost replacement. Also real annotation proposal needs original provenance/identity adjudication and a safe nonempty-target operator before any DB writes.
+- CI URL https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46856967655 . Earlier failures 46854243800 and 46856242176 are superseded by successful exact code run.
+
+## Candidate quality-gate checkpoint — Dec 2
+- The first two nonproduction remote runs correctly caught issues. Fixed `new Option()` dependence with DOM-created options; `/api/platform/meta` now includes standard stale/no-store headers; Happy DOM uses an explicit Window fetch stub with a type-safe cast; browser test selects the known table instead of assuming first alphabetical search result.
+- Focused atlas DOM 3/3 and serving-count 5/5 pass under Node24. Full local Vitest hit 180s timeout; local TypeScript memory limit (~1 GB) prevents authoritative local full gate.
+- Latest remote CI exact SHA `8a9cdecd78fcd5f2d9788612548157fd56884613`, run `46856967655`, was in progress at report checkpoint; URL https://github.com/RogerAirs11/stellar-basalt-7/actions/runs/46856967655 . PostgreSQL parity gate must also finish. It is CI only; no main merge/deploy was requested or performed.
+- Never state candidate ready until exact SHA's complete typecheck, full suite, build, browser and PostgreSQL gates all succeed. Prior failed runs: `46854243800`, `46856242176`.
+
 # Horse Registry — working memory
 
 Updated: 2026-12-01. Read this and TODO.md / WORKLOG.md at the start of every session, after fetching GitHub. GitHub is the source of truth; never trust a surviving sandbox checkout without comparing its revision.
 
-## Current checkpoint — public facet publication ready, final runtime gates pending
+## Current checkpoint — access restored, fresh authenticated reconciliation
+- Owner-requested credential copies are verified and stored only in owner-controlled private Drive and GitHub locations. The authorized Drive connection is the recovery bootstrap; exact file locations stay out of this public repository. Do not echo credentials. R2 unused/omitted. Tokens may expire or be revoked. Local `.cache/horse-audit/` is ignored and snapshot-excluded; never stage it.
+- Authenticated CF management confirms D1 binding f527d88f/d1_full and unchanged Worker b670a3fe at100%. GitHub/public main remains e74be7b; local prior source candidate f0a01ef unshipped, metadata fallback budget blocker still applies.
+- Fresh counts: D1 95,652 horses/26,646 people/110,469 horse-person links; Supabase 95,652/26,897/110,292; canonical Turso 96,677/26,646/110,469. Supplied Turso URL is OLD v5 serving DB (95,639/26,646/104,869), NOT canonical. Canonical audited separately with one-day read-only token; management token can obtain a new read-only token later.
+- D1/Supabase same horse IDs; canonical Turso has1,025extra. Supabase251extra people (233 ranking/18stallion-owner-origin), none linked in horse_people. Supabase734extra relationship keys and D1 911extra, all require evidence review. D1/canonical people+links exact on selected fields.
+- CRITICAL:26,604Supabase native-person-name differences ALL exactly reproduce repo's current transliterator output; D1 native slots duplicate Latin. These are generated spellings, NOT26,604verified original Persian names. Do not blindly promote them.
+- Fresh schema gaps: D1 lacks people.data_origin and racing career_as_of/career_basis;33Supabase tables absent. Annotation counts remain8000/4043basis vs47648/24185SB.
+- Real private incremental review proposal now prepared:1,000observations/524horses ->995proposed annotations/521basis,5held name-only/unreviewed; October dates retained, saved-payload recheck only. Private input/plan/readback preserved cb84b70a. NOT approved/applied; refresh expired receipts and verify original linkage, backup/quota/operator/derived effects/readback before writes.
+- Twelve selected private projections backed up and exactly read back in vault `audits/2026-12-02-reconciliation/`; partial backups, no distributed snapshot. D1 primary compare698,323reads; supplemental157,440; staging10,620; all0writes plus tiny schema setup reads. No scrape, canonical edit, import, replica sync or deployment.
+- Read `docs/audits/restored-access-reconciliation/REPORT.md` and evidence. Next review source-only people and relationship/horse conflicts; generated names stay separate; build/rehearse safe incremental operator only after all gates. Run nonproduction candidate CI, never merge/deploy cost-blocked runtime.
+
+## Earlier checkpoint — access-blocked offline incremental readiness
+- User asked for latest/accurate data across all databases. Answer remains **no full freshness/completeness certification**: 8,000 historical source annotations are partial and retain October observation dates; 1,125 evidence/identity findings remain open.
+- Managed access/private inputs remain absent in this restored sandbox; public main refetched unchanged at e74be7b. Prior c380041 hardening/Persian atlas candidate remains local/unshipped, with metadata aggregate cost and full Node24/PG/browser gates unresolved.
+- Added offline `tools/plan_source_increment.py`, private-input operating guide and 16 synthetic/CLI tests; combined focused suite **80 PASS**. No actual private batch prepared, scrape, import, canonical correction, replica sync, deploy or collector restart.
+- Three public GETs at 2026-12-01T21:55:21Z reported D1/no failover/90,995 horses+search; facets fresh rev0, broader analytics 409/stale. Public reports are not authenticated provider or content audits.
+- Read `docs/audits/2026-12-01-next-data-batch/REPORT.md`. Next: restore secure least-privilege access, reconcile archive/catalog/ledger/current target state, then prepare a bounded evidence-backed incremental plan with backup/quota/rehearsed operator/readback gates. Never replay completed empty-target imports or blind-sync providers.
+
+## Historical checkpoint — public facet publication preparation
 - User restored credentials. GHidentity/CFaccounttoken verified, branchpushed; live managementstill2216839/Worker44c80c89/d1_full. Oldcredentialblockerbelow is historical, resolved; never publish keys or use R2. Private bootstrap access/operator recovery preserved in vault29e88536ec01399b81045669173b11c11841b9e3.
 - Initialcandidateaa7bf03CI46720655879SUCCESS (Node24/fullruntime/native/Python/build/PGgates). New independentfacetepoch/revision needed: canonical_revision=0 and no horse-revision triggers live, so canonical stamp is NOT a publication fence.
 - OptionalD1registry_public_facet_state+3selectivehorseinvalidationtriggers installed; boundedprojection90995publichorses exported once bykeyset into an in-memorySQLitefixture andprivategzip573479bytes. Publicfacetartifact independentlyverifiedagainstofflineSQLforALLfacets. Fenceepoch70d74a637930db936bc2ca3430014c8d/revision0unchanged;CAScheckedepoch/revision/exact3triggerbodies and exactreadback.7setup/derivedwrites (6install+1publish);zero canonical/legacyanalytics/search/providerwrites. Do NOT replay first-install/export/apply.
@@ -153,3 +223,14 @@ Candidate5d54cfd934b37801778697ae2faa8c1b2b89b202 (base9b1f7ff) saved to Drivefi
 - Controlled directSQLcost102419reads/7setup-derivedwrites;onehotSQLlookup1read/0writes,notfullHTTPbenchmark. No canonical/provider/legacyanalytics/search/quality writes;1125findings unchanged. Trigger/maintenance limits and separatelybudgeted rebuild remain.
 - Installer/export/publication already completed successfully. DO NOT REPLAY. Privatevault preinstallf4679250,projectione8f521ef,plan8273fcfe,post006cb6c2. Publicreport/receipts:docs/audits/2026-12-01-public-facets-release/. Finaldocs-onlycheckpoint follows deployedsource without redeploy.
 - Remaining substantial work: separately budgeted audience-safe broaderanalytics/search/people/quality work and authorized evidence review; no blindprovider sync,identityguesses,or claiminggeneral freshness fromhealth/searchReady/countparity.
+
+
+## Local hardening + Persian atlas candidate — NOT a new live release
+- Branch `work/hardening-fa-dark-atlas-20261201`, basee74be7b fetched from public main. Managed GitHub/Cloudflare credentials/private access cache absent; no authenticated push, remote candidate gates or production writes/deployment attempted.
+- Prepared dark Persian-default RTL atlas with English URL switch, isolated LTR SQL identifiers, local Vazirmatn font, compact native phone table picker/bounded lists, mobile-accessible JSON/CSV, explicit scientific terminology/scope/limits. Structural snapshot/hash unchanged187tables/2134columns/253FKlinks/9domains; interface03 only.
+- Removed unverified quality/meta runtime-summary shortcuts; exact SQL now used with provenance, separate analytics guard/stale state preserved. This activates the expensive existing metadata aggregation batch: quota/capacity approval or a separately certified read model is required before deployment. Do not call it a measured performance win.
+- Prepared single exact-SHA approved shipper after full mainCI includes reusable browser+PG; common production lock, retired duplicate deploy/DDL path, safe dispatch identity before checkout, source/build-output guard and bounded public postflight. Protected GitHub settings and actual Actions behavior need authenticated verification.
+- Root/nested lockfile-only dependency patches audit zero known advisories; HappyDOMmajor/new Cloudflare toolchain compatibility unverified. D1-primary/unknown-mode non-auth limiter counter failure now fail-closed; explicit secondary-store exception retained. Public binding enforcement and quota-abuse tests still pending. Facet constant source header added, no cache body TTL or scanner.
+-64offlinePythonchecks pass; syntax/generatedasset/Heritageboundary/YAML checks pass. Actual Node24Vitest/native/PG/build/Chromium gates NOT run. No local dependency/browser install; cache outside workspace; ~103MB before final archive.
+- Local allowlisted preview processport4173; standalone `/home/user/database-atlas-fa-dark-preview.html`. Report/evidence `docs/audits/2026-12-01-hardening-fa-atlas/`. Offline continuation archive identifies final candidateSHA. Preserve user’s2preexisting mode-only changes.
+- Remaining: restore secure access, run exact final-revision remote gates, inspect bilingual screenshots/mobile accessibility, resolve metadata budget blocker, configure exact approval/environment safeguards, then deploy+independentlyverify if approved. No canonical/identity/source-sync work authorized by these UI/code changes.

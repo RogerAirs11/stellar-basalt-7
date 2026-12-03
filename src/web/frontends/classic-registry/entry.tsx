@@ -6,6 +6,7 @@ import { ClassicRegistryWorkspaceDesk } from "./WorkspaceDesk";
 import { ClassicRegistryMarketDesk } from "./MarketDesk";
 import { ClassicRegistryCredentialDesk } from "./CredentialDesk";
 import "./classic-registry.css";
+import "./responsive-finish.css";
 
 const ID = "classic-registry";
 

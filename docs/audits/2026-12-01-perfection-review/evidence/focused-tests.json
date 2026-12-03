@@ -1,0 +1,15 @@
+{
+  "modules": [
+    "test_d1_serving_db",
+    "test_prepare_public_facets",
+    "test_public_browse_counts",
+    "test_public_facet_publication",
+    "test_schema_atlas",
+    "test_serving_counts",
+    "test_source_projection"
+  ],
+  "tests_run": 46,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0
+}

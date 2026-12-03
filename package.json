@@ -15,7 +15,7 @@
     "typecheck:backend-core": "tsc -p tsconfig.backend-core.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "npm run validate:navigation && npm run validate:classic:embedded && npm run test:r108 && npm run test:r109 && npm run typecheck:r108-core && npm run validate:platform && npm run validate:ai && npm run test:ai-protocol && npm run test:ai-runtime && npm run test:ai-storage && npm run test:ai-boundaries && npm run test:ai-result-budget && npm run test:ai-content && npm run validate:content && npm run validate:mobile-ux && npm run validate:registry-mobile && npm run validate:launcher && npm run validate:frontends && npm run validate:frontend-assets:source && npm run validate:heritage-boundary && npm run validate:equidata && npm run validate:design-systems && npm run validate:css && npm run validate:ui-42 && npm run validate:presentation && npm run validate:language && npm run validate:visible-surfaces && npm run validate:admin-records && npm run validate:stage2 && npm run validate:premium && npm run validate:premium-presentation && npm run validate:syntax && npm run validate:budgets && npm run validate:inventories && npm run validate:merge-inventory && npm run typecheck:frontend-kit && npm run typecheck:pedigree && npm run typecheck:backend-core && npm run verify:pedigree:reference && npm run typecheck && npm test && npm run check:python",
+    "check": "npm run validate:navigation && npm run validate:classic:embedded && npm run test:r108 && npm run test:r109 && npm run typecheck:r108-core && npm run validate:platform && npm run validate:ai && npm run test:ai-protocol && npm run test:ai-runtime && npm run test:ai-storage && npm run test:ai-boundaries && npm run test:ai-result-budget && npm run test:ai-content && npm run validate:content && npm run validate:mobile-ux && npm run validate:registry-mobile && npm run validate:launcher && npm run validate:frontends && npm run validate:responsive-finish && npm run validate:frontend-assets:source && npm run validate:heritage-boundary && npm run validate:equidata && npm run validate:design-systems && npm run validate:css && npm run validate:ui-42 && npm run validate:presentation && npm run validate:language && npm run validate:visible-surfaces && npm run validate:admin-records && npm run validate:stage2 && npm run validate:premium && npm run validate:premium-presentation && npm run validate:syntax && npm run validate:budgets && npm run validate:inventories && npm run validate:merge-inventory && npm run typecheck:frontend-kit && npm run typecheck:pedigree && npm run typecheck:backend-core && npm run verify:pedigree:reference && npm run typecheck && npm test && npm run check:python",
     "check:python": "python -m py_compile tools/import_xlsx.py tools/export_sqlite_to_d1.py tools/make_admin.py tools/verify_sqlite.py tools/compare_canonical.py tools/analyze_pedigree.py tools/ensure_schema.py tools/build_analytics_snapshot.py && npm run test:python && node tools/cleanup-python-cache.mjs",
     "db:migrate:remote": "node tools/require-r95-release-approval.mjs && wrangler d1 migrations apply horse-registry --remote",
     "cf:types": "wrangler types",
@@ -121,7 +121,8 @@
     "test:r109": "node --test --test-concurrency=1 tools/test-r109-ai.cjs tools/test-r109-intents.cjs tools/test-r109-boundaries.cjs tools/test-r109-editorial.cjs tools/test-r109-documents.cjs",
     "test:r117": "node --test tools/test-r117-navigation-policy.cjs",
     "validate:merge-inventory": "node tools/validate-horse-reference-inventory.mjs",
-    "build:donor": "cd src/donor-apps/modern-horse && { node -e \"process.exit(require('fs').existsSync('node_modules')?0:1)\" || npm ci --no-audit --no-fund --loglevel=error; } && npx vite build"
+    "build:donor": "cd src/donor-apps/modern-horse && { node -e \"process.exit(require('fs').existsSync('node_modules')?0:1)\" || npm ci --no-audit --no-fund --loglevel=error; } && npx vite build",
+    "validate:responsive-finish": "node tools/validate-responsive-finish.mjs"
   },
   "dependencies": {
     "@libsql/client": "^0.15.15",
@@ -135,7 +136,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.0.0",
+    "@cloudflare/vite-plugin": "^1.70.2",
     "@cloudflare/workers-types": "^5.20260820.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^22.15.0",
@@ -143,14 +144,14 @@
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^5.0.0",
     "esbuild": "0.28.2",
-    "happy-dom": "^20.14.5",
+    "happy-dom": "^21.0.4",
     "html-minifier-terser": "^7.2.0",
     "tailwindcss": "^4.3.3",
-    "terser": "5.51.2",
+    "terser": "5.51.4",
     "typescript": "^5.8.0",
-    "vite": "^7.0.0",
-    "vitest": "4.1.11",
-    "wrangler": "^4.36.0"
+    "vite": "^7.3.8",
+    "vitest": "4.1.12",
+    "wrangler": "^4.170.0"
   },
   "engines": {
     "node": ">=22.12.0"
@@ -159,5 +160,8 @@
     "esbuild": true,
     "workerd": true
   },
-  "packageManager": "npm@11.9.0"
+  "packageManager": "npm@11.9.0",
+  "overrides": {
+    "ws": "8.23.1"
+  }
 }

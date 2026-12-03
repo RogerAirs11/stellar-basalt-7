@@ -1,0 +1,24 @@
+{
+  "assembledAt": "2026-12-01T21:56:36.686353+00:00",
+  "scope": "Previously recorded public aggregate receipts; no new private source/state audit. Hashes establish referenced-file identity, not ongoing provider freshness.",
+  "historicalEvidence": {
+    "docs/audits/2026-12-01-readiness/data-receipt.json": "4393e1086de1eb7587679a15d12f0bc144cf880b9ca47001544bca6e920341d7",
+    "docs/audits/2026-12-01-completeness/source-projection-receipt.json": "6c77fb39c1868a3d74148197dcbfc89955b35c7ca88ae3442f3b35b751df73ba",
+    "docs/audits/2026-12-01-completeness/source-annotation-scope.json": "6160e76796a4ad5bc974f578ffd1045bd7b66246868a3313fb7bf587eff10c74",
+    "docs/audits/2026-12-01-atlas-conflicts/quality-review-receipt.json": "8f76593804ba54b70f16d313be20cbd497400b45cf25b6aaf62ad43cb6c11e5f",
+    "docs/audits/2026-12-01-atlas-conflicts/maternal-review-queue-receipt.json": "91168927020a4ad1aad670eb6b5db03e06d64b45b93d1267951eace655fb2212",
+    "docs/audits/2026-12-01-public-facets-release/deployment-receipt.json": "224af1ec6f15d7a3553f7b44245139d9be3ca16467bb32d918f4530e904d8cc4"
+  },
+  "status": {
+    "saved_rating_export": "complete as evidence only:3391events/3394occurrences; not entire source or career promotion",
+    "source_annotation_batch": "8000facts/4043horses; partial; October18-19dates retained",
+    "cross_provider_reconciliation": "not complete;1125open evidence/identity findings recorded",
+    "all_sources_latest": "not certified",
+    "all_databases_identical": "not attempted or desirable without authority/privacy rules",
+    "broader_analytics_search_content": "not certified; general analytics guarded",
+    "increment_preflight": "implemented and tested on synthetic fixtures only; no actual private batch staged",
+    "new_scraping_in_this_batch": false,
+    "canonical_changes_in_this_batch": 0,
+    "new_imports_in_this_batch": 0
+  }
+}

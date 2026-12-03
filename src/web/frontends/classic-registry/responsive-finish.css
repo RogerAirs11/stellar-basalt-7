@@ -1,0 +1,32 @@
+/* Classic Registry: accessible, dense editorial finish without changing its identity. */
+.classic-registry-host {
+  --cr-access-ring: #c27a22;
+  --cr-panel-radius: 8px;
+  color-scheme: light;
+  -webkit-tap-highlight-color: transparent;
+}
+.classic-registry-host :is(button, a, input, select, textarea, summary) { touch-action: manipulation; }
+.classic-registry-host :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--cr-access-ring) !important;
+  outline-offset: 3px !important;
+  border-radius: max(2px, var(--cr-panel-radius));
+}
+.classic-registry-host :is(input, select, textarea) { min-height: 44px; font-size: max(16px, 1em); }
+.classic-registry-host :is(button, [role="button"]) { min-height: 40px; }
+.classic-registry-host :is(table, [role="table"]) { font-variant-numeric: tabular-nums; }
+.classic-registry-host :is(.registry-table-wrap, .table-scroll, .classic-registry-table-scroll) {
+  max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain;
+  scrollbar-gutter: stable; -webkit-overflow-scrolling: touch;
+}
+.classic-registry-host :is(.registry-table-wrap, .table-scroll, .classic-registry-table-scroll) table { min-width: 38rem; }
+@media (max-width: 640px) {
+  .classic-registry-host { font-size: 15px; }
+  .classic-registry-host :is(button, [role="button"]) { min-height: 44px; }
+  .classic-registry-host :is(.classic-registry-frame, .classic-registry-editor-route) { max-width: 100vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .classic-registry-host *, .classic-registry-host *::before, .classic-registry-host *::after {
+    scroll-behavior: auto !important; animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important; transition-duration: .01ms !important;
+  }
+}

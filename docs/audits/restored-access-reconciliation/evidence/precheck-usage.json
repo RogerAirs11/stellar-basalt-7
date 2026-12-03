@@ -1,0 +1,23 @@
+{
+  "checkedAt": "2026-12-02T09:29:00.727776+00:00",
+  "usageDate": "2026-12-02",
+  "response": {
+    "data": {
+      "viewer": {
+        "accounts": [
+          {
+            "d1AnalyticsAdaptiveGroups": [
+              {
+                "sum": {
+                  "rowsRead": 83,
+                  "rowsWritten": 0
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "errors": null
+  }
+}

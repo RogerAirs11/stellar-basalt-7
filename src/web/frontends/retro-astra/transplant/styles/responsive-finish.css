@@ -1,0 +1,39 @@
+/* Retro Astra: keep the archive-desk character; stop tiny type and undersized controls on phones. */
+.retro-astra-transplant {
+  --ra-access-ring: #785a24;
+  -webkit-tap-highlight-color: transparent;
+}
+.retro-astra-transplant :is(button, a, input, select, textarea, summary) { touch-action: manipulation; }
+.retro-astra-transplant :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--ra-access-ring) !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 2px #fff8e7;
+}
+.retro-astra-transplant :is(input, select, textarea) { min-height: 44px; font-size: max(16px, 1em); }
+.retro-astra-transplant :is(.horse-table, .leader-table, .desk-ledger-scroll) {
+  max-width: 100%; overscroll-behavior-inline: contain; -webkit-overflow-scrolling: touch;
+}
+.retro-astra-transplant :is(.horse-table, .leader-table) { font-variant-numeric: tabular-nums; }
+@media (max-width: 650px) {
+  /* Legacy donor rules used 6–10px for secondary facts; preserve density, not unreadability. */
+  .retro-astra-transplant :is(
+    .profile-story > p, .particulars-grid dt, .particulars-grid dd,
+    .chart-readout > span:last-child, .family-link > span > span,
+    .profile-footnote, .profile-footnote .text-link, .performance-disclaimer,
+    .saved-note-heading > span, .saved-note-heading > time, .tree-status,
+    .tree-status > span:last-child, .tree-color-legend > span, .check-label,
+    .leader-sort, .insights-chart-grid .panel-kicker, .birth-chart-column > span,
+    .collection-sheet-footer, .collection-sheet-footer > span
+  ) { font-size: 12px !important; line-height: 1.5 !important; }
+  .retro-astra-transplant :is(.record-tabs > button, .icon-button, .zoom-controls button, .ancestor-actions .button) {
+    min-width: 44px !important; min-height: 44px !important; font-size: 12px !important;
+  }
+  .retro-astra-transplant :is(.record-tabs, .pedigree-toolbar, .tree-options, .profile-footnote) { gap: 8px; }
+  .retro-astra-transplant :is(.horse-table, .leader-table) { min-width: 36rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .retro-astra-transplant *, .retro-astra-transplant *::before, .retro-astra-transplant *::after {
+    scroll-behavior: auto !important; animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important; transition-duration: .01ms !important;
+  }
+}

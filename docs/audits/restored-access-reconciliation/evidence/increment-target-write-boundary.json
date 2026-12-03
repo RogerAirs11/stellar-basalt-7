@@ -1,0 +1,56 @@
+{
+  "checkedAt": "2026-12-02T11:04:05.687539+00:00",
+  "provider": "production D1 `horse-registry`",
+  "purpose": "read-only exact target write-boundary schema review for private 995-row source annotation proposal",
+  "tables": {
+    "horse_public_source_basis": {
+      "createSql": "CREATE TABLE horse_public_source_basis (\n    horse_id INTEGER PRIMARY KEY, source_slug TEXT NOT NULL, basis TEXT NOT NULL)",
+      "columns": [
+        "horse_id",
+        "source_slug",
+        "basis"
+      ],
+      "indexes": [],
+      "triggers": []
+    },
+    "horse_public_source_details": {
+      "createSql": "CREATE TABLE horse_public_source_details (\n    horse_id INTEGER NOT NULL, field TEXT NOT NULL, reported_value TEXT NOT NULL,\n    source_slug TEXT NOT NULL, archive_date TEXT NOT NULL, checked_date TEXT,\n    PRIMARY KEY (horse_id, field))",
+      "columns": [
+        "horse_id",
+        "field",
+        "reported_value",
+        "source_slug",
+        "archive_date",
+        "checked_date"
+      ],
+      "indexes": [
+        {
+          "seq": 0,
+          "name": "sqlite_autoindex_horse_public_source_details_1",
+          "unique": 1,
+          "origin": "pk",
+          "partial": 0
+        }
+      ],
+      "triggers": []
+    }
+  },
+  "duplicateGroups": [
+    {
+      "kind": "detail",
+      "duplicate_groups": 0
+    },
+    {
+      "kind": "basis",
+      "duplicate_groups": 0
+    }
+  ],
+  "interpretation": [
+    "basis table enforces one row per horse via horse_id INTEGER PRIMARY KEY, not a composite key; insertion must not silently overwrite a different existing source_slug/basis",
+    "detail table enforces one row per (horse_id,field)",
+    "zero current duplicate groups detected in either target projection",
+    "zero triggers currently declared on either target table",
+    "schema inspection does not inspect cascade/derived effects of all other dependent tables or replace exact live recheck at write boundary",
+    "no writes performed"
+  ]
+}

@@ -1,0 +1,250 @@
+{
+  "startedAt": "2026-12-02T09:30:00.139472+00:00",
+  "completedAt": "2026-12-02T09:32:00.376952+00:00",
+  "mode": "authenticated read-only selected projections",
+  "counts": {
+    "d1": {
+      "horses": {
+        "n": 95652,
+        "version_sum": 121456,
+        "max_updated": "2026-10-29 00:53:32"
+      },
+      "people": {
+        "n": 26646,
+        "max_updated": "2026-08-24 18:45:29"
+      },
+      "horse_people": {
+        "n": 110469
+      }
+    },
+    "supabase": {
+      "horses": {
+        "n": 95652,
+        "version_sum": "121493",
+        "max_updated": "2026-10-29T00:46:02Z"
+      },
+      "people": {
+        "n": 26897,
+        "max_updated": "2026-10-29 19:25:45.200658+00"
+      },
+      "horse_people": {
+        "n": 110292
+      }
+    },
+    "turso": {
+      "horses": {
+        "n": 95639,
+        "version_sum": 121148,
+        "max_updated": "2026-10-23T00:00:00Z"
+      },
+      "people": {
+        "n": 26646,
+        "max_updated": "2026-08-24 18:45:29"
+      },
+      "horse_people": {
+        "n": 104869
+      }
+    }
+  },
+  "comparisons": {
+    "d1_vs_supabase": {
+      "horses": {
+        "only_d1": 0,
+        "only_secondary": 0,
+        "common_keys": 95652,
+        "rows_with_differing_selected_fields": 91886,
+        "differing_fields": {
+          "data_origin": 88741,
+          "father_id": 4601,
+          "mother_id": 4771,
+          "deleted_at": 1204,
+          "birth_year": 211,
+          "is_active": 8,
+          "row_version": 37
+        },
+        "d1_empty_secondary_nonempty": {
+          "data_origin": 88741,
+          "father_id": 4372,
+          "mother_id": 4407,
+          "deleted_at": 1204
+        },
+        "secondary_empty_d1_nonempty": {
+          "mother_id": 204,
+          "father_id": 203,
+          "birth_year": 112
+        }
+      },
+      "people": {
+        "only_d1": 0,
+        "only_secondary": 251,
+        "common_keys": 26646,
+        "rows_with_differing_selected_fields": 26604,
+        "differing_fields": {
+          "name_native": 26604,
+          "updated_at": 26604
+        },
+        "d1_empty_secondary_nonempty": {},
+        "secondary_empty_d1_nonempty": {}
+      },
+      "horse_people": {
+        "only_d1": 911,
+        "only_secondary": 734,
+        "common_keys": 109558,
+        "rows_with_differing_selected_fields": 0,
+        "differing_fields": {},
+        "d1_empty_secondary_nonempty": {},
+        "secondary_empty_d1_nonempty": {}
+      }
+    },
+    "d1_vs_turso": {
+      "horses": {
+        "only_d1": 13,
+        "only_secondary": 0,
+        "common_keys": 95639,
+        "rows_with_differing_selected_fields": 92295,
+        "differing_fields": {
+          "data_origin": 88728,
+          "row_version": 24744,
+          "father_id": 5476,
+          "mother_id": 6095,
+          "deleted_at": 1204,
+          "birth_year": 211,
+          "is_active": 8
+        },
+        "d1_empty_secondary_nonempty": {
+          "data_origin": 88728,
+          "father_id": 4372,
+          "mother_id": 4407,
+          "deleted_at": 1204
+        },
+        "secondary_empty_d1_nonempty": {
+          "mother_id": 1528,
+          "father_id": 1078,
+          "birth_year": 112
+        }
+      },
+      "people": {
+        "only_d1": 0,
+        "only_secondary": 0,
+        "common_keys": 26646,
+        "rows_with_differing_selected_fields": 0,
+        "differing_fields": {},
+        "d1_empty_secondary_nonempty": {},
+        "secondary_empty_d1_nonempty": {}
+      },
+      "horse_people": {
+        "only_d1": 5600,
+        "only_secondary": 0,
+        "common_keys": 104869,
+        "rows_with_differing_selected_fields": 0,
+        "differing_fields": {},
+        "d1_empty_secondary_nonempty": {},
+        "secondary_empty_d1_nonempty": {}
+      }
+    }
+  },
+  "limitations": [
+    "Sequential live keyset reads, not an atomic cross-provider snapshot. Count/version/max-updated fences matched but cannot detect every concurrent edit.",
+    "Selected horse fields only, not full 89-column equivalence, external source truth or freshness certification.",
+    "People names compared exactly; timestamps normalized to UTC with naive timestamps treated as UTC for comparison only. No identity matching by name.",
+    "Horse-person key identity assumes common IDs have shared meaning; equality is not source/ownership/consent verification.",
+    "Absent/deleted records may represent intentional merge or privacy decisions. No automatic reinstatement or canonical update authorized."
+  ],
+  "database_writes": 0,
+  "private_backup_receipts": [
+    {
+      "provider": "d1",
+      "table": "horses",
+      "rows": 95652,
+      "bytes": 670310,
+      "sha256": "e19b02fe1cd5a144ab9ca69226e21b3ba99fe0466f27489cb2a34aa5981f3529",
+      "path": "audits/2026-12-02-reconciliation/d1-horses.json.gz",
+      "commit": "46a075a500568a05de619ca76d860203fcf8ec11",
+      "exact_readback": true
+    },
+    {
+      "provider": "d1",
+      "table": "people",
+      "rows": 26646,
+      "bytes": 370680,
+      "sha256": "ba55b51687afc655bdaaf49c28820d902cdbffde1e11b489af91bce83015872d",
+      "path": "audits/2026-12-02-reconciliation/d1-people.json.gz",
+      "commit": "6a8bf84192c39e8a6efba3f69c989dfb92d38c89",
+      "exact_readback": true
+    },
+    {
+      "provider": "d1",
+      "table": "horse_people",
+      "rows": 110469,
+      "bytes": 512959,
+      "sha256": "4fe3e23b9b47582b5dea3ab0eecaced8a7fcf368a2e24da3726a3284090dba65",
+      "path": "audits/2026-12-02-reconciliation/d1-horse_people.json.gz",
+      "commit": "2f037c6b70a826feb1bf7b990bff0022c5154fe9",
+      "exact_readback": true
+    },
+    {
+      "provider": "supabase",
+      "table": "horses",
+      "rows": 95652,
+      "bytes": 734417,
+      "sha256": "0dbdc33173a483456b7459a373eadf9334e1a7527aceb68cd4f021036af2c669",
+      "path": "audits/2026-12-02-reconciliation/supabase-horses.json.gz",
+      "commit": "53521fea12a544a8018ed81b81d589aec96cfb7f",
+      "exact_readback": true
+    },
+    {
+      "provider": "supabase",
+      "table": "people",
+      "rows": 26897,
+      "bytes": 599179,
+      "sha256": "6bb5f8f8ac998af7cae0a5de8c5126546e6922220520984e8eeaa9e95d222e11",
+      "path": "audits/2026-12-02-reconciliation/supabase-people.json.gz",
+      "commit": "ea9b4310160ba356acf2f2a9d55e8991b058a4b7",
+      "exact_readback": true
+    },
+    {
+      "provider": "supabase",
+      "table": "horse_people",
+      "rows": 110292,
+      "bytes": 512496,
+      "sha256": "2bd247f4cd15085c872240d63f885b931e8a7c76e6406c3b7db0a26a9d79da47",
+      "path": "audits/2026-12-02-reconciliation/supabase-horse_people.json.gz",
+      "commit": "785c05b46120e70f0d67af83d35914742ef256d4",
+      "exact_readback": true
+    },
+    {
+      "provider": "turso",
+      "table": "horses",
+      "rows": 95639,
+      "bytes": 728016,
+      "sha256": "b143d5d18b5dff8e0a14e081bb8be43613ceeb078f2252daff7290bde09d7e22",
+      "path": "audits/2026-12-02-reconciliation/turso-horses.json.gz",
+      "commit": "31eb5217b9719c410f3ad52f51199326549c1be1",
+      "exact_readback": true
+    },
+    {
+      "provider": "turso",
+      "table": "people",
+      "rows": 26646,
+      "bytes": 370684,
+      "sha256": "6fd01fa385a14eae1954062c8b47bb957b4cbc8fc4ac0b1f6daea5a6bcb6d160",
+      "path": "audits/2026-12-02-reconciliation/turso-people.json.gz",
+      "commit": "08352504658d8af431b7639de9da43dda5c0b11e",
+      "exact_readback": true
+    },
+    {
+      "provider": "turso",
+      "table": "horse_people",
+      "rows": 104869,
+      "bytes": 487882,
+      "sha256": "b8406b0caa67b64a28efc988278c56e12c60080ac0689bacd8fe1e7f8d92413a",
+      "path": "audits/2026-12-02-reconciliation/turso-horse_people.json.gz",
+      "commit": "fb3db3bdd06aa8baf2bcc3afe0bd514b46176f9f",
+      "exact_readback": true
+    }
+  ],
+  "d1_measured_rows_read": 698323,
+  "d1_measured_rows_written": 0,
+  "turso_measured_rows_read": 472730,
+  "turso_measured_rows_written": 0
+}

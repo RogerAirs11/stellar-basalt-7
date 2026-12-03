@@ -1,0 +1,19 @@
+{
+  "modules": [
+    "test_d1_serving_db",
+    "test_prepare_public_facets",
+    "test_public_browse_counts",
+    "test_public_facet_publication",
+    "test_schema_atlas",
+    "test_serving_counts",
+    "test_source_projection",
+    "test_release_gate",
+    "test_atlas_localization",
+    "test_public_summary_guards",
+    "test_source_increment"
+  ],
+  "tests_run": 80,
+  "failures": 0,
+  "errors": 0,
+  "scope": "80offlinePythonchecks including16incrementalpreflightcases; synthetic fixtures, not a real production plan or a full Node24/PG/Chromium/build rerun."
+}
