@@ -1,6 +1,7 @@
 import { databaseReadMemo, servingCounts } from "../db/servingCounts";
 import { publicBrowseBatch } from "../db/publicBrowseBatch";
 import { readPublicFacets } from "../db/publicFacets";
+import { readPublicMeta } from "../db/publicMeta";
 import {horseSourceDetails} from './modules/sourceDetails';
 import { z } from "zod";
 import { routeMfa } from "../auth/mfa";
@@ -1266,42 +1267,67 @@ async function activeUserCount(db: D1Database): Promise<number> {
 }
 
 async function platformMeta(env: Env): Promise<Response> {
-  const runtime = await loadRuntimeSnapshot(env.DB);
+  const [counts, metaSnapshot, runtime, activeUsers, capabilities] = await Promise.all([
+    servingCounts(env.DB),
+    readPublicMeta(env.DB),
+    loadRuntimeSnapshot(env.DB),
+    activeUserCountCached(env.DB),
+    platformCapabilities(env),
+  ]);
+  if (metaSnapshot && (counts.source !== "maintained" || metaSnapshot.stats.horses === counts.horses)) {
+    const health = publicHealthSnapshot(env, { ...runtime, stale: true }, metaSnapshot.stats.horses, counts.searchRows, activeUsers);
+    return json({
+      contractVersion: PLATFORM_CONTRACT_VERSION,
+      application: { name: "Equine Registry", shortName: "Registry" },
+      limits: platformLimits(),
+      stats: metaSnapshot.stats,
+      source: metaSnapshot.source,
+      capabilities,
+      featureCatalog: buildPlatformFeatureCatalog(capabilities),
+      health, snapshotStale: true, statsSource: "public-meta",
+      demoAdminLoginAvailable: isDemoAdminLoginAvailable(env),
+    }, publicSnapshotResponseInit(true));
+  }
   // Legacy runtime summaries have no public-audience/input-revision certificate.
   // Even equal horse counts cannot authorize their people/link/quality fields.
-  // Use exact public predicates until a separately fenced model is installed.
-  const results = await env.DB.batch([
-    env.DB.prepare("SELECT COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1"),
+  // Use consolidated exact public predicates when the fenced read model is absent or stale.
+  const maintained = counts.source === "maintained";
+  const statements = [
     env.DB.prepare("SELECT COUNT(*) AS count FROM people WHERE deleted_at IS NULL"),
-    env.DB.prepare("SELECT COUNT(*) AS count FROM horse_people hp JOIN horses h ON h.id=hp.horse_id WHERE hp.role='owner' AND h.deleted_at IS NULL AND h.is_active=1"),
-    env.DB.prepare("SELECT COUNT(*) AS count FROM horse_people hp JOIN horses h ON h.id=hp.horse_id WHERE hp.role='breeder' AND h.deleted_at IS NULL AND h.is_active=1"),
-    env.DB.prepare("SELECT COUNT(*) AS count FROM horse_people hp JOIN horses h ON h.id=hp.horse_id WHERE hp.role='importer' AND h.deleted_at IS NULL AND h.is_active=1"),
-    env.DB.prepare("SELECT COUNT(*) AS count FROM horse_people hp JOIN horses h ON h.id=hp.horse_id WHERE hp.role='passport_receiver' AND h.deleted_at IS NULL AND h.is_active=1"),
-    env.DB.prepare("SELECT COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1 AND EXISTS(SELECT 1 FROM horses parent WHERE parent.id=horses.father_id AND parent.deleted_at IS NULL AND parent.is_active=1) AND EXISTS(SELECT 1 FROM horses parent WHERE parent.id=horses.mother_id AND parent.deleted_at IS NULL AND parent.is_active=1)"),
-    env.DB.prepare(`SELECT COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1 AND ((${meaningfulSourceTextSql("dna_status")}) OR (${meaningfulSourceTextSql("dna_desc")}))`),
+    env.DB.prepare("SELECT hp.role, COUNT(*) AS count FROM horse_people hp JOIN horses h ON h.id=hp.horse_id WHERE hp.role IN ('owner','breeder','importer','passport_receiver') AND h.deleted_at IS NULL AND h.is_active=1 GROUP BY hp.role"),
+    env.DB.prepare(`SELECT COALESCE(SUM(CASE WHEN EXISTS(SELECT 1 FROM horses parent WHERE parent.id=horses.father_id AND parent.deleted_at IS NULL AND parent.is_active=1) AND EXISTS(SELECT 1 FROM horses parent WHERE parent.id=horses.mother_id AND parent.deleted_at IS NULL AND parent.is_active=1) THEN 1 ELSE 0 END),0) AS both_parents, COALESCE(SUM(CASE WHEN (${meaningfulSourceTextSql("dna_status")}) OR (${meaningfulSourceTextSql("dna_desc")}) THEN 1 ELSE 0 END),0) AS dna_data FROM horses WHERE deleted_at IS NULL AND is_active=1`),
     env.DB.prepare("SELECT COUNT(*) AS count FROM data_quality_issues WHERE resolved_at IS NULL AND (horse_id IS NULL OR EXISTS(SELECT 1 FROM horses qh WHERE qh.id=data_quality_issues.horse_id AND qh.deleted_at IS NULL AND qh.is_active=1))"),
     env.DB.prepare("SELECT source_filename,source_sha256,source_sheet,source_rows,completed_at,status FROM source_imports ORDER BY id DESC LIMIT 1"),
-    env.DB.prepare("SELECT COUNT(*) AS count FROM horse_search_source s JOIN horses h ON h.id=s.horse_id WHERE h.deleted_at IS NULL AND h.is_active=1"),
-  ]);
-  const count = (index: number) => Number((results[index]?.results?.[0] as { count?: number } | undefined)?.count ?? 0);
-  const sourceRow = results[9]?.results?.[0] as { source_filename?: string; source_sha256?: string; source_sheet?: string; source_rows?: number; completed_at?: string | null; status?: "running" | "complete" | "failed" } | undefined;
-  const horseCount = count(0);
-  const [activeUsers, capabilities] = await Promise.all([activeUserCountCached(env.DB), platformCapabilities(env)]);
-  const health = publicHealthSnapshot(env, { ...runtime, stale: true }, horseCount, count(10), activeUsers);
+    ...(maintained ? [] : [
+      env.DB.prepare("SELECT COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1"),
+      env.DB.prepare("SELECT COUNT(*) AS count FROM horse_search_source s JOIN horses h ON h.id=s.horse_id WHERE h.deleted_at IS NULL AND h.is_active=1"),
+    ]),
+  ];
+  const results = await env.DB.batch(statements);
+  const countAt = (index: number) => Number((results[index]?.results?.[0] as { count?: number } | undefined)?.count ?? 0);
+  const roles: Record<string, number> = {};
+  for (const row of (results[1]?.results ?? []) as Array<{ role?: string; count?: number }>) {
+    if (row.role) roles[row.role] = Number(row.count ?? 0);
+  }
+  const horseAttrRow = (results[2]?.results?.[0] ?? {}) as { both_parents?: number; dna_data?: number };
+  const sourceRow = results[4]?.results?.[0] as { source_filename?: string; source_sha256?: string; source_sheet?: string; source_rows?: number; completed_at?: string | null; status?: "running" | "complete" | "failed" } | undefined;
+  const horseCount = maintained ? counts.horses : countAt(5);
+  const searchCount = maintained ? counts.searchRows : countAt(6);
+  const health = publicHealthSnapshot(env, { ...runtime, stale: true }, horseCount, searchCount, activeUsers);
   return json({
     contractVersion: PLATFORM_CONTRACT_VERSION,
     application: { name: "Equine Registry", shortName: "Registry" },
     limits: platformLimits(),
     stats: {
       horses: horseCount,
-      people: count(1),
-      ownerLinks: count(2),
-      breederLinks: count(3),
-      importerLinks: count(4),
-      passportReceiverLinks: count(5),
-      horsesWithBothParents: count(6),
-      horsesWithDnaData: count(7),
-      openQualityIssues: count(8),
+      people: countAt(0),
+      ownerLinks: roles.owner ?? 0,
+      breederLinks: roles.breeder ?? 0,
+      importerLinks: roles.importer ?? 0,
+      passportReceiverLinks: roles.passport_receiver ?? 0,
+      horsesWithBothParents: Number(horseAttrRow.both_parents ?? 0),
+      horsesWithDnaData: Number(horseAttrRow.dna_data ?? 0),
+      openQualityIssues: countAt(3),
     },
     source: sourceRow?.source_filename && sourceRow.source_sha256 && sourceRow.source_sheet && sourceRow.status ? {
       filename: sourceRow.source_filename,
