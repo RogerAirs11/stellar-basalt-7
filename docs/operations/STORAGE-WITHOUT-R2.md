@@ -9,7 +9,7 @@ Instead, equine media, large artifacts, and backups use a three-tier card-free a
 - Enforces sanitization, EXIF/location stripping, MIME signature verification, and staff verification (`pending` -> `verified`).
 
 ## Tier 2 — Private Object Scale-Out (`<= 50 MB` per file): Supabase Storage (`horse-media`)
-- Project: `Horse-DB` (`gqzglbknkodyasqfrqfv`, `eu-west-1`) — private bucket `horse-media` (`public: false`, 50 MB file size limit, allowed MIME types `image/jpeg`, `image/png`, `image/webp`, `application/pdf`).
+- Project: `Horse-DB` (`dppqnhyumqelqavhmqaa`, `eu-west-1`) — private bucket `horse-media` (`public: false`, 50 MB file size limit, allowed MIME types `image/jpeg`, `image/png`, `image/webp`, `application/pdf`).
 - Requires no payment card on the Supabase free tier (1 GB storage included).
 - Intended for higher-resolution pedigree scans, veterinary PDFs, or archived media migrated out of `horse_media_blobs` when D1 database size approaches free-tier bounds.
 

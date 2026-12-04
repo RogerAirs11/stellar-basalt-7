@@ -27,9 +27,9 @@ const MULTI_FAILOVER_PUBLIC_PATHS = new Set([
     "/api/platform/meta",
     "/api/horses",
     "/api/people",
+    "/api/competitions",
     "/api/racing/races",
     "/api/content/posts",
-    "/api/content/comments",
     "/api/search",
     "/api/search/meta",
     "/api/registry/facets",
@@ -37,6 +37,7 @@ const MULTI_FAILOVER_PUBLIC_PATHS = new Set([
     "/api/quality/summary",
     "/api/relationship",
     "/api/relationship/coefficients",
+    "/api/breeding/pairing-analysis",
 ]);
 export function publicMultiFailoverReadEligible(request: Request, intent: string): boolean {
     if (intent !== "canonical_read" || !["GET", "HEAD"].includes(request.method.toUpperCase()))
@@ -49,7 +50,9 @@ export function publicMultiFailoverReadEligible(request: Request, intent: string
     const p = url.pathname;
     if (MULTI_FAILOVER_PUBLIC_PATHS.has(p))
         return true;
-    return /^\/api\/horses\/[1-9]\d*(?:\/(?:pedigree|racing|sources))?$/.test(p)
+    return /^\/api\/horses\/[1-9]\d*(?:\/(?:pedigree|pedigree\/(?:metrics|descendant-metrics|coefficients|paths)|descendants|racing|competitions|genetics|attestations|source-details))?$/.test(p)
+        || /^\/api\/people\/[1-9]\d*$/.test(p)
+        || /^\/api\/competitions\/[1-9]\d*$/.test(p)
         || /^\/api\/racing\/races\/[^/]+$/.test(p)
-        || /^\/api\/content\/posts\/[^/]+$/.test(p);
+        || /^\/api\/content\/posts\/[^/]+(?:\/comments)?$/.test(p);
 }
