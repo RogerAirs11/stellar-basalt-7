@@ -14,7 +14,7 @@
   :root[data-frontend="heritage"][data-tab-hierarchy="docked"] body>.heritage-global-app-dock .heritage-app-dock-row{
     width:100%!important;max-width:100%!important;min-width:0!important;display:flex!important;flex-wrap:nowrap!important;align-items:stretch!important;
     gap:3px!important;padding:4px!important;border:1px solid color-mix(in srgb,var(--line) 82%,transparent)!important;border-radius:9px!important;
-    background:color-mix(in srgb,var(--panel-solid) 88%,transparent)!important;-webkit-backdrop-filter:blur(18px) saturate(1.15)!important;backdrop-filter:blur(18px) saturate(1.15)!important;
+    background:color-mix(in srgb,var(--panel-solid) 92%,transparent)!important;-webkit-backdrop-filter:blur(10px) saturate(1.06)!important;backdrop-filter:blur(10px) saturate(1.06)!important;
     box-shadow:0 8px 22px rgba(0,0,0,.2),inset 0 1px 0 color-mix(in srgb,#fff 20%,transparent)!important;
     overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-inline:contain!important;overscroll-behavior-block:none!important;touch-action:pan-x!important;
     scrollbar-width:none!important;

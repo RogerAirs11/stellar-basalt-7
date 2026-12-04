@@ -18,7 +18,7 @@ import { buildPedigree, completeness, flatten, repeatedKeys } from '../genetics'
 import { horseTabs } from '../nav';
 import { useBreeding } from '../store';
 import { go, useMedia } from '../lib';
-import { useLiveHorse, useHydratedTick, useLineage, fetchDescendants, fetchHorseCompetitions, fetchHorseRacing, fetchCoefficients, liveExtraOf, useLiveFetch, type LiveCompetitions, type LiveRacing } from '../live';
+import { useLiveHorseState, useHydratedTick, useLineage, fetchDescendants, fetchHorseCompetitions, fetchHorseRacing, fetchCoefficients, liveExtraOf, useLiveFetch, type LiveCompetitions, type LiveRacing } from '../live';
 import { CompetitionsTab, DocumentsTab, Empty, GeneticsTab, HealthTab, HistoryTab, OffspringTab, isLiveRecord } from './HorseTabs';
 import { cn } from '../utils/cn';
 
@@ -31,7 +31,8 @@ export function HorseDetail({ id, tab }: { id: string; tab: string }) {
   const known = horseById(id);
   // real registry ids are numeric; demo mockup ids are slugs. A numeric id
   // missing from (or unregistered inside) the live map fetches its profile.
-  const live = useLiveHorse(/^[0-9]+$/.test(id) ? id : null);
+  const liveState = useLiveHorseState(/^[0-9]+$/.test(id) ? id : null);
+  const live = liveState.horse;
   const horse = live?.id===id ? live : known;
   // LIVE WIRING: pull the platform's real ancestor tree (same pedigree endpoint
   // the core frontend uses) so parents and grandparents resolve from the DB.
@@ -41,17 +42,38 @@ export function HorseDetail({ id, tab }: { id: string; tab: string }) {
   // completeness) for live records — same endpoint the core frontend uses.
   const coeffs = useLiveFetch(horse && /^[0-9]+$/.test(horse.id) ? horse.id : null, fetchCoefficients);
 
-  if (!horse)
+  if (!horse) {
+    if (liveState.loading) {
+      return (
+        <Page phase="registry">
+          <div className="panel space-y-4 p-5 sm:p-6" aria-busy="true" aria-label={tx('Loading horse record…', 'در حال بارگذاری پرونده اسب…')}>
+            <div className="flex items-center gap-3.5">
+              <div className="h-14 w-14 shrink-0 animate-pulse rounded-2xl bg-surface-2" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="h-5 w-48 max-w-full animate-pulse rounded-md bg-surface-2" />
+                <div className="h-3.5 w-64 max-w-full animate-pulse rounded-md bg-surface-2" />
+              </div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {[0, 1, 2, 3].map((k) => (
+                <div key={k} className="h-20 animate-pulse rounded-xl bg-surface-2/80" />
+              ))}
+            </div>
+          </div>
+        </Page>
+      );
+    }
     return (
       <Page phase="registry">
-        <div className="panel grid min-h-[50vh] place-items-center p-8 text-center">
+        <div className="panel grid min-h-[45vh] place-items-center p-8 text-center">
           <div>
-            <div className="font-display text-2xl">{tx('Horse not found', 'اسب یافت نشد')}</div>
+            <div className="font-display text-2xl">{liveState.failed ? tx('Unable to load horse record', 'خطا در دریافت پرونده اسب') : tx('Horse not found', 'اسب یافت نشد')}</div>
             <a href="#/horses" className="mt-3 inline-block font-semibold text-fg-sky-700 underline">{tx('Back to registry', 'بازگشت به ثبت اسب‌ها')}</a>
           </div>
         </div>
       </Page>
     );
+  }
 
   const st = statusOf(horse);
   const al = aliasesOf(horse);

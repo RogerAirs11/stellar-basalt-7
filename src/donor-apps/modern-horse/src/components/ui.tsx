@@ -104,7 +104,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
 }
 
 /* ---------- Count up ---------- */
-export function CountUp({ value, decimals = 0, suffix = '', duration = 1600 }: { value: number; decimals?: number; suffix?: string; duration?: number }) {
+export function CountUp({ value, decimals = 0, suffix = '', duration = 650 }: { value: number; decimals?: number; suffix?: string; duration?: number }) {
   const { n } = useI18n();
   const [ref, inView] = useInView<HTMLSpanElement>();
   const v = useCountUp(value, inView, duration, decimals);

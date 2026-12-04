@@ -24,8 +24,9 @@ html:root[data-frontend="heritage"][data-visual-architecture="2"]{
   --h-v2-card-blur:var(--h-user-card-blur,8px);
   --h-v2-control-blur:var(--h-user-control-blur,4px);
 }
-html:root[data-frontend="heritage"][data-visual-architecture="2"][data-frost-load="medium"]{--h-v2-frost-runtime-scale:.86}
-html:root[data-frontend="heritage"][data-visual-architecture="2"][data-frost-load="high"]{--h-v2-frost-runtime-scale:.72}
+html:root[data-frontend="heritage"][data-visual-architecture="2"][data-frost-load="medium"]{--h-v2-frost-runtime-scale:.72}
+html:root[data-frontend="heritage"][data-visual-architecture="2"][data-frost-load="high"]{--h-v2-frost-runtime-scale:.48}
+html:root[data-frontend="heritage"][data-visual-architecture="2"][data-perf="lite"]{--h-v2-frost-runtime-scale:.32}
 
 /* Semantic Material Depth. All four roles keep nonzero recursive frost; the
  * radius is intentionally depth-specific so nested glass is both legible and
@@ -136,9 +137,35 @@ html:root[data-frontend="heritage"][data-visual-architecture="2"][data-glass="1"
   backdrop-filter:blur(var(--h-material-blur))!important;
 }
 
+/* Dense screens & lite perf mode skip recursive card/control frost so scrolling stays silky smooth. */
+html:root[data-frontend="heritage"][data-visual-architecture="2"][data-glass="1"]:is([data-perf="lite"],[data-frost-load="high"]) :is([data-h-material-role="card"],[data-h-material-role="control"]){
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+html:root[data-frontend="heritage"][data-visual-architecture="2"][data-perf="lite"] [data-h-material-role]{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+@media(max-width:720px){
+  html:root[data-frontend="heritage"][data-visual-architecture="2"][data-glass="1"] [data-h-material-role="major"]{
+    --h-material-blur:min(10px,calc(var(--h-v2-major-blur) * var(--h-v2-frost-runtime-scale,1)));
+  }
+  html:root[data-frontend="heritage"][data-visual-architecture="2"][data-glass="1"] [data-h-material-role="panel"]{
+    --h-material-blur:min(7px,calc(var(--h-v2-panel-blur) * var(--h-v2-frost-runtime-scale,1)));
+  }
+  html:root[data-frontend="heritage"][data-visual-architecture="2"][data-glass="1"] :is([data-h-material-role="card"],[data-h-material-role="control"]){
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+}
+
 /* Solid changes only the material sampling contract. Lighting remains separate. */
 html:root[data-frontend="heritage"][data-visual-architecture="2"][data-glass="0"][data-palette][data-mode][data-scene] [data-h-material-role]{
   background-color:color-mix(in srgb,var(--h-material-tone-depth) var(--h-material-tone-strength-effective),var(--h-material-base-shaded))!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+html:root[data-frontend="heritage"]:is([data-glass="0"],[data-perf="lite"]) :is(.topbar,.subbar,.app-footer,.mobile-palette-popover,.mobile-theme-sheet,.theme-settings-panel,.floating-launcher,.hdb-ai-fab){
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }

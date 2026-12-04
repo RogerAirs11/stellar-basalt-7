@@ -23,9 +23,9 @@ export function LangSwitch() {
   const { lang, setLang } = useI18n();
   return (
     <div dir="ltr" className="relative grid grid-cols-2 rounded-full bg-surface-2 p-0.5 text-[11px] font-bold ring-1 ring-line">
-      <span className={cn('absolute inset-y-0.5 w-[calc(50%-2px)] rounded-full bg-navy-900 shadow transition-all duration-500', lang === 'en' ? 'left-0.5' : 'left-1/2')} />
-      <button onClick={() => setLang('en')} className={cn('relative z-10 px-2.5 py-1 transition-colors max-sm:py-2', lang === 'en' ? 'text-white' : 'text-fg-navy-600 hover:text-fg-navy-900')}>EN</button>
-      <button onClick={() => setLang('fa')} className={cn('relative z-10 px-2.5 py-1 font-[Vazirmatn] transition-colors', lang === 'fa' ? 'text-white' : 'text-fg-navy-600 hover:text-fg-navy-900')}>فارسی</button>
+      <span className={cn('absolute inset-y-0.5 w-[calc(50%-2px)] rounded-full bg-navy-900 shadow transition-all duration-300', lang === 'en' ? 'left-0.5' : 'left-1/2')} />
+      <button onClick={() => setLang('en')} className={cn('relative z-10 px-2 py-1 transition-colors max-sm:px-1.5', lang === 'en' ? 'text-white' : 'text-fg-navy-600 hover:text-fg-navy-900')}>EN</button>
+      <button onClick={() => setLang('fa')} className={cn('relative z-10 px-2 py-1 font-[Vazirmatn] transition-colors max-sm:px-1.5', lang === 'fa' ? 'text-white' : 'text-fg-navy-600 hover:text-fg-navy-900')}>فارسی</button>
     </div>
   );
 }
@@ -57,7 +57,7 @@ export function Sidebar({ path, collapsed, onCollapse, open, onClose }: { path: 
 
   return (
     <>
-      <div onClick={onClose} className={cn('sb-scrim fixed inset-0 z-40 bg-navy-950/60 backdrop-blur-sm transition-opacity duration-500 lg:hidden', open ? 'opacity-100' : 'pointer-events-none opacity-0')} />
+      <div onClick={onClose} className={cn('sb-scrim fixed inset-0 z-40 bg-navy-950/60 transition-opacity duration-300 lg:hidden', open ? 'opacity-100 backdrop-blur-[4px]' : 'pointer-events-none opacity-0')} />
       <aside
         id="modern-navigation" inert={!wide && !open} role={!wide && open ? 'dialog' : undefined} aria-modal={!wide && open || undefined}
         aria-label={tx('Navigation','پیمایش')} onClick={e=>{if(!wide && (e.target as Element).closest('a[href]'))onClose()}}
@@ -200,15 +200,15 @@ function Breadcrumbs({ path }: { path: string }) {
   const SHORT: Record<string, string> = { registry: tx('Registry', 'ثبت'), people: tx('People', 'افراد'), breeding: tx('Breeding', 'پرورش'), sport: tx('Compete', 'مسابقات'), services: tx('Services', 'خدمات'), news: tx('News', 'اخبار'), admin: tx('Admin', 'مدیریت') };
   const shown = items.map((it, i) => ({ it: phone && it.phase && SHORT[it.phase] ? { ...it, label: SHORT[it.phase] } : it, i })).filter(({ i }) => keep(i));
   return (
-    <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px]">
+    <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-[13px]">
       <a href="#/" className="hidden h-7 w-7 shrink-0 place-items-center rounded-lg text-fg-navy-500 transition hover:bg-surface-2 hover:text-fg-navy-900 sm:grid" aria-label="Home"><HomeIcon className="h-4 w-4" /></a>
       {shown.map(({ it, i }, k) => {
         const last = i === items.length - 1;
         return (
-          <span key={i} className="flex min-w-0 items-center gap-1.5">
+          <span key={i} className={cn('flex min-w-0 items-center gap-1.5', last && 'overflow-hidden')}>
             {(k > 0 || (!phone && g !== 'home')) && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-fg-navy-300 rtl:rotate-180" />}
             {it.phase && <span className={cn('h-2 w-2 shrink-0 rounded-full', PHASE[it.phase].dot)} />}
-            {it.to && !last ? <a href={'#' + it.to} className="whitespace-nowrap text-fg-navy-500 transition hover:text-fg-navy-900">{it.label}</a> : <span className={cn('whitespace-nowrap', last ? 'font-bold text-fg-navy-900' : 'text-fg-navy-500')}>{it.label}</span>}
+            {it.to && !last ? <a href={'#' + it.to} className="whitespace-nowrap text-fg-navy-500 transition hover:text-fg-navy-900">{it.label}</a> : <span className={cn('truncate', last ? 'font-bold text-fg-navy-900' : 'text-fg-navy-500')}>{it.label}</span>}
           </span>
         );
       })}
@@ -459,10 +459,10 @@ function InterfaceMenu() {
 
 export function Topbar({ path }: { path: string }) {
   return (
-    <header className="relative z-30 flex h-12 shrink-0 items-center gap-2 bg-canvas/80 px-3 backdrop-blur-xl sm:px-4">
-      <a href="#/" aria-label="Home" className="grid h-9 w-9 shrink-0 place-items-center lg:hidden"><Emblem size={30} /></a>
+    <header className="relative z-30 flex h-12 shrink-0 items-center gap-1.5 bg-canvas/95 px-2.5 sm:gap-2 sm:px-4 lg:bg-canvas/85 lg:backdrop-blur-md">
+      <a href="#/" aria-label="Home" className="grid h-8 w-8 shrink-0 place-items-center lg:hidden"><Emblem size={28} /></a>
       <Breadcrumbs path={path} />
-      <div className="ms-auto flex shrink-0 items-center gap-1.5">
+      <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
         <QuickSearch />
         <a href="#/horses" className="grid h-8 w-8 place-items-center rounded-full text-fg-navy-600 hover:bg-surface-2 md:hidden" aria-label="Search"><Search className="h-4 w-4" /></a>
         <RoleMenu />
@@ -491,7 +491,7 @@ export function BottomNav({ path, open, onMore }: { path: string; open:boolean; 
   const cell = 'flex flex-1 flex-col items-center gap-0.5 px-1 pb-1 pt-1.5 text-[10px] font-semibold transition-colors';
   const pill = (on: boolean, p: PhaseKey) => cn('grid h-7 w-14 place-items-center rounded-full transition-all duration-300', on ? cn(PHASE[p].soft, PHASE[p].text) : 'text-fg-navy-500');
   return (
-    <nav aria-label={tx('Primary navigation','پیمایش اصلی')} className="bn safe-b relative z-30 flex shrink-0 border-t border-line bg-surface/95 backdrop-blur-xl lg:hidden">
+    <nav aria-label={tx('Primary navigation','پیمایش اصلی')} className="bn safe-b relative z-30 flex shrink-0 border-t border-line bg-surface/98 shadow-[0_-4px_16px_rgb(0_0_0/0.04)] lg:hidden">
       {items.map((i) => (
         <a key={i.to} href={'#' + i.to} aria-current={i.on ? 'page' : undefined} className={cn(cell, i.on ? 'text-fg-navy-900' : 'text-fg-navy-500')}>
           <span className={pill(i.on, i.phase)}>{i.icon}</span><span className="bn-label">{i.label}</span>
@@ -541,12 +541,12 @@ export function Page({ phase, title, subtitle, leading, actions, tabs, toolbar, 
 }) {
   const path = useRoute().split('?')[0];
   return (
-    <div className="flex flex-col gap-3 px-3 pb-3 pt-1 max-sm:gap-2 max-sm:px-2.5 sm:px-4 lg:h-full lg:min-h-0">
+    <div className="flex flex-col gap-2.5 px-2.5 pb-3 pt-1 max-sm:gap-2 sm:gap-3 sm:px-4 lg:h-full lg:min-h-0">
       {title && (
-        <header className="page-head flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 max-lg:sticky max-lg:top-0 max-lg:z-30 max-lg:bg-canvas/90 max-lg:pt-1 max-lg:backdrop-blur-xl max-sm:max-lg:-mx-3 max-sm:max-lg:px-3 sm:max-lg:-mx-4 sm:max-lg:px-4">
+        <header className="page-head flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 pt-0.5">
           {leading}
-          <div className={cn('min-w-0 flex-1 basis-40', !leading && 'title-bar border-s-[3px] border-od-gold-300 ps-3')}>
-            <h1 className="page-title font-display text-xl font-semibold leading-tight tracking-tight text-fg-navy-900 max-sm:text-[19px]">{title}</h1>
+          <div className={cn('min-w-0 flex-1 basis-40', !leading && 'title-bar border-s-[3px] border-od-gold-300 ps-2.5 sm:ps-3')}>
+            <h1 className="page-title font-display text-lg font-semibold leading-tight tracking-tight text-fg-navy-900 sm:text-xl">{title}</h1>
             {subtitle && leading && <div className="mt-0.5 text-xs text-fg-navy-500">{subtitle}</div>}
           </div>
           {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}

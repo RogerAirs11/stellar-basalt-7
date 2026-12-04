@@ -7,7 +7,7 @@ import { CountUp, Ornament, TrustBadge } from '../components/ui';
 import { useAppearance } from '../appearance';
 import { Page } from '../components/Shell';
 import { go } from '../lib';
-import { isHydrated, useHydratedTick } from '../live';
+import { isHydrated, useHydratedTick, usePlatformMeta } from '../live';
 import { cn } from '../utils/cn';
 
 /** A quiet eight-point star lattice — the geometry of Persian tilework, drawn as hairlines */
@@ -32,6 +32,8 @@ function WelcomeModern() {
   const { tx, tr, lang, n, rtl } = useI18n();
   const [q, setQ] = useState('');
   useHydratedTick(); // once live data lands, the hero features the registry's leading horse
+  const meta = usePlatformMeta();
+  const totalHorses = meta?.horses && meta.horses > 0 ? meta.horses : REGISTRY_TOTAL;
   const hero = (isHydrated() && HORSES[0]) || horseById('nika')!;
   const search = (v: string) => go('/horses' + (v ? `?q=${encodeURIComponent(v)}` : ''));
   const nast = lang === 'fa' ? 'font-nastaliq' : '';
@@ -45,11 +47,17 @@ function WelcomeModern() {
     { to: '/sport', icon: <Trophy />, verb: tx('Compete', 'رقابت'), line: tx('Results linked to the horse’s ID, with the source of every placing shown.', 'نتایج متصل به شناسه اسب، با نمایش منبع هر رتبه.') },
     { to: '/horses/persian-star/pedigree', icon: <GitBranch />, verb: tx('Preserve', 'حفظ'), line: tx('Lineages and records kept safe — and open to inspection for future generations.', 'تبارها و سوابق ایمن و قابل بررسی برای نسل‌های آینده.') },
   ];
-  const stats: [number, string][] = [[REGISTRY_TOTAL, tx('registered horses', 'اسب ثبت‌شده')], [7, tx('generations of pedigree', 'نسل شجره')], [2, tx('languages · RTL ready', 'زبان · چیدمان راست‌به‌چپ')]];
+  const quickBreeds = [
+    { q: 'Arabian', label: tx('Arabian', 'عرب') },
+    { q: 'Thoroughbred', label: tx('Thoroughbred', 'تروبرد') },
+    { q: 'Turkoman', label: tx('Turkoman', 'ترکمن') },
+    { q: 'Caspian', label: tx('Caspian', 'خزری') },
+  ];
+  const stats: [number, string][] = [[totalHorses, tx('registered horses', 'اسب ثبت‌شده')], [7, tx('generations of pedigree', 'نسل شجره')], [2, tx('languages · RTL ready', 'زبان · چیدمان راست‌به‌چپ')]];
 
   return (
     <Page phase="home">
-      <div className="mx-auto max-w-6xl space-y-6 pb-8 pt-1">
+      <div className="mx-auto max-w-6xl space-y-5 pb-6 pt-0.5 sm:space-y-6 sm:pb-8 sm:pt-1">
         {/* ============ hero ============ */}
         <section className="relative isolate overflow-hidden rounded-[18px] border border-line bg-surface">
           <GeoPattern />
@@ -66,29 +74,43 @@ function WelcomeModern() {
             </span>
           </a>
 
-          <div className="relative px-5 py-7 sm:px-10 sm:py-9 md:pe-[47%] lg:pe-[45%]">
+          <div className="relative px-4 py-4 sm:px-10 sm:py-9 md:pe-[47%] lg:pe-[45%]">
             <div className="min-w-0">
-              <div className="flex items-center gap-3">
-                <img src="/f/modern-horse/logo.webp" alt="" className="h-12 w-12 rounded-full object-contain ring-1 ring-od-gold-300/50" />
-                <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.3em] text-fg-gold-700">
-                  <span className="h-px w-8 bg-od-gold-400" />{tx('National Equine Registry', 'ثبت ملی اسب')}
+              <div className="flex items-center justify-between gap-2.5">
+                <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+                  <img src="/f/modern-horse/logo.webp" alt="" className="h-10 w-10 shrink-0 rounded-full object-contain ring-1 ring-od-gold-300/50 sm:h-12 sm:w-12" />
+                  <div className="flex min-w-0 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-fg-gold-700 sm:gap-3 sm:text-[11px] sm:tracking-[0.3em]">
+                    <span className="h-px w-6 shrink-0 bg-od-gold-400 sm:w-8" /><span className="truncate">{tx('National Equine Registry', 'ثبت ملی اسب')}</span>
+                  </div>
                 </div>
+                <a href={`#/horses/${hero.id}`} className="flex shrink-0 items-center gap-2 rounded-full border border-line bg-surface-2/80 py-1 pe-2.5 ps-1 text-[11px] font-semibold text-fg-navy-800 md:hidden">
+                  <img src={px(hero.photo, 160, 160)} alt="" className="h-6 w-6 rounded-full object-cover" />
+                  <span className="max-w-[96px] truncate">{tr(hero.name)}</span>
+                </a>
               </div>
-              <h1 className="mt-3.5 text-balance font-display text-[2.1rem] font-semibold leading-[1.1] text-fg-navy-900 sm:text-[2.2rem] lg:text-[2.6rem] xl:text-[2.9rem]">
+              <h1 className="mt-3 text-balance font-display text-[1.8rem] font-semibold leading-[1.12] text-fg-navy-900 sm:mt-3.5 sm:text-[2.2rem] lg:text-[2.6rem] xl:text-[2.9rem]">
                 {tx('The national home of', 'خانه ملی')}
                 <span className={cn('block text-fg-gold-700', nast)} style={nastStyle}>{tx('Iran’s horses', 'اسب‌های ایران')}</span>
               </h1>
-              <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-fg-navy-600">{tx('Find any horse, trace its bloodline and trust what you see — registered, verified and preserved in one place.', 'هر اسبی را بیابید، تبار آن را دنبال کنید و به آنچه می‌بینید اعتماد کنید — ثبت، تأیید و نگهداری در یک‌جا.')}</p>
-              <form onSubmit={(e) => { e.preventDefault(); search(q.trim()); }} className="mt-5 flex w-full max-w-xl items-center gap-1.5 rounded-xl border border-line bg-field p-1.5 shadow-sm focus-within:border-od-gold-300 focus-within:ring-4 focus-within:ring-od-gold-300/25">
-                <Search className="ms-2.5 h-5 w-5 shrink-0 text-fg-navy-400" />
-                <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={tx('Search horses', 'جستجوی اسب')} placeholder={tx('Search by name or ID', 'جستجو با نام یا شناسه')} className="min-w-0 flex-1 bg-transparent py-2.5 text-[15px] text-fg-navy-900 outline-none placeholder:text-fg-navy-400" />
-                <button className="btn-gold inline-flex shrink-0 items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition active:scale-95 sm:px-5">{tx('Search', 'جستجو')}<ArrowRight className="h-4 w-4 rtl:rotate-180" /></button>
+              <p className="mt-2 max-w-xl text-[14px] leading-relaxed text-fg-navy-600 sm:mt-3 sm:text-[15px]">{tx('Find any horse, trace its bloodline and trust what you see — registered, verified and preserved in one place.', 'هر اسبی را بیابید، تبار آن را دنبال کنید و به آنچه می‌بینید اعتماد کنید — ثبت، تأیید و نگهداری در یک‌جا.')}</p>
+              <form onSubmit={(e) => { e.preventDefault(); search(q.trim()); }} className="mt-3.5 flex w-full max-w-xl items-center gap-1.5 rounded-xl border border-line bg-field p-1 shadow-sm focus-within:border-od-gold-300 focus-within:ring-4 focus-within:ring-od-gold-300/25 sm:mt-5 sm:p-1.5">
+                <Search className="ms-2 h-4 w-4 shrink-0 text-fg-navy-400 sm:ms-2.5 sm:h-5 sm:w-5" />
+                <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={tx('Search horses', 'جستجوی اسب')} placeholder={tx('Search by name or ID', 'جستجو با نام یا شناسه')} className="min-w-0 flex-1 bg-transparent py-2 text-[14px] text-fg-navy-900 outline-none placeholder:text-fg-navy-400 sm:py-2.5 sm:text-[15px]" />
+                <button className="btn-gold inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold text-white transition active:scale-95 sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm">{tx('Search', 'جستجو')}<ArrowRight className="h-3.5 w-3.5 rtl:rotate-180 sm:h-4 sm:w-4" /></button>
               </form>
-              <dl className="mt-6 grid max-w-xl grid-cols-3 gap-4 border-t border-line pt-4" aria-label={tx('The registry in numbers', 'ثبت ملی در یک نگاه')}>
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-medium text-fg-navy-400">{tx('Quick browse:', 'مرور سریع:')}</span>
+                {quickBreeds.map((b) => (
+                  <button key={b.q} type="button" onClick={() => search(b.q)} className="rounded-full border border-line bg-surface-2/70 px-2.5 py-0.5 text-[11px] font-semibold text-fg-navy-700 transition hover:border-od-gold-300 hover:text-fg-navy-900">
+                    {b.label}
+                  </button>
+                ))}
+              </div>
+              <dl className="mt-4 grid max-w-xl grid-cols-3 gap-3 border-t border-line pt-3 sm:mt-6 sm:gap-4 sm:pt-4" aria-label={tx('The registry in numbers', 'ثبت ملی در یک نگاه')}>
                 {stats.map(([v, l], i) => (
-                  <div key={l} className={cn('min-w-0', i > 0 && 'border-s border-line ps-4')}>
-                    <dd className="font-display text-2xl font-semibold leading-none text-fg-navy-900 sm:text-[1.65rem]"><CountUp value={v} /></dd>
-                    <dt className="mt-1.5 text-[11px] font-medium leading-tight text-fg-navy-500">{l}</dt>
+                  <div key={l} className={cn('min-w-0', i > 0 && 'border-s border-line ps-3 sm:ps-4')}>
+                    <dd className="font-display text-xl font-semibold leading-none text-fg-navy-900 sm:text-[1.65rem]"><CountUp value={v} /></dd>
+                    <dt className="mt-1 text-[10.5px] font-medium leading-tight text-fg-navy-500 sm:mt-1.5 sm:text-[11px]">{l}</dt>
                   </div>
                 ))}
               </dl>
@@ -100,7 +122,7 @@ function WelcomeModern() {
         <section aria-labelledby="start">
           <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 xl:grid-cols-4">
             {doors.map((d, i) => (
-              <a key={d.verb} href={'#' + d.to} className="group relative flex flex-col gap-2.5 bg-surface p-5 transition-colors duration-300 hover:bg-surface-2" style={{ animation: `enter .5s ${i * 70}ms both` }}>
+              <a key={d.verb} href={'#' + d.to} className="group relative flex flex-col gap-2 bg-surface p-4 transition-colors duration-200 hover:bg-surface-2 sm:gap-2.5 sm:p-5">
                 <span className="absolute inset-x-0 top-0 h-0.5 origin-center scale-x-0 bg-od-gold-400 transition-transform duration-300 group-hover:scale-x-100" />
                 <div className="flex items-center justify-between">
                   <span className="grid h-9 w-9 place-items-center rounded-lg bg-navy-100 text-fg-navy-700 [&>svg]:h-[18px] [&>svg]:w-[18px]">{d.icon}</span>
@@ -130,6 +152,8 @@ function WelcomeModern() {
 function WelcomeClassic() {
   const { tx, tr, lang, n } = useI18n();
   const [q, setQ] = useState('');
+  const meta = usePlatformMeta();
+  const totalHorses = meta?.horses && meta.horses > 0 ? meta.horses : REGISTRY_TOTAL;
   const fa = lang === 'fa';
   const hero = horseById('nika')!;
   const search = (v: string) => go('/horses' + (v ? `?q=${encodeURIComponent(v)}` : ''));
@@ -142,7 +166,7 @@ function WelcomeClassic() {
     { to: '/sport', verb: tx('Compete', 'رقابت'), line: tx('Results linked to the horse’s ID, with the source of every placing shown.', 'نتایج متصل به شناسه اسب، با نمایش منبع هر رتبه.') },
     { to: '/horses/persian-star/pedigree', verb: tx('Preserve', 'حفظ'), line: tx('Lineages, DNA and records kept safe — and open to inspection for future generations.', 'تبارها، DNA و سوابق ایمن و قابل بررسی برای نسل‌های آینده.') },
   ];
-  const stats: [number, string][] = [[REGISTRY_TOTAL, tx('registered horses', 'اسب ثبت‌شده')], [7, tx('generations of pedigree', 'نسل شجره')], [2, tx('languages · RTL ready', 'زبان · چیدمان راست‌به‌چپ')]];
+  const stats: [number, string][] = [[totalHorses, tx('registered horses', 'اسب ثبت‌شده')], [7, tx('generations of pedigree', 'نسل شجره')], [2, tx('languages · RTL ready', 'زبان · چیدمان راست‌به‌چپ')]];
 
   return (
     <Page phase="home">

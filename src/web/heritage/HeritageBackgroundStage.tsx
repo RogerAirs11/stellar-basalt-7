@@ -43,49 +43,79 @@ function HeritageLayerStage({scene,intensity,zoom,autoMotion,blur,scrollParallax
     let raf=0;
     let nx=0,ny=0,tx=0,ty=0;
     const strength=clamp(intensity,0.2,1.8);
-    // R32 idle-cost control: the loop keeps running (it must, for drift), but
-    // per-layer transform/filter strings are only rebuilt when the composed
-    // parallax state actually moved — an idle converged stage costs almost
-    // nothing instead of rebuilding 5 style strings every frame.
-    let lastNx=Number.NaN,lastNy=Number.NaN,lastScroll=Number.NaN;
-    const onPointer=(event:PointerEvent)=>{
-      tx=clamp((event.clientX/window.innerWidth-.5)*2,-1,1);
-      ty=clamp((event.clientY/window.innerHeight-.5)*2,-1,1);
+    const root=document.documentElement;
+    const isLitePerf=()=>root.getAttribute("data-perf")==="lite";
+    const isAmbientStatic=()=>{
+      const m=root.getAttribute("data-ambient-motion");
+      return m==="still"||m==="off";
     };
-    const onLeave=()=>{tx=0;ty=0;};
-    const animate=(time:number)=>{
-      if(!alive)return;
-      const driftX=autoMotion&&!reducedMotion?Math.sin(time*.00017)*.10:0;
-      const driftY=autoMotion&&!reducedMotion?Math.cos(time*.00013)*.06:0;
-      nx=lerp(nx,reducedMotion?0:tx+driftX,.055);
-      ny=lerp(ny,reducedMotion?0:ty+driftY,.055);
-      const scrollInfluence=(scrollParallax&&!reducedMotion)?Math.min(1,window.scrollY/980):0;
-      const settled=Math.abs(nx-lastNx)<.0004&&Math.abs(ny-lastNy)<.0004&&Math.abs(scrollInfluence-lastScroll)<.0004;
-      if(!settled){
-        lastNx=nx;lastNy=ny;lastScroll=scrollInfluence;
-        const stageRx=-ny*1.2*strength;
-        const stageRy=nx*1.75*strength;
-        layerRefs.current.forEach((layer,index)=>{
-          if(!layer)return;
-          const depth=LAYER_DEPTHS[index]??((index+1)/Math.max(1,scene.layerSources.length));
-          const x=-nx*depth*22*strength;
-          const y=(-ny*12+scrollInfluence*32)*depth*strength;
-          const z=depth*28*strength;
-          const scale=1+depth*.014*strength;
-          layer.style.transform=`perspective(780px) rotateX(${stageRx}deg) rotateY(${stageRy}deg) translate3d(${x}px,${y}px,${z}px) scale(${scale})`;
-          if(blur)layer.style.filter=`blur(${Math.max(0,(1-depth)*.45*strength).toFixed(2)}px)`;
-          else if(layer.style.filter)layer.style.filter="none";
-        });
-      }
+    const isSmallViewport=()=>window.innerWidth<=820;
+    let lastNx=Number.NaN,lastNy=Number.NaN,lastScroll=Number.NaN;
+    const applyFrame=(force=false)=>{
+      const lite=isLitePerf()||reducedMotion||isAmbientStatic();
+      const applyBlur=blur&&!lite&&!isSmallViewport();
+      const scrollInfluence=(scrollParallax&&!reducedMotion&&!isLitePerf())?Math.min(1,window.scrollY/980):0;
+      const settled=!force&&Math.abs(nx-lastNx)<.0004&&Math.abs(ny-lastNy)<.0004&&Math.abs(scrollInfluence-lastScroll)<.0004;
+      if(settled)return false;
+      lastNx=nx;lastNy=ny;lastScroll=scrollInfluence;
+      const stageRx=-ny*1.2*strength;
+      const stageRy=nx*1.75*strength;
+      layerRefs.current.forEach((layer,index)=>{
+        if(!layer)return;
+        const depth=LAYER_DEPTHS[index]??((index+1)/Math.max(1,scene.layerSources.length));
+        const x=-nx*depth*22*strength;
+        const y=(-ny*12+scrollInfluence*32)*depth*strength;
+        const z=depth*28*strength;
+        const scale=1+depth*.014*strength;
+        layer.style.transform=`perspective(780px) rotateX(${stageRx}deg) rotateY(${stageRy}deg) translate3d(${x}px,${y}px,${z}px) scale(${scale})`;
+        if(applyBlur)layer.style.filter=`blur(${Math.max(0,(1-depth)*.45*strength).toFixed(2)}px)`;
+        else if(layer.style.filter)layer.style.filter="none";
+      });
+      return true;
+    };
+    const schedule=()=>{
+      if(!alive||raf)return;
       raf=requestAnimationFrame(animate);
     };
+    const onPointer=(event:PointerEvent)=>{
+      if(isLitePerf()||reducedMotion)return;
+      tx=clamp((event.clientX/window.innerWidth-.5)*2,-1,1);
+      ty=clamp((event.clientY/window.innerHeight-.5)*2,-1,1);
+      schedule();
+    };
+    const onLeave=()=>{tx=0;ty=0;schedule();};
+    const onScroll=()=>{if(scrollParallax&&!reducedMotion&&!isLitePerf())schedule();};
+    const onVisibility=()=>{if(!document.hidden)schedule();};
+    const animate=(time:number)=>{
+      raf=0;
+      if(!alive||document.hidden)return;
+      const driftActive=autoMotion&&!reducedMotion&&!isLitePerf()&&!isAmbientStatic()&&!isSmallViewport();
+      const driftX=driftActive?Math.sin(time*.00017)*.10:0;
+      const driftY=driftActive?Math.cos(time*.00013)*.06:0;
+      const targetX=(reducedMotion||isLitePerf())?0:tx+driftX;
+      const targetY=(reducedMotion||isLitePerf())?0:ty+driftY;
+      nx=lerp(nx,targetX,.055);
+      ny=lerp(ny,targetY,.055);
+      applyFrame();
+      const pointerPending=Math.abs(nx-targetX)>=.001||Math.abs(ny-targetY)>=.001;
+      if(driftActive||pointerPending){
+        raf=requestAnimationFrame(animate);
+      }
+    };
+    applyFrame(true);
     window.addEventListener("pointermove",onPointer,{passive:true});
     window.addEventListener("pointerleave",onLeave);
-    raf=requestAnimationFrame(animate);
+    window.addEventListener("scroll",onScroll,{passive:true});
+    document.addEventListener("visibilitychange",onVisibility);
+    if(autoMotion&&!reducedMotion&&!isLitePerf()&&!isAmbientStatic()&&!isSmallViewport()){
+      schedule();
+    }
     return()=>{
       alive=false;
       window.removeEventListener("pointermove",onPointer);
       window.removeEventListener("pointerleave",onLeave);
+      window.removeEventListener("scroll",onScroll);
+      document.removeEventListener("visibilitychange",onVisibility);
       if(raf)cancelAnimationFrame(raf);
     };
   },[autoMotion,blur,intensity,reducedMotion,scene.layerSources.length,scrollParallax]);

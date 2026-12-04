@@ -25,18 +25,30 @@ export function useInView<T extends Element>(options: IntersectionObserverInit =
   return [ref, inView] as const;
 }
 
-export function useCountUp(target: number, active: boolean, duration = 1600, decimals = 0) {
-  const [val, setVal] = useState(0);
+export function useCountUp(target: number, active: boolean, duration = 650, decimals = 0) {
+  const [val, setVal] = useState(() => (active ? target : 0));
+  const curRef = useRef(active ? target : 0);
   useEffect(() => {
     if (!active) return;
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || duration <= 0) {
+      curRef.current = target;
+      setVal(target);
+      return;
+    }
+    const from = curRef.current;
+    if (from === target) return;
     let raf = 0;
     const start = performance.now();
     const tick = (now: number) => {
       const p = Math.min(1, (now - start) / duration);
       const eased = 1 - Math.pow(1 - p, 4);
-      const v = target * eased;
-      setVal(decimals ? Number(v.toFixed(decimals)) : Math.round(v));
+      const v = from + (target - from) * eased;
+      const rounded = decimals ? Number(v.toFixed(decimals)) : Math.round(v);
+      curRef.current = rounded;
+      setVal(rounded);
       if (p < 1) raf = requestAnimationFrame(tick);
+      else { curRef.current = target; setVal(target); }
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);

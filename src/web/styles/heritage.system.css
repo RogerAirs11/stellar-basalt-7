@@ -443,19 +443,19 @@ html[dir="rtl"][data-frontend="heritage"] .hero-search-stack .key-hint{
   :root[data-frontend="heritage"] .profile-action-symbol{display:block!important;font-size:16px!important;line-height:1!important}
   :root[data-frontend="heritage"] .profile-action-button svg{width:16px!important;height:16px!important}
 
-  /* Registry/search cards: actual frosted glass, stronger visual encoding. */
-  :root[data-frontend="heritage"] .table-panel{
-    background:color-mix(in srgb,var(--panel-solid) 10%,transparent)!important;
-    backdrop-filter:blur(14px) saturate(1.06)!important;
-    -webkit-backdrop-filter:blur(14px) saturate(1.06)!important;
+  /* Registry/search cards: frosted glass only when glass="1", lightened for mobile smoothness. */
+  :root[data-frontend="heritage"][data-glass="1"] .table-panel{
+    background:color-mix(in srgb,var(--panel-solid) 24%,transparent)!important;
+    backdrop-filter:blur(8px) saturate(1.04)!important;
+    -webkit-backdrop-filter:blur(8px) saturate(1.04)!important;
   }
 
   :root[data-frontend="heritage"][data-glass="1"] .result-card{
     background:var(--h-glass-card)!important;
     border-color:var(--h-glass-border)!important;
     box-shadow:var(--h-shadow-card)!important;
-    backdrop-filter:blur(20px) saturate(1.11)!important;
-    -webkit-backdrop-filter:blur(20px) saturate(1.11)!important;
+    backdrop-filter:blur(6px) saturate(1.04)!important;
+    -webkit-backdrop-filter:blur(6px) saturate(1.04)!important;
   }
   :root[data-frontend="heritage"][data-glass="1"] .result-grid>.result-card:nth-child(even){background:var(--h-glass-card-alt)!important}
 

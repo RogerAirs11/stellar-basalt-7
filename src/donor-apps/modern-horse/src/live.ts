@@ -220,6 +220,7 @@ async function hydrateMeta(): Promise<void> {
       horses: s.horses ?? 0, people: s.people ?? 0, ownerLinks: s.ownerLinks ?? 0, breederLinks: s.breederLinks ?? 0,
       horsesWithBothParents: s.horsesWithBothParents ?? 0, horsesWithDnaData: s.horsesWithDnaData ?? 0,
     };
+    if (platformMeta.horses > 0) setRegistryTotal(platformMeta.horses);
     metaSubs.forEach((fn) => fn());
   } catch { /* offline: demo numbers stay */ }
 }
@@ -355,27 +356,40 @@ export function useLineage(horse: Horse | undefined, depth = 5): number {
 
 /* ---------------- live profile ---------------- */
 
-/** Fetch a full profile for a horse outside the hydrated slice. */
-export function useLiveHorse(id: string | null): Horse | undefined {
-  const [horse, setHorse] = useState<Horse | undefined>(undefined);
+export type LiveHorseStatus = { horse: Horse | undefined; loading: boolean; failed: boolean };
+
+/** Fetch a full profile for a horse outside the hydrated slice, with loading/error status. */
+export function useLiveHorseState(id: string | null): LiveHorseStatus {
+  const [state, setState] = useState<LiveHorseStatus>(() => ({ horse: undefined, loading: !!id, failed: false }));
   useEffect(() => {
-    if (!id) { setHorse(undefined); return; }
+    if (!id) { setState({ horse: undefined, loading: false, failed: false }); return; }
     let live = true;
-    setHorse(undefined);
+    setState({ horse: undefined, loading: true, failed: false });
     (async () => {
       try {
         const res = await fetch(`/api/horses/${encodeURIComponent(id)}`, { headers: { accept: 'application/json' } });
-        if (!res.ok) return;
-        const body = await res.json() as { horse: RegistryRow };
-        if (!live || !body.horse) return;
+        if (!res.ok) {
+          if (live) setState({ horse: undefined, loading: false, failed: res.status >= 500 });
+          return;
+        }
+        const body = await res.json() as { horse?: RegistryRow };
+        if (!live) return;
+        if (!body.horse) { setState({ horse: undefined, loading: false, failed: false }); return; }
         const mapped = mapRow(body.horse);
         registerHorse(mapped);
-        if (live) setHorse(mapped);
-      } catch { /* the profile view shows its own not-found state */ }
+        if (live) setState({ horse: mapped, loading: false, failed: false });
+      } catch {
+        if (live) setState({ horse: undefined, loading: false, failed: true });
+      }
     })();
     return () => { live = false; };
   }, [id]);
-  return horse;
+  return state;
+}
+
+/** Fetch a full profile for a horse outside the hydrated slice. */
+export function useLiveHorse(id: string | null): Horse | undefined {
+  return useLiveHorseState(id).horse;
 }
 
 /* =====================================================================

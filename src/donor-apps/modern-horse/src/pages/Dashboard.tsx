@@ -77,7 +77,7 @@ export function Dashboard() {
           <div className="grid gap-3 p-3.5 sm:p-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-center">
             <div>
               <h1 className="flex flex-wrap items-center gap-x-2.5 font-display text-2xl font-semibold leading-tight sm:text-3xl">
-                {words.map(([w], i) => <span key={w} className="flex items-center gap-2.5" style={{ animation: `enter .6s ${i * 110}ms both` }}><span className={i === 3 ? 'text-od-gold-200' : 'text-white'}>{w}</span>{i < 3 && <span className="h-1.5 w-1.5 rotate-45 bg-od-gold-300" />}</span>)}
+                {words.map(([w], i) => <span key={w} className="flex items-center gap-2.5"><span className={i === 3 ? 'text-od-gold-200' : 'text-white'}>{w}</span>{i < 3 && <span className="h-1.5 w-1.5 rotate-45 bg-od-gold-300" />}</span>)}
               </h1>
               <p className="mt-0.5 text-[13px] text-od-navy-200">{tx('Iran’s unified, trusted and intelligent equine system.', 'سامانه یکپارچه، قابل اعتماد و هوشمند اسب ایران.')}</p>
               <a href="#/horses" className="mt-2.5 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-[13px] font-bold text-navy-950 shadow-md shadow-navy-900/30 transition hover:bg-od-gold-200">
@@ -86,14 +86,14 @@ export function Dashboard() {
                 <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
               </a>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
               {([
                 [meta?.horses ?? REGISTRY_TOTAL, tx('Horses', 'اسب'), <FileCheck2 key="a" className="h-3.5 w-3.5" />, 'text-od-sky-300'],
                 [meta?.people ?? 12450, tx('Registered people', 'افراد ثبت‌شده'), <BadgeCheck key="b" className="h-3.5 w-3.5" />, 'text-od-indigo-300'],
                 [meta?.horsesWithDnaData ?? 9870, tx('DNA profiles', 'پروفایل DNA'), <Dna key="c" className="h-3.5 w-3.5" />, 'text-od-fuchsia-300'],
                 [meta?.horsesWithBothParents ?? 1240, tx('Parents on record', 'والدین در پرونده'), <ShieldCheck key="d" className="h-3.5 w-3.5" />, 'text-od-teal-300'],
               ] as [number, string, ReactNode, string][]).map(([v, l, ic, c]) => (
-                <div key={l} className="glass rounded-xl px-3 py-2"><div className={cn('flex items-center gap-1.5 text-[11px] font-semibold', c)}>{ic}<span className="text-od-navy-100">{l}</span></div><div className="font-display text-xl font-semibold leading-tight"><CountUp value={v} /></div></div>
+                <div key={l} className="rounded-xl border border-white/15 bg-navy-950/55 px-3 py-2 lg:glass lg:bg-transparent"><div className={cn('flex items-center gap-1.5 text-[11px] font-semibold', c)}>{ic}<span className="text-od-navy-100">{l}</span></div><div className="font-display text-xl font-semibold leading-tight"><CountUp value={v} /></div></div>
               ))}
             </div>
           </div>
@@ -105,7 +105,7 @@ export function Dashboard() {
             <PanelHeader phase="home" icon={<ShieldAlert />} title={tx('Your tasks', 'وظایف شما')} sub={tr(def.label)} />
             <ul className="space-y-0.5">
               {alerts.map((a, i) => (
-                <li key={i} style={{ animation: `enter .4s ${i * 60}ms both` }}>
+                <li key={i}>
                   <a href={'#' + a.to} className="group flex items-center gap-2.5 rounded-lg p-1.5 transition hover:bg-surface-2">
                     <span className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-lg [&>svg]:h-4 [&>svg]:w-4', toneCls[a.tone])}>{a.icon}</span>
                     <span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[13px] font-bold text-fg-navy-900">{a.title}</span><span className="block truncate text-[11px] text-fg-navy-500">{a.text}</span></span>

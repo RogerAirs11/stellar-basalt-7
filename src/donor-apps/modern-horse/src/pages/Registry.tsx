@@ -72,7 +72,35 @@ export function Registry({ tab, query }: { tab: 'search' | 'register'; query: UR
       subtitle={tx('One national identity per horse — every fact shows how far it can be trusted.', 'یک شناسه ملی برای هر اسب — هر اطلاعات سطح اعتبار خود را نشان می‌دهد.')}
       tabs={tabs}
     >
-      {tab === 'search' ? (browseState === 'ready' ? <Explorer qParam={query.get('q') || ''} /> : <section className="panel p-4" role="status">{browseState === 'loading' ? tx('Loading registry records…','در حال بارگذاری پرونده‌ها…') : <><p>{tx('Registry records are unavailable.','پرونده‌های ثبت در دسترس نیستند.')}</p><button className="mt-2 min-h-11 rounded-lg border border-line px-3" onClick={() => void hydrateRegistry()}>{tx('Try again','تلاش دوباره')}</button></>}</section>) : <section className="panel p-4"><h2 className="font-display text-xl font-semibold">{tx('Official horse registration','ثبت رسمی اسب')}</h2><p className="my-2 text-sm">{tx('Continue to the registry desk to sign in and submit. No application has been sent from this page.', 'برای ورود و ارسال درخواست به میز ثبت بروید. از این صفحه درخواستی ارسال نشده است.')}</p><a className="btn-gold inline-flex min-h-11 items-center rounded-xl px-4" href="/f/heritage/desk/submit">{tx('Open registry desk','ورود به میز ثبت')}</a></section>}
+      {tab === 'search' ? (browseState === 'ready' ? <Explorer qParam={query.get('q') || ''} /> : (
+        <section className="panel space-y-3 p-4" role="status" aria-busy={browseState === 'loading'}>
+          {browseState === 'loading' ? (
+            <>
+              <div className="flex items-center justify-between gap-2 text-xs font-medium text-fg-navy-500">
+                <span>{tx('Loading registry records…', 'در حال بارگذاری پرونده‌ها…')}</span>
+                <span className="h-3 w-16 animate-pulse rounded bg-surface-2" />
+              </div>
+              <div className="h-10 w-full animate-pulse rounded-xl bg-surface-2" />
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {[0, 1, 2, 3, 4, 5].map((k) => (
+                  <div key={k} className="flex items-center gap-3 rounded-xl border border-line/70 bg-surface p-3">
+                    <div className="h-11 w-11 shrink-0 animate-pulse rounded-lg bg-surface-2" />
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div className="h-3.5 w-32 max-w-full animate-pulse rounded bg-surface-2" />
+                      <div className="h-2.5 w-24 max-w-full animate-pulse rounded bg-surface-2" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              <p>{tx('Registry records are unavailable.', 'پرونده‌های ثبت در دسترس نیستند.')}</p>
+              <button className="mt-2 min-h-11 rounded-lg border border-line px-3" onClick={() => void hydrateRegistry()}>{tx('Try again', 'تلاش دوباره')}</button>
+            </>
+          )}
+        </section>
+      )) : <section className="panel p-4"><h2 className="font-display text-xl font-semibold">{tx('Official horse registration','ثبت رسمی اسب')}</h2><p className="my-2 text-sm">{tx('Continue to the registry desk to sign in and submit. No application has been sent from this page.', 'برای ورود و ارسال درخواست به میز ثبت بروید. از این صفحه درخواستی ارسال نشده است.')}</p><a className="btn-gold inline-flex min-h-11 items-center rounded-xl px-4" href="/f/heritage/desk/submit">{tx('Open registry desk','ورود به میز ثبت')}</a></section>}
 
     </Page>
   );

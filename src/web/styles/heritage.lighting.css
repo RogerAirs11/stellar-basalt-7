@@ -141,9 +141,10 @@ html:root[data-shine-motion="0"] .heritage-v2-surface-effects::after{display:non
 /* R32 performance mode: lite stops every decorative animation and sweep on
  * weak devices / slow phone CPUs while keeping the full material frost. */
 html:root[data-perf="lite"] .heritage-v2-surface-effects::before,
-html:root[data-perf="lite"] .heritage-v2-surface-effects::after{animation:none!important;will-change:auto!important}
+html:root[data-perf="lite"] .heritage-v2-surface-effects::after{animation:none!important;will-change:auto!important;mix-blend-mode:normal!important}
 html:root[data-perf="lite"] .heritage-v2-surface-effects::after{display:none!important}
 html:root[data-perf="lite"] .heritage-v2-lighting-overlay::before{animation:none!important;will-change:auto!important}
+html:root[data-frost-load="high"] .heritage-v2-surface-effects::before{animation-play-state:paused!important;will-change:auto!important}
 
 /* Visibility-aware compositor policy. Near-viewport surfaces get transform
  * promotion only while the relevant effect is actually moving. */
