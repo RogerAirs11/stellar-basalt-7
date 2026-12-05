@@ -138,8 +138,12 @@ export async function searchHorses(db: D1Database, query: string, limit = 25): P
         .slice(0, 3);
       const wave2: Promise<DiscoveryRows>[] = [];
       const first = truncateUtf8(parsed.freeTokens[0]!, 48);
-      wave2.push(collect(db.prepare(`SELECT id FROM horses WHERE deleted_at IS NULL AND name_latin LIKE ? COLLATE NOCASE LIMIT 100`)
-        .bind(`${first}%`).all<{ id: number }>()));
+      wave2.push(collect(
+        (postgres
+          ? db.prepare(`SELECT id FROM horses WHERE deleted_at IS NULL AND lower(name_latin) LIKE ? LIMIT 100`).bind(`${first.toLowerCase()}%`)
+          : db.prepare(`SELECT id FROM horses WHERE deleted_at IS NULL AND name_latin LIKE ? COLLATE NOCASE LIMIT 100`).bind(`${first}%`)
+        ).all<{ id: number }>()
+      ));
 
       for (const token of fuzzyTokens) {
         const first2 = truncateUtf8(token, 48);

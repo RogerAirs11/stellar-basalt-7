@@ -1,6 +1,6 @@
 import { databaseReadMemo, servingCounts } from "../db/servingCounts";
-import { publicBrowseBatch } from "../db/publicBrowseBatch";
-import { readPublicFacets } from "../db/publicFacets";
+import { publicBrowseBatchWithLookup } from "../db/publicBrowseBatch";
+import { parsePublicFacetsRow, readPublicFacets, type PublicFacetsRow } from "../db/publicFacets";
 import { readPublicMeta } from "../db/publicMeta";
 import { readPublicPeopleReady } from "../db/publicPeople";
 import {horseSourceDetails} from './modules/sourceDetails';
@@ -1372,6 +1372,23 @@ async function registryFacets(db: D1Database): Promise<Response> {
   if (snapshot) return json({ ...snapshot.facets, snapshotStale: false, snapshotSource: "public-facets", audiencePolicy: "public-active-v1", facetRevision: snapshot.revision, generatedAt: snapshot.generatedAt }, {
     headers: { "cache-control": "private, no-store", vary: "Cookie", "x-registry-facet-source": "published" },
   });
+  if (isSupabaseD1Database(db)) {
+    try {
+      const pgRow = await db.prepare(`
+        SELECT f.epoch,f.revision,f.payload_json
+        FROM registry_state s
+        JOIN registry_public_facet_state f ON f.id=1
+        WHERE s.id=1 AND s.analytics_stale=0 AND s.canonical_revision=0
+          AND f.audience_policy='public-active-v1' AND f.payload_revision=f.revision
+      `).first<PublicFacetsRow>();
+      const pgSnapshot = parsePublicFacetsRow(pgRow);
+      if (pgSnapshot) return json({ ...pgSnapshot.facets, snapshotStale: false, snapshotSource: "public-facets", audiencePolicy: "public-active-v1", facetRevision: pgSnapshot.revision, generatedAt: pgSnapshot.generatedAt }, {
+        headers: { "cache-control": "private, no-store", vary: "Cookie", "x-registry-facet-source": "published-pg" },
+      });
+    } catch (error) {
+      if (!/relation\s+"?registry_(?:public_facet_state|state)"?\s+does not exist/i.test(String(error))) throw error;
+    }
+  }
   const [breeds, sexes, places, colors, mainStrains, importedFrom, decades, lifecycle, flags] = await db.batch([
     db.prepare(`SELECT breed_desc AS value,COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1 AND ${meaningfulSourceTextSql("breed_desc")} GROUP BY breed_desc ORDER BY count DESC,value COLLATE NOCASE LIMIT 40`),
     db.prepare(`SELECT sex_desc AS value,COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1 AND ${meaningfulSourceTextSql("sex_desc")} GROUP BY sex_desc ORDER BY count DESC,value COLLATE NOCASE LIMIT 20`),
@@ -1482,11 +1499,22 @@ async function browseHorses(db: D1Database, url: URL): Promise<Response> {
   const prepareRows = () => shouldDeferRegistryProjection(plan)
     ? db.prepare(registryHorseDeepPageSelectSql(plan)).bind(...plan.bindings, plan.limit, plan.offset)
     : db.prepare(`${registryHorseSelectSql(plan.where)} ORDER BY ${plan.sortSql} ${plan.directionSql}, h.id ASC LIMIT ? OFFSET ?`).bind(...plan.bindings, plan.limit, plan.offset);
-  const [rows, totalResult] = await publicBrowseBatch(
+  const [rows, totalResult] = await publicBrowseBatchWithLookup(
     db,
-    prepareRows(),
+    prepareRows,
     db.prepare(`SELECT COUNT(*) AS count FROM horses h${plan.countJoinsSql} WHERE ${plan.where}`).bind(...plan.bindings),
-    !plan.hasFilters && !isSupabaseD1Database(db),
+    {
+      hasFilters: plan.hasFilters,
+      filterLookup: plan.precomputedCountLookup
+        ? {
+            key: plan.precomputedCountLookup.key,
+            value: plan.precomputedCountLookup.value,
+            exactWhereSql: plan.where,
+            exactJoinsSql: plan.countJoinsSql,
+            exactBindings: plan.bindings,
+          }
+        : null,
+    },
   );
   return registryBrowseResponse(rows, Number((totalResult.results?.[0] as { count?: number } | undefined)?.count ?? 0), plan);
 }

@@ -10,23 +10,9 @@ export type PublicFacets = { facets: Record<string, FacetRow[]>; revision: numbe
 function integer(n: unknown): n is number { return typeof n === "number" && Number.isSafeInteger(n) && n >= 0; }
 function object(value: unknown): value is Record<string, unknown> { return Boolean(value) && typeof value === "object" && !Array.isArray(value); }
 
-/** One current PK row, never a TTL-cached body. Trigger revision invalidation
- * revokes previously published content in the same horse mutation transaction.
- * Only the separate, policy-stamped envelope can be consumed, never old broad
- * runtime summaries or uninstalled preparation artifacts. No global freshness
- * or search-ready flag is inferred from this facet-only read model. */
-export async function readPublicFacets(db: D1Database): Promise<PublicFacets | null> {
-  if (isSupabaseD1Database(db) || (missingUntil.get(db) ?? 0) > Date.now()) return null;
-  let row: { epoch: string; revision: number; payload_json: string } | null;
-  try {
-    row = await db.prepare(PUBLIC_FACET_READ_SQL).first();
-  } catch (error) {
-    if (/(?:no such table:\s*(?:main\.)?registry_public_facet_state\b|relation\s+"?registry_public_facet_state"?\s+does not exist)/i.test(String(error))) {
-      missingUntil.set(db, Date.now() + 300_000);
-      return null;
-    }
-    throw error;
-  }
+export type PublicFacetsRow = { epoch: string; revision: number; payload_json: string };
+
+export function parsePublicFacetsRow(row: PublicFacetsRow | null | undefined): PublicFacets | null {
   if (!row || !integer(row.revision) || typeof row.epoch !== "string" || !/^[a-f0-9]{32}$/.test(row.epoch)
       || typeof row.payload_json !== "string" || row.payload_json.length > 1_000_000) return null;
   let p: Record<string, unknown>;
@@ -56,4 +42,24 @@ export async function readPublicFacets(db: D1Database): Promise<PublicFacets | n
       || safe.lifecycle.reduce((sum, x) => sum + x.count, 0) !== p.publicHorseCount
       || safe.flags.length !== 4 || safe.flags.some(x => !["imported", "sport", "stallion", "sport_card"].includes(String(x.value)))) return null;
   return { facets: safe, revision: row.revision, generatedAt: p.generatedAt, publicHorseCount: p.publicHorseCount };
+}
+
+/** One current PK row, never a TTL-cached body. Trigger revision invalidation
+ * revokes previously published content in the same horse mutation transaction.
+ * Only the separate, policy-stamped envelope can be consumed, never old broad
+ * runtime summaries or uninstalled preparation artifacts. No global freshness
+ * or search-ready flag is inferred from this facet-only read model. */
+export async function readPublicFacets(db: D1Database): Promise<PublicFacets | null> {
+  if (isSupabaseD1Database(db) || (missingUntil.get(db) ?? 0) > Date.now()) return null;
+  let row: PublicFacetsRow | null;
+  try {
+    row = await db.prepare(PUBLIC_FACET_READ_SQL).first();
+  } catch (error) {
+    if (/(?:no such table:\s*(?:main\.)?registry_public_facet_state\b|relation\s+"?registry_public_facet_state"?\s+does not exist)/i.test(String(error))) {
+      missingUntil.set(db, Date.now() + 300_000);
+      return null;
+    }
+    throw error;
+  }
+  return parsePublicFacetsRow(row);
 }
