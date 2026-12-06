@@ -59,6 +59,16 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+# Modern-horse (Vite single-file donor) build emits content-hashed filenames
+# under /f/modern-horse/assets/ — same immutability class as /assets/* above.
+# The R131 rule predates the donor mount; without this block every hashed
+# modern-horse JS/CSS file was served max-age=0 and revalidated on every
+# visit (measured live 2026-12-06: index-*.js/Shell-*.js/css all
+# `max-age=0, must-revalidate`), wasting ~15 conditional round trips per
+# page load for every returning visitor. index.html stays must-revalidate.
+/f/modern-horse/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
 # R132 self-hosted fonts (public/fonts/). The woff2 files are content-stable
 # Google exports (hash-named, never rewritten in place), so they cache
 # immutably like the hashed /assets/ bundle. fonts.css itself is regenerated
