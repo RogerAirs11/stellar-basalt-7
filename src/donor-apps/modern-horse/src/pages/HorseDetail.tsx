@@ -22,7 +22,6 @@ import { useLiveHorseState, useHydratedTick, useLineage, fetchDescendants, fetch
 import { CompetitionsTab, DocumentsTab, Empty, GeneticsTab, HealthTab, HistoryTab, OffspringTab, isLiveRecord } from './HorseTabs';
 import { cn } from '../utils/cn';
 
-const SUBTABS = ['pedigree', 'offspring', 'health', 'genetics', 'competitions', 'documents', 'history'];
 
 export function HorseDetail({ id, tab }: { id: string; tab: string }) {
   const { tx, tr, n } = useI18n();
@@ -77,14 +76,13 @@ export function HorseDetail({ id, tab }: { id: string; tab: string }) {
 
   const st = statusOf(horse);
   const al = aliasesOf(horse);
-  const isOverview = !SUBTABS.includes(tab);
   const plan = () => { if (horse.gender === 'mare') setM(horse.id); else setS(horse.id); go('/breeding'); };
   const sep = (c = '') => <span className={c} aria-hidden>·</span>;
 
   return (
     <Page
       phase="registry"
-      fill={tab === 'pedigree' || isOverview}
+      fill={tab === 'pedigree'}
       leading={<Img src={px(horse.photo, 160, 160)} alt="" pos={horse.pos} className="h-12 w-12 shrink-0 rounded-2xl ring-2 ring-surface sm:h-14 sm:w-14" />}
       title={<span className="flex flex-wrap items-center gap-x-2 gap-y-1">{tr(horse.name)}{!horse.registryFacts && <TrustBadge level={primaryTrust(horse)} />}{st.s !== 'alive' && <Pill tone={st.s === 'deceased' ? 'slate' : 'red'}>{st.s === 'deceased' ? tx('Deceased', 'فوت‌شده') : tx('Missing', 'مفقود')}</Pill>}{st.s === 'alive' && liveExtraOf(horse.id)?.deceased && <Pill tone="slate">{tx('Deceased', 'فوت‌شده')}</Pill>}{horse.sale && <Pill tone="gold" icon={<Tag className="h-3 w-3" />}>{tx('For sale', 'فروشی')}</Pill>}</span>}
       subtitle={<span className="flex flex-wrap items-center gap-x-2 gap-y-0.5"><span className="font-mono text-fg-navy-800" dir="ltr">{horse.regId}</span>{sep()}{tr(horse.breed)}{sep('max-sm:hidden')}<span className="max-sm:hidden">{tr(sexDisplay(horse))}</span>{sep('max-sm:hidden')}<span className="max-sm:hidden">{ageText(horse)==='—' ? tx('Age not recorded','سن ثبت نشده') : `${n(ageText(horse))} ${tx('years','ساله')}`} </span>{al.previous[0] && <>{sep('max-sm:hidden')}<span className="max-sm:hidden">{tx('formerly', 'پیشتر')} {tr(al.previous[0])}</span></>}</span>}
@@ -312,7 +310,7 @@ function Overview({ horse }: { horse: Horse }) {
 
   const card = 'min-w-0';
   return (
-    <div className="flex min-h-0 flex-col gap-2.5 lg:flex-1">
+    <div className="flex w-full flex-col gap-3 sm:gap-4">
       {/* phone only: one section at a time */}
       <div className="md:hidden">
         <Segmented<Sec> label="Section" value={sec} onChange={setSec} phase="registry" items={[
@@ -320,9 +318,9 @@ function Overview({ horse }: { horse: Horse }) {
         ]} />
       </div>
 
-      <div className="thin-scroll grid min-h-0 gap-3 md:grid-cols-[250px_minmax(0,1fr)] lg:flex-1 lg:overflow-y-auto xl:grid-cols-[250px_minmax(0,1fr)_262px] xl:grid-rows-[auto_minmax(0,1fr)] xl:overflow-hidden">
+      <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-12">
         {/* A — who: photo + colour-coded facts */}
-        <div className={cn(card, vis('details'), 'md:row-span-2 xl:col-start-1 xl:row-start-1 xl:min-h-0 xl:overflow-y-auto thin-scroll')}>
+        <div className={cn(card, vis('details'), 'md:col-span-1 xl:col-span-3 xl:row-span-2')}>
           <div className="panel overflow-hidden">
             <div className="relative">
               <Img src={px(horse.photo, 640, 400)} alt={tr(horse.name)} pos={horse.pos} className={cn('h-36 w-full md:h-auto md:aspect-[16/10]', st.s === 'deceased' && 'grayscale')} />
@@ -360,7 +358,7 @@ function Overview({ horse }: { horse: Horse }) {
         </div>
 
         {/* B — lineage */}
-        <div className={cn(card, vis('pedigree'), 'space-y-3 xl:col-start-2 xl:row-start-1')}>
+        <div className={cn(card, vis('pedigree'), 'space-y-3 xl:col-span-6 xl:col-start-4 xl:row-start-1')}>
           {st.s !== 'alive' && <Notice tone={st.s === 'deceased' ? 'slate' : 'red'} icon={<AlertTriangle />} title={st.s === 'deceased' ? tx(`Deceased on ${date(st.date!)}`, `فوت‌شده در ${date(st.date!)}`) : tx(`Reported missing on ${date(st.date!)}`, `مفقود شده در ${date(st.date!)}`)}>{tx('Future events are blocked until the status is officially corrected.', 'رویدادهای آینده تا اصلاح رسمی وضعیت مسدود است.')}</Notice>}
           {conflict && !dismissed && (
             <div className="flex items-center gap-2.5 rounded-xl border border-red-300 bg-red-100/60 px-3 py-2 text-fg-red-900">
@@ -378,7 +376,7 @@ function Overview({ horse }: { horse: Horse }) {
         </div>
 
         {/* C — activity: results + a one-line summary of every other tab */}
-        <div className={cn(card, vis('activity'), 'grid content-start gap-3 sm:grid-cols-2 xl:col-start-2 xl:row-start-2 xl:min-h-0 xl:overflow-y-auto thin-scroll')}>
+        <div className={cn(card, vis('activity'), 'grid content-start gap-3 sm:grid-cols-2 sm:gap-4 md:col-span-2 xl:col-span-9 xl:col-start-4 xl:row-start-2')}>
           <Card className="p-3">
             <PanelHeader phase="sport" icon={<Trophy />} title={tx('Competitions', 'مسابقات')} action={<a href={`#/horses/${horse.id}/competitions`} className="text-xs font-semibold text-fg-gold-700 hover:underline">{tx('All', 'همه')} →</a>} />
             {live ? <LiveCompetitionMini horseId={horse.id} /> : <>
@@ -403,7 +401,7 @@ function Overview({ horse }: { horse: Horse }) {
         </div>
 
         {/* D — how far it can be trusted */}
-        <div className={cn(card, vis('trust'), 'grid content-start gap-3 sm:grid-cols-2 md:col-span-2 xl:col-span-1 xl:col-start-3 xl:row-span-2 xl:row-start-1 xl:grid-cols-1 xl:min-h-0 xl:overflow-y-auto thin-scroll')}>
+        <div className={cn(card, vis('trust'), 'grid content-start gap-3 self-start sm:grid-cols-2 md:col-span-2 xl:col-span-3 xl:col-start-10 xl:row-start-1 xl:grid-cols-1')}>
           <Card className="p-3">
             <PanelHeader phase="registry" icon={<ShieldCheck />} title={tx('Trust', 'اعتبار')} sub={tx('Each line covers only itself', 'هر خط فقط خودش را پوشش می‌دهد')} />
             <ul className="space-y-2">
