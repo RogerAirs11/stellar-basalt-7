@@ -213,7 +213,7 @@ const NodeCard = memo(function NodeCard({ l, w, h, vertical, compact, mode, hors
   const big = !vertical && h >= 56 && w >= 150;
   const showAvatar = !vertical && h >= 34 && w >= 128;
   const av = big ? Math.min(h - 16, 46) : isRoot ? Math.min(h - 8, 30) : 22;
-  const label = unknown ? tx('Unknown', 'نامشخص') : tr(node.name!);
+  const label = unknown ? '—' : tr(node.name!);
   const avail = w - (vertical ? 12 : 16) - 4 - (showAvatar && !unknown ? av + 8 : 0) - (repeatCount > 0 && !isRoot ? 22 : 0);
   const maxFs = vertical ? 12 : node.gen <= 1 ? 17 : 15;
   const fitName = (wantSub: boolean) => {
@@ -258,7 +258,7 @@ const NodeCard = memo(function NodeCard({ l, w, h, vertical, compact, mode, hors
         [vertical ? 'borderTopColor' : 'borderInlineStartColor']: unknown ? undefined : accent,
         animation: `node-in .5s cubic-bezier(0.34,1.56,0.64,1) ${delay}ms both`,
       }}
-      title={unknown ? undefined : tr(node.name!)}
+      title={unknown ? tx('Unknown ancestor', 'نیای نامشخص') : tr(node.name!)}
     >
       {isRoot && showAvatar && <img src={px(horse.photo, 120, 120)} alt="" className="shrink-0 rounded-md object-cover ring-1 ring-gold-300/70" style={{ width: av, height: av, objectPosition: horse.pos }} />}
       {!isRoot && !unknown && showAvatar && (
@@ -463,7 +463,7 @@ function MiniTree({ horse, orient = 'h', maxDepth = 3 }: { horse: Horse; orient?
       return { w, h: Math.min(42, slot - GY), slot, ok: w >= 68 && slot - GY >= 25 };
     };
     const names = (d: number) => {
-      const out = flatten(buildPedigree(horse, d)).filter((x) => !x.isRoot).map((x) => (x.name ? tr(x.name) : tx('Unknown', 'نامشخص')));
+      const out = flatten(buildPedigree(horse, d)).filter((x) => !x.isRoot).map((x) => (x.name ? tr(x.name) : '—'));
       if (v) out.push(tr(horse.name));
       return out;
     };
@@ -520,7 +520,7 @@ function MiniTree({ horse, orient = 'h', maxDepth = 3 }: { horse: Horse; orient?
     }
     return { id: nd.id, gen: nd.gen, d, color: sexHex(nd) };
   });
-  const labels = nodes.map((nd) => (nd.name ? tr(nd.name) : tx('Unknown', 'نامشخص')));
+  const labels = nodes.map((nd) => (nd.name ? tr(nd.name) : '—'));
   const f = plan?.f ?? 9, sub = plan?.sub ?? false;
   const pad = v ? 'px-[3px]' : 'px-1.5';
   const weight = v ? 'font-medium' : 'font-semibold';
@@ -608,7 +608,7 @@ function StairPedigree({ horse, maxDepth = 3 }: { horse: Horse; maxDepth?: numbe
       const rowH = Math.min(MAXROW, (H - (rows - 1) * GAP) / rows);
       const w = W - d * IND;
       if (rowH < MINROW || w < 128) continue;
-      const labels = flatten(buildPedigree(horse, d)).map((x) => (x.name ? tr(x.name) : tx('Unknown', 'نامشخص')));
+      const labels = flatten(buildPedigree(horse, d)).map((x) => (x.name ? tr(x.name) : '—'));
       for (let f = Math.min(12, Math.floor(rowH * 0.56 * 2) / 2); f >= 9; f -= 0.5) {
         if (labels.every((l) => linesFor(l, f, w - 14 - 34, family) === 1)) return { depth: d, rowH, w, f };
       }
@@ -652,7 +652,7 @@ function StairPedigree({ horse, maxDepth = 3 }: { horse: Horse; maxDepth?: numbe
           </svg>
           {order.map((nd) => {
             const unknown = !nd.name;
-            const label = unknown ? tx('Unknown', 'نامشخص') : tr(nd.name!);
+            const label = unknown ? '—' : tr(nd.name!);
             const rep = !unknown && repeats.has(nd.key);
             const style: React.CSSProperties = { left: X(nd.gen), top: Y(nd.id), width: w, height: rowH, fontSize: f, animation: `node-in .4s cubic-bezier(.22,1,.36,1) ${nd.gen * 80}ms both` };
             const body = (

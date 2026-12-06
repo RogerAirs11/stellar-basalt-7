@@ -139,7 +139,7 @@ export function StudbookPreview({ horses, total, offset, loading = false, onOpen
           <div className="studbook-title-block"><small>دفتر رسمی ثبت نژاد · نسخه چاپی فارسی</small><h2>دفتر ثبت اسب عرب</h2><p>بخش الف · ثبت اصلی · آرایش فشرده و خوانا</p></div>
           <div className="studbook-edition"><b>جلد ۱</b><span>نسخه پیش‌نمایش</span></div>
         </header>
-        <div className="studbook-page-meta"><strong>رکوردهای {toFaDigits(first)} تا {toFaDigits(last)}</strong><span><i className="male"/>سیلمی <i className="female"/>مادیان</span></div>
+        <div className="studbook-page-meta"><strong>رکوردهای {toFaDigits(first)} تا {toFaDigits(last)}</strong><span><i className="male"/>نریان <i className="female"/>مادیان</span></div>
         <div className="studbook-columns">
           <div className="studbook-column right">{right.map(horse => <StudbookRecord key={horse.id} horse={horse} onOpenHorse={onOpenHorse} />)}</div>
           <div className="studbook-column left">{left.map(horse => <StudbookRecord key={horse.id} horse={horse} onOpenHorse={onOpenHorse} />)}</div>

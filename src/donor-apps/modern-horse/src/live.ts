@@ -21,7 +21,17 @@ import type { L } from './i18n';
 export const PAGE_SIZE = 100;
 export const HYDRATE_PAGES = 8;
 
-const PHOTO_PLACEHOLDER = 30892385; // donor's own pasture photograph (decorative, like the mockup)
+/* Decorative imagery: the platform records no profile photos yet, so every
+ * horse shows one of the donor's own stud photographs as decorative art.
+ * Pick is deterministic per horse id so lists are varied instead of a single
+ * repeated pasture photo, while a given horse always looks the same. */
+// Horse-only portraits — never rider shots — so a horse's decorative image always depicts a horse.
+const DECOR_PHOTOS = [14934378, 18286317, 19496770, 20685715, 25903851, 25903858, 28505285, 29298348, 29775974, 30892385, 32286997, 32286998, 32307546, 34351739, 35623817, 39955988] as const;
+const decorPhoto = (id: string): number => {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return DECOR_PHOTOS[(h >>> 0) % DECOR_PHOTOS.length];
+};
 
 const l = (en: string | null | undefined, fa: string | null | undefined): L =>
   ({ en: (en && en.trim()) || (fa && fa.trim()) || '—', fa: (fa && fa.trim()) || (en && en.trim()) || '—' });
@@ -83,7 +93,7 @@ const birthOf = (row:RegistryRow) => {
 export function mapRow(row: RegistryRow): Horse {
   const id = String(row.id);
   const birth=birthOf(row), raw=row.color_desc?.trim(), sex=row.sex_desc?.trim(), en=coatColorEncoding(raw,'en'), fa=coatColorEncoding(raw,'fa');
-  const sexFa:Record<string,string>={stallion:'سیلمی',mare:'مادیان',filly:'کره ماده',colt:'کره نر',gelding:'اخته',male:'نر',female:'ماده'};
+  const sexFa:Record<string,string>={stallion:'نریان',mare:'مادیان',filly:'کره ماده',colt:'کره نر',gelding:'اخته',male:'نر',female:'ماده'};
   noteExtras(row); // microchip + deceased flag for the live identity/status surfaces
   const strain = [row.main_strain_desc, row.sub_strain_desc].filter(Boolean).join(' · ');
   return {
@@ -95,7 +105,7 @@ export function mapRow(row: RegistryRow): Horse {
     birth: birth?.value ?? '',
     registryFacts:{birth,recordedSex: /^(colt|filly|male|female|mare|stallion|geld\.|gelding)$/i.test(sex??'')?genderOf(sex):undefined,deceased:row.is_dead==null?null:!!row.is_dead,coat:l(en?.label??raw,fa?.label??raw),swatch:en?.swatch??'transparent',sex:l(sex,sexFa[(sex??'').toLowerCase()]??sex),breedingSex:/^(stallion|mare)$/i.test(sex??''),simpleCoat:/^(bay|black|grey|gray|chestnut|sorrel)$/i.test(raw??'')},
     colour: colourOf(row.color_desc),
-    photo: PHOTO_PLACEHOLDER,
+    photo: decorPhoto(id),
     owner: l(row.owner_name, row.owner_name_native),
     breeder: l(row.breeder_name, row.breeder_name_native),
     location: l(row.birth_place_desc, row.birth_place_desc),
@@ -118,7 +128,7 @@ export function mapRow(row: RegistryRow): Horse {
 export function shellOf(id: string, name: L, birth: string, gender: Horse['gender']): Horse {
   return {
     id, regId: '', name, breed: l('Unknown', 'نامشخص'), gender, birth, colour: 'bay', shell: true, registryFacts:{birth:null,coat:l(null,null),sex:l(null,null),swatch:'transparent',breedingSex:false,simpleCoat:false},
-    photo: PHOTO_PLACEHOLDER, owner: l('—', '—'), breeder: l('—', '—'), location: l('—', '—'),
+    photo: decorPhoto(id), owner: l('—', '—'), breeder: l('—', '—'), location: l('—', '—'),
     height: 0, discipline: 'endurance', sire: null, dam: null,
     verified: { owner: false, passport: false, federation: false }, dna: false, lastVet: '',
     blurb: l('', ''),
@@ -177,7 +187,20 @@ export async function hydrateRegistry(): Promise<void> {
   hydrateStarted = true;
   setBrowseState('loading');
   try {
-    const first = await fetch(`/api/horses?sort=importance&limit=${PAGE_SIZE}&offset=0`, { signal: AbortSignal.timeout(12000), headers: { accept: 'application/json' } });
+    // One retry with short backoff — mobile networks and free-tier edges flake.
+    const fetchFirst = async (): Promise<Response> => {
+      let lastErr: unknown = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const res = await fetch(`/api/horses?sort=importance&limit=${PAGE_SIZE}&offset=0`, { signal: AbortSignal.timeout(15000), headers: { accept: 'application/json' } });
+          if (res.ok || (res.status >= 400 && res.status < 500)) return res;
+          lastErr = new Error(`browse ${res.status}`);
+        } catch (e) { lastErr = e; }
+        if (attempt === 0) await new Promise((r) => setTimeout(r, 1500));
+      }
+      throw lastErr instanceof Error ? lastErr : new Error('browse failed');
+    };
+    const first = await fetchFirst();
     if (!first.ok) throw new Error(`browse ${first.status}`);
     const head = await first.json() as { rows: RegistryRow[]; total: number };
     const total = typeof head.total === 'number' ? head.total : null;

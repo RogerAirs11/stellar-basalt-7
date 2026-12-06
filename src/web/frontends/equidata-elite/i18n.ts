@@ -58,7 +58,7 @@ export function edxClaimStatusLabel(locale: EquiDataLocale, value: string): stri
 
 export function edxRegistryFlagLabel(locale: EquiDataLocale, value: string): string {
   if (locale !== "fa") return value.replaceAll("_"," ");
-  return ({ imported:"وارداتی", sport:"ورزشی", stallion:"سیلمی", sport_card:"دارای کارت ورزشی" } as Record<string,string>)[value.trim().toLowerCase()] ?? value.replaceAll("_"," ");
+  return ({ imported:"وارداتی", sport:"ورزشی", stallion:"نریان", sport_card:"دارای کارت ورزشی" } as Record<string,string>)[value.trim().toLowerCase()] ?? value.replaceAll("_"," ");
 }
 
 export function edxQualitySeverityLabel(locale: EquiDataLocale, value: string): string {

@@ -45,7 +45,7 @@ function toneForPercent(value: number): Tone {
 
 function localizeAnalyticsLabel(label: string, locale: UiLocale) {
   if (locale !== "fa") return label;
-  const sex: Record<string,string> = { male:"نر", female:"ماده", stallion:"سیلمی", mare:"مادیان", colt:"کره نر", filly:"کره ماده", gelding:"اخته", unknown:"نامشخص" };
+  const sex: Record<string,string> = { male:"نر", female:"ماده", stallion:"نریان", mare:"مادیان", colt:"کره نر", filly:"کره ماده", gelding:"اخته", unknown:"نامشخص" };
   return sex[label.trim().toLowerCase()] || localizedDigits(label,locale);
 }
 function decadeLabel(decade:number, locale:UiLocale, n:(value:number)=>string){
