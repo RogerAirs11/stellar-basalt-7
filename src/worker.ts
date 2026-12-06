@@ -6,6 +6,8 @@ import { error, HttpError } from "./api/http";
 import { enforceAccountLoginLimit, enforceRateLimit } from "./security/rateLimit";
 import { classifyApiRateLimit } from "./security/classify";
 import { releaseDatabaseForRequest, resolveDatabaseForRequest, resolveReadFallbackAfterFailure } from "./db/provider";
+import { buildRegistryRevCacheKey, readRegistryRevision, registryRevCacheEligible, registryRevCacheTtl } from "./db/registryRevisionCache";
+import { PLATFORM_APPLICATION_VERSION } from "./contracts/platform";
 import { scheduledNotificationDrain } from "./notifications/worker";
 import { enqueueDueTaskReminders } from "./workspaces/reminders";
 import { serviceRetentionSweep } from "./services/privacy";
@@ -55,6 +57,11 @@ export default {
             return servedStale;
           }
         }
+        // R-perf: revision-keyed edge cache for the hot anonymous registry
+        // reads (browse/search/facets). Engages only when the publish-state
+        // revision probe succeeds — see docs/decisions/registry-revision-edge-cache.md.
+        const registryRevTtl = registryRevCacheTtl(url.pathname);
+        const registryCacheWanted = registryRevTtl !== null && registryRevCacheEligible(request);
         const kind = classifyApiRateLimit(url.pathname, request.method);
         if (kind === "auth") {
           await enforceRateLimit(request, env, "auth");
@@ -66,6 +73,30 @@ export default {
         let fallbackEnv: Env | undefined;
         try {
           databaseEnv = await resolveDatabaseForRequest(request, env);
+          // R-perf: pin the anonymous registry read to the current publish
+          // revision. One single-row PK read; on Supabase (no state tables)
+          // or any failure this returns null and every request flows through
+          // exactly as before — the cache never engages by accident.
+          const registryCache = registryCacheWanted ? cachesDefault() : null;
+          let registryCacheKey: Request | null = null;
+          if (registryCache) {
+            const revision = await readRegistryRevision(databaseEnv.DB);
+            if (revision !== null) {
+              registryCacheKey = buildRegistryRevCacheKey(request, revision, PLATFORM_APPLICATION_VERSION);
+              const hit = await registryCache.match(registryCacheKey);
+              if (hit) {
+                // The key is pinned to the exact registry state that produced
+                // the payload, so a cached copy can never resurrect a
+                // withdrawn record — a mutation bumps the revision and the
+                // key changes. Release the request-scoped database before
+                // answering from the colo cache: no query will use it.
+                await releaseDatabaseForRequest(databaseEnv);
+                const served = new Response(hit.body, hit);
+                served.headers.set("cache-control", `private, max-age=${registryRevTtl}`);
+                return served;
+              }
+            }
+          }
           let response: Response;
           let responseEnv = databaseEnv;
           try {
@@ -109,6 +140,11 @@ export default {
             // R142-B02: storeEdgeCopies is awaited inside the waitUntil — the
             // writes are now guaranteed to run instead of being dropped.
             ctx?.waitUntil(storeEdgeCopies(request, cache, secured.clone(), cacheTtl!));
+          }
+          // R-perf: store only 200s without Set-Cookie (anonymous browse and
+          // search pages carry no per-visitor state by construction).
+          if (registryCache && registryCacheKey && secured.status === 200 && secured.body && !secured.headers.has("set-cookie")) {
+            ctx?.waitUntil(storeRegistryRevCacheCopy(registryCache, registryCacheKey, secured.clone(), registryRevTtl!));
           }
           // Do not close request-scoped Postgres/Supabase resources merely because
           // an SSE Response object was created. The AI may execute registry tools
@@ -268,6 +304,19 @@ async function storeEdgeCopies(request: Request, cache: Cache, secured: Response
     cache.put(request, forFresh).catch(() => undefined),
     ...(staleOk ? [cache.put(edgeStaleKey(request), forStale).catch(() => undefined)] : []),
   ]);
+}
+
+/** R-perf: store the anonymous registry copy under its revision-pinned key.
+ *  Unlike the editorial path there is deliberately no stale twin: after any
+ *  mutation the current key never matches again, so an orphaned copy is
+ *  unreachable; the TTL only bounds cache-storage hygiene. */
+async function storeRegistryRevCacheCopy(cache: Cache, key: Request, secured: Response, cacheTtl: number): Promise<void> {
+  const forFresh = new Response(secured.body, secured);
+  forFresh.headers.set("Cache-Control", `public, max-age=${cacheTtl}`);
+  // R132: never reused by the BROWSER after sign-in — Vary: Cookie splits the
+  // local HTTP cache by cookie presence.
+  forFresh.headers.set("Vary", "Cookie");
+  await cache.put(key, forFresh).catch(() => undefined);
 }
 
 /** Serve the stale copy with fresh-hit browser semantics: the visitor's HTTP
