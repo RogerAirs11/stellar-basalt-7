@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/worker.ts",
+    "src/ai/**/*.ts",
+    "src/content/**/*.ts",
+    "src/**/*.ts"
+  ],
+  "exclude": ["src/donor-apps", "src/web", "src/frontend-kit"]
+}

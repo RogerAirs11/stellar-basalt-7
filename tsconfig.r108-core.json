@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/auth/**/*.ts",
+    "src/genetics/**/*.ts",
+    "src/workspaces/**/*.ts",
+    "src/contracts/**/*.ts",
+    "src/api/modules/**/*.ts",
+    "src/frontend-kit/platformClient.ts",
+    "src/types/**/*.d.ts"
+  ]
+}

@@ -117,12 +117,7 @@ try {
     const db={prepare:()=>({bind(){return this},run:async()=>{throw new Error("D1_ERROR: Your account has exceeded D1's free tier daily row write limit")}})};
     await assert.rejects(reserveGeminiAttempt(db,{id:"audit",conversationId:null,model:"gemini-3.5-flash-lite",estimatedInputTokens:100,quota:{rpmLimit:10,inputTpmLimit:100000,rpdLimit:200,reserveFraction:.2}}),{code:"gemini_reservation_unavailable"});
   });
-  await test("frontend source wiring uses real competition and foal fields", () => {
-    const profile=readFileSync("src/web/frontends/retro-astra/transplant/pages/Profile.tsx","utf8");
-    const desk=readFileSync("src/web/frontends/retro-astra/transplant/pages/PlatformDesk.tsx","utf8");
-    assert.ok(!profile.includes("row.placing")&&!desk.includes("row.placing"));
-    assert.ok(profile.includes("row.horse.foal_id")&&profile.includes("row.test_type"));
-    assert.ok(desk.includes("COMPETITION_DISCIPLINES.map"));
-  });
+  const { auditRetroRecords } = await import('./lib/retro-records-audit.mjs');
+  await test('Retro renders canonical competition, genetics and foal records and isolates failed sections', auditRetroRecords);
   console.log(`\n${passed} audit regression groups passed. Source wiring checks are not browser/E2E certification.`);
 } finally { rt.cleanup(); }
