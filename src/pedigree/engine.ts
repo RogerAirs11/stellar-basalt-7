@@ -201,6 +201,13 @@ export async function loadAncestorGraph(
   const safeDepth = boundedInt(depth, 4, 0, 16);
   const safeMaxNodes = boundedInt(maxNodes, 5000, 64, 10_000);
 
+  // A binary ancestry at depth d has at most 2^(d+1)-1 positions,
+  // including the root. Only use the single-query closure when even that
+  // worst case fits. An outer LIMIT cannot bound recursive materialization.
+  if (2 ** (safeDepth + 1) - 1 > safeMaxNodes) {
+    return loadBoundedAncestorFrontier(db, horseId, safeDepth, safeMaxNodes);
+  }
+
   const rows = await db.prepare(ANCESTOR_GRAPH_SQL).bind(horseId, safeDepth).all<PedigreeHorseRow & { discovered_depth: number }>();
 
   const fetched = rows.results ?? [];
@@ -246,6 +253,48 @@ export async function loadAncestorGraph(
     cycleNodeIds,
     truncated,
   };
+}
+
+/** Deep analytics: bound requested IDs as well as returned rows. Avoid
+ * walking a full binary closure and trimming it only after materialization.
+ * The statement ceiling includes the root query. Parent IDs are already
+ * publication-filtered by the shared projection. A budget stop is explicitly
+ * partial, not evidence of a missing parent or a complete pedigree. */
+export const ANCESTOR_FRONTIER_MAX_STATEMENTS = 16;
+async function loadBoundedAncestorFrontier(
+  db: D1Database, horseId: number, depth: number, maxNodes: number,
+): Promise<LoadedAncestorGraph | null> {
+  const root = await getPedigreeHorse(db, horseId);
+  if (!root) return null;
+  const horses = new Map<number, PedigreeHorseRow>([[root.id, root]]);
+  const missingParentIds = new Set<number>();
+  const unloadedParentIds = new Set<number>();
+  let frontier = [root];
+  let remainingIds = maxNodes - 1;
+  let remainingStatements = ANCESTOR_FRONTIER_MAX_STATEMENTS - 1;
+  for (let generation = 0; generation < depth && frontier.length; generation++) {
+    const candidates = [...new Set(frontier.flatMap(row => [row.father_id, row.mother_id]
+      .filter((id): id is number => typeof id === "number" && !horses.has(id) && !missingParentIds.has(id))))]
+      .sort((a, b) => a - b);
+    const take = Math.min(candidates.length, remainingIds, remainingStatements * 80);
+    const requested = candidates.slice(0, take);
+    for (const id of candidates.slice(take)) unloadedParentIds.add(id);
+    if (!requested.length) break;
+    remainingIds -= requested.length;
+    remainingStatements -= Math.ceil(requested.length / 80);
+    const rows = await getPedigreeHorses(db, requested);
+    const byId = new Map(rows.map(row => [row.id, row]));
+    frontier = [];
+    for (const id of requested) {
+      const row = byId.get(id);
+      if (!row) missingParentIds.add(id);
+      else { horses.set(id, row); frontier.push(row); }
+    }
+    // Continue one more level even after exhausting the budget so the
+    // visible frontier references are marked unloaded, not silently ignored.
+  }
+  return { rootId: root.id, depth, horses, missingParentIds, unloadedParentIds,
+    cycleNodeIds: detectPedigreeCycleNodes(horses), truncated: unloadedParentIds.size > 0 };
 }
 
 /** Shortest known path from the graph root to every loaded ancestor. */

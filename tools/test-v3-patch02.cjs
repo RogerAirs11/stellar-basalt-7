@@ -1,0 +1,110 @@
+/* Native offline tests for patch 02. Real migrated SQLite; mocked external
+ * drivers only when explicitly described. No live services. */
+const assert=require('node:assert/strict');
+const {test}=require('node:test');
+const fs=require('node:fs');const path=require('node:path');
+require('./lib/register-typescript.cjs');
+const {load}=require('./lib/r104-isolated-module.cjs');
+const {openLocalSqlite}=require('../src/db/localSqlite.ts');
+const {refreshHorseSearch,processSearchReindexQueue}=load('src/search/refresh.ts',{'../db/supabaseCompat':{isSupabaseD1Database:()=>false}});
+const root=path.resolve(__dirname,'..');
+async function fixture(){const db=openLocalSqlite(':memory:');for(const f of fs.readdirSync(path.join(root,'migrations')).filter(f=>/^\d+.*\.sql$/.test(f)).sort()) await db.exec(fs.readFileSync(path.join(root,'migrations',f),'utf8')); return db;}
+const one=(db,sql,...args)=>db.prepare(sql).bind(...args).first();
+const many=async(db,sql,...args)=>(await db.prepare(sql).bind(...args).all()).results;
+async function seed(db){await db.exec("INSERT INTO horses(id,name_latin) VALUES(1,'Oldname'); INSERT INTO canonical_mutation_log(id,action,entity_type,entity_id,status) VALUES('edit-a','update','horse','1','committed'); INSERT INTO horse_search_reindex_queue(horse_id,reason) VALUES(1,'edit-a');");}
+function afterSource(db,fn){let hooked=false;return {...db,prepare(sql){const stmt=db.prepare(sql);if(!sql.trimStart().startsWith('SELECT h.id,h.name_latin'))return stmt;return {bind(...args){const bound=stmt.bind(...args);return {...bound,async first(){const row=await bound.first();if(!hooked){hooked=true;await fn();}return row;}};}};}};}
+const journal=db=>many(db,'SELECT id,search_status FROM canonical_mutation_log ORDER BY id');
+const index=db=>one(db,'SELECT name_latin,all_text FROM horse_search_source WHERE horse_id=1');
+test('D04: newer canonical edit cannot publish old document or acknowledge new work',async()=>{const db=await fixture();await seed(db);await refreshHorseSearch(db,1);await db.exec("UPDATE canonical_mutation_log SET search_status='pending'; INSERT INTO horse_search_reindex_queue(horse_id,reason) VALUES(1,'edit-a');");const wrapped=afterSource(db,()=>db.exec("UPDATE horses SET name_latin='Newname',row_version=row_version+1,last_mutation_id='edit-b' WHERE id=1; INSERT INTO canonical_mutation_log(id,action,entity_type,entity_id,status) VALUES('edit-b','update','horse','1','committed'); INSERT OR IGNORE INTO horse_search_reindex_queue(horse_id,reason) VALUES(1,'edit-b');"));const r=await processSearchReindexQueue(wrapped);assert.equal(r.processed,0);assert.equal(r.failed,1);assert.equal(r.remaining,1);assert.equal((await index(db)).name_latin,'oldname');assert.deepEqual((await journal(db)).map(r=>r.search_status),['pending','pending']);const next=await processSearchReindexQueue(db);assert.equal(next.processed,1);assert.equal(next.remaining,0);assert.equal((await index(db)).name_latin,'newname');assert.deepEqual((await journal(db)).map(r=>r.search_status),['complete','complete']);assert.equal((await many(db,"SELECT rowid FROM horse_search_fts WHERE horse_search_fts MATCH 'newname'")).length,1);assert.equal((await many(db,"SELECT rowid FROM horse_search_fts WHERE horse_search_fts MATCH 'oldname'")).length,0);});
+test('D04: alias/parent/people edits are guarded even without a horse row_version change',async()=>{const db=await fixture();await seed(db);await db.exec("INSERT INTO horses(id,name_latin) VALUES(2,'Parent'); UPDATE horses SET father_id=2 WHERE id=1; INSERT INTO people(id,name_latin) VALUES(1,'Owner One'),(2,'Owner Two'); INSERT INTO horse_people(horse_id,person_id,role) VALUES(1,2,'owner'),(1,1,'owner'); INSERT INTO horse_aliases(horse_id,alias,alias_normalized) VALUES(1,'Alias A','alias a');");const wrapped=afterSource(db,()=>db.exec("UPDATE people SET name_latin='Updated Owner' WHERE id=1; UPDATE horses SET name_latin='Updated Parent' WHERE id=2; UPDATE horse_aliases SET alias='Updated Alias' WHERE horse_id=1;"));assert.equal(await refreshHorseSearch(wrapped,1),false);assert.equal(await index(db),null);assert.equal((await journal(db))[0].search_status,'pending');assert.equal(await refreshHorseSearch(db,1),true);const text=(await index(db)).all_text;assert.match(text,/updated owner/);assert.match(text,/updated parent/);assert.match(text,/updated alias/);});
+test('D04: insertion failure rolls back previous source, FTS and acknowledgement',async()=>{const db=await fixture();await seed(db);await refreshHorseSearch(db,1);await db.exec("UPDATE horses SET name_latin='Newname',row_version=row_version+1 WHERE id=1; UPDATE canonical_mutation_log SET search_status='pending'; INSERT INTO horse_search_reindex_queue(horse_id,reason) VALUES(1,'edit-a'); CREATE TRIGGER test_fail_index BEFORE INSERT ON horse_search_source BEGIN SELECT RAISE(ABORT,'test insertion failure'); END;");await assert.rejects(refreshHorseSearch(db,1),/test insertion failure/);assert.equal((await index(db)).name_latin,'oldname');assert.equal((await many(db,"SELECT rowid FROM horse_search_fts WHERE horse_search_fts MATCH 'oldname'")).length,1);assert.equal((await journal(db))[0].search_status,'pending');assert.ok(await one(db,'SELECT horse_id FROM horse_search_reindex_queue WHERE horse_id=1'));});
+test('D04: archived record removes index rows atomically and bounded journal batches do not lose work',async()=>{const db=await fixture();await seed(db);await refreshHorseSearch(db,1);await db.exec("UPDATE horses SET is_active=0,row_version=row_version+1 WHERE id=1; UPDATE canonical_mutation_log SET search_status='pending'; INSERT INTO horse_search_reindex_queue(horse_id,reason) VALUES(1,'edit-a'); WITH RECURSIVE x(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM x WHERE i<25) INSERT INTO canonical_mutation_log(id,action,entity_type,entity_id,status) SELECT 'extra-'||i,'update','horse','1','committed' FROM x;");assert.equal(await refreshHorseSearch(db,1),true);assert.equal(await index(db),null);assert.equal((await many(db,"SELECT rowid FROM horse_search_fts WHERE horse_search_fts MATCH 'oldname'")).length,0);assert.equal((await one(db,"SELECT COUNT(*) AS n FROM canonical_mutation_log WHERE search_status='pending'")).n,6);assert.ok(await one(db,'SELECT horse_id FROM horse_search_reindex_queue WHERE horse_id=1'));assert.equal(await refreshHorseSearch(db,1),true);assert.equal((await one(db,"SELECT COUNT(*) AS n FROM canonical_mutation_log WHERE search_status='pending'")).n,0);assert.equal(await one(db,'SELECT horse_id FROM horse_search_reindex_queue WHERE horse_id=1'),null);});
+
+test('D04: external-content FTS variants replace and remove terms without old-content loss',async()=>{
+  const db=await fixture();await seed(db);
+  await db.exec(`DROP TABLE horse_search_fts;DROP TABLE horse_search_trigram;
+    CREATE VIRTUAL TABLE horse_search_fts USING fts5(name_latin,name_native,identifiers,owners,breeders,father_name,mother_name,places,breed,all_text,content='horse_search_source',content_rowid='horse_id',tokenize='unicode61 remove_diacritics 2');
+    CREATE VIRTUAL TABLE horse_search_trigram USING fts5(all_text,content='horse_search_source',content_rowid='horse_id',tokenize='trigram');`);
+  assert.equal(await refreshHorseSearch(db,1),true);
+  assert.equal((await many(db,"SELECT rowid FROM horse_search_fts WHERE horse_search_fts MATCH 'oldname'")).length,1);
+  await db.exec("UPDATE horses SET name_latin='Newname',row_version=row_version+1 WHERE id=1");
+  assert.equal(await refreshHorseSearch(db,1),true);
+  for(const table of ['horse_search_fts','horse_search_trigram']){
+    assert.equal((await many(db,`SELECT rowid FROM ${table} WHERE ${table} MATCH 'oldname'`)).length,0);
+    assert.equal((await many(db,`SELECT rowid FROM ${table} WHERE ${table} MATCH 'newname'`)).length,1);
+  }
+});
+
+// Actual facet handler and parser, with provider identification mocked only.
+const sqliteProvider={'./supabaseCompat':{isSupabaseD1Database:()=>false}};
+const facetsReader=load('src/db/publicFacets.ts',sqliteProvider);
+const {registryFacets}=load('src/api/modules/publicFacets.ts',{
+  '../../db/publicFacets':facetsReader,'../../db/supabaseCompat':{isSupabaseD1Database:()=>false}
+});
+test('D05: published facets use a single read; withdrawal and missing snapshots never aggregate on request',async()=>{
+  const db=await fixture(); const missing=await registryFacets(db);assert.equal(missing.status,503);assert.equal(missing.headers.get('retry-after'),'120');
+  await db.exec("INSERT INTO horses(id,name_latin,breed_desc,is_active) VALUES(1,'Public','Arabian',1),(2,'Private','PRIVATE-BREED',0)");
+  await db.exec(fs.readFileSync(path.join(root,'ops/d1/public-facets.sql'),'utf8'));
+  const state=await one(db,'SELECT epoch,revision FROM registry_public_facet_state WHERE id=1');
+  const facets={breeds:[{value:'Arabian',count:1}],sexes:[],places:[],colors:[],mainStrains:[],importedFrom:[],decades:[],lifecycle:[{value:'active',count:1}],flags:['imported','sport','stallion','sport_card'].map(value=>({value,count:0}))};
+  const envelope={kind:'registry-public-facets',audiencePolicy:'public-active-v1',schemaVersion:'1.0.0',algorithmVersion:'1.0.0',...state,publicHorseCount:1,generatedAt:'2026-12-13T00:00:00Z',contentSha256:'a'.repeat(64),publicProjectionSha256:'b'.repeat(64),facets};
+  const ddl=Object.fromEntries((await many(db,"SELECT name,sql FROM sqlite_master WHERE type='trigger'")).map(r=>[r.name,r.sql]));
+  const publish=fs.readFileSync(path.join(root,'ops/d1/public-facets-publish.sql'),'utf8');
+  assert.equal((await db.prepare(publish).bind(JSON.stringify(envelope),state.revision,'public-active-v1',state.epoch,state.revision,ddl.public_facets_insert,ddl.public_facets_delete,ddl.public_facets_update).run()).meta.changes,1);
+  const reads=[];const counted={...db,prepare(sql){reads.push(sql);return db.prepare(sql);},batch(){throw Error('visitor batch forbidden');}};
+  const ready=await registryFacets(counted);assert.equal(ready.status,200);assert.equal(ready.headers.get('x-registry-facet-source'),'published');assert.deepEqual((await ready.json()).breeds,facets.breeds);assert.deepEqual(reads,[facetsReader.PUBLIC_FACET_READ_SQL]);
+  await db.exec('UPDATE horses SET is_active=0 WHERE id=1');reads.length=0;
+  const stale=await registryFacets(counted);assert.equal(stale.status,503);assert.match(stale.headers.get('cache-control'),/no-store/);assert.ok(!JSON.stringify(await stale.json()).includes('Arabian'));assert.deepEqual(reads,[facetsReader.PUBLIC_FACET_READ_SQL]);
+});
+
+// Real Modern hydration control flow, no browser or React renderer.
+const makeLive=()=>{
+  const horses=[],byId=new Map(),totals=[];
+  const live=load('src/donor-apps/modern-horse/src/live.ts',{
+    react:{useEffect(){},useRef(){},useState(){},useSyncExternalStore(){}},
+    './data':{HORSES:horses,ALL_BY_ID:byId,registerHorse(h){byId.set(h.id,h)},setRegistryTotal(n){totals.push(n)}},
+    '../../../frontend-kit/registryEncoding':{breedEncoding(){},coatColorEncoding(){}}
+  });return {live,horses,totals};
+};
+test('F04: exactly one startup page, no repeated hydration; quota failure requires explicit retry',async()=>{
+  const original=global.fetch;const calls=[];const {live,horses,totals}=makeLive();
+  try{
+    global.fetch=async url=>{calls.push(url);return new Response(JSON.stringify({rows:[{id:7,name_latin:'Horse',birth_year:2015}],total:91883}));};
+    await Promise.all([live.hydrateRegistry(),live.hydrateRegistry()]);await live.hydrateRegistry();
+    assert.deepEqual(calls,['/api/horses?sort=importance&limit=100&offset=0']);assert.equal(horses.length,1);assert.deepEqual(totals,[91883]);
+    const failed=makeLive();calls.length=0;global.fetch=async url=>{calls.push(url);return new Response('',{status:429,headers:{'retry-after':'60'}})};
+    await failed.live.hydrateRegistry();assert.equal(calls.length,1);assert.equal(failed.live.isHydrated(),false);
+    global.fetch=async url=>{calls.push(url);return new Response(JSON.stringify({rows:[],total:0}));};await failed.live.hydrateRegistry();assert.equal(calls.length,2);assert.equal(failed.live.isHydrated(),true);assert.deepEqual(failed.totals,[0]);
+  } finally{global.fetch=original;}
+});
+
+const workerDouble=(route=async()=>new Response('current',{headers:{'cache-control':'private, no-store'}}),admit=async()=>{})=>{
+  const events=[];const env={DB:{}};
+  const worker=load('src/worker.ts',{
+    './research/atlas':{databaseAtlasResponse:()=>null},'./security/responseHeaders':{withSecurityHeaders:r=>r},
+    './api/routes':{routeApi:async(...args)=>{events.push('route');return route(...args);}},
+    './security/rateLimit':{enforceRateLimit:async()=>{events.push('admit');await admit()},enforceAccountLoginLimit:async()=>{}},
+    './security/classify':{classifyApiRateLimit:()=> 'read'},
+    './db/provider':{resolveDatabaseForRequest:async()=>{events.push('resolve');return env;},resolveReadFallbackAfterFailure:async()=>null,releaseDatabaseForRequest:async e=>{if(e)events.push('release')}},
+    './notifications/worker':{scheduledNotificationDrain:async()=>{events.push('drain');return {sent:0}}},
+    './workspaces/reminders':{enqueueDueTaskReminders:async()=>{events.push('reminders');return {enqueued:0}}},
+    './services/privacy':{serviceRetentionSweep:async()=>{events.push('retention');return {minimized_requests:0}}},
+    './ai/providers/gemini/relay':{GeminiRelay:class{}}
+  }).default;return {worker,env,events};
+};
+test('O02: current requests are admitted, never served from legacy shared cache and never spawn background refresh',async()=>{
+  const descriptor=Object.getOwnPropertyDescriptor(globalThis,'caches');let reads=0,background=0;
+  Object.defineProperty(globalThis,'caches',{configurable:true,get(){reads++;throw Error('legacy cache must not be read')}});
+  try{const {worker,env,events}=workerDouble();const res=await worker.fetch(new Request('https://registry.test/api/content/posts'),env,{waitUntil(){background++}});assert.equal(await res.text(),'current');assert.deepEqual(events,['admit','resolve','route','release']);assert.equal(reads,0);assert.equal(background,0);}
+  finally{if(descriptor)Object.defineProperty(globalThis,'caches',descriptor);else delete globalThis.caches;}
+});
+test('S12: unexpected driver message and attacker request ID absent from logs and response',async()=>{
+  const old=console.error,logs=[];console.error=(...args)=>logs.push(args);
+  try{const {worker,env}=workerDouble(async()=>{throw Error('SECRET-DRIVER-SQL')});const res=await worker.fetch(new Request('https://registry.test/api/horses',{headers:{'x-request-id':'SECRET-REQUEST'}}),env);assert.equal(res.status,500);const body=await res.json();assert.match(body.error.details.traceId,/^[0-9a-f-]{36}$/);assert.ok(!JSON.stringify([body,logs]).includes('SECRET-'));assert.equal(logs[0][1].traceId,body.error.details.traceId);}
+  finally{console.error=old;}
+});
+test('O01/O02: scheduled tick drains canonical queue; hourly retention/discovery; no HTTP warm',async()=>{
+  const old=global.fetch;let http=0;global.fetch=async()=>{http++;throw Error('HTTP warm forbidden')};
+  try{const {worker,env,events}=workerDouble();await worker.scheduled({scheduledTime:Date.parse('2026-12-13T00:05:00Z')},env);assert.deepEqual(events,['resolve','drain','release']);events.length=0;await worker.scheduled({scheduledTime:Date.parse('2026-12-13T01:00:00Z')},env);assert.deepEqual(events,['resolve','retention','reminders','drain','release']);assert.equal(http,0);}
+  finally{global.fetch=old;}
+});

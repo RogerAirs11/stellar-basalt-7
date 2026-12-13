@@ -228,36 +228,56 @@ export async function scanExpiryReminders(db: D1Database, windows: readonly numb
     return fresh;
 }
 
-/** The honest badge: WHAT was checked, BY WHOM, against WHICH evidence, AT
- * WHAT TIME — plus the live validity period. Never invents an issuer. */
-export async function credentialBadge(db: D1Database, subject: CredentialSubject, credentialId: number): Promise<Record<string, unknown> | null> {
-    const table = subject === "person" ? "person_credentials" : "organization_credentials";
-    const row = await db.prepare(`SELECT c.*, u.email AS reviewer_email FROM ${table} c
-    LEFT JOIN users u ON u.id=c.verified_by_user_id WHERE c.id=?`).bind(credentialId)
-        .first<Record<string, unknown>>();
+/** Public verification receipt. Private review identities, identifiers, evidence
+ * pointers and internal notes are deliberately not part of this DTO. */
+export interface PublicCredentialBadge {
+    badge: {
+        subject_type: CredentialSubject;
+        credential_id: number;
+        role: string;
+        issuer_name: string;
+        what_was_checked: string;
+        checked_by: { kind: "platform_reviewed"; platform_reviewer: "platform" } | null;
+        evidence: { present: boolean };
+        checked_at: string | null;
+        recorded_period: CredentialPeriod;
+        revoked: { at: string } | null;
+        note: string;
+    };
+}
+
+/** Public-only badge, gated by current subject consent and lifecycle in the
+ * very same read. Directory routes are not eligible for replica fallback. */
+export async function credentialBadge(db: D1Database, subject: CredentialSubject, credentialId: number): Promise<PublicCredentialBadge | null> {
+    if (!Number.isSafeInteger(credentialId) || credentialId < 1) return null;
+    const source = subject === "person"
+        ? `person_credentials c JOIN people p ON p.id=c.person_id
+           JOIN directory_profiles dp ON dp.person_id=p.id
+           WHERE c.id=? AND p.deleted_at IS NULL AND dp.publication_consent=1`
+        : `organization_credentials c JOIN organizations o ON o.id=c.organization_id
+           JOIN organization_profiles op ON op.organization_id=o.id
+           WHERE c.id=? AND o.status='active' AND op.publication_consent=1 AND op.published_at IS NOT NULL`;
+    const row = await db.prepare(`SELECT c.role,c.issuer_name,c.verification_state,
+        c.verified_at,c.issued_at,c.expires_at,c.revoked_at,
+        CASE WHEN c.evidence_media_id IS NOT NULL THEN 1 ELSE 0 END AS evidence_present
+        FROM ${source}`).bind(credentialId).first<Record<string, unknown>>();
     if (!row) return null;
-    const period = credentialPeriod({ issued_at: row.issued_at, expires_at: row.expires_at, revoked_at: row.revoked_at });
+    // Legacy issuer labels have no evidence-bound public authority; match the
+    // directory's fail-closed public verification vocabulary.
+    const reviewed = row.verification_state === "platform_reviewed";
     return {
         badge: {
             subject_type: subject,
             credential_id: credentialId,
-            role: row.role,
-            issuer_name: row.issuer_name,
-            identifier: row.identifier,
-            what_was_checked: subject === "person" ? "Recorded credential evidence for a directory person" : "Recorded credential evidence for an organization",
-            checked_by: row.verification_state === "unverified" ? null : {
-                kind: row.verification_state,
-                platform_reviewer: row.verification_state === "platform_reviewed" ? (row.reviewer_email ?? row.verified_by_user_id) : null,
-            },
-            evidence: {
-                media_id: row.evidence_media_id ?? null,
-                // Evidence content is never exposed publicly; its presence is.
-                present: row.evidence_media_id != null,
-            },
-            checked_at: row.verified_at ?? null,
-            recorded_period: period,
-            revoked: row.revoked_at != null ? { at: row.revoked_at, reason: row.revoke_reason } : null,
-            note: "A reminder or a platform review never extends validity. Issuer attestation is a separate issuer-bound workflow and cannot be produced by platform review.",
+            role: String(row.role),
+            issuer_name: String(row.issuer_name),
+            what_was_checked: reviewed ? "Platform review of recorded credential evidence" : "Recorded credential; no public verification established",
+            checked_by: reviewed ? { kind: "platform_reviewed", platform_reviewer: "platform" } : null,
+            evidence: { present: Number(row.evidence_present) === 1 },
+            checked_at: reviewed && row.verified_at != null ? String(row.verified_at) : null,
+            recorded_period: credentialPeriod(row),
+            revoked: row.revoked_at != null ? { at: String(row.revoked_at) } : null,
+            note: "A reminder or a platform review never extends validity. Issuer attestation requires separate issuer-bound evidence. Private review details are not public.",
         },
     };
 }

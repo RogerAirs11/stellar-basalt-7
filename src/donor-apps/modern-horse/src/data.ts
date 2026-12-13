@@ -357,8 +357,8 @@ export const ALL_BY_ID = new Map<string, Horse>();
 for (const h of HORSES) ALL_BY_ID.set(h.id, h);
 export function registerHorse(h: Horse) { ALL_BY_ID.set(h.id, h); }
 
-export let REGISTRY_TOTAL = 91883;
-export function setRegistryTotal(n: number) { REGISTRY_TOTAL = n; }
+export let REGISTRY_TOTAL: number | null = null;
+export function setRegistryTotal(n: number) { if (Number.isSafeInteger(n) && n >= 0) REGISTRY_TOTAL = n; }
 
 export const horseById = (id: string) => ALL_BY_ID.get(id) ?? HORSES.find((h) => h.id === id);
 

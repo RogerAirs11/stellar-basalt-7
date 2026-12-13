@@ -13,12 +13,14 @@ WORKER_SOURCE = (ROOT / "src/worker.ts").read_text()
 
 
 class EfficiencyGuardTests(unittest.TestCase):
-    def test_sources_use_optimized_projections_and_hourly_warm(self):
+    def test_sources_use_optimized_projections_and_no_unmetered_warm(self):
         self.assertIn("CASE WHEN ps.horse_id IS NOT NULL THEN ps.${materializedColumn}", ROUTES_SOURCE)
         self.assertNotIn("COALESCE(ps.${materializedColumn},", ROUTES_SOURCE)
         self.assertIn("WITH page_races AS MATERIALIZED", RACING_SOURCE)
         self.assertIn("publicRacingBrowseBatch", RACING_SOURCE)
-        self.assertLess(WORKER_SOURCE.index("if (!hourly) return;"), WORKER_SOURCE.index("CACHE_WARM_DISABLED"))
+        self.assertNotIn("warmUrls", WORKER_SOURCE)
+        self.assertNotIn("revalidateEdgeCache", WORKER_SOURCE)
+        self.assertIn("if (hourly) {", WORKER_SOURCE)
         self.assertNotIn("https://iraho.ir", WORKER_SOURCE)
 
     def test_efficiency_indexes_and_racing_triggers_work_on_sqlite(self):

@@ -33,7 +33,7 @@ function WelcomeModern() {
   const [q, setQ] = useState('');
   useHydratedTick(); // once live data lands, the hero features the registry's leading horse
   const meta = usePlatformMeta();
-  const totalHorses = meta?.horses && meta.horses > 0 ? meta.horses : REGISTRY_TOTAL;
+  const totalHorses = meta?.horses ?? REGISTRY_TOTAL;
   const hero = (isHydrated() && HORSES[0]) || horseById('nika')!;
   const search = (v: string) => go('/horses' + (v ? `?q=${encodeURIComponent(v)}` : ''));
   const nast = lang === 'fa' ? 'font-nastaliq' : '';
@@ -53,7 +53,7 @@ function WelcomeModern() {
     { q: 'Turkoman', label: tx('Turkoman', 'ترکمن') },
     { q: 'Caspian', label: tx('Caspian', 'خزری') },
   ];
-  const stats: [number, string][] = [[totalHorses, tx('registered horses', 'اسب ثبت‌شده')], [7, tx('generations of pedigree', 'نسل شجره')], [2, tx('languages · RTL ready', 'زبان · چیدمان راست‌به‌چپ')]];
+  const stats: [number | null, string][] = [[totalHorses, tx('registered horses', 'اسب ثبت‌شده')], [7, tx('generations of pedigree', 'نسل شجره')], [2, tx('languages · RTL ready', 'زبان · چیدمان راست‌به‌چپ')]];
 
   return (
     <Page phase="home">
@@ -109,7 +109,7 @@ function WelcomeModern() {
               <dl className="mt-4 grid max-w-xl grid-cols-3 gap-3 border-t border-line pt-3 sm:mt-6 sm:gap-4 sm:pt-4" aria-label={tx('The registry in numbers', 'ثبت ملی در یک نگاه')}>
                 {stats.map(([v, l], i) => (
                   <div key={l} className={cn('min-w-0', i > 0 && 'border-s border-line ps-3 sm:ps-4')}>
-                    <dd className="font-display text-xl font-semibold leading-none text-fg-navy-900 sm:text-[1.65rem]"><CountUp value={v} /></dd>
+                    <dd className="font-display text-xl font-semibold leading-none text-fg-navy-900 sm:text-[1.65rem]">{v === null ? "—" : <CountUp value={v} />}</dd>
                     <dt className="mt-1 text-[10.5px] font-medium leading-tight text-fg-navy-500 sm:mt-1.5 sm:text-[11px]">{l}</dt>
                   </div>
                 ))}
@@ -153,7 +153,7 @@ function WelcomeClassic() {
   const { tx, tr, lang, n } = useI18n();
   const [q, setQ] = useState('');
   const meta = usePlatformMeta();
-  const totalHorses = meta?.horses && meta.horses > 0 ? meta.horses : REGISTRY_TOTAL;
+  const totalHorses = meta?.horses ?? REGISTRY_TOTAL;
   const fa = lang === 'fa';
   const hero = horseById('nika')!;
   const search = (v: string) => go('/horses' + (v ? `?q=${encodeURIComponent(v)}` : ''));
@@ -166,7 +166,7 @@ function WelcomeClassic() {
     { to: '/sport', verb: tx('Compete', 'رقابت'), line: tx('Results linked to the horse’s ID, with the source of every placing shown.', 'نتایج متصل به شناسه اسب، با نمایش منبع هر رتبه.') },
     { to: '/horses/persian-star/pedigree', verb: tx('Preserve', 'حفظ'), line: tx('Lineages, DNA and records kept safe — and open to inspection for future generations.', 'تبارها، DNA و سوابق ایمن و قابل بررسی برای نسل‌های آینده.') },
   ];
-  const stats: [number, string][] = [[totalHorses, tx('registered horses', 'اسب ثبت‌شده')], [7, tx('generations of pedigree', 'نسل شجره')], [2, tx('languages · RTL ready', 'زبان · چیدمان راست‌به‌چپ')]];
+  const stats: [number | null, string][] = [[totalHorses, tx('registered horses', 'اسب ثبت‌شده')], [7, tx('generations of pedigree', 'نسل شجره')], [2, tx('languages · RTL ready', 'زبان · چیدمان راست‌به‌چپ')]];
 
   return (
     <Page phase="home">
@@ -208,7 +208,7 @@ function WelcomeClassic() {
 
         {/* ---- the registry in a sentence ---- */}
         <p className="mx-auto mt-9 max-w-2xl px-2 text-center font-display text-[1.15rem] italic leading-relaxed text-fg-navy-600">
-          {stats.map(([v, l], i) => <span key={l}>{i > 0 && <span className="mx-2 text-fg-gold-500" aria-hidden>◆</span>}<b className="stat-num not-italic font-semibold text-fg-navy-900"><CountUp value={v} /></b> {l}</span>)}
+          {stats.map(([v, l], i) => <span key={l}>{i > 0 && <span className="mx-2 text-fg-gold-500" aria-hidden>◆</span>}<b className="stat-num not-italic font-semibold text-fg-navy-900">{v === null ? "—" : <CountUp value={v} />}</b> {l}</span>)}
         </p>
 
         {/* ---- four columns ---- */}

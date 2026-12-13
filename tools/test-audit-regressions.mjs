@@ -74,7 +74,8 @@ try {
     assert.equal(media.canReadMedia(file,owner),true);assert.equal(media.canReadMedia(file,admin),true);
     assert.equal(media.canReadMedia({...file,verification:"federation_verified"}),false);
     assert.equal(media.canReadMedia({...file,media_type:"photo",role:"gallery",verification:"owner_submitted"}),false);
-    assert.equal(media.canReadMedia({...file,media_type:"photo",role:"gallery",verification:"owner_submitted",consent_state:"shared_public"}),true);
+    assert.equal(media.canReadMedia({...file,media_type:"photo",role:"gallery",verification:"owner_submitted",consent_state:"shared_public"}),false);
+    assert.equal(media.canReadMedia({...file,media_type:"photo",role:"gallery",mime_type:"image/jpeg",verification:"owner_submitted",consent_state:"shared_public"}),true);
     assert.equal(media.canReadMedia({...file,media_type:"photo",role:"gallery",verification:"rejected",consent_state:"shared_public"}),false);
   });
   await test("Farsi filenames are legal header values and cannot inject headers", () => {
@@ -104,7 +105,7 @@ try {
     assert.equal(pg("SELECT id FROM users WHERE email=?"),"SELECT id FROM users WHERE email=$1");
   });
   await test("null-class conflict expression maps to PostgreSQL COALESCE", () => {
-    assert.ok(pg("INSERT INTO t(a,b,c) VALUES(?,?,?) ON CONFLICT(a,b,IFNULL(c,'')) DO UPDATE SET c=excluded.c").includes("ON CONFLICT(a,b,COALESCE(c,''))"));
+    assert.ok(pg("INSERT INTO t(a,b,c) VALUES(?,?,?) ON CONFLICT(a,b,IFNULL(c,'')) DO UPDATE SET c=excluded.c").includes("ON CONFLICT(a,b,COALESCE(c, ''))"));
     assert.ok(pg("SELECT id FROM t WHERE datetime(expires_at)>datetime('now')").includes("::timestamptz"));
   });
   await test("recorded sex classification does not mistake female for male", () => {

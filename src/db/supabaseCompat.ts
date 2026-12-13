@@ -251,38 +251,61 @@ export function createSupabaseD1Database(
   const createClient = () => postgres(connectionString, REQUEST_CLIENT_OPTIONS);
   let client = createClient();
   let closed = false;
-  const recycleClient = async (dead: unknown): Promise<void> => {
-    try {
-      await (dead as { end?: (endOptions?: { timeout?: number }) => Promise<void> }).end?.({ timeout: 0.5 });
-    } catch { /* the socket is already unusable — that is the point */ }
-    if (!closed) client = createClient();
+  let activeOperations = 0;
+  // Recycle only on known transient transport/availability errors. SQLSTATE
+  // 42xxx (syntax/permission), validation, constraint, and arbitrary errors
+  // must never fan out to additional clients.
+  const isTransientReadFailure = (error: unknown): boolean => {
+    if (error instanceof SupabaseQueryDeadlineError) return true;
+    if (!error || typeof error !== "object" || !("code" in error)) return false;
+    const code = String(error.code);
+    return new Set(["08000", "08001", "08003", "08006", "08007", "57P01", "57P02", "57P03", "40001", "40P01", "ECONNRESET", "ECONNREFUSED", "EPIPE", "ETIMEDOUT", "CONNECT_TIMEOUT", "CONNECTION_CLOSED", "CONNECTION_DESTROYED", "CONNECTION_ENDED"]).has(code);
   };
   const withDeadline: DeadlineRunner = async (operation, deadlineMs, retryOnDeadline, run) => {
-    for (let attempt = 1; ; attempt++) {
-      const active = client as unknown as UnsafeCapable;
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      try {
-        return await Promise.race([
-          run(active),
-          new Promise<never>((_, reject) => {
-            timer = setTimeout(() => reject(new SupabaseQueryDeadlineError(operation, attempt)), deadlineMs);
-          }),
-        ]);
-      } catch (error) {
-        // Reads are idempotent, so a dead connection can be recycled and
-        // retried on a fresh client within the same request; writes never
-        // retry — they fail fast instead.
-        const retryable = retryOnDeadline && !closed && attempt <= 2
-          && !(error instanceof SupabaseQueryDeadlineError && error.attempt >= 3);
-        if (retryable) {
-          await recycleClient(active);
-          continue;
+    if (closed) throw new Error("Supabase request client is closed");
+    const deadlineAt = Date.now() + deadlineMs;
+    activeOperations++;
+    try {
+      for (let attempt = 1; ; attempt++) {
+        const active = client;
+        const remaining = deadlineAt - Date.now();
+        if (remaining <= 0 || closed) throw new SupabaseQueryDeadlineError(operation, attempt);
+        const attemptMs = retryOnDeadline && attempt === 1 ? Math.max(1, Math.floor(remaining * 0.7)) : remaining;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        try {
+          return await Promise.race([
+            run(active as unknown as UnsafeCapable),
+            new Promise<never>((_, reject) => {
+              timer = setTimeout(() => reject(new SupabaseQueryDeadlineError(operation, attempt)), attemptMs);
+            }),
+          ]);
+        } catch (error) {
+          if (!isTransientReadFailure(error) || closed || client !== active) throw error;
+          // Close admission before awaiting transport retirement. Do not recycle
+          // a shared request socket while another operation is still in flight.
+          const retryable = retryOnDeadline && attempt === 1 && activeOperations === 1;
+          closed = true;
+          let closeTimer: ReturnType<typeof setTimeout> | undefined;
+          let retired = false;
+          try {
+            const closeBudget = Math.max(0, Math.min(500, deadlineAt - Date.now()));
+            retired = await Promise.race([
+              Promise.resolve().then(() => active.end({ timeout: 0 })).then(() => true, () => false),
+              new Promise<boolean>((resolve) => { closeTimer = setTimeout(() => resolve(false), closeBudget); }),
+            ]);
+          } finally { if (closeTimer !== undefined) clearTimeout(closeTimer); }
+          if (retired && retryable && Date.now() < deadlineAt) {
+            client = createClient();
+            closed = false;
+            continue;
+          }
+          // Never replay a write or reuse an uncertain transport.
+          throw error;
+        } finally {
+          if (timer !== undefined) clearTimeout(timer);
         }
-        throw error;
-      } finally {
-        if (timer !== undefined) clearTimeout(timer);
       }
-    }
+    } finally { activeOperations--; }
   };
   const executeStatementWithDeadline = (sql: string, values: BoundValue[]): Promise<ExecOutcome> => {
     const retryable = mode === "read" || !isWriteSql(sql);
@@ -318,6 +341,7 @@ export function createSupabaseD1Database(
       // src/registry/mutationStatements.ts; the two-connection barrier
       // evidence script asserts the literals stay identical.
       const graphLock = statements[0]!.sql.trim() === PEDIGREE_GRAPH_LOCK_MARKER;
+      const searchPublish = statements[0]!.sql.trim() === "SELECT 1 AS search_publish_serializable";
       const body = graphLock ? statements.slice(1) : statements;
       // D1 batches are ordered transactions. Read-only PostgreSQL batches
       // additionally need a stable snapshot, not parallel autocommit reads.
@@ -371,7 +395,7 @@ export function createSupabaseD1Database(
           const runner = active as unknown as { begin: typeof client["begin"] };
           return mode === "read"
             ? runner.begin("isolation level repeatable read read only", executeBatch)
-            : runner.begin(executeBatch);
+            : searchPublish ? runner.begin("isolation level serializable", executeBatch) : runner.begin(executeBatch);
         },
       );
       return outcomes.map((outcome) => ({

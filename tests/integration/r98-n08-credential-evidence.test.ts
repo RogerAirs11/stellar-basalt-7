@@ -153,20 +153,23 @@ describe("R98-N08 pre-expiry reminders", () => {
 });
 
 describe("R98-N08 the honest badge", () => {
-  it("states what was checked, by whom, against which evidence, at what time — and never invents an issuer", async () => {
+  it("states what was checked without exposing private reviewer identities, notes or identifiers", async () => {
     const db = await openRealDatabase();
     await world(db);
     await db.exec(`
+      INSERT INTO directory_profiles(person_id,publication_consent,published_at) VALUES(1,1,CURRENT_TIMESTAMP);
       INSERT INTO person_credentials(id,person_id,role,issuer_name,identifier,issued_at,expires_at,verification_state,verified_by_user_id,verified_at,evidence_media_id,created_by_user_id)
       VALUES (401,1,'farrier','Federation','F-401','2026-01-01','2027-01-01','platform_reviewed','reviewer-1','2026-02-01 10:00:00',NULL,'holder-1');
     `);
     const badge = await credentialBadge(db, "person", 401);
-    const b = badge?.badge as Record<string, unknown>;
+    const b = badge!.badge;
     expect(b.role).toBe("farrier");
     expect(b.issuer_name).toBe("Federation");
     expect(b.what_was_checked).toContain("credential evidence");
     expect((b.checked_by as { kind: string }).kind).toBe("platform_reviewed");
-    expect((b.checked_by as { platform_reviewer: unknown }).platform_reviewer).toContain("reviewer-1");
+    expect(b.checked_by?.platform_reviewer).toBe("platform");
+    expect(JSON.stringify(b)).not.toContain("reviewer-1");
+    expect(b).not.toHaveProperty("identifier");
     expect(b.checked_at).toBe("2026-02-01 10:00:00");
     expect((b.evidence as { present: boolean }).present).toBe(false); // honest: no evidence attached
     expect(b.recorded_period).toBe("within_recorded_dates");
@@ -176,9 +179,12 @@ describe("R98-N08 the honest badge", () => {
     // A revoked credential badge reports the revocation, never a silent state.
     await db.exec("UPDATE person_credentials SET revoked_at=datetime('now'),revoke_reason='withdrawn by issuer letter' WHERE id=401");
     const revokedBadge = await credentialBadge(db, "person", 401);
-    const rb = revokedBadge?.badge as Record<string, unknown>;
+    const rb = revokedBadge!.badge;
     expect(rb.recorded_period).toBe("revoked");
-    expect((rb.revoked as { reason: string }).reason).toBe("withdrawn by issuer letter");
+    expect(rb.revoked?.at).toBeTruthy();
+    expect(JSON.stringify(rb)).not.toContain("withdrawn by issuer letter");
+    await db.exec("UPDATE directory_profiles SET publication_consent=0 WHERE person_id=1");
+    expect(await credentialBadge(db, "person", 401)).toBeNull();
     expect(isCurrentlyQualified(rb.recorded_period as never)).toBe(false);
   });
 

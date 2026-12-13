@@ -3,7 +3,7 @@ import { normalizeText } from "./normalize";
 import { isSupabaseD1Database } from "../db/supabaseCompat";
 
 type SearchSource = {
-  id: number; name_latin: string; name_native: string | null;
+  id: number; row_version: number; last_mutation_id: string | null; name_latin: string; name_native: string | null;
   register_no: string | null; uel_no: string | null; life_number: string | null;
   birth_place_desc: string | null; imported_from_desc: string | null; birth_year: number | null;
   sex_desc: string | null; color_desc: string | null; breed_desc: string | null;
@@ -12,69 +12,93 @@ type SearchSource = {
   importers: string | null; passport_receivers: string | null; aliases: string | null;
 };
 
-export async function refreshHorseSearch(db: D1Database, horseId: number): Promise<void> {
-  const row = await db.prepare(`
+// This exact marker requests a serializable PostgreSQL write transaction;
+// it is an ordinary harmless SELECT on SQLite/D1/Turso.
+const SEARCH_PUBLISH_MARKER = "SELECT 1 AS search_publish_serializable";
+function searchSourceSql(postgres: boolean): string {
+  const personName = "trim(COALESCE(p.name_latin,'') || ' ' || COALESCE(p.name_native,''))";
+  const people = (role: string) => {
+    const from = `FROM horse_people hp JOIN people p ON p.id=hp.person_id WHERE hp.horse_id=h.id AND hp.role='${role}' AND p.deleted_at IS NULL`;
+    return postgres ? `(SELECT string_agg(${personName},' ' ORDER BY hp.person_id) ${from})`
+      : `(SELECT group_concat(value,' ') FROM (SELECT ${personName} AS value ${from} ORDER BY hp.person_id))`;
+  };
+  const aliases = postgres ? "(SELECT string_agg(a.alias,' ' ORDER BY a.id) FROM horse_aliases a WHERE a.horse_id=h.id)"
+    : "(SELECT group_concat(value,' ') FROM (SELECT a.alias AS value FROM horse_aliases a WHERE a.horse_id=h.id ORDER BY a.id))";
+  return `
     SELECT h.id,h.name_latin,h.name_native,h.register_no,h.uel_no,h.life_number,
-           h.birth_place_desc,h.imported_from_desc,h.birth_year,h.sex_desc,h.color_desc,h.breed_desc,h.main_strain_desc,h.sub_strain_desc,
+           h.birth_place_desc,h.imported_from_desc,h.birth_year,h.sex_desc,h.color_desc,h.breed_desc,h.main_strain_desc,h.sub_strain_desc,h.row_version,h.last_mutation_id,
            trim(COALESCE(f.name_latin,'') || ' ' || COALESCE(f.name_native,'')) AS father_name,
            trim(COALESCE(m.name_latin,'') || ' ' || COALESCE(m.name_native,'')) AS mother_name,
-           (SELECT group_concat(trim(COALESCE(p.name_latin,'') || ' ' || COALESCE(p.name_native,'')),' ') FROM horse_people hp JOIN people p ON p.id=hp.person_id WHERE hp.horse_id=h.id AND hp.role='owner' AND p.deleted_at IS NULL) AS owners,
-           (SELECT group_concat(trim(COALESCE(p.name_latin,'') || ' ' || COALESCE(p.name_native,'')),' ') FROM horse_people hp JOIN people p ON p.id=hp.person_id WHERE hp.horse_id=h.id AND hp.role='breeder' AND p.deleted_at IS NULL) AS breeders,
-           (SELECT group_concat(trim(COALESCE(p.name_latin,'') || ' ' || COALESCE(p.name_native,'')),' ') FROM horse_people hp JOIN people p ON p.id=hp.person_id WHERE hp.horse_id=h.id AND hp.role='importer' AND p.deleted_at IS NULL) AS importers,
-           (SELECT group_concat(trim(COALESCE(p.name_latin,'') || ' ' || COALESCE(p.name_native,'')),' ') FROM horse_people hp JOIN people p ON p.id=hp.person_id WHERE hp.horse_id=h.id AND hp.role='passport_receiver' AND p.deleted_at IS NULL) AS passport_receivers,
-           (SELECT group_concat(a.alias,' ') FROM horse_aliases a WHERE a.horse_id=h.id) AS aliases
+           ${people("owner")} AS owners,
+           ${people("breeder")} AS breeders,
+           ${people("importer")} AS importers,
+           ${people("passport_receiver")} AS passport_receivers,
+           ${aliases} AS aliases
     FROM horses h LEFT JOIN horses f ON f.id=h.father_id AND f.deleted_at IS NULL AND f.is_active=1 LEFT JOIN horses m ON m.id=h.mother_id AND m.deleted_at IS NULL AND m.is_active=1
     WHERE h.id=? AND h.deleted_at IS NULL AND h.is_active=1
-  `).bind(horseId).first<SearchSource>();
+  `;
+}
+const SOURCE_KEYS = ["id", "row_version", "last_mutation_id", "name_latin", "name_native", "register_no", "uel_no", "life_number", "birth_place_desc", "imported_from_desc", "birth_year", "sex_desc", "color_desc", "breed_desc", "main_strain_desc", "sub_strain_desc", "father_name", "mother_name", "owners", "breeders", "importers", "passport_receivers", "aliases"] as const satisfies readonly (keyof SearchSource)[];
+const PENDING_JOURNAL = `entity_type='horse' AND search_status='pending' AND status IN ('intent','committed') AND (entity_id=? OR id=(SELECT last_mutation_id FROM horses WHERE id=?))`;
+const MAX_JOURNAL_ACK = 20;
 
-  // Delete the FTS rows before their external-content source row. This ordering
-  // is valid for the original standalone FTS layout and is required by the
-  // optimized D1 serving layout, where both indexes use horse_search_source as
-  // external content. Deleting the source first can leave stale FTS postings.
-  // Postgres (Supabase) has no FTS5 shadow tables — search is served from
-  // horse_search_source via tsvector + pg_trgm — so only the source row is
-  // refreshed there.
-  if (isSupabaseD1Database(db)) {
-    await db.batch([
-      db.prepare("DELETE FROM horse_search_source WHERE horse_id=?").bind(horseId),
-    ]);
-  } else {
-    await db.batch([
-      db.prepare("DELETE FROM horse_search_fts WHERE rowid=?").bind(horseId),
-      db.prepare("DELETE FROM horse_search_trigram WHERE rowid=?").bind(horseId),
-      db.prepare("DELETE FROM horse_search_source WHERE horse_id=?").bind(horseId),
-    ]);
+/** Read/normalize outside the write transaction, then compare the actual
+ * projection inputs inside the same atomic publication/acknowledgement batch.
+ * A failed fence leaves the queue and journal pending; never acknowledge a
+ * newer mutation that was not observed before reading the source. A bounded
+ * batch is safe to retry after inspection, not by replaying an uncertain write.
+ * Related source fields (parents, people, aliases) are compared as well as
+ * row_version, since not every related edit increments the horse version. */
+export async function refreshHorseSearch(db: D1Database, horseId: number): Promise<boolean> {
+  const pending = await db.prepare(`SELECT id FROM canonical_mutation_log WHERE ${PENDING_JOURNAL} ORDER BY created_at,id LIMIT ?`)
+    .bind(String(horseId),horseId,MAX_JOURNAL_ACK).all<{ id: string }>();
+  const postgres = isSupabaseD1Database(db);
+  const sourceSql = searchSourceSql(postgres);
+  const row = await db.prepare(sourceSql).bind(horseId).first<SearchSource>();
+  const guard = row
+    ? `EXISTS(SELECT 1 FROM (${sourceSql}) AS source WHERE ${SOURCE_KEYS.map(key=>`source.${key} IS ?`).join(" AND ")})`
+    : `NOT EXISTS(SELECT 1 FROM horses WHERE id=? AND deleted_at IS NULL AND is_active=1)`;
+  const fence = row ? [horseId, ...SOURCE_KEYS.map(key=>row[key] ?? null)] : [horseId];
+  const statements: D1PreparedStatement[] = [];
+  if (postgres) statements.push(db.prepare(SEARCH_PUBLISH_MARKER));
+  // Keep external-content FTS deletes before the source deletion. All deletes,
+  // inserts, and acknowledgements are one transaction, not two visible batches.
+  if (!postgres) {
+    statements.push(db.prepare(`DELETE FROM horse_search_fts WHERE rowid=? AND ${guard}`).bind(horseId,...fence),
+      db.prepare(`DELETE FROM horse_search_trigram WHERE rowid=? AND ${guard}`).bind(horseId,...fence));
   }
-  if (!row) return;
+  statements.push(db.prepare(`DELETE FROM horse_search_source WHERE horse_id=? AND ${guard}`).bind(horseId,...fence));
+  if (row) {
+    const nameLatin = normalizeText(row.name_latin);
+    const nameNative = normalizeText(row.name_native);
+    const identifiers = normalizeText([row.register_no].filter(Boolean).join(" "));
+    const owners = normalizeText(row.owners);
+    const breeders = normalizeText(row.breeders);
+    const importers = normalizeText(row.importers);
+    const passportReceivers = normalizeText(row.passport_receivers);
+    const aliases = normalizeText(row.aliases);
+    const fatherName = normalizeText(row.father_name);
+    const motherName = normalizeText(row.mother_name);
+    const places = normalizeText([row.birth_place_desc,row.imported_from_desc].filter(Boolean).join(" "));
+    const breed = normalizeText([row.breed_desc,row.main_strain_desc,row.sub_strain_desc].filter(Boolean).join(" "));
+    const allText = normalizeText([row.id,nameLatin,nameNative,identifiers,owners,breeders,importers,passportReceivers,aliases,fatherName,motherName,places,breed,row.birth_year,row.sex_desc,row.color_desc].filter((v) => v !== null && v !== undefined).join(" "));
 
-  const nameLatin = normalizeText(row.name_latin);
-  const nameNative = normalizeText(row.name_native);
-  const identifiers = normalizeText([row.register_no].filter(Boolean).join(" "));
-  const owners = normalizeText(row.owners);
-  const breeders = normalizeText(row.breeders);
-  const importers = normalizeText(row.importers);
-  const passportReceivers = normalizeText(row.passport_receivers);
-  const aliases = normalizeText(row.aliases);
-  const fatherName = normalizeText(row.father_name);
-  const motherName = normalizeText(row.mother_name);
-  const places = normalizeText([row.birth_place_desc,row.imported_from_desc].filter(Boolean).join(" "));
-  const breed = normalizeText([row.breed_desc,row.main_strain_desc,row.sub_strain_desc].filter(Boolean).join(" "));
-  const allText = normalizeText([row.id,nameLatin,nameNative,identifiers,owners,breeders,importers,passportReceivers,aliases,fatherName,motherName,places,breed,row.birth_year,row.sex_desc,row.color_desc].filter((v) => v !== null && v !== undefined).join(" "));
-
-  if (isSupabaseD1Database(db)) {
-    await db.batch([
-      db.prepare(`INSERT INTO horse_search_source(horse_id,name_latin,name_native,identifiers,owners,breeders,father_name,mother_name,places,breed,all_text)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?)`).bind(row.id,nameLatin,nameNative,identifiers,owners,breeders,fatherName,motherName,places,breed,allText),
-    ]);
-  } else {
-    await db.batch([
-      db.prepare(`INSERT INTO horse_search_source(horse_id,name_latin,name_native,identifiers,owners,breeders,father_name,mother_name,places,breed,all_text)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?)`).bind(row.id,nameLatin,nameNative,identifiers,owners,breeders,fatherName,motherName,places,breed,allText),
-      db.prepare(`INSERT INTO horse_search_fts(rowid,name_latin,name_native,identifiers,owners,breeders,father_name,mother_name,places,breed,all_text)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?)`).bind(row.id,nameLatin,nameNative,identifiers,owners,breeders,fatherName,motherName,places,breed,allText),
-      db.prepare("INSERT INTO horse_search_trigram(rowid,all_text) VALUES(?,?)").bind(row.id,allText),
-    ]);
+    const values = [row.id,nameLatin,nameNative,identifiers,owners,breeders,fatherName,motherName,places,breed,allText];
+    const projection = `SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE ${guard}`;
+    statements.push(db.prepare(`INSERT INTO horse_search_source(horse_id,name_latin,name_native,identifiers,owners,breeders,father_name,mother_name,places,breed,all_text) ${projection}`).bind(...values,...fence));
+    if (!postgres) {
+      statements.push(db.prepare(`INSERT INTO horse_search_fts(rowid,name_latin,name_native,identifiers,owners,breeders,father_name,mother_name,places,breed,all_text) ${projection}`).bind(...values,...fence),
+        db.prepare(`INSERT INTO horse_search_trigram(rowid,all_text) SELECT ?,? WHERE ${guard}`).bind(row.id,allText,...fence));
+    }
   }
+  const ids = pending.results.map(item=>item.id);
+  if (ids.length) statements.push(db.prepare(`UPDATE canonical_mutation_log SET search_status='complete',updated_at=CURRENT_TIMESTAMP WHERE ${PENDING_JOURNAL} AND id IN (${ids.map(()=>"?").join(",")}) AND ${guard}`)
+    .bind(String(horseId),horseId,...ids,...fence));
+  statements.push(db.prepare(`DELETE FROM horse_search_reindex_queue WHERE horse_id=? AND NOT EXISTS(SELECT 1 FROM canonical_mutation_log WHERE ${PENDING_JOURNAL}) AND ${guard}`)
+    .bind(horseId,String(horseId),horseId,...fence));
+  statements.push(db.prepare(`SELECT 1 AS published WHERE ${guard}`).bind(...fence));
+  const results = await db.batch(statements);
+  return Number((results.at(-1)?.results[0] as { published?: number } | undefined)?.published ?? 0) === 1;
 }
 
 export async function queueChildSearchRefresh(db: D1Database, parentId: number, reason = "parent_name_changed"): Promise<number> {
@@ -92,12 +116,8 @@ export async function processSearchReindexQueue(db: D1Database, limit = 3): Prom
   let processed = 0; let failed = 0;
   for (const job of jobs.results) {
     try {
-      await refreshHorseSearch(db, job.horse_id);
-      await db.batch([
-        db.prepare("DELETE FROM horse_search_reindex_queue WHERE horse_id=?").bind(job.horse_id),
-        db.prepare(`UPDATE canonical_mutation_log SET search_status='complete',updated_at=CURRENT_TIMESTAMP WHERE entity_type='horse' AND search_status='pending' AND (CAST(entity_id AS INTEGER)=? OR id=(SELECT last_mutation_id FROM horses WHERE id=?))`).bind(job.horse_id,job.horse_id),
-      ]);
-      processed++;
+      if (await refreshHorseSearch(db, job.horse_id)) processed++;
+      else failed++; // changed source: retain durable work for a later pass
     } catch (cause) {
       failed++;
       const message = cause instanceof Error ? cause.message.slice(0,500) : "unknown reindex error";

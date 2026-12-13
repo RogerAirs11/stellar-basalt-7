@@ -378,6 +378,14 @@ export function compileRegistryQuery(url: URL, limits: RegistryQueryLimits = {},
   const hasFilters = where !== "h.deleted_at IS NULL";
   const precomputedCountLookup = !precomputedCountDisqualified && countCandidates.length === 1 ? countCandidates[0] : null;
 
+  // D1 supports at most 100 bound parameters per statement. Reserve two
+  // for LIMIT/OFFSET (also used by export and the AI registry broker).
+  // Use the same contract on every provider; never silently drop predicates.
+  if (bindings.length > 98) {
+    throw new HttpError(400, "query_too_complex", "Use fewer search terms or filters", {
+      maxBindings: 98, actualBindings: bindings.length,
+    });
+  }
   return {
     where,
     bindings,
@@ -415,14 +423,14 @@ function compileStructuredSearchPredicates(parsed: ReturnType<typeof parseSearch
   const bindings: Array<string | number> = [];
   const containsAlternatives = (expression: string, values: string[] | undefined) => {
     if (!values?.length) return;
-    const alternatives = values.map((value) => { bindings.push(`%${normalizeText(value)}%`); return `${expression} LIKE ?`; });
+    const alternatives = values.map((value) => { bindings.push(d1ContainsLikePattern(normalizeText(value), "structured filter")); return `${expression} LIKE ?`; });
     clauses.push(`(${alternatives.join(" OR ")})`);
   };
   const searchSourceAlternatives = (columns: string[], values: string[] | undefined) => {
     if (!values?.length) return;
     const alternatives: string[] = [];
     for (const value of values) {
-      const pattern = `%${normalizeText(value)}%`;
+      const pattern = d1ContainsLikePattern(normalizeText(value), "structured filter");
       alternatives.push(`(${columns.map((column) => `s_filter.${column} LIKE ?`).join(" OR ")})`);
       for (let n = 0; n < columns.length; n++) bindings.push(pattern);
     }
@@ -432,7 +440,7 @@ function compileStructuredSearchPredicates(parsed: ReturnType<typeof parseSearch
     if (!values?.length) return;
     const alternatives: string[] = [];
     for (const value of values) {
-      const pattern = `%${normalizeText(value)}%`;
+      const pattern = d1ContainsLikePattern(normalizeText(value), "structured filter");
       alternatives.push("(LOWER(COALESCE(p_filter.name_latin,'')) LIKE ? OR COALESCE(p_filter.name_native,'') LIKE ?)");
       bindings.push(pattern, pattern);
     }
@@ -446,12 +454,12 @@ function compileStructuredSearchPredicates(parsed: ReturnType<typeof parseSearch
   for (const side of ["father", "mother"] as const) {
     const values = parsed.fields[side];
     if (!values?.length) continue;
-    clauses.push(`(${values.map(value => { const pattern = `%${normalizeText(value)}%`; bindings.push(pattern, pattern); return publicParentMatch(side); }).join(" OR ")})`);
+    clauses.push(`(${values.map(value => { const pattern = d1ContainsLikePattern(normalizeText(value), "structured filter"); bindings.push(pattern, pattern); return publicParentMatch(side); }).join(" OR ")})`);
   }
   // An old FTS row may still contain a withdrawn parent or private identifier.
   // Every free term must also match facts that the current public view exposes.
   for (const value of parsed.freeTokens) {
-    const pattern = `%${normalizeText(value)}%`;
+    const pattern = d1ContainsLikePattern(normalizeText(value), "structured filter");
     clauses.push(`(LOWER(COALESCE(h.name_latin,'') || ' ' || COALESCE(h.name_native,'') || ' ' || COALESCE(h.register_no,'') || ' ' || COALESCE(h.birth_place_desc,'') || ' ' || COALESCE(h.breed_desc,'') || ' ' || COALESCE(h.sex_desc,'') || ' ' || COALESCE(h.color_desc,'') || ' ' || COALESCE(h.birth_year,0)) LIKE ?
       OR EXISTS(SELECT 1 FROM horse_search_source public_search WHERE public_search.horse_id=h.id AND
         (COALESCE(public_search.name_latin,'') || ' ' || COALESCE(public_search.name_native,'') || ' ' || COALESCE(public_search.owners,'') || ' ' || COALESCE(public_search.breeders,'') || ' ' || COALESCE(public_search.places,'') || ' ' || COALESCE(public_search.breed,'')) LIKE ?)

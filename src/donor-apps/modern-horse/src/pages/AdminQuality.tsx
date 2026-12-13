@@ -37,8 +37,8 @@ export function AdminQuality() {
     else if (r.err === 'note_required') setMsg({ tone: 'amber', t: tx('Add a resolution note (at least 3 characters).', 'یادداشت رفع را بنویسید (دست‌کم ۳ نویسه).') });
   };
   const scan = () => {
-    const r = quality.scan();
-    setMsg({ tone: r.created ? 'blue' : 'green', t: r.created ? tx(`Scan finished: ${r.created} new issues seeded.`, `اسکن پایان یافت: ${n(r.created)} مورد جدید ثبت شد.`) : tx('Scan finished: nothing new — re-runs never duplicate an issue.', 'اسکن پایان یافت: مورد جدیدی نیست — اجرای دوباره هرگز مورد تکراری نمی‌سازد.') });
+    quality.scan();
+    setMsg({ tone: 'amber', t: tx('No authoritative scan service is connected. No findings were created.', 'سرویس اسکن معتبر متصل نیست. هیچ موردی ثبت نشد.') });
   };
 
   return (

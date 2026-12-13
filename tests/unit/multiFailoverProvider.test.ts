@@ -94,10 +94,10 @@ describe("d1_primary_with_read_failover policy & multi-tier routing", () => {
     ).rejects.toMatchObject({ status: 503, code: "database_unavailable" });
   });
 
-  it("admits expensive read limiter when D1 counter fails under d1_primary_with_read_failover while keeping auth/write fail-closed", async () => {
+  it("fails closed for expensive, auth and write when the durable counter fails under d1_primary_with_read_failover", async () => {
     const brokenD1 = makeD1Stub({ failQuery: true });
     const env = baseEnv(brokenD1);
-    await expect(enforceRateLimit(new Request("https://registry.example/api/search?q=test"), env, "expensive")).resolves.toBeUndefined();
+    await expect(enforceRateLimit(new Request("https://registry.example/api/search?q=test"), env, "expensive")).rejects.toMatchObject({ status: 503, code: "rate_limiter_unavailable" });
     await expect(enforceRateLimit(new Request("https://registry.example/api/auth/login", { method: "POST" }), env, "auth")).rejects.toMatchObject({ status: 503, code: "rate_limiter_unavailable" });
     await expect(enforceRateLimit(new Request("https://registry.example/api/horses", { method: "POST" }), env, "write")).rejects.toMatchObject({ status: 503, code: "rate_limiter_unavailable" });
   });

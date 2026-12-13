@@ -21,6 +21,7 @@
 
 import { z } from "zod";
 import { HttpError, json, readJson } from "../api/http";
+import { isPasswordResetForm, passwordResetPage, readPasswordResetForm, requirePasswordResetOrigin } from "./passwordResetPage";
 import { hashPassword, verifyPassword } from "./password";
 import { getEmailProvider, emailMessageFor, emailActionUrl } from "../notifications/email";
 import type { D1Database } from "@cloudflare/workers-types";
@@ -173,8 +174,15 @@ export async function confirmPasswordReset(
   request: Request,
 ): Promise<Response> {
   void env;
-  const parsed = RecoverConfirmSchema.safeParse(await readJson<unknown>(request, 8 * 1024));
-  if (!parsed.success) throw new HttpError(400, "invalid_request", "Token or new password failed validation");
+  requirePasswordResetOrigin(request);
+  const browserForm = isPasswordResetForm(request);
+  const body = browserForm ? await readPasswordResetForm(request) : await readJson<unknown>(request, 8 * 1024);
+  if (body instanceof Response) return body;
+  const parsed = RecoverConfirmSchema.safeParse(body);
+  if (!parsed.success) {
+    if (browserForm) return passwordResetPage("", "invalid");
+    throw new HttpError(400, "invalid_request", "Token or new password failed validation");
+  }
 
   // Expensive password derivation occurs BEFORE the single-use capability is
   // claimed, so a hashing failure can never burn the reset token.
@@ -187,6 +195,7 @@ export async function confirmPasswordReset(
     db.prepare(REVOKE_SESSIONS_FOR_RESET_CLAIM_SQL).bind(tokenHash, operationId),
   ]);
   if (Number(results[0]?.meta.changes ?? 0) !== 1) {
+    if (browserForm) return passwordResetPage("", "invalid");
     throw new HttpError(400, "invalid_token", "Reset link is invalid, expired, or already used");
   }
   // A successful claim must identify one active FK-backed user. Treat anything
@@ -196,6 +205,7 @@ export async function confirmPasswordReset(
   if (Number(results[1]?.meta.changes ?? 0) !== 1) {
     throw new HttpError(500, "reset_invariant_failed", "Password reset could not be completed safely");
   }
+  if (browserForm) return passwordResetPage("", "success");
   return json({ reset: true, notice: "Password updated. All previous sign-ins have been revoked; sign in again." });
 }
 

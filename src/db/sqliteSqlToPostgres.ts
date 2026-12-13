@@ -126,6 +126,10 @@ export function sqliteSqlToPostgres(input: string): string {
         value = appendSqlClause(value, "ON CONFLICT DO NOTHING", true);
     value = replaceSqlCode(value, /\b([A-Za-z_][A-Za-z0-9_.]*)\s*=\s*(\?\d*)\s+COLLATE\s+NOCASE\b/gi, (m) => `LOWER(${m[1]})=LOWER(${m[2]})`);
     value = replaceSqlCode(value, /\s+COLLATE\s+NOCASE\b/gi, () => "");
+    // SQLite value IS / IS NOT is null-safe equality. PostgreSQL accepts
+    // IS NULL/TRUE/FALSE, but not IS $n. Translate bound operands only.
+    value = replaceSqlCode(value, /\bIS\s+(NOT\s+)?(\?\d*)(?![\w?])/gi,
+        (m) => `IS ${m[1] ? "" : "NOT "}DISTINCT FROM ${m[2]}`);
     value = replaceSqlCode(value, /\bLIKE\b/gi, () => "ILIKE");
     return postgresParameters(value);
 }

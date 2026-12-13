@@ -19,7 +19,7 @@ import type { L } from './i18n';
  */
 
 export const PAGE_SIZE = 100;
-export const HYDRATE_PAGES = 8;
+
 
 /* Decorative imagery: the platform records no profile photos yet, so every
  * horse shows one of the donor's own stud photographs as decorative art.
@@ -179,46 +179,19 @@ function applyRows(rows: RegistryRow[], total: number | null) {
   }
 }
 
-/** Fetch the significance-ranked slice of the real registry. Runs once at
- * boot; the app renders the donor's demo set until this resolves (or fails
- * silently — the demo app stays fully usable either way). */
+/** Load one bounded preview page. A failed request requires an explicit retry;
+ * never fan out further pages or bypass a quota response with automatic retries. */
 export async function hydrateRegistry(): Promise<void> {
   if (hydrateStarted) return;
   hydrateStarted = true;
   setBrowseState('loading');
   try {
-    // One retry with short backoff — mobile networks and free-tier edges flake.
-    const fetchFirst = async (): Promise<Response> => {
-      let lastErr: unknown = null;
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          const res = await fetch(`/api/horses?sort=importance&limit=${PAGE_SIZE}&offset=0`, { signal: AbortSignal.timeout(15000), headers: { accept: 'application/json' } });
-          if (res.ok || (res.status >= 400 && res.status < 500)) return res;
-          lastErr = new Error(`browse ${res.status}`);
-        } catch (e) { lastErr = e; }
-        if (attempt === 0) await new Promise((r) => setTimeout(r, 1500));
-      }
-      throw lastErr instanceof Error ? lastErr : new Error('browse failed');
-    };
-    const first = await fetchFirst();
-    if (!first.ok) throw new Error(`browse ${first.status}`);
-    const head = await first.json() as { rows: RegistryRow[]; total: number };
-    const total = typeof head.total === 'number' ? head.total : null;
-    if (!Array.isArray(head.rows)) throw new Error('Invalid registry response');
-    // Do not wait for seven optional pages before displaying genuine records.
+    const res = await fetch(`/api/horses?sort=importance&limit=${PAGE_SIZE}&offset=0`, { signal: AbortSignal.timeout(15000), headers: { accept: 'application/json' } });
+    if (!res.ok) throw new Error(`browse ${res.status}`);
+    const head = await res.json() as { rows: RegistryRow[]; total?: number };
+    if (!Array.isArray(head.rows) || head.rows.length > PAGE_SIZE) throw new Error('Invalid registry response');
+    const total = typeof head.total === 'number' && Number.isSafeInteger(head.total) && head.total >= head.rows.length ? head.total : null;
     applyRows(head.rows,total); markHydrated(); setBrowseState('ready');
-    const pages = head.rows.length < PAGE_SIZE ? 1 : Math.min(HYDRATE_PAGES, Math.ceil((total ?? HYDRATE_PAGES * PAGE_SIZE) / PAGE_SIZE));
-    const rest = await Promise.all(
-      Array.from({ length: Math.max(0,pages - 1) }, (_, k) => k + 1).map(async (page) => {
-        try {
-          const res = await fetch(`/api/horses?sort=importance&limit=${PAGE_SIZE}&offset=${page * PAGE_SIZE}`, { headers: { accept: 'application/json' } });
-          if (!res.ok) return [] as RegistryRow[];
-          const body = await res.json() as { rows: RegistryRow[] };
-          return body.rows ?? [];
-        } catch { return [] as RegistryRow[]; }
-      }),
-    );
-    if (rest.some(page => page.length)) { applyRows([...head.rows, ...rest.flat()], total); hydratedSubs.forEach(fn => fn()); }
   } catch { if (!hydrateDone) { hydrateStarted = false; setBrowseState('failed'); } }
 }
 
@@ -234,18 +207,18 @@ async function hydrateMeta(): Promise<void> {
   if (metaStarted) return;
   metaStarted = true;
   try {
-    const res = await fetch('/api/platform/meta', { headers: { accept: 'application/json' } });
+    const res = await fetch('/api/platform/meta', { signal: AbortSignal.timeout(15000), headers: { accept: 'application/json' } });
     if (!res.ok) return;
     const body = await res.json() as { stats?: Record<string, number> };
     const s = body.stats;
     if (!s) return;
-    platformMeta = {
-      horses: s.horses ?? 0, people: s.people ?? 0, ownerLinks: s.ownerLinks ?? 0, breederLinks: s.breederLinks ?? 0,
-      horsesWithBothParents: s.horsesWithBothParents ?? 0, horsesWithDnaData: s.horsesWithDnaData ?? 0,
-    };
-    if (platformMeta.horses > 0) setRegistryTotal(platformMeta.horses);
+    const keys = ['horses','people','ownerLinks','breederLinks','horsesWithBothParents','horsesWithDnaData'] as const;
+    if (!keys.every(key => Number.isSafeInteger(s[key]) && s[key] >= 0)) return;
+    platformMeta = { horses: s.horses, people: s.people, ownerLinks: s.ownerLinks, breederLinks: s.breederLinks,
+      horsesWithBothParents: s.horsesWithBothParents, horsesWithDnaData: s.horsesWithDnaData };
+    setRegistryTotal(platformMeta.horses);
     metaSubs.forEach((fn) => fn());
-  } catch { /* offline: demo numbers stay */ }
+  } catch { /* offline: keep statistics unavailable */ }
 }
 export function usePlatformMeta(): PlatformMeta | null {
   const [v, setV] = useState<PlatformMeta | null>(platformMeta);

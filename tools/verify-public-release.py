@@ -39,7 +39,7 @@ def main():
     assert 'no-store' in headers.get('Cache-Control','')
     status, headers, body = read('/api/registry/facets')
     assert status == 200 and 'no-store' in headers.get('Cache-Control','')
-    assert headers.get('x-registry-facet-source') in ('published','live-public-sql')
+    assert headers.get('x-registry-facet-source') == 'published'
     status, headers, body = read('/api/analytics/registry')
     assert status == 409 and 'no-store' in headers.get('Cache-Control','')
     status, _, _ = read('/api/admin/horses/13611/merge-preview');assert status in (401,403)

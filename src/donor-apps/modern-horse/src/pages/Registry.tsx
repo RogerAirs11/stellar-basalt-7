@@ -63,7 +63,7 @@ export function Registry({ tab, query }: { tab: 'search' | 'register'; query: UR
   useHydratedTick(); // the live total replaces the demo count once hydration lands
   const { tx, n } = useI18n();
   const leaves = getNav(tx)[0].leaves;
-  const tabs = [{ ...leaves[0], badge: browseState === 'ready' ? n(REGISTRY_TOTAL) : undefined }, { ...leaves[1] }];
+  const tabs = [{ ...leaves[0], badge: browseState === 'ready' && REGISTRY_TOTAL !== null ? n(REGISTRY_TOTAL) : undefined }, { ...leaves[1] }];
   return (
     <Page
       phase="registry"
@@ -277,7 +277,7 @@ function Explorer({ qParam }: { qParam: string }) {
   const body = live.failed && !results.length ? <div className="panel p-4" role="status">{tx('National search unavailable. No matches in the loaded records.', 'جستجوی سراسری در دسترس نیست. در پرونده‌های بارگذاری‌شده نتیجه‌ای پیدا نشد.')}</div> : searching && !results.length ? (
     <div className="panel grid place-items-center border-dashed px-6 py-16 text-center"><Search className="h-9 w-9 animate-pulse text-od-navy-300" /><div className="mt-3 font-semibold">{tx('Searching the national registry…', 'در حال جستجوی ثبت ملی…')}</div></div>
   ) : !results.length ? (
-    <div className="panel grid place-items-center border-dashed px-6 py-16 text-center"><SearchX className="h-9 w-9 text-od-navy-300" /><div className="mt-3 font-semibold">{tx('No horses match your search', 'اسبی با این جستجو یافت نشد')}</div><button onClick={() => setF(init)} className="mt-2 text-sm font-semibold text-fg-sky-700 hover:underline">{tx('Clear all filters', 'پاک کردن همه فیلترها')}</button></div>
+    <div className="panel grid place-items-center border-dashed px-6 py-16 text-center"><SearchX className="h-9 w-9 text-od-navy-300" /><div className="mt-3 font-semibold">{tx('No matches in these loaded results', 'در نتایج بارگذاری‌شده موردی یافت نشد')}</div><button onClick={() => setF(init)} className="mt-2 text-sm font-semibold text-fg-sky-700 hover:underline">{tx('Clear all filters', 'پاک کردن همه فیلترها')}</button></div>
   ) : view === 'cards' ? (
     <div className="auto-grid" style={{ '--min': '208px' } as React.CSSProperties}>{rows.map((h, i) => <HorseCard key={h.id} horse={h} index={i} via={viaL(h.id)} />)}</div>
   ) : view === 'table' ? (
@@ -290,6 +290,7 @@ function Explorer({ qParam }: { qParam: string }) {
 
   return (
     <div className="flex min-h-0 flex-col gap-2.5 lg:flex-1">
+      <p className="text-sm text-fg-navy-600" role="status">{tx('Limited preview: local filters and counts cover the loaded records, plus limited national search matches when searching. For complete server-side filtering and pagination, use the registry browser.', 'پیش‌نمایش محدود: فیلترها و شمارش‌ها فقط پرونده‌های بارگذاری‌شده و نتایج محدود جست‌وجوی سراسری را پوشش می‌دهند. برای فیلتر و صفحه‌بندی کامل از مرورگر ثبت استفاده کنید.')}{' '}<a className="underline" href="/browse">{tx('Open registry browser','مرورگر ثبت')}</a></p>
       {live.failed && results.length > 0 && <p role="status" className="text-sm">{tx('National search unavailable. Showing matches from loaded records only.', 'جستجوی سراسری در دسترس نیست. فقط نتایج پرونده‌های بارگذاری‌شده نمایش داده می‌شود.')}</p>}
       <div className="panel flex shrink-0 flex-wrap items-center gap-2 p-2">
         <div className="relative basis-full sm:min-w-[190px] sm:flex-1 sm:basis-auto">
@@ -325,7 +326,7 @@ function Explorer({ qParam }: { qParam: string }) {
           {panelOn && <div className="panel mb-2.5 animate-enter p-3"><Facets f={f} setF={setF} counts={counts} /></div>}
           <div className="mb-2 flex shrink-0 flex-wrap items-center gap-1.5 px-0.5 text-[13px] text-fg-navy-600">
             {/* R159 phone: the pager's "1–24 of 89,872" already carries the total — the duplicate count row collapses on phones, leaving only filter chips when they exist */}
-            <span className="max-sm:hidden"><b className="text-base text-fg-navy-900">{n(results.length)}</b> {tx('horses', 'اسب')}</span>
+            <span className="max-sm:hidden"><b className="text-base text-fg-navy-900">{n(results.length)}</b> {tx('loaded matches', 'نتایج بارگذاری‌شده')}</span>
             {!railOn && chips.map((c) => <button key={c.k} onClick={c.clear} className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-fg-sky-800 transition hover:bg-sky-200">{c.l}<X className="h-3 w-3" /></button>)}
             {active > 0 && <button onClick={() => setF(init)} className="ms-1 text-[11px] font-semibold text-fg-sky-700 underline-offset-2 hover:underline">{tx('Clear all', 'پاک کردن همه')}</button>}
             {previewOn && <span className="ms-auto hidden text-[11px] text-fg-navy-400 xl:inline">{tx('Click once to preview · click again to open', 'یک‌بار کلیک: پیش‌نمایش · دوباره: باز کردن')}</span>}

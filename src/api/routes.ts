@@ -1,6 +1,6 @@
 import { databaseReadMemo, servingCounts } from "../db/servingCounts";
 import { publicBrowseBatchWithLookup } from "../db/publicBrowseBatch";
-import { parsePublicFacetsRow, readPublicFacets, type PublicFacetsRow } from "../db/publicFacets";
+import { registryFacets } from "./modules/publicFacets";
 import { readPublicMeta } from "../db/publicMeta";
 import { readPublicPeopleReady } from "../db/publicPeople";
 import {horseSourceDetails} from './modules/sourceDetails';
@@ -77,6 +77,7 @@ import { createWorkspace, myWorkspaces, workspaceDashboard, addWorkspaceHorse, b
 import { createDossier, myDossiers, createDossierLink, revokeDossierLink, revokeDossier, viewDossierByToken } from "./modules/dossiers";
 import { register, verifyEmail, requestOtp, verifyOtp } from "./modules/authExt";
 import { requestPasswordReset, confirmPasswordReset, changePassword, revokeOtherSessions } from "../auth/recovery";
+import { passwordResetPage } from "../auth/passwordResetPage";
 import { duplicateCheck, registryCertificateSvg, recordCertificateIssuance, verifyCertificateCode } from "./modules/registryExtras";
 import { createAttestation, createIssuer, grantIssuerMembership, listHorseAttestations, listIssuers, revokeAttestation, revokeIssuerMembership, supersedeAttestation, grantIssuerScopeHandler, suspendIssuerScopeHandler, resumeIssuerScopeHandler, revokeIssuerScopeHandler, transitionIssuerStatusHandler, trustQueueHandler, trustLabelsHandler, verifyAttestationHandler, attestationSnapshotHandler } from "../trust/attestations";
 import { claimApprovalGrantStatement, horseActionsForViewer, requireHorseAction, revokeHorseGrant, revokeOrganizationMembership } from "../access/horseAccess";
@@ -234,6 +235,9 @@ export async function routeApi(request: Request, env: Env): Promise<Response> {
   // class + per-account protection), exactly like every other /api route.
   if (path === "/api/auth/recover/request" && method === "POST") {
     return requestPasswordReset(env.DB, env as unknown as Record<string, unknown>, request);
+  }
+  if (path === "/api/auth/recover/confirm" && method === "GET") {
+    return passwordResetPage(url.searchParams.get("token") ?? "");
   }
   if (path === "/api/auth/recover/confirm" && method === "POST") {
     return confirmPasswordReset(env.DB, env as unknown as Record<string, unknown>, request);
@@ -1363,51 +1367,6 @@ async function registryAnalytics(db: D1Database): Promise<Response> {
   } catch {
     return error(503, "analytics_unavailable", "Registry analytics snapshot is unavailable; rebuild derived analytics for this database revision");
   }
-}
-
-async function registryFacets(db: D1Database): Promise<Response> {
-  // Broad legacy summaries have no verified audience policy. Facets use only
-  // their separately fenced public snapshot, or the live public predicates.
-  const snapshot = await readPublicFacets(db);
-  if (snapshot) return json({ ...snapshot.facets, snapshotStale: false, snapshotSource: "public-facets", audiencePolicy: "public-active-v1", facetRevision: snapshot.revision, generatedAt: snapshot.generatedAt }, {
-    headers: { "cache-control": "private, no-store", vary: "Cookie", "x-registry-facet-source": "published" },
-  });
-  if (isSupabaseD1Database(db)) {
-    try {
-      const pgRow = await db.prepare(`
-        SELECT f.epoch,f.revision,f.payload_json
-        FROM registry_state s
-        JOIN registry_public_facet_state f ON f.id=1
-        WHERE s.id=1 AND s.analytics_stale=0 AND s.canonical_revision=0
-          AND f.audience_policy='public-active-v1' AND f.payload_revision=f.revision
-      `).first<PublicFacetsRow>();
-      const pgSnapshot = parsePublicFacetsRow(pgRow);
-      if (pgSnapshot) return json({ ...pgSnapshot.facets, snapshotStale: false, snapshotSource: "public-facets", audiencePolicy: "public-active-v1", facetRevision: pgSnapshot.revision, generatedAt: pgSnapshot.generatedAt }, {
-        headers: { "cache-control": "private, no-store", vary: "Cookie", "x-registry-facet-source": "published-pg" },
-      });
-    } catch (error) {
-      if (!/relation\s+"?registry_(?:public_facet_state|state)"?\s+does not exist/i.test(String(error))) throw error;
-    }
-  }
-  const [breeds, sexes, places, colors, mainStrains, importedFrom, decades, lifecycle, flags] = await db.batch([
-    db.prepare(`SELECT breed_desc AS value,COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1 AND ${meaningfulSourceTextSql("breed_desc")} GROUP BY breed_desc ORDER BY count DESC,value COLLATE NOCASE LIMIT 40`),
-    db.prepare(`SELECT sex_desc AS value,COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1 AND ${meaningfulSourceTextSql("sex_desc")} GROUP BY sex_desc ORDER BY count DESC,value COLLATE NOCASE LIMIT 20`),
-    db.prepare(`SELECT birth_place_desc AS value,COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1 AND ${meaningfulSourceTextSql("birth_place_desc")} GROUP BY birth_place_desc ORDER BY count DESC,value COLLATE NOCASE LIMIT 40`),
-    db.prepare(`SELECT color_desc AS value,COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1 AND ${meaningfulSourceTextSql("color_desc")} GROUP BY color_desc ORDER BY count DESC,value COLLATE NOCASE LIMIT 40`),
-    db.prepare(`SELECT main_strain_desc AS value,COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1 AND ${meaningfulSourceTextSql("main_strain_desc")} GROUP BY main_strain_desc ORDER BY count DESC,value COLLATE NOCASE LIMIT 40`),
-    db.prepare(`SELECT imported_from_desc AS value,COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1 AND is_imported=1 AND ${meaningfulSourceTextSql("imported_from_desc")} GROUP BY imported_from_desc ORDER BY count DESC,value COLLATE NOCASE LIMIT 40`),
-    db.prepare("SELECT CAST(birth_year/10 AS INTEGER)*10 AS value,COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1 AND birth_year BETWEEN 1500 AND 2200 GROUP BY CAST(birth_year/10 AS INTEGER)*10 ORDER BY value DESC LIMIT 80"),
-    db.prepare("SELECT CASE WHEN is_dead=1 THEN 'deceased' WHEN is_active=1 THEN 'active' ELSE 'inactive' END AS value,COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1 GROUP BY CASE WHEN is_dead=1 THEN 'deceased' WHEN is_active=1 THEN 'active' ELSE 'inactive' END ORDER BY count DESC"),
-    db.prepare(`SELECT value,count FROM (
-      SELECT 'imported' AS value,COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1 AND is_imported=1
-      UNION ALL SELECT 'sport',COUNT(*) FROM horses WHERE deleted_at IS NULL AND is_active=1 AND is_sport=1
-      UNION ALL SELECT 'stallion',COUNT(*) FROM horses WHERE deleted_at IS NULL AND is_active=1 AND is_stallion=1
-      UNION ALL SELECT 'sport_card',COUNT(*) FROM horses WHERE deleted_at IS NULL AND is_active=1 AND has_sport_card=1
-    )`),
-  ]);
-  return json({ breeds: breeds.results, sexes: sexes.results, places: places.results, colors: colors.results, mainStrains: mainStrains.results, importedFrom: importedFrom.results, decades: decades.results, lifecycle: lifecycle.results, flags: flags.results }, {
-    headers: { "cache-control": "private, no-store", vary: "Cookie", "x-registry-facet-source": "live-public-sql" },
-  });
 }
 
 async function publicQualitySummary(db: D1Database): Promise<Response> {

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { HttpError, json, readJson, readTextBody } from "../http";
 import { createSession, sessionCookie, isSecureRequest } from "../../auth/session";
 import { capabilitiesForRole } from "../../auth/capabilities";
+import { consumeEmailToken } from "../../auth/emailVerification";
 import { hashPassword } from "../../auth/password";
 import { CLAIM_OTP_ATTEMPT_SQL, isProductionAuth, normalizeAuthDigits, normalizeIranianPhone, requireDemoOtpEnvironment } from "../../auth/publicAuthPolicy";
 import { getSmsProvider } from "../../notifications/sms";
@@ -9,6 +10,7 @@ import { getEmailProvider, emailMessageFor, emailActionUrl } from "../../notific
 import { outboxStatement, outboxEventKey, maskRecipient } from "../../notifications/outbox";
 import type { D1Database } from "@cloudflare/workers-types";
 
+export { CLAIM_EMAIL_VERIFICATION_SQL, VERIFY_USER_FOR_EMAIL_CLAIM_SQL, consumeEmailToken } from "../../auth/emailVerification";
 export { normalizeIranianPhone } from "../../auth/publicAuthPolicy";
 export { hashPassword } from "../../auth/password";
 
@@ -178,29 +180,6 @@ async function readJsonFormOrBody(request: Request, maxBytes: number): Promise<u
   return readJson<unknown>(request, maxBytes);
 }
 
-/**
- * T13 / packet finding F17: compare-and-set consumption. ONE conditional
- * UPDATE claims and consumes the token atomically — concurrent double-clicks,
- * prefetchers and replays cannot both win (the loser's UPDATE matches zero
- * rows). Scope is signup verification only; password-reset tokens are
- * consumed exclusively by their own endpoint with the same CAS doctrine.
- */
-export const CLAIM_EMAIL_VERIFICATION_SQL = `
-  UPDATE email_verifications
-  SET consumed_at=CURRENT_TIMESTAMP
-  WHERE token_hash=? AND purpose='signup'
-    AND consumed_at IS NULL
-    AND datetime(expires_at)>datetime('now')
-  RETURNING user_id
-`;
-
-async function consumeEmailToken(db: D1Database, token: string): Promise<boolean> {
-  const tokenHash = await sha256Hex(token);
-  const claimed = await db.prepare(CLAIM_EMAIL_VERIFICATION_SQL).bind(tokenHash).first<{ user_id: string }>();
-  if (!claimed) return false;
-  await db.prepare("UPDATE users SET email_verified_at=CURRENT_TIMESTAMP WHERE id=?").bind(claimed.user_id).run();
-  return true;
-}
 
 function verificationPage(success: boolean, env: { SESSION_COOKIE_NAME: string }): string {
   const title = success ? "ایمیل تأیید شد ✓" : "لینک نامعتبر است";

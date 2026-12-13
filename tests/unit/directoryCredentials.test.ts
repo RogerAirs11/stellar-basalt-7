@@ -95,7 +95,7 @@ function makeDb(script: {
   };
   const answerAll = (sql: string): { results: unknown[] } => {
     if (sql.includes("FROM directory_profiles dp")) return { results: script.profiles ?? [] };
-    if (sql.includes("FROM person_credentials WHERE person_id=?")) return { results: script.credentials ?? [] };
+    if (sql.includes("FROM person_credentials c JOIN people p")) return { results: script.credentials ?? [] };
     return { results: [] };
   };
   interface Builder {
@@ -189,6 +189,7 @@ describe("P11 public directory projection", () => {
     const body = (await response.json()) as { credentials: Array<Record<string, unknown>>; active_credentials: Array<Record<string, unknown>> };
     expect(body.credentials.length).toBe(2);                        // history remains
     const expired = body.credentials.find((credential) => credential.role === "judge")!;
+    expect(expired.identifier).toBeNull();
     expect(expired.is_active).toBe(false);                          // active badge lost
     expect(expired.verification_level).toBe("platform_reviewed");
     expect(body.active_credentials.length).toBe(1);                 // only the unexpired one

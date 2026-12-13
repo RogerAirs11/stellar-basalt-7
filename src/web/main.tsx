@@ -736,6 +736,7 @@ function BrowsePage({navigate,health,platform,platformMeta,user,permissions}:{na
   const [rows,setRows]=useState<Horse[]>([]);
   const registryQueryKeyRef=useRef("");
   const [facets,setFacets]=useState<RegistryFacetsResponse|null>(null);
+  const [facetsUnavailable,setFacetsUnavailable]=useState(false);
   const [facetBreed,setFacetBreed]=useState(()=>initialUrl.breed);
   const [facetSex,setFacetSex]=useState(()=>initialUrl.sex);
   const [facetLifecycle,setFacetLifecycle]=useState(()=>initialUrl.lifecycle);
@@ -775,7 +776,7 @@ function BrowsePage({navigate,health,platform,platformMeta,user,permissions}:{na
   useEffect(()=>{const onPop=()=>{registryQueryKeyRef.current="";const next=parseRegistryUrlState(location.search);setFilter(next.q);setAppliedFilter(next.q);setAdvanced({...next.advanced});setAppliedAdvanced({...next.advanced});setFacetBreed(next.breed);setFacetSex(next.sex);setFacetLifecycle(next.lifecycle);setFacetColor(next.color);setFacetStrain(next.mainStrain);setFacetImportedFrom(next.importedFrom);setFacetDecade(next.decade);setFacetFlag(next.flag);setSort(next.sort);setDir(next.dir);setOffset(next.offset);setQueryMode(next.mode)};addEventListener("popstate",onPop);return()=>removeEventListener("popstate",onPop)},[]);
   // R40: the advanced panel is a temporary side rail — Escape always dismisses it.
   useEffect(()=>{if(!advancedOpen)return;const onKey=(event:KeyboardEvent)=>{if(event.key==="Escape")setAdvancedOpen(false)};addEventListener("keydown",onKey);return()=>removeEventListener("keydown",onKey)},[advancedOpen]);
-  useEffect(()=>{if(!advancedOpen||facets)return;const controller=new AbortController();platform.registry.facets({signal:controller.signal}).then(result=>{if(!controller.signal.aborted)setFacets(result)}).catch(()=>{});return()=>controller.abort();},[advancedOpen,facets,platform]);
+  useEffect(()=>{if(!advancedOpen||facets)return;const controller=new AbortController();setFacetsUnavailable(false);platform.registry.facets({signal:controller.signal}).then(result=>{if(!controller.signal.aborted)setFacets(result)}).catch(()=>{if(!controller.signal.aborted)setFacetsUnavailable(true)});return()=>controller.abort();},[advancedOpen,facets,platform]);
   // Restored URL state is already applied. Only an actual draft edit resets its page.
   useEffect(()=>{if(filter.trim()===appliedFilter)return;const timer=setTimeout(()=>{setOffset(0);setAppliedFilter(filter.trim())},180);return()=>clearTimeout(timer)},[filter,appliedFilter]);
   useEffect(()=>{if((Object.keys(EMPTY_ADVANCED_REGISTRY_SEARCH) as Array<keyof AdvancedRegistrySearch>).every(key=>advanced[key]===appliedAdvanced[key]))return;const timer=setTimeout(()=>{setOffset(0);setAppliedAdvanced({...advanced})},180);return()=>clearTimeout(timer)},[advanced,appliedAdvanced]);
@@ -924,6 +925,7 @@ function BrowsePage({navigate,health,platform,platformMeta,user,permissions}:{na
               <button type="button" className="ghost adv-rail-clear" onClick={clearAdvanced} disabled={!advancedActive}>{t("advanced.clear")}</button>
             </footer>
           </section>
+          {!facets&&<p role="status">{facetsUnavailable?uiText(locale,"Filter options temporarily unavailable. Exact fields still work. Reopen the panel to retry.","گزینه‌های فیلتر موقتاً در دسترس نیستند. جست‌وجوی دقیق همچنان فعال است."):uiText(locale,"Loading filter options…","در حال بارگیری گزینه‌های فیلتر…")}</p>}
           {facets&&<section className="adv-rail-section" data-h-surface-role="panel" aria-label={t("browse.facets")}>
             <header className="adv-rail-section-head">
               <span className="adv-rail-index" aria-hidden="true">02</span>

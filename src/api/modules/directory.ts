@@ -125,8 +125,10 @@ export async function directoryPersonDetail(db: D1Database, personId: number): P
     throw new HttpError(404, "not_published", "This profile is not published (consent withdrawn or never given)");
   }
   const credentials = await db.prepare(`
-    SELECT id, role, issuer_name, identifier, issued_at, expires_at, verification_state, revoked_at, row_version
-    FROM person_credentials WHERE person_id=? ORDER BY role, id
+    SELECT c.id,c.role,c.issuer_name,c.issued_at,c.expires_at,c.verification_state,c.revoked_at,c.row_version
+    FROM person_credentials c JOIN people p ON p.id=c.person_id
+    JOIN directory_profiles dp ON dp.person_id=p.id
+    WHERE c.person_id=? AND p.deleted_at IS NULL AND dp.publication_consent=1 ORDER BY c.role,c.id
   `).bind(personId).all();
   // Honesty: an expired credential loses its active state but STAYS in the
   // history — never silently dropped, never shown as active.
@@ -136,7 +138,7 @@ export async function directoryPersonDetail(db: D1Database, personId: number): P
       id: record.id,
       role: record.role,
       issuer_name: record.issuer_name,
-      identifier: record.identifier,
+      identifier: null, // Raw credential identifiers are private.
       issued_at: record.issued_at ?? null,
       expires_at: record.expires_at ?? null,
       is_active: credentialPeriod(record) === "within_recorded_dates",

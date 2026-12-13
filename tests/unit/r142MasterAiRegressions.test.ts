@@ -51,19 +51,10 @@ describe("R142-B01 pairing projection disclosure gate", () => {
 });
 
 describe("R142-B02 edge cache refresh writes + stale containment", () => {
-  it("makes storeEdgeCopies an awaited operation used by the revalidation path", () => {
+  it("does not serve shared mutable API copies or refresh them outside admission", () => {
     const worker = readFileSync("src/worker.ts", "utf8");
-    expect(worker).toContain("async function storeEdgeCopies(");
-    expect(worker).toContain("await storeEdgeCopies(request, cache, secured.clone(), cacheTtl);");
-    // the request path must still schedule it inside waitUntil (non-blocking)
-    expect(worker).toContain("ctx?.waitUntil(storeEdgeCopies(");
-  });
-
-  it("limits stale retrieval and storage to the current fresh-cache allowlist", () => {
-    const worker = readFileSync("src/worker.ts", "utf8");
-    expect(worker).toContain("function staleEligible(");
-    expect(worker).toContain("return edgeCacheTtl(pathname) !== null;");
-    expect(worker).toContain("...(staleOk ? [cache.put(edgeStaleKey(request), forStale).catch(() => undefined)] : []),");
+    expect(worker).not.toMatch(/revalidateEdgeCache|storeEdgeCopies|cachesDefault|edgeStaleKey/);
+    expect(worker.indexOf("await enforceRateLimit(request, env, kind)")).toBeLessThan(worker.indexOf("await resolveDatabaseForRequest(request, env)"));
   });
 
   it("purges the horse's edge copies when a disclosure is withdrawn", () => {

@@ -282,16 +282,11 @@ describe("F18: missing rate-limiter bindings fail closed in production", () => {
     }
   });
 
-  // R156 availability amendment: D1 is only the FAILOVER database (canonical
-  // primary + write target is Supabase). When the D1 counter write fails in
-  // production (free-tier daily row-write quota, error 7500, ...), the auth
-  // class keeps the honest 503, but the expensive/write classes must admit —
-  // the binding limiter still applies at the edge and mutations proceed to the
-  // healthy primary instead of the whole platform 503ing off a failover DB.
-  describe("R156: D1 counter failure with bindings present", () => {
+  // Strict free-tier admission: edge limits are not an independent durable ledger.
+  describe("D1 counter failure with bindings present", () => {
     const limiterEnv = () => ({
       APP_ENV: "production",
-      DB_PROVIDER_MODE: "supabase_full", // Explicit secondary limiter-store exception.
+      DB_PROVIDER_MODE: "supabase_full",
       PUBLIC_RATE_LIMITER: { limit: () => ({ success: true }) },
       AUTH_RATE_LIMITER: { limit: () => ({ success: true }) },
       EXPENSIVE_RATE_LIMITER: { limit: () => ({ success: true }) },
@@ -312,14 +307,14 @@ describe("F18: missing rate-limiter bindings fail closed in production", () => {
         .rejects.toMatchObject({ status: 503, code: "rate_limiter_unavailable" });
     });
 
-    it("expensive class admits so pedigree/relationship reads survive a D1 outage", async () => {
+    it("expensive class fails closed without a durable counter", async () => {
       await expect(enforceRateLimit(new Request("https://registry.example/api/horses/1/pedigree"), limiterEnv(), "expensive"))
-        .resolves.toBeUndefined();
+        .rejects.toMatchObject({ status: 503, code: "rate_limiter_unavailable" });
     });
 
-    it("write class admits so mutations route to the healthy canonical primary", async () => {
+    it("write class fails closed without a durable counter", async () => {
       await expect(enforceRateLimit(new Request("https://registry.example/api/horses", { method: "POST" }), limiterEnv(), "write"))
-        .resolves.toBeUndefined();
+        .rejects.toMatchObject({ status: 503, code: "rate_limiter_unavailable" });
     });
   });
 });

@@ -85,11 +85,9 @@ export async function settleCanonicalHorseMutation(
   try {
     await db.prepare("INSERT OR IGNORE INTO horse_search_reindex_queue(horse_id,reason) VALUES(?,?)")
       .bind(horseId,"canonical_mutation_pending").run();
+    // Publication and bounded journal acknowledgement are now atomic. If a
+    // concurrent edit changed the source, keep the queued work pending.
     await refreshHorseSearch(db, horseId);
-    await db.batch([
-      db.prepare("DELETE FROM horse_search_reindex_queue WHERE horse_id=?").bind(horseId),
-      db.prepare("UPDATE canonical_mutation_log SET search_status='complete',last_error=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(mutationId),
-    ]);
   } catch (cause) {
     await recordMutationPendingError(db, mutationId, cause);
   }

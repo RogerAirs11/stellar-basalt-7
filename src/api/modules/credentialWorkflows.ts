@@ -35,7 +35,7 @@ export async function getCredentialReviewQueue(request: Request, env: Env): Prom
 export async function getCredentialBadge(_request: Request, env: Env, subject: string, credentialId: number): Promise<Response> {
   const badge = await credentialBadge(env.DB, parseSubject(subject), credentialId);
   if (!badge) throw new HttpError(404, "not_found", "Credential not found");
-  return json(badge);
+  return json(badge, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 const RenewalSchema = z.object({
@@ -110,6 +110,7 @@ export async function myExpiringCredentials(request: Request, env: Env): Promise
     FROM organization_credentials c JOIN organizations o ON o.id=c.organization_id
     JOIN organization_memberships m ON m.organization_id=o.id
     WHERE o.status='active' AND c.revoked_at IS NULL AND c.expires_at IS NOT NULL AND m.user_id=? AND m.status='active' AND m.revoked_at IS NULL
+      AND datetime(m.valid_from)<=datetime('now')
       AND (m.valid_until IS NULL OR datetime(m.valid_until)>datetime('now'))
       AND date(c.expires_at) BETWEEN date('now') AND date('now','+60 days')
     ORDER BY c.expires_at ASC LIMIT 50`).bind(auth.user.id).all<Record<string, unknown>>();

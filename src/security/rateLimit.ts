@@ -23,10 +23,9 @@ import { normalizeIranianPhone, isProductionAuth } from "../auth/publicAuthPolic
  * the bindings everywhere: production without a binding = honest 503, and a
  * broken counter must never open the credential surface.
  *
- * Historical R156 allowed non-auth counter failure when D1 was only a
- * secondary limiter store. Current D1-primary and unknown modes fail closed:
- * the same quota/outage affects canonical operations. Only explicit
- * supabase_full/turso_full retains secondary-store availability behavior.
+ * Strict demo containment supersedes the historical R156 secondary-store
+ * exception. Production auth/write/expensive admission requires the durable
+ * counter in every provider mode until an independent ledger is qualified.
  */
 
 /** Per-class per-minute budgets (mirrors the binding configuration). */
@@ -66,19 +65,13 @@ async function enforceD1Window(db: D1Database, env: Env, key: string, limit: num
     count = Number(raw);
     if (!Number.isSafeInteger(count) || count < 1) throw new Error("Invalid rate-limit counter result");
   } catch (cause) {
-    // F18: the credential surface stays fail-closed in production.
-    const mode = env.DB_PROVIDER_MODE ?? "";
-    const expensiveReadFailoverAdmit =
-      kind === "expensive" &&
-      ["d1_primary_with_read_failover", "supabase_primary_with_read_failover", "turso_primary_with_read_failover"].includes(mode);
-    if (isProductionAuth(env) && !expensiveReadFailoverAdmit && (kind === "auth" || !["supabase_full", "turso_full"].includes(mode))) {
-      throw new HttpError(503, "rate_limiter_unavailable", "The service is temporarily unavailable; please try again shortly.");
-    }
-    // Secondary-store availability exception requires an explicit non-D1
-    // canonical mode. It is not a blanket production fail-open policy.
+    // Production has no proven independent global admission ledger when
+    // D1's durable counter fails. Edge limits alone are not that ledger.
+    // Allow only the ordinary public class (which never enters this function);
+    // all costly reads, mutations and authentication fail closed in every mode.
     if (isProductionAuth(env)) {
-      console.warn("D1 rate-limit counter unavailable — admitting (binding limiter still active)", { kind, errorType: safeErrorCategory(cause) });
-      return;
+      console.warn("Durable rate-limit counter unavailable", { kind, errorType: safeErrorCategory(cause) });
+      throw new HttpError(503, "rate_limiter_unavailable", "The service is temporarily unavailable; please try again shortly.");
     }
     console.warn("D1 rate-limit counter failed (non-production: admitting request)", { errorType: safeErrorCategory(cause) });
     return;
@@ -146,6 +139,10 @@ export async function enforceAccountLoginLimit(request: Request, env: Env): Prom
     }
     return;
   }
+
+  // A reset confirmation authenticates a single-use token, not an email.
+  // Keep its IP auth counter, but do not tee or JSON-probe the password form.
+  if (new URL(request.url).pathname === "/api/auth/recover/confirm") return;
 
   let identity: string | null = null;
   let accountKind = "login-account";

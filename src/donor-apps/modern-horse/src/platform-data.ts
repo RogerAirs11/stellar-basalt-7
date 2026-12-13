@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { HORSES, hash, horseById, type Horse } from './data';
+import { hash, horseById, type Horse } from './data';
 import { L } from './i18n';
 import { addDays, documentsOf, testsOf, TODAY } from './records';
 import { useRole } from './role';
@@ -37,39 +37,11 @@ export const QCODES: Record<string, { l: L; sev: Sev; lowRisk: boolean; rule: st
   MISSING_PHOTO_CREDIT: { l: L('Photo credit missing', 'اعتبار عکس ثبت نشده'), sev: 'info', lowRisk: true, rule: 'media v1' },
   ALIAS_UNSOURCED: { l: L('Alias without a source', 'نام مستعار بدون منبع'), sev: 'info', lowRisk: false, rule: 'aliases v1' },
 };
-const detailOf = (code: string, h: Horse): L => {
-  const m: Record<string, L> = {
-    SIRE_FEMALE: L(`The sire recorded for ${h.name.en} is a female horse.`, `پدر ثبت‌شده برای ${h.name.fa} یک اسب ماده است.`),
-    DAM_MALE: L(`The dam recorded for ${h.name.en} is a male horse.`, `مادر ثبت‌شده برای ${h.name.fa} یک اسب نر است.`),
-    REGISTER_NO_DUP: L(`${h.name.en} shares a register number with another record.`, `${h.name.fa} شماره ثبت مشترکی با رکورد دیگر دارد.`),
-    PARENT_BOTH_SIDES: L(`A parent of ${h.name.en} appears on both sides of the pedigree.`, `یکی از والدین ${h.name.fa} در هر دو سمت شجره دیده می‌شود.`),
-    BIRTH_DATE_CONTRADICTION: L(`Two sources give different birth dates for ${h.name.en}.`, `دو منبع برای ${h.name.fa} تاریخ تولد متفاوتی دارند.`),
-    PARENT_BIRTH_YEAR: L(`A parent of ${h.name.en} has a birth year later than the foal.`, `سال تولد یکی از والدین ${h.name.fa} پس از خود اسب است.`),
-    NAME_NORMALISED: L(`The name of ${h.name.en} mixes Arabic and Persian letter forms.`, `نام ${h.name.fa} شکل‌های حروف عربی و فارسی را ترکیب کرده است.`),
-    DIGITS_NORMALISED: L(`An identifier of ${h.name.en} was entered with Persian digits.`, `یک شناسه از ${h.name.fa} با ارقام فارسی وارد شده است.`),
-    MISSING_PHOTO_CREDIT: L(`The profile photo of ${h.name.en} has no visible credit.`, `عکس نمایه ${h.name.fa} اعتبار نمایان ندارد.`),
-    ALIAS_UNSOURCED: L(`An alias of ${h.name.en} has no recorded source.`, `یک نام مستعار ${h.name.fa} منبع ثبت‌شده ندارد.`),
-  };
-  return m[code];
-};
 export const ASSIGNEES = ['Ali Rezaei', 'Mina Karimi', 'Reza Najafi', 'Sara Kamali'];
 const CODE_KEYS = Object.keys(QCODES);
-const WEIGHTED = ['SIRE_FEMALE', 'SIRE_FEMALE', 'DAM_MALE', 'DAM_MALE', 'REGISTER_NO_DUP', 'PARENT_BOTH_SIDES', 'BIRTH_DATE_CONTRADICTION', 'BIRTH_DATE_CONTRADICTION', 'PARENT_BIRTH_YEAR', 'PARENT_BIRTH_YEAR', 'PARENT_BIRTH_YEAR', 'NAME_NORMALISED', 'NAME_NORMALISED', 'DIGITS_NORMALISED', 'DIGITS_NORMALISED', 'MISSING_PHOTO_CREDIT', 'MISSING_PHOTO_CREDIT', 'ALIAS_UNSOURCED'];
-const seedIssue = (k: number): QIssue => {
-  const code = WEIGHTED[hash('qc' + k) % WEIGHTED.length];
-  const h = HORSES[hash('qh' + k) % HORSES.length];
-  const r = hash('qs' + k) % 100;
-  const status: QStatus = r < 64 ? 'open' : r < 80 ? 'assigned' : 'resolved';
-  const who = ASSIGNEES[hash('qa' + k) % ASSIGNEES.length];
-  const day = String(2 + (hash('qd' + k) % 12)).padStart(2, '0');
-  const at = `2025-04-${day} 08:${String(10 + (k % 40))}`;
-  const events: QEvent[] = [{ kind: 'detected', by: 'corpus-scan', at, note: QCODES[code].rule }];
-  if (status !== 'open') events.push({ kind: 'assigned', by: 'Ali Rezaei', at: `2025-04-${day} 11:05`, note: who });
-  if (status === 'resolved') events.push({ kind: 'resolved', by: who, at: `2025-04-${String(+day + 1).padStart(2, '0')} 09:30`, note: code.endsWith('FEMALE') || code.endsWith('MALE') ? 'Parent corrected after studbook check' : 'Normalised and confirmed' });
-  return { id: `DQ-${1000 + k}`, code, sev: QCODES[code].sev, status, horse: h.id, detail: detailOf(code, h), source: 'corpus-scan', rule: QCODES[code].rule, assignee: status === 'open' ? undefined : who, events };
-};
-const qStore = createStore<QIssue[]>(Array.from({ length: 64 }, (_, k) => seedIssue(k)));
-let scanned = false;
+// Never attach a synthetic quality allegation to a live registry record.
+// Authorized server results with actual evidence must replace this preview.
+const qStore = createStore<QIssue[]>([]);
 export const useQuality = () => useStore(qStore);
 const stamp = () => `${TODAY} 10:42`;
 const patchIssue = (id: string, f: (i: QIssue) => QIssue) => qStore.set((a) => a.map((i) => (i.id === id ? f(i) : i)));
@@ -102,21 +74,11 @@ export const quality = {
     qStore.set((a) => a.map((i) => (ids.includes(i.id) ? { ...i, status: 'resolved' as QStatus, events: [...i.events, { kind: 'resolved' as const, by: 'You', at: stamp(), note: note.trim() }] } : i)));
     return { ok: true as const, count: rows.length };
   },
-  /** idempotent: per child-link dedupe, a re-run creates nothing new */
   scan() {
-    const have = new Set(qStore.get().map((i) => `${i.code}:${i.horse}`));
-    const found: QIssue[] = [];
-    ['SIRE_FEMALE', 'DAM_MALE', 'REGISTER_NO_DUP', 'PARENT_BOTH_SIDES', 'BIRTH_DATE_CONTRADICTION', 'PARENT_BIRTH_YEAR'].forEach((code, k) => {
-      const h = HORSES[120 + k * 3];
-      if (have.has(`${code}:${h.id}`)) return;
-      found.push({ id: `DQ-S${k + 1}`, code, sev: QCODES[code].sev, status: 'open', horse: h.id, detail: detailOf(code, h), source: 'corpus-scan', rule: QCODES[code].rule, events: [{ kind: 'detected', by: 'corpus-scan', at: stamp(), note: QCODES[code].rule }] });
-    });
-    if (found.length) qStore.set((a) => [...found, ...a]);
-    scanned = true;
-    return { created: found.length };
+    return { created: 0, available: false as const };
   },
 };
-export const scanDone = () => scanned;
+export const scanDone = () => false;
 export const qCodeKeys = CODE_KEYS;
 
 /* ================================================================== PROFESSIONAL ACCESS GRANTS */

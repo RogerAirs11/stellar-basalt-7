@@ -204,6 +204,7 @@ export function RegistryPage({view,favorites}:{view:EquiDataRuntime;favorites:Fa
       </div>
     </div>
     {advancedOpen&&view.capabilities.structuredSearch&&<section className="edx-advanced-filters" aria-label={L("Advanced registry filters","فیلترهای پیشرفته سامانه ثبت")}>
+      {facets.status === "error"&&<p role="status">{L("Filter options temporarily unavailable. Exact-field search still works.","گزینه‌های فیلتر موقتاً در دسترس نیستند. جست‌وجوی دقیق همچنان فعال است.")}</p>}
       <label>{L("Breed","نژاد")}<select value={breed} onChange={e=>setBreed(e.target.value)}><option value="">{L("All breeds","همه نژادها")}</option>{facets.data?.breeds.map(x=><option key={x.value} value={x.value}>{x.value} ({num(x.count,view.locale)})</option>)}</select></label>
       <label>{L("Sex","جنسیت")}<select value={sex} onChange={e=>setSex(e.target.value)}><option value="">{L("All sexes","همه جنسیت‌ها")}</option>{facets.data?.sexes.map(x=><option key={x.value} value={x.value}>{edxSexLabel(view.locale,x.value)} ({num(x.count,view.locale)})</option>)}</select></label>
       <label>{L("Birth place","محل تولد")}<select value={advanced.place} onChange={e=>setAdvancedField("place",e.target.value)}><option value="">{L("All birth places","همه محل‌های تولد")}</option>{facets.data?.places.map(x=><option key={x.value} value={x.value}>{x.value} ({num(x.count,view.locale)})</option>)}</select></label>

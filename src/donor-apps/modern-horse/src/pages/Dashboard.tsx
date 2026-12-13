@@ -89,11 +89,11 @@ export function Dashboard() {
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
               {([
                 [meta?.horses ?? REGISTRY_TOTAL, tx('Horses', 'اسب'), <FileCheck2 key="a" className="h-3.5 w-3.5" />, 'text-od-sky-300'],
-                [meta?.people ?? 12450, tx('Registered people', 'افراد ثبت‌شده'), <BadgeCheck key="b" className="h-3.5 w-3.5" />, 'text-od-indigo-300'],
-                [meta?.horsesWithDnaData ?? 9870, tx('DNA profiles', 'پروفایل DNA'), <Dna key="c" className="h-3.5 w-3.5" />, 'text-od-fuchsia-300'],
-                [meta?.horsesWithBothParents ?? 1240, tx('Parents on record', 'والدین در پرونده'), <ShieldCheck key="d" className="h-3.5 w-3.5" />, 'text-od-teal-300'],
-              ] as [number, string, ReactNode, string][]).map(([v, l, ic, c]) => (
-                <div key={l} className="rounded-xl border border-white/15 bg-navy-950/55 px-3 py-2 lg:glass lg:bg-transparent"><div className={cn('flex items-center gap-1.5 text-[11px] font-semibold', c)}>{ic}<span className="text-od-navy-100">{l}</span></div><div className="font-display text-xl font-semibold leading-tight"><CountUp value={v} /></div></div>
+                [meta?.people ?? null, tx('Registered people', 'افراد ثبت‌شده'), <BadgeCheck key="b" className="h-3.5 w-3.5" />, 'text-od-indigo-300'],
+                [meta?.horsesWithDnaData ?? null, tx('DNA profiles', 'پروفایل DNA'), <Dna key="c" className="h-3.5 w-3.5" />, 'text-od-fuchsia-300'],
+                [meta?.horsesWithBothParents ?? null, tx('Parents on record', 'والدین در پرونده'), <ShieldCheck key="d" className="h-3.5 w-3.5" />, 'text-od-teal-300'],
+              ] as [number | null, string, ReactNode, string][]).map(([v, l, ic, c]) => (
+                <div key={l} className="rounded-xl border border-white/15 bg-navy-950/55 px-3 py-2 lg:glass lg:bg-transparent"><div className={cn('flex items-center gap-1.5 text-[11px] font-semibold', c)}>{ic}<span className="text-od-navy-100">{l}</span></div><div className="font-display text-xl font-semibold leading-tight">{v === null ? "—" : <CountUp value={v} />}</div></div>
               ))}
             </div>
           </div>

@@ -6,7 +6,6 @@ import { readPublicFacets, PUBLIC_FACET_READ_SQL } from "../../src/db/publicFace
 import type { D1Database } from "@cloudflare/workers-types";
 const install = readFileSync(new URL("../../ops/d1/public-facets.sql", import.meta.url), "utf8");
 const publish = readFileSync(new URL("../../ops/d1/public-facets-publish.sql", import.meta.url), "utf8");
-const keys = ["breeds","sexes","places","colors","mainStrains","importedFrom","decades","lifecycle","flags"];
 async function setup() {
   const db = await openRealDatabase();
   await db.exec(`INSERT INTO horses(id,name_latin,is_active,breed_desc,sex_desc,birth_year) VALUES
@@ -20,12 +19,18 @@ async function facets(db: D1Database) {
   expect(response.status).toBe(200); expect(response.headers.get("cache-control")).toContain("no-store");
   return await response.json() as Record<string, any>;
 }
+async function unavailable(db: D1Database) {
+  const response = await routeApi(new Request("https://registry.test/api/registry/facets"), { DB: db, APP_ENV: "production" } as Env);
+  expect(response.status).toBe(503); expect(response.headers.get("cache-control")).toContain("no-store");
+  expect(response.headers.get("retry-after")).toBe("120");
+  const body=await response.json() as Record<string,any>;expect(body.error.code).toBe("public_facets_unavailable");expect(body.breeds).toBeUndefined();return body;
+}
 async function seed(db: D1Database) {
-  const live = await facets(db);
+  const live = { breeds:[{value:"Arabian",count:1},{value:"Caspian",count:1}], sexes:[{value:"Female",count:1},{value:"Male",count:1}], places:[],colors:[],mainStrains:[],importedFrom:[],decades:[{value:2010,count:1},{value:2000,count:1}],lifecycle:[{value:"active",count:2}],flags:["imported","sport","stallion","sport_card"].map(value=>({value,count:0})) };
   const state = await db.prepare("SELECT epoch,revision FROM registry_public_facet_state WHERE id=1").first<{epoch:string; revision:number}>();
   const envelope = { kind:"registry-public-facets", audiencePolicy:"public-active-v1", schemaVersion:"1.0.0", algorithmVersion:"1.0.0",
     ...state, publicHorseCount:2, generatedAt:"2026-12-01T00:00:00Z", contentSha256:"a".repeat(64), publicProjectionSha256:"b".repeat(64),
-    facets:Object.fromEntries(keys.map(k=>[k,live[k]])) };
+    facets:live };
   const triggerRows = await db.prepare("SELECT name,sql FROM sqlite_master WHERE type='trigger'").all<{name:string;sql:string}>();
   const ddl=Object.fromEntries(triggerRows.results.map(r=>[r.name,r.sql]));
   const result = await db.prepare(publish).bind(JSON.stringify(envelope), state!.revision,"public-active-v1",state!.epoch,state!.revision,
@@ -41,15 +46,15 @@ describe("separately fenced public-only facets",()=>{
     expect(JSON.stringify(body)).not.toMatch(/WITHHELD|DELETED/);
     expect(prepare.mock.calls.map(([sql])=>sql)).toEqual([PUBLIC_FACET_READ_SQL]);
   });
-  it("revokes labels immediately on withdrawal and falls back to exact public counts",async()=>{
+  it("revokes labels immediately on withdrawal without expensive visitor scans",async()=>{
     const db=await setup();await seed(db);await db.exec("UPDATE horses SET is_active=0 WHERE id=17901");
-    expect(await readPublicFacets(db)).toBeNull();const body=await facets(db);
-    expect(body.breeds).toEqual([{value:"Caspian",count:1}]);expect(body.snapshotSource).toBeUndefined();
+    expect(await readPublicFacets(db)).toBeNull();const body=await unavailable(db);
+    expect(body.snapshotSource).toBeUndefined();
     expect(JSON.stringify(body)).not.toMatch(/Arabian|WITHHELD|DELETED/);
   });
   it("detects same-count facet edits without relying on the old canonical revision",async()=>{
     const db=await setup();await seed(db);await db.exec("UPDATE horses SET color_desc='New color' WHERE id=17901");
-    expect(await readPublicFacets(db)).toBeNull();expect((await facets(db)).colors).toEqual([{value:"New color",count:1}]);
+    expect(await readPublicFacets(db)).toBeNull();await unavailable(db);
     expect(await db.prepare("SELECT canonical_revision FROM registry_state WHERE id=1").first("canonical_revision")).toBe(0);
   });
   it("does not trust a legacy broad runtime summary even if its stale bit is zero",async()=>{
@@ -57,7 +62,7 @@ describe("separately fenced public-only facets",()=>{
     await db.prepare(`INSERT INTO analytics_snapshots(key,schema_version,algorithm_version,source_revision,source_horse_count,generated_at,payload_json)
       VALUES('registry-runtime','old','old','old',2,CURRENT_TIMESTAMP,?)`).bind(JSON.stringify({runtimeSummary:{facets:{breeds:[{value:"WITHHELD-BREED",count:99}]}}})).run();
     await db.exec("UPDATE registry_state SET analytics_stale=0,analytics_source_revision='old'");
-    const body=await facets(db);expect(body.breeds).toHaveLength(2);expect(JSON.stringify(body)).not.toContain("WITHHELD");
+    const body=await unavailable(db);expect(JSON.stringify(body)).not.toContain("WITHHELD");
   });
   it.each(["policy","revision","kind","json","shape","total","unknown-key"])("rejects invalid envelope %s",async mutation=>{
     const db=await setup(),p=await seed(db) as Record<string,any>;
@@ -68,7 +73,7 @@ describe("separately fenced public-only facets",()=>{
     if(mutation==="total")p.publicHorseCount=1;
     if(mutation==="unknown-key")p.facets.privateRows=[{value:"SECRET",count:1}];
     await db.prepare("UPDATE registry_public_facet_state SET payload_json=? WHERE id=1").bind(mutation==="json"?"{invalid":JSON.stringify(p)).run();
-    expect(await readPublicFacets(db)).toBeNull();expect((await facets(db)).breeds).toHaveLength(2);
+    expect(await readPublicFacets(db)).toBeNull();await unavailable(db);
   });
   it("projects only allowed fields, not arbitrary envelope or facet-row properties",async()=>{
     const db=await setup(),p=await seed(db) as Record<string,any>;p.privateRecord="SECRET";p.facets.breeds[0].privateRecord="SECRET";

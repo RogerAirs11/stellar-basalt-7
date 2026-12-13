@@ -471,7 +471,7 @@ export interface RegistryFacetsResponse {
   decades: Array<{ value: number; count: number }>;
   lifecycle: RegistryFacetValue[];
   flags: Array<{ value: "imported" | "sport" | "stallion" | "sport_card"; count: number }>;
-  /** Optional derived-snapshot freshness indicator; stale state is served via exact live fallback. */
+  /** Current published facet snapshot indicator. Missing/invalid snapshots return 503 rather than triggering a visitor rebuild. */
   snapshotStale?: boolean;
 }
 
@@ -1254,7 +1254,7 @@ export interface QualitySummaryResponse {
   openIssues: number;
   severities: Array<{ value: string; count: number }>;
   topIssueCodes: Array<{ value: string; count: number }>;
-  /** Optional derived-snapshot freshness indicator; stale state is served via exact live fallback. */
+  /** Current published facet snapshot indicator. Missing/invalid snapshots return 503 rather than triggering a visitor rebuild. */
   snapshotStale?: boolean;
 }
 
@@ -3632,7 +3632,8 @@ export interface DirectoryCredentialPublic {
   id: number;
   role: string;
   issuer_name: string;
-  identifier: string;
+  /** Raw credential identifiers are private; retained as null for compatibility. */
+  identifier: string | null;
   issued_at: string | null;
   expires_at: string | null;
   /** Honesty: an expired credential loses its active state but STAYS as history. */

@@ -155,23 +155,17 @@ async function probeSupabase() {
 // Sync verdict — compare every reachable provider against the pinned generation.
 // ---------------------------------------------------------------------------
 function stampSync(probe) {
-  if (probe.empty) return { ok: false, reason: "empty/schema-only" };
-  const checks = [
-    ["horses", probe.horses, PINNED.horses],
-    ["sourceSha256", probe.sourceSha256, PINNED.sourceSha256],
-    ["importStatus", probe.importStatus, PINNED.importStatus],
-    ["filterCounts", probe.filterCounts, PINNED.filterCounts],
-    ["canonicalRevision", probe.canonicalRevision, PINNED.canonicalRevision],
-    ["analyticsStale", probe.analyticsStale, PINNED.analyticsStale],
-    ["analyticsSourceRevision", probe.analyticsSourceRevision, PINNED.analyticsSourceRevision],
-  ].filter(([, actual]) => actual !== undefined && actual !== null);
-  const failed = checks.filter(([, actual, expected]) => String(actual) !== String(expected));
-  return { ok: failed.length === 0, checked: checks.length, failed };
+  const checks = Object.entries(PINNED).map(([field, expected]) => [field, probe[field], expected]);
+  const missing = checks.filter(([, actual]) => actual === undefined || actual === null || actual === "").map(([field]) => field);
+  const present = checks.filter(([field]) => !missing.includes(field));
+  const failed = present.filter(([, actual, expected]) => String(actual) !== String(expected));
+  const ok = probe.reachable === true && !probe.empty && !missing.length && !failed.length;
+  return { ok, checked: present.length, missing, failed, reason: probe.empty ? "empty/schema-only" : missing.length ? "missing_stamps" : failed.length ? "stamp_mismatch" : probe.reachable !== true ? "unreachable" : "pinned_stamps_match_only" };
 }
 
 async function cmdStatus() {
   const providers = [];
-  providers.push({ name: "d1-production (reference)", probe: await probeProduction() });
+  providers.push({ name: "production HTTP health (not direct D1 identity)", probe: await probeProduction() });
   if (existsSync(LOCAL_SQLITE)) {
     providers.push({ name: "local-sqlite", probe: await probeLibsql("local", `file:${LOCAL_SQLITE}`) });
   } else {
@@ -186,16 +180,18 @@ async function cmdStatus() {
 
   const json = has("--json");
   const report = { generatedAt: new Date().toISOString(), pinned: PINNED, providers: [] };
-  let drift = 0;
+  let notVerified = 0;
 
   for (const { name, probe } of providers) {
+    const sync = stampSync(probe);
     const verdict = probe.configured === false
       ? "SKIPPED"
-      : probe.reachable === false
+      : probe.reachable !== true
         ? "UNREACHABLE"
-        : stampSync(probe).ok ? "IN SYNC" : "DRIFT";
-    if (verdict === "DRIFT") drift++;
-    report.providers.push({ name, verdict, ...probe });
+        : sync.failed.length ? "DRIFT"
+          : sync.ok ? "PINNED STAMPS MATCH" : "UNVERIFIED";
+    if (!sync.ok) notVerified++;
+    report.providers.push({ name, verdict, ...probe, stampCheck: sync });
     if (!json) {
       console.log(`\n[${name}] — ${verdict}`);
       if (probe.note) console.log(`  note:    ${probe.note}`);
@@ -207,6 +203,7 @@ async function cmdStatus() {
         if (probe.canonicalRevision !== undefined) console.log(`  canon:   r${probe.canonicalRevision}`);
         if (probe.analyticsSourceRevision !== undefined) console.log(`  analytic:${(probe.analyticsSourceRevision ?? "null").slice(0, 22)}…`);
         const s = stampSync(probe);
+        if (s.missing.length) console.log(`  missing: ${s.missing.join(", ")}`);
         for (const [field, actual, expected] of s.failed) {
           console.log(`  ⚠ ${field}: ${actual} != ${expected}`);
         }
@@ -220,9 +217,9 @@ async function cmdStatus() {
     console.log(JSON.stringify(report, null, 2));
   } else {
     console.log(`\n=== pinned generation: ${PINNED.horses} horses · source ${PINNED.sourceSha256.slice(0, 12)}… · canon r${PINNED.canonicalRevision} · ${PINNED.filterCounts} filters ===`);
-    console.log(drift === 0 ? "VERDICT: all reachable providers IN SYNC (exit 0)" : `VERDICT: ${drift} provider(s) DRIFTED (exit 1) — run the resync runbook`);
+    console.log(notVerified === 0 ? "VERDICT: pinned stamps match (not release/visibility proof)" : `VERDICT: ${notVerified} provider(s) unverified or drifted (exit 1)`);
   }
-  process.exit(drift === 0 ? 0 : 1);
+  process.exit(notVerified === 0 ? 0 : 1);
 }
 
 // ---------------------------------------------------------------------------
