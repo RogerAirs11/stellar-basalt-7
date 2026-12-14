@@ -19,7 +19,7 @@ export async function registryFacets(db: D1Database): Promise<Response> {
         WHERE s.id=1 AND s.analytics_stale=0 AND s.canonical_revision=0
           AND f.audience_policy='public-active-v1' AND f.payload_revision=f.revision
       `).first<PublicFacetsRow>();
-      const pgSnapshot = parsePublicFacetsRow(pgRow);
+      const pgSnapshot = await parsePublicFacetsRow(pgRow);
       if (pgSnapshot) return json({ ...pgSnapshot.facets, snapshotStale: false, snapshotSource: "public-facets", audiencePolicy: "public-active-v1", facetRevision: pgSnapshot.revision, generatedAt: pgSnapshot.generatedAt }, {
         headers: { "cache-control": "private, no-store", vary: "Cookie", "x-registry-facet-source": "published-pg" },
       });

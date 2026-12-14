@@ -29,7 +29,7 @@ async function seed(db: D1Database) {
   const live = { breeds:[{value:"Arabian",count:1},{value:"Caspian",count:1}], sexes:[{value:"Female",count:1},{value:"Male",count:1}], places:[],colors:[],mainStrains:[],importedFrom:[],decades:[{value:2010,count:1},{value:2000,count:1}],lifecycle:[{value:"active",count:2}],flags:["imported","sport","stallion","sport_card"].map(value=>({value,count:0})) };
   const state = await db.prepare("SELECT epoch,revision FROM registry_public_facet_state WHERE id=1").first<{epoch:string; revision:number}>();
   const envelope = { kind:"registry-public-facets", audiencePolicy:"public-active-v1", schemaVersion:"1.0.0", algorithmVersion:"1.0.0",
-    ...state, publicHorseCount:2, generatedAt:"2026-12-01T00:00:00Z", contentSha256:"a".repeat(64), publicProjectionSha256:"b".repeat(64),
+    ...state, publicHorseCount:2, generatedAt:"2026-12-01T00:00:00Z", contentSha256:"784b912ba1f763af0748a9163b7ba77c92d19dc4bc4e3c15c8234b929c4085be", publicProjectionSha256:"b".repeat(64),
     facets:live };
   const triggerRows = await db.prepare("SELECT name,sql FROM sqlite_master WHERE type='trigger'").all<{name:string;sql:string}>();
   const ddl=Object.fromEntries(triggerRows.results.map(r=>[r.name,r.sql]));
@@ -64,10 +64,12 @@ describe("separately fenced public-only facets",()=>{
     await db.exec("UPDATE registry_state SET analytics_stale=0,analytics_source_revision='old'");
     const body=await unavailable(db);expect(JSON.stringify(body)).not.toContain("WITHHELD");
   });
-  it.each(["policy","revision","kind","json","shape","total","unknown-key"])("rejects invalid envelope %s",async mutation=>{
+  it.each(["policy","revision","kind","json","shape","total","unknown-key","label","digest"])("rejects invalid envelope %s",async mutation=>{
     const db=await setup(),p=await seed(db) as Record<string,any>;
     if(mutation==="policy")p.audiencePolicy="all-horses";
     if(mutation==="revision")p.revision=99;
+    if(mutation==="label")p.facets.breeds[0].value="WITHHELD-BREED";
+    if(mutation==="digest")p.contentSha256="0".repeat(64);
     if(mutation==="kind")p.kind="registry-public-facets-candidate";
     if(mutation==="shape")p.facets.breeds=[{value:"Impossible",count:-1}];
     if(mutation==="total")p.publicHorseCount=1;

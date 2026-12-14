@@ -12,7 +12,9 @@ function object(value: unknown): value is Record<string, unknown> { return Boole
 
 export type PublicFacetsRow = { epoch: string; revision: number; payload_json: string };
 
-export function parsePublicFacetsRow(row: PublicFacetsRow | null | undefined): PublicFacets | null {
+const canonicalKeys = [...Object.keys(limits), 'count', 'value', 'facets', 'publicHorseCount'].sort();
+
+export async function parsePublicFacetsRow(row: PublicFacetsRow | null | undefined): Promise<PublicFacets | null> {
   if (!row || !integer(row.revision) || typeof row.epoch !== "string" || !/^[a-f0-9]{32}$/.test(row.epoch)
       || typeof row.payload_json !== "string" || row.payload_json.length > 1_000_000) return null;
   let p: Record<string, unknown>;
@@ -41,6 +43,16 @@ export function parsePublicFacetsRow(row: PublicFacetsRow | null | undefined): P
   if (safe.lifecycle.some(x => x.value !== "active" && x.value !== "deceased")
       || safe.lifecycle.reduce((sum, x) => sum + x.count, 0) !== p.publicHorseCount
       || safe.flags.length !== 4 || safe.flags.some(x => !["imported", "sport", "stallion", "sport_card"].includes(String(x.value)))) return null;
+  // Match prepare_public_facets.canonical_json on the validated projection:
+  // sorted ASCII field names, UTF-8 labels, safe integers, stable array order.
+  // This detects corruption, not a malicious publisher; the publication and
+  // audience fences remain mandatory. No additional database reads.
+  const content = JSON.stringify({ facets: safe, publicHorseCount: p.publicHorseCount }, canonicalKeys);
+  const bytes = new TextEncoder().encode(content);
+  if (bytes.byteLength > 1_000_000) return null;
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  const hex = Array.from(digest, n => n.toString(16).padStart(2, '0')).join('');
+  if (hex !== p.contentSha256) return null;
   return { facets: safe, revision: row.revision, generatedAt: p.generatedAt, publicHorseCount: p.publicHorseCount };
 }
 
