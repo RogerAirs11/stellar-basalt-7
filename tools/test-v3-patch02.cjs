@@ -141,6 +141,56 @@ const makeLive=(hooks={})=>{
     '../../../frontend-kit/registryEncoding':{breedEncoding(){},coatColorEncoding(){}}
   });return {live,horses,totals};
 };
+test('V3.3 PR02/04: live identifiers remain separate and missing evidence never inherits old values',()=>{
+  const {live}=makeLive();
+  const mapped=live.mapRow({id:12,register_no:'0012',microchip_no:'00012',uel_no:'IR-0012',life_number:'012',passport_no:'PRIVATE',dna_status:'present'});
+  assert.equal(mapped.regId,'0012');
+  assert.deepEqual(mapped.registryFacts.identifiers,{microchip:'00012',uel:'IR-0012',lifeNumber:'012'});
+  assert.equal(mapped.verified.passport,false);assert.equal(mapped.dna,false);
+  assert.ok(!JSON.stringify(mapped).includes('PRIVATE'));
+  const fresh=live.mapRow({id:12,register_no:'---',microchip_no:null,life_number:'-' });
+  assert.equal(fresh.regId,'');
+  assert.deepEqual(fresh.registryFacts.identifiers,{microchip:null,uel:null,lifeNumber:null});
+});
+test('V3.3 PR04: only scoped public evidence survives; revocation and inactive issuers override active display',()=>{
+  const {publicEvidenceModel}=require('../src/donor-apps/modern-horse/src/publicEvidenceModel.ts');
+  const row={id:'reference',horse_id:7,issuer:{name:'Public',name_native:'نمونه',status:'active'},record_kind:'horse_identity',issued_at:'2026-01-01',scope_redacted:true,statement:'PRIVATE',status:'revoked',effective_status:'active'};
+  const render=()=>publicEvidenceModel({horse_id:7,attestations:[row]},'7','attestations',true);
+  assert.equal(render().items[0].title,'نمونه');assert.equal(render().items[0].status,'revoked');
+  assert.ok(!JSON.stringify(render()).includes('PRIVATE'));
+  row.issuer.status='suspended';row.status='active';assert.equal(render().items[0].status,'issuer_inactive');
+  row.horse_id=8;assert.throws(render);row.horse_id=7;row.scope_redacted=false;assert.throws(render);
+  const assay={public_disclosed:1,verified:1,test_type:'STR',test_category:'parentage',result:'recorded',lab_accession:'PRIVATE',interpretation_scope:'recorded_genotype_only'};
+  const genetics=()=>publicEvidenceModel({horse:{id:7},tests:[assay]},'7','genetics',false);
+  assert.ok(!JSON.stringify(genetics()).includes('PRIVATE'));assert.equal(genetics().items[0].status,'');
+  assay.public_disclosed=0;assert.throws(genetics);assay.public_disclosed=1;assay.verified=0;assert.throws(genetics);
+});
+test('V3.3 PR03: role preview ignores persisted privilege and never writes session authority',()=>{
+  const ts=require('./lib/register-typescript.cjs');
+  const text=fs.readFileSync(path.join(root,'src/donor-apps/modern-horse/src/role.tsx'),'utf8');
+  const js=ts.transpileModule(text,{fileName:'role.tsx',compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText;
+  let state;const api={};const modules={react:{createContext:()=>({Provider:'preview'}),useState:initial=>[state??=typeof initial==='function'?initial():initial,v=>state=v],useMemo:fn=>fn()},'react/jsx-runtime':{jsx:(_,props)=>props.value},'./i18n':{L:(en,fa)=>({en,fa})}};
+  new Function('exports','require','localStorage',js)(api,k=>modules[k],{getItem:()=> 'admin',setItem(){throw Error('should not persist')}});
+  const role=()=>api.RoleProvider({children:null});assert.equal(role().role,'public');assert.equal(role().can('admin'),false);
+  role().setRole('ministry');assert.equal(role().role,'ministry');
+  role().setRole('unknown');assert.equal(role().role,'public');assert.equal(role().can('admin'),false);
+});
+test('V3.3 PR03: profile changes do not reuse stale identities after withdrawal or mismatched replies',async()=>{
+  const original=global.fetch;let state,cleanup,update;
+  const {live}=makeLive({useState:init=>[state??=init(),value=>{state=value;update?.()}],useEffect:f=>{cleanup?.();cleanup=f()}});
+  const request=async(id,status,payload)=>{
+    global.fetch=async()=>new Response(JSON.stringify(payload),{status});
+    const completed=new Promise(resolve=>update=()=>{if (!state.loading)resolve()});
+    const now=live.useLiveHorseState(id);if(state.recordId!==now.horse?.id)assert.equal(now.horse,undefined);
+    await completed;return state;
+  };
+  try{
+    assert.equal((await request('8',200,{horse:{id:8,name_latin:'Fixture'}})).horse.id,'8');
+    const denied=await request('9',404,{});assert.equal(denied.horse,undefined);assert.equal(denied.failed,false);
+    const wrong=await request('10',200,{horse:{id:8}});assert.equal(wrong.horse,undefined);assert.equal(wrong.failed,true);
+    const limited=await request('11',429,{});assert.equal(limited.horse,undefined);assert.equal(limited.failed,true);
+  }finally{cleanup?.();global.fetch=original;}
+});
 test('F04: distinguish rejected input, malformed data and rate limits; no fetch during cooldown',async()=>{
   const original=global.fetch, timer=global.setTimeout;
   const ref={current:0};let state,cleanup,run,calls=0;

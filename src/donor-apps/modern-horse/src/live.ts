@@ -59,6 +59,8 @@ export type RegistryRow = {
   id: number | string;
   register_no: string | null;
   microchip_no?: string | null;
+  uel_no?: string | null;
+  life_number?: string | null;
   name_latin: string | null;
   name_native: string | null;
   father_id: number | string | null;
@@ -94,16 +96,19 @@ export function mapRow(row: RegistryRow): Horse {
   const id = String(row.id);
   const birth=birthOf(row), raw=row.color_desc?.trim(), sex=row.sex_desc?.trim(), en=coatColorEncoding(raw,'en'), fa=coatColorEncoding(raw,'fa');
   const sexFa:Record<string,string>={stallion:'نریان',mare:'مادیان',filly:'کره ماده',colt:'کره نر',gelding:'اخته',male:'نر',female:'ماده'};
-  noteExtras(row); // microchip + deceased flag for the live identity/status surfaces
+  // Identifiers are text, not quantities. Never substitute a different namespace
+  // or merge stale fields from another response for this horse.
+  const code = (v:unknown) => typeof v==='string' && !/^-*$/.test(v.trim()) ? v.trim() : null;
+  const identifiers = {microchip:code(row.microchip_no),uel:code(row.uel_no),lifeNumber:code(row.life_number)};
   const strain = [row.main_strain_desc, row.sub_strain_desc].filter(Boolean).join(' · ');
   return {
     id,
-    regId: row.register_no ?? '',
+    regId: code(row.register_no) ?? '',
     name: l(row.name_latin, row.name_native),
     breed: breedOf(row.breed_desc),
     gender: genderOf(row.sex_desc),
     birth: birth?.value ?? '',
-    registryFacts:{birth,recordedSex: /^(colt|filly|male|female|mare|stallion|geld\.|gelding)$/i.test(sex??'')?genderOf(sex):undefined,deceased:row.is_dead==null?null:!!row.is_dead,coat:l(en?.label??raw,fa?.label??raw),swatch:en?.swatch??'transparent',sex:l(sex,sexFa[(sex??'').toLowerCase()]??sex),breedingSex:/^(stallion|mare)$/i.test(sex??''),simpleCoat:/^(bay|black|grey|gray|chestnut|sorrel)$/i.test(raw??'')},
+    registryFacts:{identifiers,birth,recordedSex: /^(colt|filly|male|female|mare|stallion|geld\.|gelding)$/i.test(sex??'')?genderOf(sex):undefined,deceased:row.is_dead==null?null:!!row.is_dead,coat:l(en?.label??raw,fa?.label??raw),swatch:en?.swatch??'transparent',sex:l(sex,sexFa[(sex??'').toLowerCase()]??sex),breedingSex:/^(stallion|mare)$/i.test(sex??''),simpleCoat:/^(bay|black|grey|gray|chestnut|sorrel)$/i.test(raw??'')},
     colour: colourOf(row.color_desc),
     photo: decorPhoto(id),
     owner: l(row.owner_name, row.owner_name_native),
@@ -369,31 +374,34 @@ export type LiveHorseStatus = { horse: Horse | undefined; loading: boolean; fail
 
 /** Fetch a full profile for a horse outside the hydrated slice, with loading/error status. */
 export function useLiveHorseState(id: string | null): LiveHorseStatus {
-  const [state, setState] = useState<LiveHorseStatus>(() => ({ horse: undefined, loading: !!id, failed: false }));
+  const [state, set] = useState<LiveHorseStatus & {recordId:string|null}>(() => ({recordId:id, horse: undefined, loading: !!id, failed: false }));
   useEffect(() => {
+    const setState=(next:LiveHorseStatus)=>set({...next,recordId:id});
     if (!id) { setState({ horse: undefined, loading: false, failed: false }); return; }
     let live = true;
+    const controller = new AbortController();
+    const timer = setTimeout(()=>controller.abort(),15000);
     setState({ horse: undefined, loading: true, failed: false });
     (async () => {
       try {
-        const res = await fetch(`/api/horses/${encodeURIComponent(id)}`, { headers: { accept: 'application/json' } });
+        const res = await fetch(`/api/horses/${encodeURIComponent(id)}`, { signal:controller.signal, cache:'no-store', headers: { accept: 'application/json' } });
         if (!res.ok) {
-          if (live) setState({ horse: undefined, loading: false, failed: res.status >= 500 });
+          if (live) setState({ horse: undefined, loading: false, failed: res.status !== 404 });
           return;
         }
         const body = await res.json() as { horse?: RegistryRow };
         if (!live) return;
-        if (!body.horse) { setState({ horse: undefined, loading: false, failed: false }); return; }
+        if (controller.signal.aborted || !body.horse || String(body.horse.id)!==id) throw new Error('Invalid registry profile');
         const mapped = mapRow(body.horse);
         registerHorse(mapped);
         if (live) setState({ horse: mapped, loading: false, failed: false });
       } catch {
         if (live) setState({ horse: undefined, loading: false, failed: true });
-      }
+      } finally { clearTimeout(timer); }
     })();
-    return () => { live = false; };
+    return () => { live = false; controller.abort(); clearTimeout(timer); };
   }, [id]);
-  return state;
+  return state.recordId===id ? state : {horse:undefined,loading:!!id,failed:false};
 }
 
 /** Fetch a full profile for a horse outside the hydrated slice. */
@@ -419,20 +427,6 @@ async function getJSON<T>(url: string): Promise<T | null> {
   } catch { return null; }
 }
 
-/** Extra live-only facts (microchip, deceased flag) kept beside the mapped
- * Horse without widening the donor's own data model. */
-export type LiveHorseExtra = { microchip: string | null; deceased: boolean };
-const liveExtras = new Map<string, LiveHorseExtra>();
-export function liveExtraOf(id: string): LiveHorseExtra | null {
-  return liveExtras.get(id) ?? null;
-}
-function noteExtras(row: RegistryRow) {
-  const id = row.id != null ? String(row.id) : null;
-  if (!id) return;
-  const microchip = row.microchip_no != null && String(row.microchip_no).trim() !== '' ? String(row.microchip_no).trim() : null;
-  const deceased = row.is_dead === 1 || row.is_dead === true;
-  if (microchip || deceased) liveExtras.set(id, { microchip, deceased });
-}
 
 /* ---------------- people directory (live) ---------------- */
 

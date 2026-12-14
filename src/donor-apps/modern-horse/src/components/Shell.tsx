@@ -120,8 +120,8 @@ export function Sidebar({ path, collapsed, onCollapse, open, onClose }: { path: 
 
         <div className="shrink-0 border-t sb-bd p-2">
           <div className={cn('flex items-center gap-2.5 rounded-lg sb-card p-1.5', rail && 'justify-center')}>
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-od-gold-300 to-gold-500 text-[11px] font-bold text-black/80">{tr(def.person).split(' ').map((w) => w[0]).join('').slice(0, 2)}</span>
-            {!rail && <div className="min-w-0 leading-tight"><div className="truncate text-[13px] font-semibold sb-fg">{tr(def.person)}</div><div className="truncate text-[10px] sb-fg3">{tr(def.title)}</div></div>}
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-od-gold-300 to-gold-500 text-[11px] font-bold text-black/80">{tx('UI','نما')}</span>
+            {!rail && <div className="min-w-0 leading-tight"><div className="truncate text-[13px] font-semibold sb-fg">{tx('Role preview','پیش‌نمایش نقش')}</div><div className="truncate text-[10px] sb-fg3">{tr(def.label)}</div></div>}
           </div>
           <button onClick={onCollapse} className="mt-1 hidden w-full items-center justify-center gap-2 rounded-lg py-1.5 text-[11px] sb-fg3 sb-hv transition lg:flex">
             {rail ? (rtl ? <ChevronsLeft className="h-4 w-4" /> : <ChevronsRight className="h-4 w-4" />) : (rtl ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />)}
@@ -368,11 +368,13 @@ function RoleMenu() {
   const { tx, tr } = useI18n();
   const { def, role, setRole } = useRole();
   const [open, setOpen] = useState(false);
+  const trigger=useRef<HTMLButtonElement>(null);
   return (
-    <div className="relative">
-      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} title={tx('Viewing as — switch role to preview permissions', 'مشاهده به عنوان — برای پیش‌نمایش دسترسی‌ها نقش را تغییر دهید')} className={cn('flex h-8 items-center gap-1.5 rounded-full border border-line bg-field ps-2.5 pe-2 text-xs font-semibold text-fg-navy-800 transition hover:bg-surface-2', open && 'bg-surface-2')}>
+    <div className="relative" onKeyDown={e=>{if(open && e.key==='Escape'){setOpen(false);trigger.current?.focus();}}}>
+      <button ref={trigger} aria-label={tx('Role preview: ','پیش‌نمایش نقش: ')+tr(def.label)} onClick={() => setOpen((o) => !o)} aria-expanded={open} title={tx('Viewing as — switch role to preview permissions', 'مشاهده به عنوان — برای پیش‌نمایش دسترسی‌ها نقش را تغییر دهید')} className={cn('flex h-8 items-center gap-1.5 rounded-full border border-line bg-field ps-2.5 pe-2 text-xs font-semibold text-fg-navy-800 transition hover:bg-surface-2', open && 'bg-surface-2')}>
         <span className={cn('h-2.5 w-2.5 rounded-full', def.dot)} />
-        <span className="hidden max-w-[130px] truncate lg:block">{tr(def.title)}</span>
+        <span>{tx('Preview','پیش‌نمایش')}</span>
+        <span className="hidden max-w-[130px] truncate lg:block">{tr(def.label)}</span>
         <ChevronDown className="h-3.5 w-3.5 text-navy-400" />
       </button>
       {open && (
@@ -380,10 +382,11 @@ function RoleMenu() {
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div className="absolute end-0 top-full z-50 mt-2 w-[min(350px,92vw)] animate-enter rounded-2xl border border-line bg-surface p-1.5 shadow-2xl shadow-navy-900/25 max-sm:fixed max-sm:start-2 max-sm:end-2 max-sm:top-14 max-sm:mt-0 max-sm:w-auto max-sm:max-h-[76dvh] max-sm:overflow-y-auto">
             <div className="px-2.5 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Preview the platform as…', 'پیش‌نمایش پلتفرم به عنوان…')}</div>
-            <ul className="thin-scroll max-h-[70vh] overflow-y-auto">
+            <p className="px-2.5 pb-2 text-xs text-fg-navy-700">{tx('Changes this preview only. It does not sign you in or grant access.', 'فقط نمای آزمایشی تغییر می‌کند. این کار ورود به حساب یا اعطای دسترسی نیست.')}</p>
+            <ul className="thin-scroll max-h-[65vh] overflow-y-auto">
               {ROLES.map((r) => (
                 <li key={r.key}>
-                  <button onClick={() => { setRole(r.key); setOpen(false); }} className={cn('flex w-full items-start gap-2.5 rounded-xl p-2 text-start transition hover:bg-surface-2', r.key === role && 'bg-violet-50')}>
+                  <button aria-pressed={r.key===role} onClick={() => { setRole(r.key); setOpen(false); trigger.current?.focus(); }} className={cn('flex w-full items-start gap-2.5 rounded-xl p-2 text-start transition hover:bg-surface-2', r.key === role && 'bg-violet-50')}>
                     <span className={cn('mt-1 h-2.5 w-2.5 shrink-0 rounded-full', r.dot)} />
                     <span className="min-w-0 flex-1 leading-tight"><span className="block text-[13px] font-bold">{tr(r.label)}</span><span className="block text-[11px] text-fg-navy-500">{tr(r.access)}</span></span>
                     {r.key === role && <Check className="mt-0.5 h-4 w-4 text-fg-violet-600" />}

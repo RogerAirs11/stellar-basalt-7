@@ -18,7 +18,7 @@ import { buildPedigree, completeness, flatten, repeatedKeys } from '../genetics'
 import { horseTabs } from '../nav';
 import { useBreeding } from '../store';
 import { go, useMedia } from '../lib';
-import { useLiveHorseState, useHydratedTick, useLineage, fetchDescendants, fetchHorseCompetitions, fetchHorseRacing, fetchCoefficients, liveExtraOf, useLiveFetch, type LiveCompetitions, type LiveRacing } from '../live';
+import { useLiveHorseState, useHydratedTick, useLineage, fetchDescendants, fetchHorseCompetitions, fetchHorseRacing, fetchCoefficients, useLiveFetch, type LiveCompetitions, type LiveRacing } from '../live';
 import { CompetitionsTab, DocumentsTab, Empty, GeneticsTab, HealthTab, HistoryTab, OffspringTab, isLiveRecord } from './HorseTabs';
 import { cn } from '../utils/cn';
 
@@ -28,12 +28,10 @@ export function HorseDetail({ id, tab }: { id: string; tab: string }) {
   const { tx, tr, n } = useI18n();
   const { setS, setM } = useBreeding();
   useHydratedTick(); // the live slice may carry this horse after boot
-  const known = horseById(id);
-  // real registry ids are numeric; demo mockup ids are slugs. A numeric id
-  // missing from (or unregistered inside) the live map fetches its profile.
-  const liveState = useLiveHorseState(/^[0-9]+$/.test(id) ? id : null);
-  const live = liveState.horse;
-  const horse = live?.id===id ? live : known;
+  // A list/ancestor cache is not permission to render a withdrawn profile.
+  const numeric = /^[0-9]+$/.test(id);
+  const liveState = useLiveHorseState(numeric ? id : null);
+  const horse = numeric ? liveState.horse : horseById(id);
   // LIVE WIRING: pull the platform's real ancestor tree (same pedigree endpoint
   // the core frontend uses) so parents and grandparents resolve from the DB.
   const lineTick = useLineage(horse);
@@ -86,9 +84,9 @@ export function HorseDetail({ id, tab }: { id: string; tab: string }) {
       phase="registry"
       fill={tab === 'pedigree' || isOverview}
       leading={<Img src={px(horse.photo, 160, 160)} alt="" pos={horse.pos} className="h-12 w-12 shrink-0 rounded-2xl ring-2 ring-surface sm:h-14 sm:w-14" />}
-      title={<span className="flex flex-wrap items-center gap-x-2 gap-y-1">{tr(horse.name)}{!horse.registryFacts && <TrustBadge level={primaryTrust(horse)} />}{st.s !== 'alive' && <Pill tone={st.s === 'deceased' ? 'slate' : 'red'}>{st.s === 'deceased' ? tx('Deceased', 'فوت‌شده') : tx('Missing', 'مفقود')}</Pill>}{st.s === 'alive' && liveExtraOf(horse.id)?.deceased && <Pill tone="slate">{tx('Deceased', 'فوت‌شده')}</Pill>}{horse.sale && <Pill tone="gold" icon={<Tag className="h-3 w-3" />}>{tx('For sale', 'فروشی')}</Pill>}</span>}
+      title={<span className="flex flex-wrap items-center gap-x-2 gap-y-1">{tr(horse.name)}{!horse.registryFacts && <TrustBadge level={primaryTrust(horse)} />}{st.s !== 'alive' && <Pill tone={st.s === 'deceased' ? 'slate' : 'red'}>{st.s === 'deceased' ? tx('Deceased', 'فوت‌شده') : tx('Missing', 'مفقود')}</Pill>}{st.s === 'alive' && horse.registryFacts?.deceased && <Pill tone="slate">{tx('Deceased', 'فوت‌شده')}</Pill>}{horse.sale && <Pill tone="gold" icon={<Tag className="h-3 w-3" />}>{tx('For sale', 'فروشی')}</Pill>}</span>}
       subtitle={<span className="flex flex-wrap items-center gap-x-2 gap-y-0.5"><span className="font-mono text-fg-navy-800" dir="ltr">{horse.regId}</span>{sep()}{tr(horse.breed)}{sep('max-sm:hidden')}<span className="max-sm:hidden">{tr(sexDisplay(horse))}</span>{sep('max-sm:hidden')}<span className="max-sm:hidden">{ageText(horse)==='—' ? tx('Age not recorded','سن ثبت نشده') : `${n(ageText(horse))} ${tx('years','ساله')}`} </span>{al.previous[0] && <>{sep('max-sm:hidden')}<span className="max-sm:hidden">{tx('formerly', 'پیشتر')} {tr(al.previous[0])}</span></>}</span>}
-      actions={(horse.registryFacts ? horse.registryFacts.breedingSex && !liveExtraOf(horse.id)?.deceased : horse.gender !== 'gelding') && st.s === 'alive' ? <button onClick={plan} aria-label={tx('Plan a mating', 'برنامه‌ریزی جفت‌گیری')} className="inline-flex items-center gap-2 rounded-xl bg-fuchsia-600 px-3.5 py-2 text-[13px] font-semibold text-white shadow-md shadow-fuchsia-600/20 transition hover:bg-fuchsia-700 max-sm:h-10 max-sm:w-10 max-sm:justify-center max-sm:px-0"><Heart className="h-4 w-4" /><span className="max-sm:hidden">{tx('Plan a mating', 'برنامه‌ریزی جفت‌گیری')}</span></button> : undefined}
+      actions={(horse.registryFacts ? horse.registryFacts.breedingSex && horse.registryFacts.deceased===false : horse.gender !== 'gelding') && st.s === 'alive' ? <button onClick={plan} aria-label={tx('Plan a mating', 'برنامه‌ریزی جفت‌گیری')} className="inline-flex items-center gap-2 rounded-xl bg-fuchsia-600 px-3.5 py-2 text-[13px] font-semibold text-white shadow-md shadow-fuchsia-600/20 transition hover:bg-fuchsia-700 max-sm:h-10 max-sm:w-10 max-sm:justify-center max-sm:px-0"><Heart className="h-4 w-4" /><span className="max-sm:hidden">{tx('Plan a mating', 'برنامه‌ریزی جفت‌گیری')}</span></button> : undefined}
       tabs={horseTabs(horse.id, tx)}
     >
       {tab === 'pedigree' ? <Pedigree horse={horse} depth={4} controls fill meta={<>
@@ -291,8 +289,13 @@ function Overview({ horse }: { horse: Horse }) {
       [<House key="j" />, tx('Breeder', 'پرورش‌دهنده'), tr(horse.breeder)],
     ] },
   ];
+  const identifiers=horse.registryFacts?.identifiers;
   const idRows: [string, string][] = live
-    ? [[tx('Registration No.', 'شماره ثبت'), horse.regId || '—'], ...(liveExtraOf(horse.id)?.microchip ? ([[tx('Microchip', 'میکروچیپ'), liveExtraOf(horse.id)!.microchip!]] as [string, string][]) : [])]
+    ? [[tx('Record ID', 'شناسه پرونده'),horse.id],
+       [tx('Registration No.', 'شماره ثبت'), horse.regId || '—'],
+       [tx('Microchip', 'میکروچیپ'),identifiers?.microchip ?? '—'],
+       ['UELN',identifiers?.uel ?? '—'],
+       [tx('Life number','شماره مادام‌العمر'),identifiers?.lifeNumber ?? '—']]
     : [[tx('Microchip', 'میکروچیپ'), ids!.chip], [tx('Passport', 'پاسپورت'), ids!.passport], [tx('Studbook', 'تبارنامه'), ids!.studbook], ['UELN', ids!.ueln], ...(ids!.fei ? ([['FEI', ids!.fei]] as [string, string][]) : [])];
   const stat = [[results.length, tx('Starts', 'شرکت')], [results.filter((r) => r.place <= 3).length, tx('Podiums', 'سکو')], [results.filter((r) => r.place === 1).length, tx('Wins', 'قهرمانی')]];
   const docsHave = docs.filter((d) => d.level !== 'missing').length;
@@ -407,7 +410,7 @@ function Overview({ horse }: { horse: Horse }) {
           <Card className="p-3">
             <PanelHeader phase="registry" icon={<ShieldCheck />} title={tx('Trust', 'اعتبار')} sub={tx('Each line covers only itself', 'هر خط فقط خودش را پوشش می‌دهد')} />
             <ul className="space-y-2">
-              {live && <li>{tx('Open public attestations for source-specific evidence.','برای مشاهده شواهد صادرکننده، گواهی‌های عمومی را باز کنید.')}</li>}
+              {live && <li className="text-sm">{tx('A recorded identifier is not proof of ownership or parentage. Passport review and DNA parentage confirmation require separate evidence.','ثبت شناسه به معنی اثبات مالکیت یا نسب نیست. بررسی گذرنامه و تأیید نسب با DNA به مدارک جداگانه نیاز دارند.')}</li>}
               {prov.slice(0, 6).map((p) => (
                 <li key={p.key} className="flex items-start gap-2.5">
                   <TrustBadge level={p.level} compact className="mt-0.5 !h-6 !w-6 shrink-0 !justify-center !rounded-full" />
@@ -420,6 +423,7 @@ function Overview({ horse }: { horse: Horse }) {
           <Card className="p-3">
             <PanelHeader phase="registry" icon={<Cpu />} title={tx('Identifiers', 'شناسه‌ها')} />
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5">{idRows.map(([k, v]) => <Fragment key={k}><dt className="text-xs font-semibold text-fg-navy-500">{k}</dt><dd className="break-all text-end font-mono text-xs font-semibold" dir="ltr">{v}</dd></Fragment>)}</dl>
+            {live && <p className="mt-2 text-xs text-fg-navy-500">{tx('— means not shown in this public record. Record ID is internal, not a national identifier.', '— یعنی در این پرونده عمومی نمایش داده نشده است. شناسه پرونده داخلی است و شناسه ملی نیست.')}</p>}
             {!live && <p className="mt-2.5 flex items-start gap-1.5 text-[11px] text-fg-navy-500"><BookOpen className="mt-0.5 h-3 w-3 shrink-0" />{tr(ids!.book)}</p>}
           </Card>
         </div>

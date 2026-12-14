@@ -114,7 +114,7 @@ export interface Horse {
   breed: L;
   gender: Gender;
   birth: string;
-  registryFacts?: { birth: RegistryDate | null; coat: L; swatch: string; sex: L; breedingSex: boolean; recordedSex?: Gender; deceased?: boolean | null; simpleCoat: boolean };
+  registryFacts?: { identifiers?: { microchip: string | null; uel: string | null; lifeNumber: string | null }; birth: RegistryDate | null; coat: L; swatch: string; sex: L; breedingSex: boolean; recordedSex?: Gender; deceased?: boolean | null; simpleCoat: boolean };
   colour: Colour;
   photo: number;
   pos?: string;

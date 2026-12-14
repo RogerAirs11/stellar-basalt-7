@@ -70,6 +70,10 @@ export function Dashboard() {
   return (
     <Page phase="home">
       <div className="space-y-3">
+        <aside className="panel border-s-4 border-od-gold-300 p-3 text-sm" role="note">
+          <b>{tx('Dashboard preview','پیش‌نمایش داشبورد')}</b>{' '}
+          {tx('Tasks, events and rankings are examples, not official results or assignments. Changing the preview role does not grant permissions.', 'وظایف، رویدادها و رتبه‌بندی‌ها نمونه هستند و نتیجه یا مأموریت رسمی نیستند. تغییر نقش آزمایشی دسترسی ایجاد نمی‌کند.')}
+        </aside>
         {/* hero strip */}
         <section className="relative isolate overflow-hidden rounded-2xl bg-navy-950 text-white shadow-lg shadow-navy-900/20">
           <img src={px(IMG.hero, 1800, 500)} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" />
@@ -79,7 +83,7 @@ export function Dashboard() {
               <h1 className="flex flex-wrap items-center gap-x-2.5 font-display text-2xl font-semibold leading-tight sm:text-3xl">
                 {words.map(([w], i) => <span key={w} className="flex items-center gap-2.5"><span className={i === 3 ? 'text-od-gold-200' : 'text-white'}>{w}</span>{i < 3 && <span className="h-1.5 w-1.5 rotate-45 bg-od-gold-300" />}</span>)}
               </h1>
-              <p className="mt-0.5 text-[13px] text-od-navy-200">{tx('Iran’s unified, trusted and intelligent equine system.', 'سامانه یکپارچه، قابل اعتماد و هوشمند اسب ایران.')}</p>
+              <p className="mt-0.5 text-[13px] text-od-navy-200">{tx('Registry overview · unavailable totals are shown as —', 'نمای کلی ثبت · آمار ناموجود با — نمایش داده می‌شود')}</p>
               <a href="#/horses" className="mt-2.5 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-[13px] font-bold text-navy-950 shadow-md shadow-navy-900/30 transition hover:bg-od-gold-200">
                 <Search className="h-4 w-4" strokeWidth={2.5} />
                 {tx('Open the Registry Explorer', 'کاوشگر ثبت را باز کنید')}
@@ -90,7 +94,7 @@ export function Dashboard() {
               {([
                 [meta?.horses ?? REGISTRY_TOTAL, tx('Horses', 'اسب'), <FileCheck2 key="a" className="h-3.5 w-3.5" />, 'text-od-sky-300'],
                 [meta?.people ?? null, tx('Registered people', 'افراد ثبت‌شده'), <BadgeCheck key="b" className="h-3.5 w-3.5" />, 'text-od-indigo-300'],
-                [meta?.horsesWithDnaData ?? null, tx('DNA profiles', 'پروفایل DNA'), <Dna key="c" className="h-3.5 w-3.5" />, 'text-od-fuchsia-300'],
+                [meta?.horsesWithDnaData ?? null, tx('Records with DNA data', 'پرونده‌های دارای داده DNA'), <Dna key="c" className="h-3.5 w-3.5" />, 'text-od-fuchsia-300'],
                 [meta?.horsesWithBothParents ?? null, tx('Parents on record', 'والدین در پرونده'), <ShieldCheck key="d" className="h-3.5 w-3.5" />, 'text-od-teal-300'],
               ] as [number | null, string, ReactNode, string][]).map(([v, l, ic, c]) => (
                 <div key={l} className="rounded-xl border border-white/15 bg-navy-950/55 px-3 py-2 lg:glass lg:bg-transparent"><div className={cn('flex items-center gap-1.5 text-[11px] font-semibold', c)}>{ic}<span className="text-od-navy-100">{l}</span></div><div className="font-display text-xl font-semibold leading-tight">{v === null ? "—" : <CountUp value={v} />}</div></div>
@@ -102,7 +106,7 @@ export function Dashboard() {
         {/* main grid */}
         <section className="grid gap-3 lg:grid-cols-2 xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,3fr)]">
           <div className="panel flex flex-col p-3">
-            <PanelHeader phase="home" icon={<ShieldAlert />} title={tx('Your tasks', 'وظایف شما')} sub={tr(def.label)} />
+            <PanelHeader phase="home" icon={<ShieldAlert />} title={tx('Example tasks', 'نمونه وظایف')} sub={tr(def.label)} />
             <ul className="space-y-0.5">
               {alerts.map((a, i) => (
                 <li key={i}>
@@ -140,7 +144,7 @@ export function Dashboard() {
           </div>
 
           <div className="panel p-3 lg:col-span-2 xl:col-span-1">
-            <PanelHeader phase="sport" icon={<Crown />} title={tx('Top riders', 'سوارکاران برتر')} action={<a href="#/sport/rankings" className="inline-flex items-center gap-1 text-xs font-semibold text-fg-gold-700 hover:underline">{tx('Rankings', 'رتبه‌بندی')}<ArrowRight className="h-3 w-3 rtl:rotate-180" /></a>} />
+            <PanelHeader phase="sport" icon={<Crown />} title={tx('Sample rankings', 'نمونه رتبه‌بندی')} action={<a href="#/sport/rankings" className="inline-flex items-center gap-1 text-xs font-semibold text-fg-gold-700 hover:underline">{tx('Rankings', 'رتبه‌بندی')}<ArrowRight className="h-3 w-3 rtl:rotate-180" /></a>} />
             <ul className="grid gap-x-4 gap-y-1.5 md:grid-cols-2 xl:grid-cols-1">
               {riders.map((r, i) => (
                 <li key={r.id}>
@@ -162,7 +166,7 @@ export function Dashboard() {
         {/* events + news */}
         <section className="grid gap-3 lg:grid-cols-2">
           <div className="panel p-3">
-            <PanelHeader phase="sport" icon={<CalendarDays />} title={tx('Upcoming events', 'رویدادهای پیش رو')} action={<a href="#/sport/events" className="text-xs font-semibold text-fg-gold-700 hover:underline">{tx('All', 'همه')}</a>} />
+            <PanelHeader phase="sport" icon={<CalendarDays />} title={tx('Example events', 'نمونه رویدادها')} action={<a href="#/sport/events" className="text-xs font-semibold text-fg-gold-700 hover:underline">{tx('All', 'همه')}</a>} />
             <ul className="space-y-1.5">
               {EVENTS.map((e, i) => (
                 <li key={e.id} style={{ animation: `enter .4s ${i * 70}ms both` }}>
@@ -176,7 +180,7 @@ export function Dashboard() {
             </ul>
           </div>
           <div className="panel p-3">
-            <PanelHeader phase="news" icon={<Newspaper />} title={tx('Latest news', 'آخرین اخبار')} action={<a href="#/news" className="text-xs font-semibold text-fg-slate-700 hover:underline">{tx('All', 'همه')}</a>} />
+            <PanelHeader phase="news" icon={<Newspaper />} title={tx('Sample news', 'نمونه اخبار')} action={<a href="#/news" className="text-xs font-semibold text-fg-slate-700 hover:underline">{tx('All', 'همه')}</a>} />
             <ul className="space-y-1.5">
               {NEWS.slice(0, 3).map((x, i) => {
                 const ph = PHASE[NEWS_CAT[x.cat].phase];

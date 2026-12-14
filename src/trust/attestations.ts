@@ -385,7 +385,7 @@ function parseScope(value: string | null): string[] | null {
 
 /** Public per-horse attestation view: who checked what, when, in which scope. */
 export async function listHorseAttestations(db: D1Database, horseId: number): Promise<Response> {
-  const horse = await db.prepare("SELECT id FROM horses WHERE id=? AND deleted_at IS NULL").bind(horseId).first();
+  const horse = await db.prepare("SELECT id FROM horses WHERE id=? AND deleted_at IS NULL AND is_active=1").bind(horseId).first();
   if (!horse) throw new HttpError(404, "not_found", "Horse not found");
   const result = await publicHorseAttestations(db, horseId);
   return json({ horse_id: horseId, truncated: result.truncated,

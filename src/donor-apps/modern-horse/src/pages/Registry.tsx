@@ -71,7 +71,7 @@ export function Registry({ tab, query }: { tab: 'search' | 'register'; query: UR
       phase="registry"
       fill
       title={tx('Search, Register & Verify', 'جستجو، ثبت و تأیید')}
-      subtitle={tx('One national identity per horse — every fact shows how far it can be trusted.', 'یک شناسه ملی برای هر اسب — هر اطلاعات سطح اعتبار خود را نشان می‌دهد.')}
+      subtitle={tx('Search public records and review the evidence for each claim.', 'پرونده‌های عمومی را جستجو و شواهد هر ادعا را بررسی کنید.')}
       tabs={tabs}
       actions={tab === 'search' && <button type="button" className="btn-gold min-h-11 rounded-xl px-3 text-sm" onClick={()=>go(paging?'/horses':'/horses?browse=pages')}>
         {paging ? tx('Back to search','بازگشت به جستجو') : tx('Browse all records','مرور همه پرونده‌ها')}
@@ -283,9 +283,9 @@ function Explorer({ qParam }: { qParam: string }) {
     ? tx('Shorten the search or use fewer words and birth years.', 'عبارت جستجو را کوتاه کنید یا تعداد واژه‌ها و سال‌های تولد را کاهش دهید.')
     : live.reason==='quota'
     ? tx('Search limit reached. Please wait before searching again.', 'به حد مجاز جستجو رسیدید. پیش از جستجوی مجدد کمی صبر کنید.')
-    : tx('National search unavailable.', 'جستجوی سراسری در دسترس نیست.');
+    : tx('Registry search unavailable.', 'جستجوی سامانه در دسترس نیست.');
   const body = live.failed && !results.length ? <div className="panel p-4" role="status">{searchProblem} {tx('No matches in the loaded records.', 'در پرونده‌های بارگذاری‌شده نتیجه‌ای پیدا نشد.')}</div> : searching && !results.length ? (
-    <div className="panel grid place-items-center border-dashed px-6 py-16 text-center"><Search className="h-9 w-9 animate-pulse text-od-navy-300" /><div className="mt-3 font-semibold">{tx('Searching the national registry…', 'در حال جستجوی ثبت ملی…')}</div></div>
+    <div className="panel grid place-items-center border-dashed px-6 py-16 text-center"><Search className="h-9 w-9 animate-pulse text-od-navy-300" /><div className="mt-3 font-semibold">{tx('Searching the registry…', 'در حال جستجوی سامانه…')}</div></div>
   ) : !results.length ? (
     <div className="panel grid place-items-center border-dashed px-6 py-16 text-center"><SearchX className="h-9 w-9 text-od-navy-300" /><div className="mt-3 font-semibold">{tx('No matches in these loaded results', 'در نتایج بارگذاری‌شده موردی یافت نشد')}</div><button onClick={() => setF(init)} className="mt-2 text-sm font-semibold text-fg-sky-700 hover:underline">{tx('Clear all filters', 'پاک کردن همه فیلترها')}</button></div>
   ) : view === 'cards' ? (
@@ -300,7 +300,7 @@ function Explorer({ qParam }: { qParam: string }) {
 
   return (
     <div className="flex min-h-0 flex-col gap-2.5 lg:flex-1">
-      <p className="text-sm text-fg-navy-600" role="status">{tx('Limited preview: local filters and counts cover the loaded records, plus limited national search matches when searching. For complete server-side filtering and pagination, use the registry browser.', 'پیش‌نمایش محدود: فیلترها و شمارش‌ها فقط پرونده‌های بارگذاری‌شده و نتایج محدود جست‌وجوی سراسری را پوشش می‌دهند. برای فیلتر و صفحه‌بندی کامل از مرورگر ثبت استفاده کنید.')}{' '}<a className="underline" href="/browse">{tx('Open registry browser','مرورگر ثبت')}</a></p>
+      <p className="text-sm text-fg-navy-600" role="status">{tx('Limited preview: filters and counts cover loaded records and a limited set of search matches. Use Browse all records for server paging by ID and one exact filter.', 'پیش‌نمایش محدود: فیلترها و شمارش‌ها فقط پرونده‌های بارگذاری‌شده و نتایج محدود جستجو را پوشش می‌دهند. برای مرور بر اساس شناسه و یک فیلتر دقیق، «مرور همه پرونده‌ها» را انتخاب کنید.')}{' '}<a className="underline" href="/browse">{tx('Open registry browser','مرورگر ثبت')}</a></p>
       {live.failed && results.length > 0 && <p role="status" className="text-sm">{searchProblem} {tx('Showing matches from loaded records only.', 'فقط نتایج پرونده‌های بارگذاری‌شده نمایش داده می‌شود.')}</p>}
       <div className="panel flex shrink-0 flex-wrap items-center gap-2 p-2">
         <div className="relative basis-full sm:min-w-[190px] sm:flex-1 sm:basis-auto">
