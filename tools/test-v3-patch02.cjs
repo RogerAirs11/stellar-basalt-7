@@ -14,6 +14,44 @@ const many=async(db,sql,...args)=>(await db.prepare(sql).bind(...args).all()).re
 async function seed(db){await db.exec("INSERT INTO horses(id,name_latin) VALUES(1,'Oldname'); INSERT INTO canonical_mutation_log(id,action,entity_type,entity_id,status) VALUES('edit-a','update','horse','1','committed'); INSERT INTO horse_search_reindex_queue(horse_id,reason) VALUES(1,'edit-a');");}
 function afterSource(db,fn){let hooked=false;return {...db,prepare(sql){const stmt=db.prepare(sql);if(!sql.trimStart().startsWith('SELECT h.id,h.name_latin'))return stmt;return {bind(...args){const bound=stmt.bind(...args);return {...bound,async first(){const row=await bound.first();if(!hooked){hooked=true;await fn();}return row;}};}};}};}
 const journal=db=>many(db,'SELECT id,search_status FROM canonical_mutation_log ORDER BY id');
+
+test('S12: mutation diagnostics allow only trusted stage codes even for legacy exceptions',async()=>{
+  const {recordMutationPendingError}=require('../src/audit/mutationJournal.ts');
+  const db=await fixture();await seed(db);
+  for(const input of [Error('PRIVATE_CANARY'), 'PRIVATE_CANARY', {toString(){throw Error('never stringify')}}, 'audit','finalize','search']){
+    await recordMutationPendingError(db,'edit-a',input);
+    const row=await one(db,"SELECT status,last_error FROM canonical_mutation_log WHERE id='edit-a'");
+    assert.equal(row.status,'committed');
+    const stage=['audit','finalize','search'].includes(input)?input:'side_effect';
+    assert.equal(row.last_error,`mutation_${stage}_pending`);
+  }
+  await recordMutationPendingError({prepare(){throw Error('diagnostic unavailable')}},'edit-a',Error('PRIVATE_CANARY'));
+});
+
+test('D09-11: revision changes, absent analytics and outages never authorize stale mutable reads',async()=>{
+  let replicas=0, probes=0;
+  const provider=load('src/db/provider.ts',{
+    './supabaseCompat':{createSupabaseD1Database(){replicas++;throw Error('unexpected replica')},closeSupabaseD1Database:async()=>{}},
+    './tursoCompat':{createTursoD1Database(){replicas++;throw Error('unexpected replica')},closeTursoD1Database:async()=>{}},
+  });
+  const req=new Request('https://registry.test/api/horses');
+  for(const configured of [false,true]){
+    let revision=1;
+    const db={batch:async()=>[],prepare(sql){probes++;assert.match(sql,/^SELECT canonical_revision FROM registry_state WHERE id=1$/);return {first:async()=>({canonical_revision:revision})}}};
+    const env={DB:db,DB_PROVIDER_MODE:'d1_primary_with_read_failover',APP_ENV:'production',DB_HEALTH_CACHE_MS:'15000',...(configured?{SUPABASE_DATABASE_URL:'mock',TURSO_DATABASE_URL:'mock',TURSO_AUTH_TOKEN:'fixture'}:{})};
+    const before=probes;
+    for(const next of [1,2]){
+      revision=next;
+      const selected=await provider.resolveDatabaseForRequest(req,env);
+      assert.equal(selected.DB,db);assert.equal(selected.DB_RUNTIME.failoverEligible,false);
+      assert.equal(await provider.resolveReadFallbackAfterFailure(req,env,selected),null);
+    }
+    assert.equal(probes-before,1);
+    env.DB={batch:async()=>[],prepare(){throw Error('offline')}};
+    await assert.rejects(provider.resolveDatabaseForRequest(req,env),e=>e.status===503);
+  }
+  assert.equal(replicas,0);
+});
 const index=db=>one(db,'SELECT name_latin,all_text FROM horse_search_source WHERE horse_id=1');
 test('D04: exception diagnostics never persist raw errors; failed job yields to older waiting work',async()=>{
   const db=await fixture();await seed(db);
@@ -112,8 +150,8 @@ const workerDouble=(route=async()=>new Response('current',{headers:{'cache-contr
   const worker=load('src/worker.ts',{
     './research/atlas':{databaseAtlasResponse:()=>null},'./security/responseHeaders':{withSecurityHeaders:r=>r},
     './api/routes':{routeApi:async(...args)=>{events.push('route');return route(...args);}},
-    './security/rateLimit':{enforceRateLimit:async()=>{events.push('admit');await admit()},enforceAccountLoginLimit:async()=>{}},
-    './security/classify':{classifyApiRateLimit:()=> 'read'},
+    './security/rateLimit':{enforceRateLimit:async(...args)=>{events.push('admit');await admit(...args)},enforceAccountLoginLimit:async()=>{}},
+    './security/classify':require('../src/security/classify.ts'),
     './db/provider':{resolveDatabaseForRequest:async()=>{events.push('resolve');return env;},resolveReadFallbackAfterFailure:async()=>null,releaseDatabaseForRequest:async e=>{if(e)events.push('release')}},
     './notifications/worker':{scheduledNotificationDrain:async()=>{events.push('drain');return {sent:0}}},
     './workspaces/reminders':{enqueueDueTaskReminders:async()=>{events.push('reminders');return {enqueued:0}}},
@@ -121,6 +159,16 @@ const workerDouble=(route=async()=>new Response('current',{headers:{'cache-contr
     './ai/providers/gemini/relay':{GeminiRelay:class{}}
   }).default;return {worker,env,events};
 };
+test('AUD-06: real Worker classifier denies costly collection reads before provider selection',async()=>{
+  const {enforceRateLimit}=require('../src/security/rateLimit.ts');
+  for(const path of ['/api/search?q=fixture','/api/horses?offset=80000','/api/platform/meta','/api/quality/summary']){
+    const {worker,env,events}=workerDouble(undefined,enforceRateLimit);
+    let checks=0;
+    Object.assign(env,{APP_ENV:'production',EXPENSIVE_RATE_LIMITER:{limit:async()=>{checks++;return {success:false}}}});
+    const response=await worker.fetch(new Request('https://registry.test'+path),env);
+    assert.equal(response.status,429);assert.equal(checks,1);assert.deepEqual(events,['admit']);
+  }
+});
 test('O02: current requests are admitted, never served from legacy shared cache and never spawn background refresh',async()=>{
   const descriptor=Object.getOwnPropertyDescriptor(globalThis,'caches');let reads=0,background=0;
   Object.defineProperty(globalThis,'caches',{configurable:true,get(){reads++;throw Error('legacy cache must not be read')}});

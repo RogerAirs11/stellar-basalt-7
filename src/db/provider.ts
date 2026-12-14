@@ -57,6 +57,7 @@ type ProviderHealthState = {
   identities: Map<DatabaseProviderName, object>;
   circuitOpenUntil: Map<DatabaseProviderName, number>;
   healthCache: Map<DatabaseProviderName, HealthCacheEntry>;
+  authorityAvailableUntil?: number;
 };
 const providerHealthStates = new WeakMap<Env, ProviderHealthState>();
 
@@ -469,6 +470,32 @@ export async function resolveDatabaseForRequest(request: Request, env: Env): Pro
 
   const timeoutMs = boundedInteger(env.DB_HEALTH_TIMEOUT_MS, DEFAULT_HEALTH_TIMEOUT_MS, 250, 10_000);
   const healthCacheMs = boundedInteger(env.DB_HEALTH_CACHE_MS, DEFAULT_HEALTH_CACHE_MS, 0, 30_000);
+  // A mutable authority is not an immutable replica. A published generation,
+  // cached health or matching historical count cannot prove current consent.
+  // Until independent withdrawal evidence exists, do not cross providers on
+  // cold start, failed probes, or query failures in mutable primary modes.
+  if (multiFailover) {
+    const state = healthStateFor(env);
+    const db = providerDb(spec.primary, env);
+    const cached = (state.authorityAvailableUntil ?? 0) > Date.now();
+    if (!cached) {
+      try {
+        const row = await withTimeout(db.prepare(
+          'SELECT canonical_revision FROM registry_state WHERE id=1',
+        ).first<{ canonical_revision: number | string }>(), timeoutMs);
+        const revision = row?.canonical_revision;
+        if ((typeof revision !== 'number' && !(typeof revision === 'string' && /^\d+$/.test(revision)))
+            || !Number.isSafeInteger(Number(revision)) || Number(revision) < 0) throw new Error('invalid_registry_state');
+        // Cache connectivity only, never the revision or a visibility decision.
+        state.authorityAvailableUntil = Date.now() + healthCacheMs;
+      } catch {
+        state.authorityAvailableUntil = 0;
+        await releaseProviderDatabase(db);
+        throw new HttpError(503, 'database_unavailable', 'Registry authority is unavailable');
+      }
+    }
+    return cloneEnvWithDb(env, db, runtime(mode, spec, spec.primary, false, false, cached ? 'primary_cached_healthy' : 'primary'));
+  }
   const cooldownMs = boundedInteger(env.DB_FAILOVER_COOLDOWN_MS, DEFAULT_COOLDOWN_MS, 1_000, 300_000);
   const { circuitOpenUntil, healthCache } = healthStateFor(env);
   const now = Date.now();
@@ -520,6 +547,7 @@ export async function resolveReadFallbackAfterFailure(request: Request, original
   if (!selected || !selected.failoverEligible) return null;
 
   const mode = parseMode(originalEnv.DB_PROVIDER_MODE);
+  if (isMultiFailoverMode(mode)) return null;
   const spec = specFor(mode);
   const order = fallbackOrderForSpec(spec);
   if (!order.length) return null;

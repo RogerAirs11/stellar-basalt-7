@@ -59,13 +59,13 @@ export async function settleWorkflowMutation(
   before: unknown, after: unknown, reqId: string,
 ): Promise<void> {
   try { await finalizeCanonicalMutation(db, mutationId, entityId, after); }
-  catch (cause) { await recordMutationPendingError(db, mutationId, cause); }
+  catch { await recordMutationPendingError(db, mutationId, 'finalize'); }
 
   try {
     await audit(db, actor, action, entityType, entityId, before, after, reqId, mutationId);
     await markMutationAuditComplete(db, mutationId);
-  } catch (cause) {
-    await recordMutationPendingError(db, mutationId, cause);
+  } catch {
+    await recordMutationPendingError(db, mutationId, 'audit');
   }
 }
 
@@ -73,13 +73,13 @@ export async function settleCanonicalHorseMutation(
   db: D1Database, mutationId: string, horseId: number, actor: string, action: string, before: unknown, after: unknown, reqId: string,
 ): Promise<void> {
   try { await finalizeCanonicalMutation(db, mutationId, String(horseId), after); }
-  catch (cause) { await recordMutationPendingError(db, mutationId, cause); }
+  catch { await recordMutationPendingError(db, mutationId, 'finalize'); }
 
   try {
     await audit(db, actor, action, "horse", String(horseId), before, after, reqId, mutationId);
     await markMutationAuditComplete(db, mutationId);
-  } catch (cause) {
-    await recordMutationPendingError(db, mutationId, cause);
+  } catch {
+    await recordMutationPendingError(db, mutationId, 'audit');
   }
 
   try {
@@ -88,8 +88,8 @@ export async function settleCanonicalHorseMutation(
     // Publication and bounded journal acknowledgement are now atomic. If a
     // concurrent edit changed the source, keep the queued work pending.
     await refreshHorseSearch(db, horseId);
-  } catch (cause) {
-    await recordMutationPendingError(db, mutationId, cause);
+  } catch {
+    await recordMutationPendingError(db, mutationId, 'search');
   }
 }
 

@@ -110,7 +110,7 @@ describe("reconcilePendingMutationAudits (D-REC-1 corrupt-row quarantine)", () =
     expect(quarantineUpdates).toHaveLength(1);
     expect(quarantineUpdates[0]!.id).toBe("mut-corrupt");
     expect(quarantineUpdates[0]!.last_error).toContain("reconcile_quarantine:");
-    expect(quarantineUpdates[0]!.last_error).toContain("FOREIGN KEY constraint failed");
+    expect(quarantineUpdates[0]!.last_error).toBe("reconcile_quarantine: audit_replay_failed");
   });
 
   it("quarantine records the failure without discarding the intent silently", async () => {

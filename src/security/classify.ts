@@ -31,6 +31,12 @@ export function classifyApiRateLimit(path: string, method: string): RateLimitKin
   ].includes(path)) return "auth";
   if (isExpensiveApi(path)) return "expensive";
   const upper = method.toUpperCase();
+  // These collection reads can still count, sort or aggregate even without
+  // filters. Keep preflight, PK details and published facets edge-only. Do
+  // not let a query flag assert that a cheap serving plan is available.
+  if ((upper === 'GET' || upper === 'HEAD') && [
+    '/api/search', '/api/horses', '/api/platform/meta', '/api/quality/summary',
+  ].includes(path)) return 'expensive';
   if (upper === "GET" || upper === "HEAD" || upper === "OPTIONS") return "public";
   return "write";
 }

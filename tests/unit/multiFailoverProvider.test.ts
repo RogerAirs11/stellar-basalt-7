@@ -3,13 +3,13 @@ import { resolveDatabaseForRequest, resolveReadFallbackAfterFailure } from "../.
 import { enforceRateLimit } from "../../src/security/rateLimit";
 import type { D1Database } from "@cloudflare/workers-types";
 
-function makeD1Stub(opts: { failProbe?: boolean; failQuery?: boolean } = {}): D1Database {
+function makeD1Stub(opts: { failProbe?: boolean; failQuery?: boolean; revision?: number } = {}): D1Database {
   const probeRow = {
     horse_count: 91883,
     source_sha256: "36fea1dcc2e5bee3b406a153f71e54b752417b6754820259aa4a6ad93ac02a68",
     import_status: "complete",
     filter_counts: 412,
-    canonical_revision: 0,
+    canonical_revision: opts.revision ?? 0,
     analytics_stale: 0,
     analytics_source_revision: "sha256:6127041eb5b9ce53e0965d2d027819cccb3af83bd54cadcba9af626a674adde6",
     registry_snapshot_revision: "sha256:6127041eb5b9ce53e0965d2d027819cccb3af83bd54cadcba9af626a674adde6",
@@ -19,7 +19,7 @@ function makeD1Stub(opts: { failProbe?: boolean; failQuery?: boolean } = {}): D1
   const makeBuilder = (sql: string) => ({
     bind: () => makeBuilder(sql),
     first: async () => {
-      if (sql.includes("registry_runtime_counters")) {
+      if (sql.includes("SELECT canonical_revision FROM registry_state WHERE id=1")) {
         if (opts.failProbe) throw new Error("d1 probe unavailable");
         return probeRow;
       }
@@ -52,12 +52,12 @@ function baseEnv(d1: D1Database, overrides: Record<string, unknown> = {}): Env {
 }
 
 describe("d1_primary_with_read_failover policy & multi-tier routing", () => {
-  it("routes anonymous public reads to D1 primary when healthy and allows failover", async () => {
+  it("routes anonymous public reads only to the current authority until independent withdrawal proof exists", async () => {
     const env = baseEnv(makeD1Stub());
     for (const path of ["/api/horses", "/api/horses/123", "/api/horses/123/racing", "/api/people", "/api/racing/races", "/api/platform/meta", "/api/content/posts"]) {
       const resolved = await resolveDatabaseForRequest(new Request(`https://registry.example${path}`), env);
       expect(resolved.DB_RUNTIME?.active, path).toBe("d1");
-      expect(resolved.DB_RUNTIME?.failoverEligible, path).toBe(true);
+      expect(resolved.DB_RUNTIME?.failoverEligible, path).toBe(false);
       expect(resolved.DB_RUNTIME?.failoverUsed, path).toBe(false);
     }
   });
@@ -86,12 +86,18 @@ describe("d1_primary_with_read_failover policy & multi-tier routing", () => {
     ).rejects.toMatchObject({ status: 503, code: "database_unavailable" });
   });
 
-  it("same-request fallback rejects when no fallback provider is configured", async () => {
+  it("rejects malformed authority state without selecting a replica", async () => {
+    const env = baseEnv(makeD1Stub({ revision: -1 }));
+    await expect(resolveDatabaseForRequest(new Request('https://registry.example/api/horses'), env))
+      .rejects.toMatchObject({status:503});
+  });
+
+  it("never replays failed authority queries on another provider", async () => {
     const env = baseEnv(makeD1Stub());
     const selected = await resolveDatabaseForRequest(new Request("https://registry.example/api/horses"), env);
     await expect(
       resolveReadFallbackAfterFailure(new Request("https://registry.example/api/horses"), env, selected),
-    ).rejects.toMatchObject({ status: 503, code: "database_unavailable" });
+    ).resolves.toBeNull();
   });
 
   it("fails closed for expensive, auth and write when the durable counter fails under d1_primary_with_read_failover", async () => {

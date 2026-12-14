@@ -51,7 +51,7 @@ export async function abortCanonicalMutation(db: D1Database, mutationId: string,
     UPDATE canonical_mutation_log
     SET status='aborted',search_status='not_applicable',audit_status='not_applicable',last_error=?,finalized_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP
     WHERE id=?
-  `).bind(error?.slice(0, 1000) ?? null, mutationId).run();
+  `).bind(error ? 'mutation_precondition_failed' : null, mutationId).run();
 }
 
 export async function markMutationAuditComplete(db: D1Database, mutationId: string): Promise<void> {
@@ -64,11 +64,15 @@ export async function markMutationSearchComplete(db: D1Database, mutationId: str
     .bind(mutationId).run();
 }
 
-export async function recordMutationPendingError(db: D1Database, mutationId: string, cause: unknown): Promise<void> {
-  const message = cause instanceof Error ? cause.message : String(cause ?? "unknown side-effect failure");
+export async function recordMutationPendingError(db: D1Database, mutationId: string, stage: unknown): Promise<void> {
+  // The existing operation ID correlates repairs. Never stringify thrown values,
+  // even for legacy callers that pass a raw driver exception instead of a stage.
+  const code = stage === 'audit' ? 'mutation_audit_pending'
+    : stage === 'finalize' ? 'mutation_finalize_pending'
+    : stage === 'search' ? 'mutation_search_pending' : 'mutation_side_effect_pending';
   try {
     await db.prepare("UPDATE canonical_mutation_log SET last_error=?,updated_at=CURRENT_TIMESTAMP WHERE id=?")
-      .bind(message.slice(0, 1000), mutationId).run();
+      .bind(code, mutationId).run();
   } catch {
     // The journal intent itself is already durable; failure to annotate it must not
     // turn a committed canonical mutation into a false client-visible failure.
@@ -160,12 +164,12 @@ export async function reconcilePendingMutationAudits(
       // durably committed), mark only the impossible audit side-effect as
       // 'not_applicable', and record the cause in last_error for operators.
       // The row leaves the pending queue but remains visible and inspectable.
-      const message = cause instanceof Error ? cause.message : String(cause ?? "unknown reconcile failure");
+      // Never copy SQL, driver errors or payload fragments to durable state.
       await db.prepare(`
         UPDATE canonical_mutation_log
         SET audit_status='not_applicable',last_error=?,updated_at=CURRENT_TIMESTAMP
         WHERE id=?
-      `).bind(`reconcile_quarantine: ${message}`.slice(0, 1000), item.id).run();
+      `).bind("reconcile_quarantine: audit_replay_failed", item.id).run();
       quarantined += 1;
     }
   }
