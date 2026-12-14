@@ -444,6 +444,29 @@ export interface RegistryExportDescriptor {
   maxRows: number;
 }
 
+export interface RegistryCursorParams {
+  cursor?: string;
+  limit?: number;
+  dir?: RegistrySortDirection;
+  breed?: string;
+  sex?: string;
+  color?: string;
+}
+
+/** Cursor pages deliberately have no fabricated numeric total or offset. */
+export interface RegistryCursorPage {
+  pageMode: 'cursor-v1';
+  rows: HorseRecord[];
+  total: null;
+  totalKind: 'unknown';
+  limit: number;
+  sort: 'id';
+  dir: RegistrySortDirection;
+  dataRevision: number;
+  hasMore: boolean;
+  nextCursor: string | null;
+}
+
 export interface RegistryBrowseResponse {
   rows: HorseRecord[];
   total: number;
@@ -2207,6 +2230,7 @@ export interface PlatformClient {
   };
   registry: {
     browse(params?: RegistryBrowseParams, options?: PlatformRequestOptions): Promise<RegistryBrowseResponse>;
+    cursorPage(params?: RegistryCursorParams, options?: PlatformRequestOptions): Promise<RegistryCursorPage>;
     facets(options?: PlatformRequestOptions): Promise<RegistryFacetsResponse>;
   };
   exports: {

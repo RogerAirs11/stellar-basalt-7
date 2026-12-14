@@ -13,6 +13,7 @@ import { Pager, Segmented, Select, inputCls } from '../components/ui';
 import { HorseCard } from '../components/HorseCard';
 import { HorseGallery, HorseList, HorsePreviewPane, HorseTable, type SortKey } from '../components/HorseViews';
 import { Page } from '../components/Shell';
+import { RegistryPages } from './RegistryPages';
 import { getNav } from '../nav';
 import { } from '../data';
 import { go, useMedia } from '../lib';
@@ -60,6 +61,7 @@ function matchVia(h: Horse, q: string, tr: (l: { en: string; fa: string }) => st
 
 export function Registry({ tab, query }: { tab: 'search' | 'register'; query: URLSearchParams }) {
   const browseState = useBrowseState();
+  const paging = tab === 'search' && query.get('browse') === 'pages';
   useHydratedTick(); // the live total replaces the demo count once hydration lands
   const { tx, n } = useI18n();
   const leaves = getNav(tx)[0].leaves;
@@ -71,8 +73,11 @@ export function Registry({ tab, query }: { tab: 'search' | 'register'; query: UR
       title={tx('Search, Register & Verify', 'جستجو، ثبت و تأیید')}
       subtitle={tx('One national identity per horse — every fact shows how far it can be trusted.', 'یک شناسه ملی برای هر اسب — هر اطلاعات سطح اعتبار خود را نشان می‌دهد.')}
       tabs={tabs}
+      actions={tab === 'search' && <button type="button" className="btn-gold min-h-11 rounded-xl px-3 text-sm" onClick={()=>go(paging?'/horses':'/horses?browse=pages')}>
+        {paging ? tx('Back to search','بازگشت به جستجو') : tx('Browse all records','مرور همه پرونده‌ها')}
+      </button>}
     >
-      {tab === 'search' ? (browseState === 'ready' ? <Explorer qParam={query.get('q') || ''} /> : (
+      {paging ? <RegistryPages/> : tab === 'search' ? (browseState === 'ready' ? <Explorer qParam={query.get('q') || ''} /> : (
         <section className="panel space-y-3 p-4" role="status" aria-busy={browseState === 'loading'}>
           {browseState === 'loading' ? (
             <>

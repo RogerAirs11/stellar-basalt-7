@@ -23,6 +23,27 @@ async function browse(db: D1Database, query = "") {
   return body;
 }
 
+describe('public browse cursor contract', () => {
+  it('uses the actual public projection, avoids counts and excludes withdrawn parents on both pages', async () => {
+    const db = await setup(false);
+    await db.exec("UPDATE horses SET father_id=16703, microchip_no='900000000016701' WHERE id=16701");
+    const prepare = vi.spyOn(db, 'prepare');
+    const env = { DB: db, APP_ENV: 'test', REGISTRY_CURSOR_SECRET: 'synthetic-fixture-only-'.repeat(3) } as Env;
+    const request = (suffix: string) => routeApi(new Request('https://registry.test/api/horses?pageMode=cursor-v1&limit=1'+suffix),env);
+    const first = await request('');
+    expect(first.headers.get('cache-control')).toContain('no-store');
+    const body = await first.json() as {nextCursor:string};
+    expect(body).toMatchObject({rows:[{id:16701,father_id:null}],total:null,totalKind:'unknown',hasMore:true});
+    expect(JSON.stringify(body)).not.toMatch(/WITHHELD|microchip_no|900000000016701/);
+    const last = await (await request('&cursor='+body.nextCursor)).json();
+    expect(last).toMatchObject({rows:[{id:16702}],hasMore:false,nextCursor:null});
+    expect(prepare.mock.calls).toHaveLength(4);
+    for(const [sql] of prepare.mock.calls) expect(sql).not.toMatch(/\bOFFSET\b|COUNT\s*\(/i);
+    const filtered = await (await request('&sex=male')).json();
+    expect(filtered).toMatchObject({rows:[{id:16702}],hasMore:false});
+  });
+});
+
 describe("public browse live transactional totals", () => {
   it("keeps paging, ordering and deep-page totals correct without old analytics", async () => {
     const db = await setup(), prepare = vi.spyOn(db, "prepare");

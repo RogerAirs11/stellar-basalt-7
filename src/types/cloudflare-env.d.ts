@@ -66,6 +66,8 @@ interface Env {
    *  Unset = the mint endpoint fails closed (503) and the session read path
    *  keeps working; tokens can never be minted or verified without it. */
   MEDIA_ACCESS_TOKEN_SECRET?: string;
+  /** Independent HMAC key for public registry page cursors. No credential reuse. */
+  REGISTRY_CURSOR_SECRET?: string;
   /** T13: Kavenegar SMS delivery (owner-gated). Both values must be set for the
    *  provider to activate; the template must be an approved "verification"
    *  template on the owner's account. Unset = OTP stays honestly unavailable

@@ -1,0 +1,57 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+require('./lib/register-typescript.cjs');
+const {openLocalSqlite}=require('../src/db/localSqlite.ts');
+const {cursorBrowse}=require('../src/registry/cursorBrowse.ts');
+const project=(from,where)=>`SELECT h.id,h.name_latin ${from} WHERE ${where}`;
+const url=q=>new URL('https://example.invalid/api/horses?pageMode=cursor-v1&'+q);
+const read=(env,q)=>cursorBrowse(env,url(q),project,x=>x);
+async function fixture(){
+  const db=openLocalSqlite(':memory:');
+  const dir=path.join(__dirname,'../migrations');
+  for(const name of fs.readdirSync(dir).filter(f=>/^\d+.*\.sql$/.test(f)).sort()) await db.exec(fs.readFileSync(path.join(dir,name),'utf8'));
+  await db.exec(`WITH RECURSIVE ids(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM ids WHERE n<907)
+    INSERT INTO horses(id,name_latin,breed_desc,sex_desc,color_desc,is_active) SELECT n,'Fixture '||n,
+      CASE WHEN n>900 THEN 'Late' ELSE 'Early' END, 'Mare','Chestnut', n<>904 FROM ids;
+    UPDATE horses SET deleted_at='removed' WHERE id=905`);
+  const sql=[];
+  const env={APP_ENV:'test',DB:{...db,prepare(text){sql.push(text);return db.prepare(text)}}};
+  return {db,env,sql};
+}
+test('D06: reach past 800 without offsets, counts, hidden or repeated rows',async()=>{
+  const {env,sql}=await fixture();let cursor='',ids=[];
+  do {
+    const page=await read(env,'limit=48'+(cursor?'&cursor='+cursor:''));
+    assert.equal(page.total,null);assert.equal(page.totalKind,'unknown');assert.equal(page.hasMore,!!page.nextCursor);
+    ids.push(...page.rows.map(x=>x.id));cursor=page.nextCursor;
+  }while(cursor && ids.length<1000);
+  assert.deepEqual(ids,Array.from({length:907},(_,i)=>i+1).filter(n=>n!==904&&n!==905));
+  assert.equal(sql.length,38);assert.ok(sql.every(s=>!/(?:\boffset\b|count\s*\()/i.test(s)));
+});
+test('D06: exact filters run before lookahead, in either direction, using active composite indexes',async()=>{
+  const {db,env,sql}=await fixture();
+  for(const [field,value] of [['breed','late'],['sex','Mare'],['color','Chestnut']]){
+    const query=`limit=2&${field}=${value}&dir=desc`;
+    const a=await read(env,query);const b=await read(env,query+'&cursor='+a.nextCursor);
+    assert.deepEqual(a.rows.map(x=>x.id),[907,906]);assert.deepEqual(b.rows.map(x=>x.id),[903,902]);
+    const plan=await db.prepare('EXPLAIN QUERY PLAN '+sql.at(-1)).bind(value,906,3).all();
+    const details=plan.results.map(x=>x.detail).join('\n');
+    assert.match(details,new RegExp('SEARCH h USING (?:COVERING )?INDEX idx_horses_active_'+field+'_nocase','i'));
+    assert.doesNotMatch(details,/SCAN h\b/);
+  }
+});
+test('D06: no DB access for invalid, mismatched, expired or unsigned cursors',async()=>{
+  const {env,sql,db}=await fixture();const c=(await read(env,'limit=2')).nextCursor;
+  sql.length=0;
+  for(const q of ['cursor=','cursor=xx','limit=2&cursor='+c+'1','limit=3&cursor='+c,'limit=2&dir=desc&cursor='+c,'limit=2&breed=Early&cursor='+c,'sort=name','limit=100','offset=0','breed=x&sex=y','breed=x&breed=x','unknown=q']){
+    await assert.rejects(read(env,q),e=>[400,409].includes(e.status));
+  }
+  const clock=Date.now;try{Date.now=()=>clock()+901000;await assert.rejects(read(env,'limit=2&cursor='+c),e=>e.status===409)}finally{Date.now=clock}
+  await assert.rejects(read({...env,APP_ENV:'production'},'limit=2'),e=>e.status===503);
+  await assert.rejects(read({...env,DB_RUNTIME:{active:'d1',failoverUsed:true}},'limit=2'),e=>e.status===503);
+  assert.equal(sql.length,0);
+  await db.exec('UPDATE registry_state SET canonical_revision=canonical_revision+1 WHERE id=1');
+  await assert.rejects(read(env,'limit=2&cursor='+c),e=>e.code==='browse_cursor_reset');
+});

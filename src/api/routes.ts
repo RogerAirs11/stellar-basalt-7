@@ -1,5 +1,6 @@
 import { databaseReadMemo, servingCounts } from "../db/servingCounts";
 import { publicBrowseBatchWithLookup } from "../db/publicBrowseBatch";
+import { cursorBrowse } from '../registry/cursorBrowse';
 import { registryFacets } from "./modules/publicFacets";
 import { readPublicMeta } from "../db/publicMeta";
 import { readPublicPeopleReady } from "../db/publicPeople";
@@ -984,7 +985,12 @@ export async function routeApi(request: Request, env: Env): Promise<Response> {
   const adminLifecycleEventMatch = path.match(/^\/api\/admin\/horses\/(\d+)\/lifecycle-events$/);
   if (adminLifecycleEventMatch && method === "POST") return adminCreateLifecycleEvent(request, env, Number(adminLifecycleEventMatch[1]));
 
-  if (path === "/api/horses" && method === "GET") return browseHorses(env.DB, url);
+  if (path === "/api/horses" && method === "GET") {
+    if (url.searchParams.has('pageMode') || url.searchParams.has('cursor')) {
+      return json(await cursorBrowse(env, url, registryHorseProjectionSql, normalizePublicHorseRecord));
+    }
+    return browseHorses(env.DB, url);
+  }
   if (path === "/api/horses" && method === "POST") return createHorse(request, env);
   if (path === "/api/admin/dashboard" && method === "GET") return adminDashboard(request, env);
   if (path === "/api/admin/audit" && method === "GET") return auditFeed(request, env);

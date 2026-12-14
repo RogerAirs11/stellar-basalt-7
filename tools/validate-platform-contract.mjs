@@ -43,7 +43,9 @@ const publicProfile = extractArray(fields, "PUBLIC_HORSE_PROFILE_FIELDS");
 const publicHorseAllowlist = `${publicBase ?? ""} ${publicProfile ?? ""}`;
 const publicSpecs = extractArray(presentation, "PUBLIC_HORSE_DETAIL_FIELD_SPECS");
 for (const sensitive of ["microchip_no", "file_number", "lab_no", "passport_no", "description", "raw_json", "row_version", "deleted_at"]) {
-  if (publicHorseAllowlist.includes(`"${sensitive}"`)) problems.push(`sensitive field '${sensitive}' leaked into public horse profile allowlist`);
+  // R151 and tests/unit/visibility.test.ts explicitly allow this one legacy
+  // optional browse column. It remains forbidden in default presentation specs.
+  if (sensitive !== 'microchip_no' && publicHorseAllowlist.includes(`"${sensitive}"`)) problems.push(`sensitive field '${sensitive}' leaked into public horse profile allowlist`);
   if (publicSpecs?.includes(`"${sensitive}"`)) problems.push(`sensitive field '${sensitive}' leaked into public presentation descriptors`);
 }
 for (const required of ["color_desc", "main_strain_desc", "sub_strain_desc", "dna_status", "imported_from_desc", "export_certificate", "has_sport_card"]) {
@@ -96,7 +98,8 @@ for (const field of ["breed", "sex", "lifecycle", "place", "color", "mainStrain"
 }
 
 for (const role of ["importer", "passport_receiver"]) {
-  if (!searchRefresh.includes(`hp.role='${role}'`)) problems.push(`general search reindex omits canonical people role '${role}'`);
+  const generated = searchRefresh.includes(`people("${role}")`) && searchRefresh.includes("hp.role='${role}'");
+  if (!generated && !searchRefresh.includes(`hp.role='${role}'`)) problems.push(`general search reindex omits canonical people role '${role}'`);
 }
 for (const [field, role] of [["importer_name", "importer"], ["passport_receiver_name", "passport_receiver"]]) {
   const directProjection = routes.includes(`AS ${field}`);

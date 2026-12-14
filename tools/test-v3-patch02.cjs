@@ -14,6 +14,14 @@ const many=async(db,sql,...args)=>(await db.prepare(sql).bind(...args).all()).re
 async function seed(db){await db.exec("INSERT INTO horses(id,name_latin) VALUES(1,'Oldname'); INSERT INTO canonical_mutation_log(id,action,entity_type,entity_id,status) VALUES('edit-a','update','horse','1','committed'); INSERT INTO horse_search_reindex_queue(horse_id,reason) VALUES(1,'edit-a');");}
 function afterSource(db,fn){let hooked=false;return {...db,prepare(sql){const stmt=db.prepare(sql);if(!sql.trimStart().startsWith('SELECT h.id,h.name_latin'))return stmt;return {bind(...args){const bound=stmt.bind(...args);return {...bound,async first(){const row=await bound.first();if(!hooked){hooked=true;await fn();}return row;}};}};}};}
 const journal=db=>many(db,'SELECT id,search_status FROM canonical_mutation_log ORDER BY id');
+test('search reindex includes both generated importer and passport receiver roles',async()=>{
+  const db=await fixture();await seed(db);
+  await db.exec(`INSERT INTO people(id,name_latin) VALUES(91,'Harbor Partner'),(92,'Trace Clerk');
+    INSERT INTO horse_people(horse_id,person_id,role) VALUES(1,91,'importer'),(1,92,'passport_receiver')`);
+  await refreshHorseSearch(db,1);
+  const text=(await one(db,'SELECT all_text FROM horse_search_source WHERE horse_id=1')).all_text;
+  assert.match(text,/harbor partner/i);assert.match(text,/trace clerk/i);
+});
 
 test('S12: mutation diagnostics allow only trusted stage codes even for legacy exceptions',async()=>{
   const {recordMutationPendingError}=require('../src/audit/mutationJournal.ts');

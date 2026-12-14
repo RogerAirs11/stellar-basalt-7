@@ -340,6 +340,7 @@ export function createMockPlatformClient(options: MockPlatformOptions = {}): Pla
     },
     registry: {
       browse: async (params = {}) => { ensure("registry"); return browseMock(horses, params); },
+      cursorPage: async () => { throw new Error('Signed registry pages require the live API or a local SQLite demo.'); },
       facets: async () => { ensure("registry_facets"); return ({
         breeds: facets(horses.map((horse) => horse.breed_desc)),
         sexes: facets(horses.map((horse) => horse.sex_desc)),

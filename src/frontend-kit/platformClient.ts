@@ -61,6 +61,7 @@ import {
   type QualitySummaryResponse,
   type RegistryBrowseParams,
   type RegistryBrowseResponse,
+  type RegistryCursorPage,
   type RegistryFacetsResponse,
   type RegistryExportFormat,
   type RegistryExportDescriptor,
@@ -344,6 +345,9 @@ export function createPlatformClient(options: PlatformClientOptions): PlatformCl
       },
     },
     registry: {
+      cursorPage(params = {}, request) {
+        return get<RegistryCursorPage>(`/api/horses?${queryString({...params, pageMode:'cursor-v1', sort:'id'})}`, request);
+      },
       browse(params = {}, request) {
         return get<RegistryBrowseResponse>(`/api/horses?${queryString(params)}`, request);
       },
