@@ -74,6 +74,11 @@ jobs:
 
       - uses: ./.github/actions/registry-node
 
+      - name: Verify production configuration before install
+        run: |
+          python tools/deployment_policy.py
+          python tools/asset_inventory.py --require-originals > "$RUNNER_TEMP/registry-assets.csv"
+
       - name: Install locked dependencies
         run: |
           npm ci --no-audit --no-fund
@@ -88,7 +93,14 @@ jobs:
           R95_PRODUCTION_RELEASE_APPROVED_SHA: ${{ vars.R95_PRODUCTION_RELEASE_APPROVED_SHA }}
         run: |
           python tools/verify-release-build-tree.py
+          python tools/deployment_policy.py
           python tools/verify-release-gates.py
+
+      - name: Verify live Hyperdrive visibility cache policy (read only)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node tools/verify-hyperdrive-freshness.mjs
 
       # No unattended migrations. Schema changes require their own backed-up,
       # approved plan and verification before this runtime-only deployment.

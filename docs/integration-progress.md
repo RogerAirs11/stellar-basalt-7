@@ -18,8 +18,14 @@
 * GitHub CI 49182935428 at `3ce9847` passed all three jobs, including the corrected backend integration tests, build, Atlas browser suite and PostgreSQL parity. Not six-skin or live qualification.
 * Pin Node 24.24.0, use the package manager declared in package.json, install both locks explicitly, and share the toolchain between CI, browser and production. Pin checkout/setup actions by v4 tag resolution. Add demo creation/integrity, specialized checks and regression gates. Local release gate unit tests: 8 passed; verify the new runner separately. Revert this workflow change as one unit if necessary. No deployment or data changes.
 
+## 2026-12-14 — R02 media and R03 deployment boundary
+
+* On `a8c1724` the pinned runner passed the expanded typechecks, packet regressions, Atlas browser and PostgreSQL jobs. Full combined CI still required after this checkpoint. README now distinguishes the maintained synthetic preview path from archived notes.
+* Track media identities without downloading blobs into the sparse tree. 949 tracked files, 940 omitted here; the strict inventory correctly exited 1 locally, as required. 645 entries lack a matching credit reference; attribution metadata alone is not a licensing determination. Re-run inventory on complete checkout before donor build. CI and deployment require byte-identical originals.
+* `python tools/deployment_policy.py` exit 0: check normalized fallback against root plus the single asset-root override. Check before install and after build. Refuse unsafe provider mode, demo settings and binding drift. Added read-only Hyperdrive configuration gate to approved release path: require fresh visibility reads for a public replica without classifying it as write authority. Synthetic `node --test tools/test-r106-release.mjs` 24 passed; targeted Python discovery for test_release_gate, test_deployment_policy, test_asset_inventory: 12 passed. No production calls or DDL. Revert the tooling and workflow as a unit, never bypass a failed release check.
+
 ## TODO / resume
 
 1. R01 open: reconcile actual Worker changes, assets, provider schemas and migration hashes, rollback and approved scope; never repurpose 0126 or assume 0128 free.
-2. R02: inspect new CI results, verify full root/donor installs, pin supported Node 24/npm, inventory originals and consolidate setup docs. R03: verify release gates and provider settings.
+2. R02: review complete runner, credit gaps and demo browser. R03: verify actual binding topology, provider versions and freshness, six-skin evidence, exact artifact digests and rollback plan. Current checks do not establish production readiness.
 3. Follow the 52-packet dependency graph, including privacy, truthful UI, search and publication fencing. All release statuses open. Run 276 browser cases, resource/restore checks and independent exact-candidate review before O06. Never include credentials, private code or data in public receipts.

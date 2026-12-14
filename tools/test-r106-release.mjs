@@ -48,12 +48,24 @@ test('R106 unknown or non-production release configuration is refused',async()=>
   const c=config();c.vars.ENABLE_DEMO_ADMIN_LOGIN='1';await assert.rejects(verifyHyperdriveFreshness(c,env,reply()),/production_demo_administrator_forbidden/);
 });
 test('R106 speculative full-provider modes do not become release certified',async()=>{
-  for(const mode of ['d1_full','turso_full','supabase','unknown']){
+  for(const mode of [undefined,'turso_full','supabase','unknown']){
     const c=config();c.vars.DB_PROVIDER_MODE=mode;await assert.rejects(verifyHyperdriveFreshness(c,env,reply()),/provider_mode_not_release_certified/);
   }
 });
-test('R106 D1-only release is explicitly not applicable, never mislabeled cache-certified',async()=>{
-  const c=config();c.vars.DB_PROVIDER_MODE='d1_only';let calls=0;
+test('R03: D1 primary checks the public fallback without certifying authority or exposing IDs',async()=>{
+  const c=config();c.vars.DB_PROVIDER_MODE='d1_primary_with_read_failover';
+  const result=await verifyHyperdriveFreshness(c,env,reply());
+  assert.equal(result.connectionRole,'public_read_fallback');
+  assert.equal(result.liveAuthorityRevocationTest,'still_required');
+  assert.ok(!JSON.stringify(result).includes(id));
+  for(const disabled of [false,undefined,'true']){
+    await assert.rejects(verifyHyperdriveFreshness(c,env,reply({id,caching:{disabled}})),/replica_visibility_cache_must_be_disabled/);
+  }
+  c.hyperdrive=[];
+  await assert.rejects(verifyHyperdriveFreshness(c,env,reply()),/canonical_hyperdrive_binding_required/);
+});
+for(const mode of ['d1_only','d1_full'])test(`R106 ${mode} is explicitly not applicable, never mislabeled cache-certified`,async()=>{
+  const c=config();c.vars.DB_PROVIDER_MODE=mode;let calls=0;
   const result=await verifyHyperdriveFreshness(c,{},async()=>{calls++;});assert.equal(result.status,'not_applicable');assert.equal(calls,0);
 });
 test('R106 missing or duplicate binding cannot bypass gate',async()=>{

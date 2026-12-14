@@ -1,4 +1,47 @@
-# Horse Registry — current working source
+# Horse Registry — build and demo
+
+Use a clean, complete Git checkout, Bash, Python 3.11+ with `openpyxl`, and Node from [.node-version](.node-version). The shared [CI toolchain](.github/actions/registry-node/action.yml) pins npm using `packageManager`. See the [integration journal and TODO](docs/integration-progress.md) for release status. This branch is a candidate, not a statement of live provider state.
+
+```bash
+nvm install && nvm use
+npm install -g npm@11.9.0 --ignore-scripts
+npm ci
+npm ci --prefix src/donor-apps/modern-horse
+python -m pip install openpyxl
+```
+
+## Isolated source preview
+
+Work in a disposable checkout with no credentials, `.env` files, provider URLs, production data or messaging integrations. Create a fresh marked SQLite fixture (never point this at an existing database). The demo launcher verifies it, disables external effects and binds to loopback. Synthetic data is neither a scale benchmark nor production evidence.
+
+```bash
+npm run db:demo:create
+npm run db:demo:check
+npm run dev:demo -- --read-only
+```
+
+## Validation and build
+
+```bash
+npm run typecheck
+npm run typecheck:backend-core && npm run typecheck:pedigree && npm run typecheck:r108-core
+node --test tools/test-v3-local-hardening.cjs tools/test-v3-patch02.cjs tools/test-r108-auth.cjs tools/test-provider-key-scan.mjs tools/test-r106-release.mjs
+npm run test:audit && npm run validate:ai
+npx vitest run --maxWorkers=4
+npm run test:python
+python tools/deployment_policy.py
+python tools/asset_inventory.py --require-originals > /tmp/registry-assets.csv
+npm run validate:frontend-assets:source
+npm run build
+```
+
+Run the inventory **before** donor regeneration. Omit `--require-originals` only for a sparse preview inventory. The CSV records each indexed media path, Git blob, local presence and available [individual](docs/TURN32_IMAGE_CREDITS.json) or [group](docs/TURN33_IMAGE_CREDITS.json) credit. Credits are not licenses; unverified entries require review. Missing media may break previews. Never replace original artwork with preview substitutes. The [six-skin policy](src/web/frontendReleasePolicy.json) also gates compiled assets.
+
+`wrangler.jsonc` is the production source. Run `python tools/deployment_policy.py --write` only to regenerate the tracked deploy configuration following reviewed changes. The sole intended difference is `assets.directory = dist/client`. Do not publish from a developer checkout. Exact-main approval, CI, provider, rollback and release evidence remain mandatory. No automatic schema replay.
+
+<details>
+<summary>Historical archive — older setup, agent notes and release receipts (not current instructions)</summary>
+
 
 **Start here:** [agent entrypoint](AGENT-START-HERE.md), [working memory](docs/continuity/MEMORY.md), [todo](docs/continuity/TODO.md), [worklog](docs/continuity/WORKLOG.md).
 
@@ -166,3 +209,5 @@ npm run check
 Then run Firefox + Chromium across Light/Dark, all four palettes, EN/FA/RTL, desktop/phone, Browse, Profile, Pedigree Map/Lineage/Radial, Statistics and Appearance Studio. Compare key screens to H42; consolidation is a refactor, not a redesign.
 
 See `docs/ARCHITECTURE.md`, `docs/API.md`, and `docs/CORE_VISUAL_ARCHITECTURE_V2.md` for current authority.
+
+</details>

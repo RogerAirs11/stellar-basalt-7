@@ -35,9 +35,10 @@ export function parseJsonc(text) {
 export async function verifyHyperdriveFreshness(config, env=process.env, fetcher=fetch) {
   if(config?.vars?.APP_ENV !== 'production') throw new Error('production_environment_required');
   if(config.vars.ENABLE_DEMO_ADMIN_LOGIN === '1') throw new Error('production_demo_administrator_forbidden');
-  const mode=config.vars.DB_PROVIDER_MODE ?? 'supabase_full';
-  if(mode==='d1_only') return {status:'not_applicable',providerMode:mode,reason:'No PostgreSQL authority selected'};
-  if(mode!=='supabase_full') throw new Error('provider_mode_not_release_certified');
+  const mode=config.vars.DB_PROVIDER_MODE;
+  if(mode==='d1_only'||mode==='d1_full') return {status:'not_applicable',providerMode:mode,reason:'No PostgreSQL connection selected'};
+  const publicReplica = mode === 'd1_primary_with_read_failover';
+  if(mode!=='supabase_full' && !publicReplica) throw new Error('provider_mode_not_release_certified');
   const bindings=config.hyperdrive?.filter(item=>item.binding==='SUPABASE_HYPERDRIVE');
   // Direct-URL deployments need their own explicit approved gate rather than an
   // accidental success when the canonical binding was removed or misspelled.
@@ -55,8 +56,11 @@ export async function verifyHyperdriveFreshness(config, env=process.env, fetcher
   let body;
   try {body=await response.json();} catch {throw new Error('hyperdrive_response_invalid');}
   if(body?.success!==true || body?.result?.id!==id) throw new Error('hyperdrive_response_identity_mismatch');
-  if(body.result.caching?.disabled!==true) throw new Error('authority_query_cache_must_be_disabled');
-  return {status:'verified_configuration_only',providerMode:mode,binding:'SUPABASE_HYPERDRIVE',hyperdriveId:id,
+  // The public replica serves mutable visibility/generation checks. A cached
+  // publication decision would mask revocation even though it is not authority.
+  if(body.result.caching?.disabled!==true) throw new Error(publicReplica ? 'replica_visibility_cache_must_be_disabled' : 'authority_query_cache_must_be_disabled');
+  return {status:'verified_configuration_only',providerMode:mode,binding:'SUPABASE_HYPERDRIVE',
+    connectionRole:publicReplica?'public_read_fallback':'authority',
     cachingDisabled:true,checkedAt:new Date().toISOString(),liveAuthorityRevocationTest:'still_required'};
 }
 
@@ -71,7 +75,7 @@ if(process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.
     const allowed=new Set(['config_invalid_jsonc','production_environment_required','production_demo_administrator_forbidden',
       'provider_mode_not_release_certified','canonical_hyperdrive_binding_required','hyperdrive_id_invalid',
       'cloudflare_read_credentials_required','hyperdrive_read_failed','hyperdrive_read_refused','hyperdrive_response_invalid',
-      'hyperdrive_response_identity_mismatch','authority_query_cache_must_be_disabled','named_environment_and_config_overrides_not_supported']);
+      'hyperdrive_response_identity_mismatch','authority_query_cache_must_be_disabled','replica_visibility_cache_must_be_disabled','named_environment_and_config_overrides_not_supported']);
     console.error(`Release freshness gate refused: ${allowed.has(error?.message)?error.message:'configuration_unavailable'}`);
     process.exitCode=1;
   }

@@ -49,6 +49,9 @@ jobs:
       - name: Integration packet regressions
         run: |
           node --test tools/test-v3-local-hardening.cjs tools/test-v3-patch02.cjs tools/test-r108-auth.cjs tools/test-provider-key-scan.mjs
+          python tools/deployment_policy.py
+          python tools/asset_inventory.py --require-originals > "$RUNNER_TEMP/registry-assets.csv"
+          node --test tools/test-r106-release.mjs
           npm run test:audit
           npm run validate:ai
           npm run validate:frontend-assets:source
