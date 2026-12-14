@@ -71,13 +71,25 @@ export async function cursorBrowse(env: Env, url: URL,
   const direction = dir === 'asc' ? 'ASC' : 'DESC';
   // The one-row revision and page share D1's transactional batch. PK seek or
   // 0127 active facet + id index. Only project the lookahead window.
-  const page = `WITH page_ids AS MATERIALIZED (SELECT h.id FROM horses h WHERE ${where} ORDER BY h.id ${direction} LIMIT ?)
+  // A primary-key scan may cross an arbitrarily large inactive ID range.
+  // Production requires the existing D1 operations index for unfiltered pages;
+  // never silently downgrade when a database has not been prepared.
+  const activeIndex = !field && !['local','test','development'].includes(env.APP_ENV)
+    ? ' INDEXED BY idx_horses_active_id' : '';
+  const page = `WITH page_ids AS MATERIALIZED (SELECT h.id FROM horses h${activeIndex} WHERE ${where} ORDER BY h.id ${direction} LIMIT ?)
     ${projection('FROM page_ids page CROSS JOIN horses h ON h.id=page.id','h.deleted_at IS NULL AND h.is_active=1')}
     ORDER BY page.id ${direction}`;
-  const [state, result] = await env.DB.batch([
+  const readPage = () => env.DB.batch([
     env.DB.prepare('SELECT canonical_revision FROM registry_state WHERE id=1'),
     env.DB.prepare(page).bind(...args,limit+1),
   ]);
+  let batch: Awaited<ReturnType<typeof readPage>>;
+  try { batch = await readPage(); }
+  catch (error) {
+    if (activeIndex && /no such index:\s*idx_horses_active_id\b/i.test(String(error))) unavailable();
+    throw error;
+  }
+  const [state, result] = batch;
   const revision = (state?.results?.[0] as {canonical_revision?: number}|undefined)?.canonical_revision;
   if (!state?.success || !result?.success || typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision<0 ||
       !Array.isArray(result?.results) || result.results.length > limit+1) unavailable();

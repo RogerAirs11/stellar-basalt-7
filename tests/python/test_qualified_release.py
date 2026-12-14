@@ -23,6 +23,48 @@ class ReleaseEvidenceTests(unittest.TestCase):
             packets={k:proof() for k in P['depends']}, cases={k:proof() for k in P['cases']},
             proofs={k:proof() for k in P['mandatory_proofs'] + P['full_registry_additional_proofs']})
 
+        p = P['proposal']
+        self.receipt['proposal'] = dict(revision='3.3', proposal_sha256=p['proposal_sha256'],
+            gate='O06', gates={'O06':proof()}, demo_scope=proof('APPROVED'),
+            packets={k:proof() for k in p['national_live_mandatory_packets']},
+            dispositions={k:dict(decision='ENABLED',reason='fixture',approval=proof('APPROVED'))
+                          for k in p['bounded_demo_conditional_packets']},
+            cases={k:proof() for k in p['cases']})
+
+    def test_proposal_requires_all_cases_and_real_off_state_proofs(self):
+        r=self.receipt['proposal']
+        def run():
+            validate(self.receipt,self.commit,self.candidate,self.hashes)
+        case=next(k for k,v in P['proposal']['cases'].items() if v=='PR07')
+        removed=r['cases'].pop(case)
+        with self.assertRaises(ValueError): run()
+        r['cases'][case]=removed
+        r['dispositions']['PR07']['decision']='DISABLED'
+        with self.assertRaises(ValueError): run()
+        r['packets']['PR07']['result']='PASSED_DISABLED'
+        with self.assertRaises(ValueError): run()
+        for key, packet in P['proposal']['cases'].items():
+            if packet=='PR07':r['cases'][key]['result']='PASSED_DISABLED'
+        run()
+        r['dispositions']['PR07']['approval']['reviewed_by']=''
+        with self.assertRaises(ValueError): run()
+
+    def test_national_is_not_a_demo_or_synthetic_scope(self):
+        r=self.receipt['proposal']
+        r['gate']='O09'
+        def run():
+            validate(self.receipt,self.commit,self.candidate,self.hashes)
+        with self.assertRaises(ValueError): run()
+        r['gates']['O09']=copy.deepcopy(r['gates']['O06'])
+        r['phases']={str(i):copy.deepcopy(r['gates']['O06']) for i in range(5)}
+        r['governance']={k:copy.deepcopy(r['demo_scope']) for k in P['proposal']['governance']}
+        run()
+        self.receipt['release_scope']='BOUNDED_SYNTHETIC_DEMO'
+        with self.assertRaises(ValueError): run()
+        self.receipt['release_scope']='FULL_AUTHORIZED_REGISTRY_DEMO'
+        r['governance'].popitem()
+        with self.assertRaises(ValueError): run()
+
     def test_exact_records_and_denials(self):
         validate(self.receipt, self.commit, self.candidate, self.hashes)
         for change in [lambda r:r.update(source_commit='c'*40),lambda r:r.update(candidate_artifact_sha256='d'*64),

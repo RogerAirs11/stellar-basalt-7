@@ -74,6 +74,8 @@ def validate(receipt, commit, candidate, hashes):
             enabled.add(key)
     for key, deps in p['required_capability_dependencies'].items():
         check(key not in enabled or set(deps) <= enabled)
+    # The proposal is now supplied. Its review remains distinct from proof of implementation.
+    check('coworker_proposal' in enabled)
     required = set(p['mandatory_packets']) | {k for k,v in p['conditional_packets'].items() if v in enabled}
     check(set(receipt['packets']) == set(p['depends']))
     for key, item in receipt['packets'].items():
@@ -97,6 +99,46 @@ def validate(receipt, commit, candidate, hashes):
     for mode in modes:
         proof(receipt['alternative_primary_proofs'][mode])
     check(receipt['proofs']['exact_candidate']['reviewed_by'].strip().casefold() != receipt['scope_owner'].strip().casefold())
+
+    overlay = p['proposal']
+    review = receipt['proposal']
+    check(review['revision'] == overlay['revision'] == '3.3')
+    check(review['proposal_sha256'] == overlay['proposal_sha256'])
+    demo = overlay['bounded_demo_final_packet']
+    national = overlay['national_live_final_packet']
+    gate = review['gate']
+    check(gate in (demo, national))
+    packets = set(overlay['national_live_mandatory_packets'])
+    optional = set(overlay['bounded_demo_conditional_packets'])
+    check(len(packets) == 13 and len(optional) == 4 and len(overlay['cases']) == 88)
+    check(set(review['packets']) == packets and set(review['dispositions']) == optional)
+    check(set(review['cases']) == set(overlay['cases']))
+    required_proposal = set(overlay['bounded_demo_mandatory_packets'])
+    for key, decision in review['dispositions'].items():
+        check(decision['decision'] in ('ENABLED','DISABLED') and decision['reason'].strip())
+        proof(decision['approval'], 'APPROVED')
+        if decision['decision'] == 'ENABLED':
+            required_proposal.add(key)
+    for key, record in review['packets'].items():
+        if key in required_proposal:
+            check(set(overlay['depends'][key]) <= required | required_proposal)
+        proof(record, 'PASSED' if key in required_proposal else 'PASSED_DISABLED')
+    for case, key in overlay['cases'].items():
+        proof(review['cases'][case], 'PASSED' if key in required_proposal else 'PASSED_DISABLED')
+    proof(review['demo_scope'], 'APPROVED')
+    proof(review['gates'][demo], 'PASSED')
+    if gate == national:
+        check(receipt['release_scope'] == 'FULL_AUTHORIZED_REGISTRY_DEMO')
+        check(required_proposal == packets and set(review['gates']) == {demo, national})
+        check(set(review['governance']) == set(overlay['governance']) and len(review['governance']) == 15)
+        for decision in review['governance'].values():
+            proof(decision, 'APPROVED')
+        check(set(review['phases']) == {'0','1','2','3','4'})
+        for phase in review['phases'].values():
+            proof(phase, 'PASSED')
+        proof(review['gates'][national], 'PASSED')
+    else:
+        check(set(review['gates']) == {demo})
 
 
 def bundle(path, approved, commit, candidate):
@@ -126,6 +168,9 @@ def bundle(path, approved, commit, candidate):
             # The production topology is not an isolated synthetic cohort.
             check(receipt['release_scope'] == 'FULL_AUTHORIZED_REGISTRY_DEMO')
             validate(receipt, commit, candidate, hashes)
+            # This workflow remains demo-only. National launch requires its
+            # own protected environment and independent authorization.
+            check(receipt['proposal']['gate'] == 'O06')
 
 
 if __name__ == '__main__':

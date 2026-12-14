@@ -46,8 +46,23 @@ class P05RateLimitCounters(unittest.TestCase):
         self.db.close()
 
     def count(self, key: str, window: str) -> int:
-        row = self.db.execute(self.upsert, (key, window)).fetchone()
+        row = self.db.execute(self.upsert, (key, window, 30)).fetchone()
         return row[0]
+
+    def test_denials_do_not_mutate_or_reopen_a_newer_window(self):
+        for limit in (5, 10, 12, 30):
+            key = f'bucket-{limit}'
+            def admit(window):
+                return self.db.execute(self.upsert, (key, window, limit)).fetchone()
+            before = self.db.total_changes
+            results = [admit(WINDOW_A) for _ in range(100)]
+            self.assertEqual(results[:limit], [(n,) for n in range(1,limit+1)])
+            self.assertEqual(results[limit:], [None] * (100-limit))
+            self.assertEqual(self.db.total_changes-before, limit)
+            self.assertEqual(admit(WINDOW_B), (1,))
+            self.assertIsNone(admit(WINDOW_A))
+            self.assertEqual(admit(WINDOW_B), (2,))
+            self.assertEqual(self.db.total_changes-before, limit+2)
 
     def test_first_request_inserts_one_and_same_window_increments(self):
         self.assertEqual(self.count("d1:auth:1.2.3.4", WINDOW_A), 1)

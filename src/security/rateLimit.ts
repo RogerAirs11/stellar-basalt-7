@@ -39,7 +39,8 @@ export const D1_RATE_LIMITS = {
 
 /**
  * Atomic fixed-window counter: one statement records this request and returns
- * the usage inside the current window. D1/SQLite serializes writes, so two
+ * admitted usage; once saturated the statement denies without another update.
+ * D1/SQLite serializes writes, so two
  * concurrent requests can never both read the same count (the python replay
  * suite executes this exact statement on a real engine).
  */
@@ -47,6 +48,8 @@ export const RATE_LIMIT_UPSERT_SQL = `INSERT INTO rate_limit_counters(key,window
 ON CONFLICT(key) DO UPDATE SET
   count=CASE WHEN rate_limit_counters.window_start=excluded.window_start THEN rate_limit_counters.count+1 ELSE 1 END,
   window_start=excluded.window_start
+WHERE rate_limit_counters.window_start < excluded.window_start
+   OR (rate_limit_counters.window_start = excluded.window_start AND rate_limit_counters.count < ?)
 RETURNING count`;
 
 function currentWindowStart(): string {
@@ -54,11 +57,23 @@ function currentWindowStart(): string {
   return new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString();
 }
 
+// Denial-only, bounded and binding-local. Never cache a positive grant. A
+// cold isolate or eviction still goes through the atomic durable guard.
+const saturated = new WeakMap<D1Database, {window:string; keys:Set<string>}>();
+const maxDenials = 512;
 async function enforceD1Window(db: D1Database, env: Env, key: string, limit: number, kind: "auth" | "expensive" | "write"): Promise<void> {
   let count: number;
+  const window = currentWindowStart();
+  const previous = db && saturated.get(db);
+  if (previous?.window === window && previous.keys.has(key)) {
+    throw new HttpError(429, 'rate_limited', 'Too many requests. Try again shortly.');
+  }
   try {
-    const row = await db.prepare(RATE_LIMIT_UPSERT_SQL).bind(key, currentWindowStart()).first<{ count: number }>();
-    const raw = row?.count;
+    const row = await db.prepare(RATE_LIMIT_UPSERT_SQL).bind(key, window, limit).first<{ count: number }>();
+    // Conditional UPSERT returns no row for a saturated window or a delayed
+    // request from an older window. Neither can write or reopen the budget.
+    // Keep denial outside the driver-error handler, including in local mode.
+    const raw = row === null ? limit + 1 : row?.count;
     if (typeof raw !== "number" && typeof raw !== "bigint" && typeof raw !== "string") {
       throw new Error("Invalid rate-limit counter result");
     }
@@ -75,6 +90,14 @@ async function enforceD1Window(db: D1Database, env: Env, key: string, limit: num
     }
     console.warn("D1 rate-limit counter failed (non-production: admitting request)", { errorType: safeErrorCategory(cause) });
     return;
+  }
+  if (count >= limit && currentWindowStart() === window) {
+    let cache = saturated.get(db);
+    if (!cache || cache.window !== window) {
+      cache = {window,keys:new Set()};
+      saturated.set(db,cache);
+    }
+    if (cache.keys.size < maxDenials) cache.keys.add(key);
   }
   if (count > limit) {
     throw new HttpError(429, "rate_limited", "Too many requests. Try again shortly.");

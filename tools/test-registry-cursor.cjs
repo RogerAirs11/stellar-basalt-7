@@ -71,6 +71,24 @@ test('D06: exact filters run before lookahead, in either direction, using active
     assert.doesNotMatch(details,/SCAN h\b/);
   }
 });
+test('V3.3: sparse production pages require the existing active index in both directions and reset on rotation',async()=>{
+  const {db,env,sql}=await fixture();
+  env.APP_ENV='production';env.REGISTRY_CURSOR_SECRET='test-only-rotation-key-'.repeat(2);
+  await db.exec('UPDATE horses SET is_active=0 WHERE id BETWEEN 3 AND 900');
+  await assert.rejects(read(env,'limit=2'),e=>e.status===503 && e.code==='browse_cursor_unavailable');
+  await db.exec(fs.readFileSync(path.join(__dirname,'../ops/d1/efficiency-indexes.sql'),'utf8'));
+  for(const dir of ['asc','desc']){
+    const q=`limit=2&dir=${dir}`;
+    const first=await read(env,q);
+    const next=await read(env,q+'&cursor='+first.nextCursor);
+    assert.deepEqual(next.rows.map(x=>x.id),dir==='asc'?[901,902]:[903,902]);
+    const plan=await db.prepare('EXPLAIN QUERY PLAN '+sql.at(-1)).bind(first.rows[1].id,3).all();
+    assert.match(plan.results.map(x=>x.detail).join(' '), /SEARCH h USING (?:COVERING )?INDEX idx_horses_active_id/i);
+    const before=sql.length;
+    await assert.rejects(read({...env,REGISTRY_CURSOR_SECRET:'new-test-only-key-'.repeat(2)},q+'&cursor='+first.nextCursor),e=>e.status===409);
+    assert.equal(sql.length,before);
+  }
+});
 test('D06: no DB access for invalid, mismatched, expired or unsigned cursors',async()=>{
   const {env,sql,db}=await fixture();const c=(await read(env,'limit=2')).nextCursor;
   sql.length=0;

@@ -2,6 +2,15 @@
 
 The only supported runtime path is `.github/workflows/deploy.yml` on an approved exact main SHA. Main CI is necessary, not authorization. Remote DDL, provider promotion and data replacement are separate and are not supported by this workflow. Do not publish private evidence, account details or raw production records in this repository or its artifacts.
 
+## V3.3 proposal addendum (required)
+
+The existing schema 3.0 receipt now also needs a `proposal` object. Pin `revision: "3.3"`, `proposal_sha256` from the reviewed requirements, and `gate: "O06"` for a bounded demonstration. The proposal input has been reviewed, so the legacy `coworker_proposal` capability can no longer be deferred. Its review does not constitute implementation evidence.
+
+* `demo_scope` is an APPROVED evidence entry; `gates.O06` must be PASSED. Include all PR01–PR13 `packets` and the additional 88 `cases`, keyed as in `tools/release-requirements.json`. Use the same result, candidate digest, reviewer, evidence path and SHA-256 fields as the original records.
+* `dispositions` for PR07–PR10 each require a non-empty `reason`, an `approval` evidence entry with result APPROVED and a `decision` of ENABLED or DISABLED. Enabled packets require passed dependencies. Disabled packets and all their cases require PASSED_DISABLED proof, not omission. The nine mandatory proposal packets cannot be disabled.
+* National O09 additionally needs O06 and O09 gate evidence, all 13 PR packets enabled, `governance` approvals DEC-01 through DEC-15 and `phases` 0–4 passed on authorized data. Structural validation alone never authorizes national publication. The current deploy workflow explicitly rejects O09 and synthetic-only evidence. No national release path is enabled.
+* Confirm the separate cursor signing secret is present on the target before offering cursor-v1. Rotate via the protected secret store; old cursors will return 409. Confirm the active-ID index from `ops/d1/efficiency-indexes.sql` before switching on production paging. Never infer that a ledger gap authorizes replay.
+
 ## Preparing a review
 
 1. Use the complete candidate, pinned toolchain, both locks, full media checks and existing preflight gates. Build in a clean disposable checkout. Follow the deployment workflow through the **dry run only**. The expected single Worker bundle is `worker.js`. Do not substitute a separately recompiled script, generated preview, or ad-hoc upload. If Wrangler produces multiple runtime modules, stop and qualify those separately.

@@ -151,6 +151,20 @@ test('S05: costly classes fail closed in all seven provider modes; public remain
     await enforceRateLimit(request,env,'public');
   }
 });
+test('V3.3: warm saturation skips writes, cold denial and rollover stay authoritative',async()=>{
+  const clock=Date.now;let now=Date.parse('2026-12-14T05:00:00Z'), calls=0;
+  const wrap=()=>({...db,prepare(sql){calls++;return db.prepare(sql)}});
+  const env={APP_ENV:'production',DB:wrap(),EXPENSIVE_RATE_LIMITER:{limit:async()=>({success:true})}};
+  const req=new Request(apiUrl+'/api/horses',{headers:{'cf-connecting-ip':'192.0.2.212'}});
+  try{
+    Date.now=()=>now;
+    for(let i=0;i<12;i++)await enforceRateLimit(req,env,'expensive');
+    for(let i=0;i<88;i++)await assert.rejects(enforceRateLimit(req,env,'expensive'),{status:429});
+    assert.equal(calls,12);
+    env.DB=wrap();await assert.rejects(enforceRateLimit(req,env,'expensive'),{status:429});assert.equal(calls,13);
+    now+=60000;await enforceRateLimit(req,env,'expensive');assert.equal(calls,14);
+  }finally{Date.now=clock;}
+});
 test('S05: real fixed-window counter still enforces limit and healthy calls proceed',async()=>{
   const limiter={limit:async()=>({success:true})};
   const env={APP_ENV:'production',DB:db,EXPENSIVE_RATE_LIMITER:limiter};
