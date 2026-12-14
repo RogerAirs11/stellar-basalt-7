@@ -133,14 +133,29 @@ test('D05: published facets use a single read; withdrawal and missing snapshots 
 });
 
 // Real Modern hydration control flow, no browser or React renderer.
-const makeLive=()=>{
+const makeLive=(hooks={})=>{
   const horses=[],byId=new Map(),totals=[];
   const live=load('src/donor-apps/modern-horse/src/live.ts',{
-    react:{useEffect(){},useRef(){},useState(){},useSyncExternalStore(){}},
+    react:{useEffect(){},useRef(){},useState(){},useSyncExternalStore(){},...hooks},
     './data':{HORSES:horses,ALL_BY_ID:byId,registerHorse(h){byId.set(h.id,h)},setRegistryTotal(n){totals.push(n)}},
     '../../../frontend-kit/registryEncoding':{breedEncoding(){},coatColorEncoding(){}}
   });return {live,horses,totals};
 };
+test('F04: distinguish rejected input, malformed data and rate limits; no fetch during cooldown',async()=>{
+  const original=global.fetch, timer=global.setTimeout;
+  const ref={current:0};let state,cleanup,run,calls=0;
+  const {live}=makeLive({useRef:()=>ref,useState:initial=>[state||initial,x=>{state=x}],useEffect:f=>{cleanup?.();cleanup=f()}});
+  try {
+    global.setTimeout=(f,ms,...args)=>{if(ms===300){run=f;return undefined}return timer(f,ms,...args)};
+    global.fetch=async()=>{calls++;return new Response('{}',{status:[400,200,429][calls-1]})};
+    live.useLiveSearch('x'.repeat(301));assert.equal(state.reason,'input');assert.equal(calls,0);
+    for(const [query,reason] of [['alpha','input'],['bravo','unavailable'],['charlie','quota'],['delta','quota']]){
+      const view=live.useLiveSearch(query);assert.equal(view.rows,null);await run();
+      assert.equal(state.loading,false);assert.equal(state.failed,true);assert.equal(state.reason,reason);
+    }
+    assert.equal(calls,3);
+  } finally { cleanup?.();global.fetch=original;global.setTimeout=timer; }
+});
 test('F04: exactly one startup page, no repeated hydration; quota failure requires explicit retry',async()=>{
   const original=global.fetch;const calls=[];const {live,horses,totals}=makeLive();
   try{

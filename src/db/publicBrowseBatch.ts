@@ -1,5 +1,6 @@
 import type { D1Database, D1PreparedStatement, D1Result } from "@cloudflare/workers-types";
 import { isSupabaseD1Database } from "./supabaseCompat";
+import { HttpError } from '../api/http';
 
 // Optional SQLite accelerator. COALESCE short-circuits: a valid one-row counter
 // never evaluates the full COUNT. Missing/invalid rows still get a live exact
@@ -65,6 +66,11 @@ export async function publicBrowseBatchWithLookup(
     filterLookup?: BrowseFilterLookup | null;
   },
 ): Promise<D1Result[]> {
+  // Count lookup adds two parameters to the compiled where-clause. Keep
+  // the same ceiling on every adapter, even before a missing-table retry.
+  if (opts.filterLookup && opts.filterLookup.exactBindings.length + 2 > 100) {
+    throw new HttpError(400, 'query_too_complex', 'Use fewer search terms or filters.');
+  }
   const postgres = isSupabaseD1Database(db);
   if (!opts.hasFilters && !postgres) {
     return publicBrowseBatch(db, prepareRows(), exactCount, true);

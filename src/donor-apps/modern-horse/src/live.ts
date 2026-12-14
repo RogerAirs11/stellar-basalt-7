@@ -233,36 +233,49 @@ export function usePlatformMeta(): PlatformMeta | null {
 
 /* ---------------- live search ---------------- */
 
-type SearchState = { loading: boolean; failed?: boolean; rows: Horse[] | null };
+type SearchState = { loading: boolean; failed?: boolean; reason?: 'input'|'quota'|'unavailable'; rows: Horse[] | null };
+let searchBlockedUntil = 0;
 
 /** Server-backed search for the Explorer. null = no active query (local
  * filtering only); rows = the platform's forgiving-search answers. */
 export function useLiveSearch(q: string): SearchState {
   const trimmed = q.trim();
-  const [state, setState] = useState<SearchState>({ loading: false, rows: null });
+  const [state, setState] = useState<SearchState & {term:string}>({ term:'', loading: false, rows: null });
   const seq = useRef(0);
   useEffect(() => {
     const id = ++seq.current;
-    if (trimmed.length < 2) { setState({ loading: false, rows: null }); return; }
+    const update = (s:SearchState) => { if (seq.current === id) setState({...s,term:trimmed}); };
+    if (trimmed.length < 2) { update({ loading: false, rows: null }); return; }
+    if (trimmed.length > 300) { update({loading:false,failed:true,reason:'input',rows:null});return; }
     const controller = new AbortController();
-    setState({ loading: true, rows: null });
+    update({ loading: true, rows: null });
     const timer = setTimeout(async () => {
+      if (searchBlockedUntil>Date.now()) { update({loading:false,failed:true,reason:'quota',rows:null});return; }
+      const timeout = setTimeout(()=>controller.abort(),15000);
       try {
         const res = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}`, { signal: controller.signal, headers: { accept: 'application/json' } });
-        if (!res.ok) throw new Error(String(res.status));
+        if (seq.current !== id) return;
+        if (!res.ok) {
+          if (res.status===429) {
+            const seconds = Number(res.headers.get('retry-after'));
+            searchBlockedUntil = Date.now()+1000*(Number.isFinite(seconds)&&seconds>0?Math.min(seconds,3600):60);
+          }
+          update({loading:false,failed:true,rows:null,reason:res.status===429?'quota':res.status===400?'input':'unavailable'});
+          return;
+        }
         const body = await res.json() as { results: RegistryRow[] };
-        if (controller.signal.aborted || seq.current !== id) return;
-        const rows = (body.results ?? []).map(mapRow);
+        if (seq.current !== id) return;
+        if (controller.signal.aborted || !Array.isArray(body.results) || body.results.length>50) throw Error('Invalid search response');
+        const rows = body.results.map(mapRow);
         for (const h of rows) registerHorse(h); // pickers/stores resolve live ids via horseById
-        setState({ loading: false, rows });
+        update({ loading: false, rows });
       } catch {
-        if (controller.signal.aborted || seq.current !== id) return;
-        setState({ loading: false, rows: null, failed: true });
-      }
+        update({ loading: false, rows: null, failed: true, reason:'unavailable' });
+      } finally { clearTimeout(timeout); }
     }, 300);
-    return () => { controller.abort(); clearTimeout(timer); };
+    return () => { ++seq.current; controller.abort(); clearTimeout(timer); };
   }, [trimmed]);
-  return state;
+  return state.term===trimmed ? state : {loading:trimmed.length>=2,rows:null};
 }
 
 /* ---------------- live ancestor tree ---------------- */

@@ -457,7 +457,7 @@ describe("N10 D. PlatformClient contract inventory fixture", () => {
       "blocks", "browse", "bulkHorses", "cancelEnrollment", "cancelOrder", "candidates", "capabilities", "catalog", "certificateUrl",
       "challenge", "changeRequests", "claims", "closeOwnInquiry", "coefficients", "comments", "commonAncestors", "completeTask", "conflict",
       "consent", "conversation", "correct", "create", "createDocument", "createLifecycleEvent", "createOrder", "createOwnershipPeriod",
-      "custody", "dashboard", "decideRedaction", "deleteKey", "demoAdmin", "demoPersona", "descendantMetrics", "descendants",
+      "cursorPage", "custody", "dashboard", "decideRedaction", "deleteKey", "demoAdmin", "demoPersona", "descendantMetrics", "descendants",
       "detail", "directory", "disable", "disclosureHistory", "document", "documents", "duplicateCheck", "entitlements", "evidenceSummary",
       "exactIdentifier", "export", "exportUrl", "extract", "facets", "fileUrl", "filter", "fulfillRedaction",
       "generate", "get", "getSettings", "grant", "health", "history", "horse", "horseActions",
@@ -489,6 +489,15 @@ describe("N10 D. PlatformClient contract inventory fixture", () => {
     expect(exported.length).toBeGreaterThanOrEqual(230);
     const mustExist = ["PlatformAuthState", "HorseProfileResponse", "ClaimsMineResponse", "MutationReconciliationResponse", "PlatformErrorEnvelope"];
     for (const name of mustExist) expect(exported).toContain(name);
+  });
+
+  it('keeps the signed registry page distinct from numeric-total legacy browse', () => {
+    const page = /export interface RegistryCursorPage \{([^}]+)\}/.exec(contractSource)?.[1];
+    expect(page).toContain('total: null;');
+    expect(page).toContain('nextCursor: string | null;');
+    expect(page).toContain('hasMore: boolean;');
+    expect(page).toContain('dataRevision: number;');
+    expect(page).not.toContain('offset:');
   });
 
   it("paginated domains expose explicit cursors (no silent unbounded arrays)", () => {

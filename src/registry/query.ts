@@ -509,14 +509,13 @@ function safeFilter(value: string, maxBytes: number): string {
 function safeText(value: string | null, maxBytes: number): string {
   const text = (value ?? "").trim();
   if (!text) return "";
-  const encoder = new TextEncoder();
-  if (encoder.encode(text).byteLength <= maxBytes) return text;
-  let out = "";
-  for (const char of text) {
-    if (encoder.encode(out + char).byteLength > maxBytes) break;
-    out += char;
+  const bytes = new TextEncoder().encode(text).byteLength;
+  if (bytes > maxBytes) {
+    throw new HttpError(400, 'filter_too_long', 'Shorten the registry filter and try again.', {
+      maxUtf8Bytes: maxBytes, actualUtf8Bytes: bytes,
+    });
   }
-  return out;
+  return text;
 }
 
 /** D1 limits LIKE/GLOB patterns to 50 UTF-8 bytes. Reserve 2 bytes for surrounding `%` wildcards. */

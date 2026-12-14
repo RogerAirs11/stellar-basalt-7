@@ -279,7 +279,12 @@ function Explorer({ qParam }: { qParam: string }) {
   arr('age', (v) => ({ young: tx('≤3 yrs', '≤۳ سال'), mid: tx('4–7 yrs', '۴–۷ سال'), senior: tx('8+ yrs', '۸+ سال') } as Record<string, string>)[v]);
   (['owner', 'breeder', 'sire', 'dam'] as const).forEach((k) => f[k] && chips.push({ k, l: `${({ owner: tx('Owner', 'مالک'), breeder: tx('Breeder', 'پرورش‌دهنده'), sire: tx('Sire', 'پدر'), dam: tx('Dam', 'مادر') })[k]}: ${f[k]}`, clear: () => setF((p) => ({ ...p, [k]: '' })) }));
 
-  const body = live.failed && !results.length ? <div className="panel p-4" role="status">{tx('National search unavailable. No matches in the loaded records.', 'جستجوی سراسری در دسترس نیست. در پرونده‌های بارگذاری‌شده نتیجه‌ای پیدا نشد.')}</div> : searching && !results.length ? (
+  const searchProblem = live.reason==='input'
+    ? tx('Shorten the search or use fewer words and birth years.', 'عبارت جستجو را کوتاه کنید یا تعداد واژه‌ها و سال‌های تولد را کاهش دهید.')
+    : live.reason==='quota'
+    ? tx('Search limit reached. Please wait before searching again.', 'به حد مجاز جستجو رسیدید. پیش از جستجوی مجدد کمی صبر کنید.')
+    : tx('National search unavailable.', 'جستجوی سراسری در دسترس نیست.');
+  const body = live.failed && !results.length ? <div className="panel p-4" role="status">{searchProblem} {tx('No matches in the loaded records.', 'در پرونده‌های بارگذاری‌شده نتیجه‌ای پیدا نشد.')}</div> : searching && !results.length ? (
     <div className="panel grid place-items-center border-dashed px-6 py-16 text-center"><Search className="h-9 w-9 animate-pulse text-od-navy-300" /><div className="mt-3 font-semibold">{tx('Searching the national registry…', 'در حال جستجوی ثبت ملی…')}</div></div>
   ) : !results.length ? (
     <div className="panel grid place-items-center border-dashed px-6 py-16 text-center"><SearchX className="h-9 w-9 text-od-navy-300" /><div className="mt-3 font-semibold">{tx('No matches in these loaded results', 'در نتایج بارگذاری‌شده موردی یافت نشد')}</div><button onClick={() => setF(init)} className="mt-2 text-sm font-semibold text-fg-sky-700 hover:underline">{tx('Clear all filters', 'پاک کردن همه فیلترها')}</button></div>
@@ -296,7 +301,7 @@ function Explorer({ qParam }: { qParam: string }) {
   return (
     <div className="flex min-h-0 flex-col gap-2.5 lg:flex-1">
       <p className="text-sm text-fg-navy-600" role="status">{tx('Limited preview: local filters and counts cover the loaded records, plus limited national search matches when searching. For complete server-side filtering and pagination, use the registry browser.', 'پیش‌نمایش محدود: فیلترها و شمارش‌ها فقط پرونده‌های بارگذاری‌شده و نتایج محدود جست‌وجوی سراسری را پوشش می‌دهند. برای فیلتر و صفحه‌بندی کامل از مرورگر ثبت استفاده کنید.')}{' '}<a className="underline" href="/browse">{tx('Open registry browser','مرورگر ثبت')}</a></p>
-      {live.failed && results.length > 0 && <p role="status" className="text-sm">{tx('National search unavailable. Showing matches from loaded records only.', 'جستجوی سراسری در دسترس نیست. فقط نتایج پرونده‌های بارگذاری‌شده نمایش داده می‌شود.')}</p>}
+      {live.failed && results.length > 0 && <p role="status" className="text-sm">{searchProblem} {tx('Showing matches from loaded records only.', 'فقط نتایج پرونده‌های بارگذاری‌شده نمایش داده می‌شود.')}</p>}
       <div className="panel flex shrink-0 flex-wrap items-center gap-2 p-2">
         <div className="relative basis-full sm:min-w-[190px] sm:flex-1 sm:basis-auto">
           <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-400" />

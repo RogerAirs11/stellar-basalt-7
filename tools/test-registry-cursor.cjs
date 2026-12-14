@@ -6,6 +6,35 @@ require('./lib/register-typescript.cjs');
 const {openLocalSqlite}=require('../src/db/localSqlite.ts');
 const {cursorBrowse}=require('../src/registry/cursorBrowse.ts');
 const project=(from,where)=>`SELECT h.id,h.name_latin ${from} WHERE ${where}`;
+const {load}=require('./lib/r104-isolated-module.cjs');
+const {compileRegistryQuery}=require('../src/registry/query.ts');
+for(const postgres of [false,true]){
+  const adapters={'../db/supabaseCompat':{isSupabaseD1Database:()=>postgres}};
+  const {searchHorses}=load('src/search/service.ts',adapters);
+  test(`D02: reject unsupported search work before discovery, postgres=${postgres}`,async()=>{
+    const calls=[];
+    const db={prepare(sql){return {bind(...args){calls.push({sql,args});return {all:async()=>({results:[]})}}}}};
+    for(const [query,code] of [['ا'.repeat(25),'filter_too_long'],['x'.repeat(301),'filter_too_long'],['word '.repeat(21),'query_too_complex'],['year:2020 year:2021 year:2022 year:2023 year:2024','query_too_complex']]){
+      await assert.rejects(searchHorses(db,query),e=>e.status===400&&e.code===code);
+    }
+    assert.equal(calls.length,0);
+    await searchHorses(db,'ا'.repeat(24)+' year:2020 born:۲۰۲۰ year:2021 year:2022 year:2023');
+    assert.equal(calls.filter(c=>c.sql.includes('birth_year=?')).length,4);
+    assert.ok(calls.length<=14);
+    assert.ok(calls.some(c=>c.sql.includes('LIKE ?')&&Buffer.byteLength(c.args[0])===49));
+    const unavailable={prepare(){return {bind(){return {all:async()=>{throw Error('PRIVATE_QUERY_DETAIL')}}}}}};
+    await assert.rejects(searchHorses(unavailable,'alpha'),e=>e.status===503&&e.code==='search_unavailable'&&!e.message.includes('PRIVATE'));
+  });
+}
+test('D02: filter lookup includes both extra binds at 99, 100, 101; oversized semantic filters are not shortened',async()=>{
+  const {publicBrowseBatchWithLookup}=load('src/db/publicBrowseBatch.ts',{'./supabaseCompat':{isSupabaseD1Database:()=>false}});
+  const sizes=[];
+  const db={prepare(){return {bind(...args){sizes.push(args.length);return {}}}},batch:async()=>[]};
+  const run=n=>publicBrowseBatchWithLookup(db,()=>({}),{},{hasFilters:true,filterLookup:{key:'breed',value:'Fixture',exactWhereSql:'1',exactJoinsSql:'',exactBindings:Array(n).fill(1)}});
+  await run(97);await run(98);await assert.rejects(run(99),e=>e.code==='query_too_complex');
+  assert.deepEqual(sizes,[99,100]);
+  assert.throws(()=>compileRegistryQuery(new URL('https://registry.test/api/horses?breed='+'ب'.repeat(61))),e=>e.code==='filter_too_long');
+});
 const url=q=>new URL('https://example.invalid/api/horses?pageMode=cursor-v1&'+q);
 const read=(env,q)=>cursorBrowse(env,url(q),project,x=>x);
 async function fixture(){

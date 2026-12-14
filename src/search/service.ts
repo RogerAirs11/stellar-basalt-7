@@ -1,3 +1,4 @@
+import { HttpError } from '../api/http';
 import type { SearchHorseRow } from "../db/types";
 import { SEARCH_HORSE_COLUMNS_H } from "../db/types";
 import { normalizePublicHorseRecord } from "../db/publicProjection";
@@ -35,8 +36,20 @@ export type Candidate = SearchHorseRow & {
 };
 
 export async function searchHorses(db: D1Database, query: string, limit = 25): Promise<SearchResult[]> {
+  // Reject before discovery fanout, never silently search a prefix of a
+  // different query. Keep the same limits for SQLite and PostgreSQL.
+  if (query.length > 300) throw new HttpError(400, 'filter_too_long', 'Shorten the search to 300 characters or fewer.');
   const parsed = parseSearchQuery(query);
   if (!parsed.normalized) return [];
+  const values = Object.values(parsed.fields).flat();
+  const years = [...new Set(parsed.fields.year ?? [])];
+  if (parsed.freeTokens.length + values.reduce((n, value)=>n + tokens(value).length, 0) > 20 || years.length > 4) {
+    throw new HttpError(400, 'query_too_complex', 'Use at most 20 search words and four distinct birth years.');
+  }
+  const encoder = new TextEncoder();
+  if (parsed.freeTokens.some(token => encoder.encode(token).length > 48)) {
+    throw new HttpError(400, 'filter_too_long', 'Shorten individual search words to 48 UTF-8 bytes or fewer.');
+  }
   const postgres = isSupabaseD1Database(db);
   const safeLimit = Math.max(1, Math.min(Number.isFinite(limit) ? limit : 25, 50));
   const candidateIds = new Set<number>();
@@ -65,33 +78,34 @@ export async function searchHorses(db: D1Database, query: string, limit = 25): P
     // a database outage as a wrong answer. Count the failures and let the
     // caller see one instead of an empty result.
     let discoveryFailures = 0;
-    let firstDiscoveryError: unknown = null;
+    // Never retain driver exceptions in a result or diagnostic.
     // Await in parallel, but merge in declaration order. Adding to the Set
     // inside each promise's completion handler made the 260-ID admission cap
     // depend on network timing, sometimes evicting stronger exact candidates.
     type DiscoveryRows = { id: number }[];
     const collect = (task: Promise<{ results: DiscoveryRows }>): Promise<DiscoveryRows> =>
-      task.then((rows) => rows.results).catch((error) => {
+      task.then((rows) => rows.results).catch(() => {
         // Optional accelerators (FTS/trigram) and even exact/prefix paths may
         // fail on staged deployments; remaining sources still cover the query.
         // Individually survivable — tracked so a total outage is not silent.
         discoveryFailures += 1;
-        firstDiscoveryError ??= error;
         return [];
       });
 
     const wave1: Promise<DiscoveryRows>[] = [];
-    for (const year of parsed.fields.year ?? []) {
+    // At most 4 year probes + exact/FTS/trigram + 7 optional probes,
+    // followed by at most 3 hydration batches. Repeated years cost one probe.
+    for (const year of years) {
       if (/^\d{4}$/.test(year)) {
-        wave1.push(collect(db.prepare("SELECT id FROM horses WHERE birth_year=? AND deleted_at IS NULL LIMIT 150").bind(Number(year)).all<{ id: number }>()));
+        wave1.push(collect(db.prepare("SELECT id FROM horses WHERE birth_year=? AND deleted_at IS NULL AND is_active=1 ORDER BY id LIMIT 150").bind(Number(year)).all<{ id: number }>()));
       }
     }
 
     const exactRaw = query.trim();
     wave1.push(collect(db.prepare(`
-      SELECT id FROM horses WHERE deleted_at IS NULL AND name_latin = ? COLLATE NOCASE
+      SELECT id FROM horses WHERE deleted_at IS NULL AND is_active=1 AND name_latin = ? COLLATE NOCASE
       UNION
-      SELECT id FROM horses WHERE deleted_at IS NULL AND register_no = ? COLLATE NOCASE
+      SELECT id FROM horses WHERE deleted_at IS NULL AND is_active=1 AND register_no = ? COLLATE NOCASE
       ORDER BY id ASC LIMIT 25
     `).bind(exactRaw, exactRaw).all<{ id: number }>()));
 
@@ -137,16 +151,16 @@ export async function searchHorses(db: D1Database, query: string, limit = 25): P
         .sort((a, b) => b.length - a.length)
         .slice(0, 3);
       const wave2: Promise<DiscoveryRows>[] = [];
-      const first = truncateUtf8(parsed.freeTokens[0]!, 48);
+      const first = parsed.freeTokens[0]!;
       wave2.push(collect(
         (postgres
-          ? db.prepare(`SELECT id FROM horses WHERE deleted_at IS NULL AND lower(name_latin) LIKE ? LIMIT 100`).bind(`${first.toLowerCase()}%`)
-          : db.prepare(`SELECT id FROM horses WHERE deleted_at IS NULL AND name_latin LIKE ? COLLATE NOCASE LIMIT 100`).bind(`${first}%`)
+          ? db.prepare(`SELECT id FROM horses WHERE deleted_at IS NULL AND is_active=1 AND lower(name_latin) LIKE ? LIMIT 100`).bind(`${first.toLowerCase()}%`)
+          : db.prepare(`SELECT id FROM horses WHERE deleted_at IS NULL AND is_active=1 AND name_latin LIKE ? COLLATE NOCASE LIMIT 100`).bind(`${first}%`)
         ).all<{ id: number }>()
       ));
 
       for (const token of fuzzyTokens) {
-        const first2 = truncateUtf8(token, 48);
+        const first2 = token;
         const fuzzyExpression = buildFuzzyTrigramExpression(first2);
         if (!fuzzyExpression && !postgres) continue;
         // LIMIT 260 mirrors the overall candidate ceiling: strong exact/FTS/
@@ -172,7 +186,7 @@ export async function searchHorses(db: D1Database, query: string, limit = 25): P
       // let the scorer rank partial readings below complete ones.
       if (parsed.freeTokens.length >= 2) {
         for (const token of fuzzyTokens) {
-          const first2 = truncateUtf8(token, 48);
+          const first2 = token;
           if (postgres) {
             wave2.push(collect(db.prepare(`SELECT horse_id AS id FROM horse_search_source WHERE to_tsvector('simple',all_text) @@ to_tsquery('simple', ?) ORDER BY horse_id LIMIT 120`)
               .bind(`${first2}:*`).all<{ id: number }>()));
@@ -191,8 +205,7 @@ export async function searchHorses(db: D1Database, query: string, limit = 25): P
     // candidate set is a legitimate "no match" and stays a 200 with [].
     if (!candidateIds.size) {
       if (discoveryFailures > 0) {
-        const detail = firstDiscoveryError instanceof Error ? firstDiscoveryError.message : String(firstDiscoveryError);
-        throw new Error(`search_unavailable: every candidate source failed (${discoveryFailures} errors); first: ${detail}`);
+        throw new HttpError(503, 'search_unavailable', 'Search is temporarily unavailable. Please try again later.');
       }
       return [];
     }
@@ -375,14 +388,4 @@ function publicHorse(row: Candidate): SearchHorseRow {
     owner_name: row.owner_name ?? null, owner_name_native: row.owner_name_native ?? null,
     breeder_name: row.breeder_name ?? null, breeder_name_native: row.breeder_name_native ?? null,
   });
-}
-
-function truncateUtf8(value: string, maxBytes: number): string {
-  const encoder = new TextEncoder();
-  let out = "";
-  for (const char of value) {
-    if (encoder.encode(out + char).length > maxBytes) break;
-    out += char;
-  }
-  return out;
 }

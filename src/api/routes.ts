@@ -426,7 +426,7 @@ export async function routeApi(request: Request, env: Env): Promise<Response> {
   if (path === "/api/search/meta" && method === "GET") return searchMeta();
 
   if (path === "/api/search" && method === "GET") {
-    const q = (url.searchParams.get("q") ?? "").slice(0, 300);
+    const q = url.searchParams.get("q") ?? "";
     const limit = parseBoundedIntegerParam(url.searchParams.get("limit"), 25, 1, 50, "limit");
     return json({ query: q, results: await searchHorses(env.DB, q, limit) });
   }
