@@ -161,8 +161,10 @@ test('V3.3: warm saturation skips writes, cold denial and rollover stay authorit
     for(let i=0;i<12;i++)await enforceRateLimit(req,env,'expensive');
     for(let i=0;i<88;i++)await assert.rejects(enforceRateLimit(req,env,'expensive'),{status:429});
     assert.equal(calls,12);
-    env.DB=wrap();await assert.rejects(enforceRateLimit(req,env,'expensive'),{status:429});assert.equal(calls,13);
-    now+=60000;await enforceRateLimit(req,env,'expensive');assert.equal(calls,14);
+    env.DB=wrap();await assert.rejects(enforceRateLimit(req,env,'expensive'),{status:429});
+    assert.equal(calls,14); // conditional no-op plus a single denial-confirmation read
+    await assert.rejects(enforceRateLimit(req,env,'expensive'),{status:429});assert.equal(calls,14);
+    now+=60000;await enforceRateLimit(req,env,'expensive');assert.equal(calls,15);
   }finally{Date.now=clock;}
 });
 test('S05: real fixed-window counter still enforces limit and healthy calls proceed',async()=>{

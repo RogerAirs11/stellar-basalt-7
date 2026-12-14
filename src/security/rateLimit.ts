@@ -70,10 +70,21 @@ async function enforceD1Window(db: D1Database, env: Env, key: string, limit: num
   }
   try {
     const row = await db.prepare(RATE_LIMIT_UPSERT_SQL).bind(key, window, limit).first<{ count: number }>();
-    // Conditional UPSERT returns no row for a saturated window or a delayed
-    // request from an older window. Neither can write or reopen the budget.
-    // Keep denial outside the driver-error handler, including in local mode.
-    const raw = row === null ? limit + 1 : row?.count;
+    // A no-op returns no row. On a cold isolate confirm that the counter
+    // exists and is saturated (or newer) before caching a rejection. Missing
+    // or malformed driver results must stay distinguishable from HTTP 429.
+    let raw: unknown = row?.count;
+    if (row === null) {
+      const denied = await db.prepare(`SELECT count,window_start FROM rate_limit_counters
+        WHERE key=? AND (window_start>? OR (window_start=? AND count>=?))`)
+        .bind(key, window, window, limit).first<{count:number;window_start:string}>();
+      if (!denied || !Number.isSafeInteger(denied.count) || denied.count < 1 ||
+          typeof denied.window_start !== 'string' || denied.window_start < window ||
+          (denied.window_start === window && denied.count < limit)) {
+        throw new Error('Missing rate-limit denial evidence');
+      }
+      raw = limit + 1;
+    }
     if (typeof raw !== "number" && typeof raw !== "bigint" && typeof raw !== "string") {
       throw new Error("Invalid rate-limit counter result");
     }

@@ -71,6 +71,10 @@
 * Public evidence display validates subject and disclosure, shows issuer/reference/date/status without implying pedigree or DNA certification, separates STR/SNP from phenotype and clinical interpretation, and rejects unrelated/private responses. Public attestation lookup now also requires an active subject. Existing private workflows unchanged. No storage migration. Revert the Modern presentation independently if needed; preserve withdrawal checks.
 * Local targeted six-file Node suite: 88 passed; `npm run typecheck:backend-core`, `npm run typecheck:frontend-kit`, `npm run validate:platform`, `npm run validate:all-source-syntax` (1202), `npm run validate:sql-bindings` (915 literal, 494 skipped) and `npm run test:audit` (18 groups) passed. Synthetic SQLite ID-only 100,000 inactive gap benchmark, limit 25: ~500,200 → ~100 VM instructions both ASC and DESC, sampled per 100. Not a complete request or billed rows. Hosted browser journeys, rights, role revocation and full proposal-case acceptance remain open.
 
+## V3.3 — cold denial confirmation
+
+* Full native replay found one regression at 0f75326: an empty adapter response was indistinguishable from a conditional no-op. A cold empty return now requires one indexed read to confirm a saturated or later window. Without valid evidence production returns 503, not 429. Warm denied attempts still skip D1. Original R104 negative tests retained. `node --test tools/test-v3-local-hardening.cjs tools/test-r104-regressions.cjs` 113 passed, backend-core typecheck passed. Separate eight-connection SQLite replay: 200 attempts, 12 admissions, 188 denials and 12 row changes. No real account usage implied.
+
 ## TODO / resume
 
 1. R01 open: reconcile actual Worker changes, assets, provider schemas and migration hashes, rollback and approved scope; never repurpose 0126 or assume 0128 free.
