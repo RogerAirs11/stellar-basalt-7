@@ -216,14 +216,22 @@ describe("Public views do not expose private presence", () => {
       expect((await call(db, "/api/horses/7003")).status).toBe(404);
       for (const path of ["/api/horses/7003/genetics", "/api/horses", "/api/search?q=Restricted", "/api/registry/facets", "/api/analytics/registry", "/api/directory/persons", "/api/platform/meta", "/api/competitions"]) {
         const response = await call(db, path);
-        expect(response.status, path).toBeLessThan(500);
+        if (path === "/api/registry/facets") {
+          // This world has no published snapshot. Never aggregate at request time.
+          expect(response.status).toBe(503);
+          expect(response.headers.get("retry-after")).toBe("120");
+          expect(response.headers.get("x-registry-facet-source")).toBe("unavailable");
+          expect(await response.clone().json()).toMatchObject({ error: { code: "public_facets_unavailable" } });
+        } else {
+          expect(response.status, path).toBeLessThan(500);
+        }
         expect(response.headers.get("cache-control"), path).toContain("no-store");
         expect(await response.text(), path).not.toContain("OLD-CACHE");
       }
       expect(match).not.toHaveBeenCalled();
     } finally { vi.unstubAllGlobals(); }
   });
-  it("search syntax metadata is literal-only and its static cache excludes authenticated requests", async () => {
+  it("search syntax metadata is literal-only and bypasses stale cache for both audiences", async () => {
     const { db, admin } = await world();
     const before = await call(db, "/api/search/meta");
     expect(before.status).toBe(200);
@@ -231,14 +239,14 @@ describe("Public views do not expose private presence", () => {
     const syntax = await before.json();
     await db.exec("UPDATE horses SET name_latin='Changed Secret',is_active=0");
     expect(await (await call(db, "/api/search/meta")).json()).toEqual(syntax);
-    const match = vi.fn(async () => new Response(JSON.stringify(syntax), { headers: { "content-type": "application/json" } }));
+    const match = vi.fn(async () => Response.json({ stale: true }));
     vi.stubGlobal("caches", { default: { match } });
     try {
-      const cached = await call(db, "/api/search/meta");
-      expect(cached.headers.get("cache-control")).toBe("private, max-age=120");
-      expect(await cached.json()).toEqual(syntax);
-      expect(match).toHaveBeenCalledTimes(1);
-      match.mockClear();
+      const anonymous = await call(db, "/api/search/meta");
+      expect(anonymous.status).toBe(200);
+      expect(anonymous.headers.get("cache-control")).toBe("private, no-store");
+      expect(await anonymous.json()).toEqual(syntax);
+      expect(match).not.toHaveBeenCalled();
       const authenticated = await call(db, "/api/search/meta", undefined, admin);
       expect(authenticated.headers.get("cache-control")).toBe("private, no-store");
       expect(await authenticated.json()).toEqual(syntax);

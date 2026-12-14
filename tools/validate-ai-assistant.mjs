@@ -1,5 +1,6 @@
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { hasProviderKeyShape } from './lib/provider-key-scan.mjs';
 const root=process.cwd(), read=(p)=>readFileSync(join(root,p),"utf8"), problems=[];
 const required=[
   "src/ai/application/api.ts","src/ai/application/assistantService.ts","src/ai/application/session.ts","src/ai/application/systemPolicy.ts",
@@ -59,8 +60,9 @@ if(!security.includes('startsWith("/api/ai/conversations/")')||!security.include
 // admin validates the strict /^AIza[0-9A-Za-z_-]{30,}$/ Gemini format, and the
 // masking assertion needs the AIzaSy prefix) — fixtures there are clearly
 // labeled TESTKEY/OTHERKEY/LEGACYKEY and never ship in the runtime bundle.
-if(/AIza[0-9A-Za-z_-]{20,}/.test(scanSource(root))) problems.push("Gemini-like API key embedded in source tree");
-if(/sk-[A-Za-z0-9_-]{20,}/.test(scanSource(root))) problems.push("provider-like secret embedded in source tree");
+const source = scanSource(root);
+if(/AIza[0-9A-Za-z_-]{20,}/.test(source)) problems.push("Gemini-like API key embedded in source tree");
+if(hasProviderKeyShape(source)) problems.push("provider-like secret embedded in source tree");
 if(!read("src/content/gemini.ts").includes('AI_GEMINI_WEB_GROUNDING_ENABLED')) problems.push("Newsroom Gemini grounding is not explicit deployment capability");
 if(!read("src/content/deepseek.ts").includes('thinkingLevel: "off"')) problems.push("DeepSeek Newsroom does not explicitly disable default thinking");
 for(const token of ["href:`/horse/${h.id}`","href:`/person/${p.id}`"]) if(!entityEvidence.includes(token)) problems.push(`AI evidence link is not on the canonical registry profile route: ${token}`);
