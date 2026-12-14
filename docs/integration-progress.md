@@ -13,6 +13,11 @@
 * In CI 49177403919 the integration tests expected the legacy edge cache and a successful missing-snapshot response. Compared with the Worker diff and facet API. Updated backend-hardening assertions for both audiences, a poisoned cache, and the specific retryable missing-facet contract. No production behavior changed. Recheck these assertions in hosted Vitest.
 * Fixed provider scanner false positives from bundled mask-image utilities, preserving embedded-token checks. `npm run validate:ai` changed from exit 1 to 0. `node --test tools/test-v3-local-hardening.cjs tools/test-v3-patch02.cjs tools/test-r108-auth.cjs tools/test-provider-key-scan.mjs` 45/45; `node tools/validate-all-source-syntax.cjs` 1198 files; `python -m unittest discover -s tests/python -p test_r106_demo.py` 15/15. `npm run db:demo:create -- --output <fresh-synthetic-path>` then `npm run db:demo:check -- --output <same-path>` returned integrity ok. No hosted writes, deployment or estimates of live costs. Revert this test/tooling checkpoint separately if necessary.
 
+## 2026-12-14 — R02 clean runner gate
+
+* GitHub CI 49182935428 at `3ce9847` passed all three jobs, including the corrected backend integration tests, build, Atlas browser suite and PostgreSQL parity. Not six-skin or live qualification.
+* Pin Node 24.24.0, use the package manager declared in package.json, install both locks explicitly, and share the toolchain between CI, browser and production. Pin checkout/setup actions by v4 tag resolution. Add demo creation/integrity, specialized checks and regression gates. Local release gate unit tests: 8 passed; verify the new runner separately. Revert this workflow change as one unit if necessary. No deployment or data changes.
+
 ## TODO / resume
 
 1. R01 open: reconcile actual Worker changes, assets, provider schemas and migration hashes, rollback and approved scope; never repurpose 0126 or assume 0128 free.

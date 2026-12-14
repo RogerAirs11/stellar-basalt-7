@@ -1,0 +1,20 @@
+name: Registry Node toolchain
+description: Use the same exact Node and npm versions for checks and production builds.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      with:
+        node-version-file: .node-version
+        cache: npm
+        cache-dependency-path: |
+          package-lock.json
+          src/donor-apps/modern-horse/package-lock.json
+    - shell: bash
+      run: |
+        cmp .node-version .nvmrc
+        test "$(node -p process.versions.node)" = "$(cat .node-version)"
+        manager=$(node -p "require('./package.json').packageManager")
+        [[ "$manager" =~ ^npm@[0-9]+\.[0-9]+\.[0-9]+$ ]]
+        npm install -g "$manager" --ignore-scripts --no-audit --no-fund
+        test "npm@$(npm --version)" = "$manager"

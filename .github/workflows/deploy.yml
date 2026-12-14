@@ -56,7 +56,7 @@ jobs:
           PYCODE
 
       - name: Checkout exact source revision
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ env.RELEASE_SHA }}
 
@@ -72,14 +72,12 @@ jobs:
           R95_PRODUCTION_RELEASE_APPROVED_SHA: ${{ vars.R95_PRODUCTION_RELEASE_APPROVED_SHA }}
         run: node tools/require-r95-release-approval.mjs
 
-      - name: Setup Node 24
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: npm
+      - uses: ./.github/actions/registry-node
 
       - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --prefix src/donor-apps/modern-horse --no-audit --no-fund
 
       - name: Build validated production assets
         run: npm run build
