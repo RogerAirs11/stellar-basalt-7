@@ -30,6 +30,12 @@ function parameters(url: URL) {
   return { field, value, dir: dir as 'asc'|'desc', limit: Number(size), cursor:p.get('cursor') };
 }
 
+export function registryCursorConfigured(env: Env): boolean {
+  if (env.DB_RUNTIME?.failoverUsed || (env.DB_RUNTIME && env.DB_RUNTIME.active !== 'd1')) return false;
+  if (env.REGISTRY_CURSOR_SECRET) return env.REGISTRY_CURSOR_SECRET.trim().length >= 32;
+  return ['test','local','development'].includes(env.APP_ENV);
+}
+
 async function signingKey(env: Env) {
   let secret = env.REGISTRY_CURSOR_SECRET;
   if (!secret && ['test','local','development'].includes(env.APP_ENV)) {
@@ -49,7 +55,7 @@ export async function cursorBrowse(env: Env, url: URL,
   normalize: (row: Record<string,unknown>) => Record<string,unknown>,
 ): Promise<RegistryCursorPage> {
   const {field,value,dir,limit,cursor} = parameters(url);
-  if (env.DB_RUNTIME?.failoverUsed || (env.DB_RUNTIME && env.DB_RUNTIME.active !== 'd1')) unavailable();
+  if (!registryCursorConfigured(env)) unavailable();
   const key = await signingKey(env);
   const scope = JSON.stringify(['public-active-v1','cursor-v1','d1','id',dir,limit,field ?? '',value]);
   const message = (data:string) => utf8.encode(scope+'\n'+data);

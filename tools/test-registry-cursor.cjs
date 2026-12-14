@@ -4,7 +4,20 @@ const fs=require('node:fs');
 const path=require('node:path');
 require('./lib/register-typescript.cjs');
 const {openLocalSqlite}=require('../src/db/localSqlite.ts');
-const {cursorBrowse}=require('../src/registry/cursorBrowse.ts');
+const {cursorBrowse,registryCursorConfigured}=require('../src/registry/cursorBrowse.ts');
+test('cursor availability is explicit: unconfigured production, replicas and short keys are not eligible',()=>{
+  const env={APP_ENV:'production'};
+  assert.equal(registryCursorConfigured(env),false);
+  env.REGISTRY_CURSOR_SECRET='short';assert.equal(registryCursorConfigured(env),false);
+  env.REGISTRY_CURSOR_SECRET='synthetic-key-only-'.repeat(3);assert.equal(registryCursorConfigured(env),true);
+  for(const active of ['turso','supabase']) assert.equal(registryCursorConfigured({...env,DB_RUNTIME:{active}}),false);
+  assert.equal(registryCursorConfigured({...env,DB_RUNTIME:{active:'d1',failoverUsed:true}}),false);
+});
+test('shared pager chooses cursors only for fully supported query shapes',()=>{
+  const {asCursorQuery}=require('../src/frontend-kit/useRegistryPages.ts');
+  assert.deepEqual(asCursorQuery({limit:25,dir:'desc',offset:0,breed:'اسب',q:undefined}),{limit:25,dir:'desc',breed:'اسب'});
+  for(const params of [{sort:'name'},{offset:24},{limit:50},{hasDam:false},{sex:'M',breed:'Arabian'},{q:'search'},{place:'Test'},{yearFrom:2016}])assert.equal(asCursorQuery(params),null);
+});
 const project=(from,where)=>`SELECT h.id,h.name_latin ${from} WHERE ${where}`;
 const {createFetchPlatformTransport,createPlatformClient}=require('../src/frontend-kit/platformClient.ts');
 const {createRegistryCursorPage}=require('../src/frontend-kit/registryCursorClient.ts');

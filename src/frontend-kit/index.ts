@@ -14,6 +14,7 @@ export * from "./mockPlatformClient";
 export * from "./errors";
 export * from "./capabilities";
 export * from "./registrySearch";
+export * from './useRegistryPages';
 export * from "./horseFields";
 export * from "./analysisLocale";
 

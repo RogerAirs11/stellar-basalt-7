@@ -1,6 +1,6 @@
 import { databaseReadMemo, servingCounts } from "../db/servingCounts";
 import { publicBrowseBatchWithLookup } from "../db/publicBrowseBatch";
-import { cursorBrowse } from '../registry/cursorBrowse';
+import { cursorBrowse, registryCursorConfigured } from '../registry/cursorBrowse';
 import { registryFacets } from "./modules/publicFacets";
 import { readPublicMeta } from "../db/publicMeta";
 import { readPublicPeopleReady } from "../db/publicPeople";
@@ -1291,6 +1291,7 @@ async function platformMeta(env: Env): Promise<Response> {
       contractVersion: PLATFORM_CONTRACT_VERSION,
       application: { name: "Equine Registry", shortName: "Registry" },
       limits: platformLimits(),
+      registryCursorV1: registryCursorConfigured(env),
       stats: metaSnapshot.stats,
       source: metaSnapshot.source,
       capabilities,
@@ -1329,6 +1330,7 @@ async function platformMeta(env: Env): Promise<Response> {
     contractVersion: PLATFORM_CONTRACT_VERSION,
     application: { name: "Equine Registry", shortName: "Registry" },
     limits: platformLimits(),
+    registryCursorV1: registryCursorConfigured(env),
     stats: {
       horses: horseCount,
       people: countAt(0),

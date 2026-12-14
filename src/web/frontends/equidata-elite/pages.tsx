@@ -3,6 +3,7 @@ import { EliteHorseClaimPanel, EliteHorseRequestsPage } from "./HorseRequests";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ArabianPairingPanel,
+  useRegistryPages,
   useDomainResource,
   usePrincipalScope,
   horseDbRoutes,
@@ -177,7 +178,7 @@ export function RegistryPage({view,favorites}:{view:EquiDataRuntime;favorites:Fa
   const [hasDam,setHasDam]=useState<""|"1"|"0">("");
   const [sort,setSort]=useState<"id"|"name"|"year"|"breed"|"sex"|"place">("id");
   const [dir,setDir]=useState<"asc"|"desc">("asc");
-  const [offset,setOffset]=useState(0);
+  const [legacyPosition,setLegacyPosition]=useState({key:'',offset:0});
   const limit=24;
   const [favoritesOnly,setFavoritesOnly]=useState(false);
   const [advancedOpen,setAdvancedOpen]=useState(false);
@@ -185,15 +186,20 @@ export function RegistryPage({view,favorites}:{view:EquiDataRuntime;favorites:Fa
   const facets=useAsyncValue(signal=>view.capabilities.facets?view.platform.registry.facets({signal}):Promise.resolve({breeds:[],sexes:[],places:[],colors:[],mainStrains:[],importedFrom:[],decades:[],lifecycle:[],flags:[]}),[view.platform,view.capabilities.facets]);
   const registryParams=useMemo<Omit<RegistryBrowseParams,"limit"|"offset">>(()=>({q:query||undefined,breed:breed||undefined,sex:sex||undefined,color:color||undefined,mainStrain:mainStrain||undefined,importedFrom:importedFrom||undefined,isImported:registryFlag==="imported"||undefined,isSport:registryFlag==="sport"||undefined,isStallion:registryFlag==="stallion"||undefined,hasSportCard:registryFlag==="sport_card"||undefined,lifecycle:lifecycle||undefined,...advancedRegistryParams(advanced),hasSire:hasSire===""?undefined:hasSire==="1",hasDam:hasDam===""?undefined:hasDam==="1",sort,dir}),[query,breed,sex,color,mainStrain,importedFrom,registryFlag,lifecycle,advanced,hasSire,hasDam,sort,dir]);
   const csvExport=view.platform.exports.registry(registryParams,"csv");const jsonExport=view.platform.exports.registry(registryParams,"json");
-  const results=useAsyncValue(signal=>view.platform.registry.browse({...registryParams,limit,offset},{signal}),[view.platform,registryParams,offset]);
-  useEffect(()=>setOffset(0),[query,breed,sex,color,mainStrain,importedFrom,registryFlag,lifecycle,advanced,hasSire,hasDam,sort,dir]);
+  const filterKey=JSON.stringify(registryParams);
+  const offset=legacyPosition.key===filterKey?legacyPosition.offset:0;
+  const setOffset=(value:number)=>setLegacyPosition({key:filterKey,offset:value});
+  useEffect(()=>setLegacyPosition({key:filterKey,offset:0}),[filterKey]);
+  const results=useRegistryPages(view.platform.registry.browse,view.platform.registry.cursorPage,{...registryParams,limit,offset},view.platformMeta?.registryCursorV1===true,view.locale==='fa');
+  const nextOffset=results.data && 'nextOffset' in results.data ? results.data.nextOffset : null;
+  const page=results.cursorMode?results.pageNumber:Math.floor(offset/limit)+1;
   useEffect(()=>{localStorage.setItem("equidata-registry-view",viewMode)},[viewMode]);
   const visible=useMemo(()=>favoritesOnly?(results.data?.rows??[]).filter(h=>favorites.has(h.id)):(results.data?.rows??[]),[results.data,favoritesOnly,favorites]);
   const setAdvancedField=(key:keyof AdvancedRegistrySearch,value:string)=>setAdvanced(current=>({...current,[key]:value}));
   const clearAdvanced=()=>{setBreed("");setSex("");setColor("");setMainStrain("");setImportedFrom("");setRegistryFlag("");setLifecycle("");setAdvanced({...EMPTY_ADVANCED_REGISTRY_SEARCH});setHasSire("");setHasDam("");setSort("id");setDir("asc")};
   const advancedActive=Boolean(breed||sex||color||mainStrain||importedFrom||registryFlag||lifecycle||hasAdvancedRegistrySearch(advanced)||hasSire||hasDam||sort!=="id"||dir!=="asc");
   return <main className="edx-content edx-page">
-    <SectionTitle headingLevel={1} eyebrow={L("REGISTRY EXPLORER","کاوشگر سامانه ثبت")} title={L("Canonical horse database","پایگاه اصلی ثبت اسب‌ها")} copy={`${num(results.data?.total??view.platformMeta?.stats.horses,view.locale)} ${L("matching records · all filters execute against Horse DB.","رکورد منطبق · همه فیلترها مستقیماً روی پایگاه Horse DB اجرا می‌شوند.")}`}/>
+    <SectionTitle headingLevel={1} eyebrow={L("REGISTRY EXPLORER","کاوشگر سامانه ثبت")} title={L("Canonical horse database","پایگاه اصلی ثبت اسب‌ها")} copy={results.data?.total!=null?`${num(results.data.total,view.locale)} ${L('matching records','رکورد منطبق')}`:L('Filters apply to the full public registry.','فیلترها بر کل فهرست عمومی اعمال می‌شوند.')}/>
     <div className="edx-registry-toolbar">
       <div className="edx-searchbox large"><Icon name="search"/><input dir="auto" value={query} onChange={e=>setQuery(e.target.value)} placeholder={L("Search name, registry number, owner, breeder, place…","نام، شماره سامانه ثبت، مالک، پرورش‌دهنده، محل تولد…")}/></div>
       <div className="edx-registry-actions">
@@ -228,7 +234,12 @@ export function RegistryPage({view,favorites}:{view:EquiDataRuntime;favorites:Fa
       <label>{L("Dam contains","نام مادر")}<input dir="auto" value={advanced.dam} onChange={e=>setAdvancedField("dam",e.target.value)}/></label>
       <div className="edx-bool-filters"><button className={hasSire==="1"?"active":""} onClick={()=>setHasSire(v=>v==="1"?"":"1")}>{L("Has sire","دارای پدر")}</button><button className={hasDam==="1"?"active":""} onClick={()=>setHasDam(v=>v==="1"?"":"1")}>{L("Has dam","دارای مادر")}</button><button className={hasSire==="0"?"active":""} onClick={()=>setHasSire(v=>v==="0"?"":"0")}>{L("Missing sire","فاقد پدر")}</button><button className={hasDam==="0"?"active":""} onClick={()=>setHasDam(v=>v==="0"?"":"0")}>{L("Missing dam","فاقد مادر")}</button>{advancedActive&&<button onClick={clearAdvanced}>{L("Clear advanced","پاک‌کردن پیشرفته")}</button>}</div>
     </section>}
-    {results.status==="loading"&&!results.data?<LoadingPanel label={L("Querying canonical registry…","در حال جست‌وجوی سامانه ثبت مرجع…")}/>:results.status==="error"?<ErrorPanel error={results.error||L("Registry request failed","درخواست سامانه ثبت ناموفق بود")}/>:visible.length?<><div className={viewMode==="list"?"edx-registry-list":"edx-card-grid registry grid"}>{visible.map(h=>viewMode==="list"?<HorseListRow key={h.id} horse={h} runtime={view} favorite={favorites.has(h.id)} onFavorite={()=>favorites.toggle(h.id)} onOpen={()=>view.navigate(horseDbRoutes.horse(h.id))}/>:<HorseCard headingLevel={2} key={h.id} horse={h} runtime={view} favorite={favorites.has(h.id)} onFavorite={()=>favorites.toggle(h.id)} onOpen={()=>view.navigate(horseDbRoutes.horse(h.id))}/>)}</div><div className="edx-pagination"><button className="edx-button secondary" disabled={offset===0} onClick={()=>setOffset(Math.max(0,offset-limit))}>{view.locale==="fa"?"→":"←"} {L("Previous","قبلی")}</button><span>{num(offset+1,view.locale)}–{num(Math.min(offset+limit,results.data?.total??0),view.locale)} {L("of","از")} {num(results.data?.total,view.locale)}</span><button className="edx-button secondary" disabled={!results.data?.nextOffset} onClick={()=>setOffset(results.data?.nextOffset??offset)}>{L("Next","بعدی")} {view.locale==="fa"?"←":"→"}</button></div></>:<EmptyPanel title={favoritesOnly?L("No watched horses on this page","در این صفحه اسب پیگیری‌شده‌ای نیست"):L("No matching records","رکورد منطبقی پیدا نشد")} copy={favoritesOnly?L("Clear the watchlist filter or add records to your watchlist.","فیلتر پیگیری را خاموش کنید یا رکوردی به فهرست پیگیری بیفزایید."):L("Try broader search terms or clear one of the filters.","عبارت جست‌وجو را عمومی‌تر کنید یا یکی از فیلترها را پاک کنید.")}/>}
+    {results.status==="loading"&&!results.data?<LoadingPanel label={L("Querying canonical registry…","در حال جست‌وجوی سامانه ثبت مرجع…")}/>:results.status==="error"?<><ErrorPanel error={results.error||L("Registry request failed","درخواست سامانه ثبت ناموفق بود")}/><button className="edx-button secondary" onClick={results.restart}>{results.cursorMode?L('Restart from first page','شروع از صفحه اول'):L('Try again','تلاش دوباره')}</button></>:visible.length?<><div className={viewMode==="list"?"edx-registry-list":"edx-card-grid registry grid"}>{visible.map(h=>viewMode==="list"?<HorseListRow key={h.id} horse={h} runtime={view} favorite={favorites.has(h.id)} onFavorite={()=>favorites.toggle(h.id)} onOpen={()=>view.navigate(horseDbRoutes.horse(h.id))}/>:<HorseCard headingLevel={2} key={h.id} horse={h} runtime={view} favorite={favorites.has(h.id)} onFavorite={()=>favorites.toggle(h.id)} onOpen={()=>view.navigate(horseDbRoutes.horse(h.id))}/>)}</div></>:<EmptyPanel title={favoritesOnly?L("No watched horses on this page","در این صفحه اسب پیگیری‌شده‌ای نیست"):L("No matching records","رکورد منطبقی پیدا نشد")} copy={favoritesOnly?L("Clear the watchlist filter or add records to your watchlist.","فیلتر پیگیری را خاموش کنید یا رکوردی به فهرست پیگیری بیفزایید."):L("Try broader search terms or clear one of the filters.","عبارت جست‌وجو را عمومی‌تر کنید یا یکی از فیلترها را پاک کنید.")}/>}
+    {results.data && (page>1 || results.data.rows.length>0) && <div className="edx-pagination">
+      <button className="edx-button secondary" disabled={page===1} onClick={()=>results.cursorMode?results.previous():setOffset(Math.max(0,offset-limit))}>{view.locale==='fa'?'→':'←'} {L('Previous','قبلی')}</button>
+      <span role="status">{L('Page','صفحه')} {num(page,view.locale)} · {num(visible.length,view.locale)} {L('shown','نمایش داده شده')}</span>
+      <button className="edx-button secondary" disabled={results.cursorMode?!results.canNext:nextOffset===null} onClick={()=>results.cursorMode?results.next():setOffset(nextOffset??offset)}>{L('Next','بعدی')} {view.locale==='fa'?'←':'→'}</button>
+    </div>}
   </main>;
 }
 

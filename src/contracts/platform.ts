@@ -177,6 +177,8 @@ export interface PlatformSourceProvenance {
 }
 
 export interface PlatformMetaResponse {
+  /** Opt-in only: older or unconfigured hosts retain legacy page controls. */
+  registryCursorV1?: boolean;
   contractVersion: string;
   application: {
     name: string;
