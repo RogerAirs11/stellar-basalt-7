@@ -41,6 +41,24 @@ class DeploymentPolicyTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     derive(config)
 
+    def test_matching_but_unreviewed_pairs_are_rejected(self):
+        for mutate in [
+            lambda c: c['d1_databases'][0].update(database_id='0'*32),
+            lambda c: c['hyperdrive'][0].update(id='0'*32),
+            lambda c: c['ratelimits'][2]['simple'].update(limit=1000000),
+            lambda c: c.update(env={'other': {}}),
+            lambda c: c['durable_objects']['bindings'][0].update(class_name='Different'),
+        ]:
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                config = load(ROOT/'wrangler.jsonc')
+                mutate(config)
+                (root/'wrangler.jsonc').write_text(json.dumps(config))
+                (root/TARGET).write_text(json.dumps(derive(config)))
+                for write in (False, True):
+                    with self.assertRaisesRegex(ValueError, 'independent topology'):
+                        verify(root, write=write)
+
     def test_duplicate_fields_are_not_last_wins(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / 'config.jsonc'

@@ -39,6 +39,13 @@
 * Local `node --test tools/test-v3-local-hardening.cjs tools/test-v3-patch02.cjs tools/test-r108-auth.cjs tools/test-provider-key-scan.mjs tools/test-r106-release.mjs` 74/74; `npm run typecheck:backend-core` exit 0. Vitest requires full CI. No live resource or browser claim. Rollback: retain incumbent, isolate branch, never promote an unverified replica. ABA requires a generation/lease after ledger reconciliation.
 * R03 design: independently pin topology; require protected reviewed evidence bound to the exact SHA and deployable bytes (including config, lockfiles and schema), complete packet/case dispositions and human approval. Block shortcut deploy and DDL. Do not ship without the evidence bundle.
 
+## V3.2 — R03/O06 enforcement work after a707594
+
+* Runtime checkpoint `a707594`: GitHub Actions 49198053464 passed Atlas browser and PostgreSQL jobs; combined quality job not yet confirmed at this writing. Do not infer acceptance for the new revision.
+* AUD-08: independently pin the normalized review configuration and require a separately protected approval value. Five formerly accepted matching-but-unreviewed config pairs now fail, including regeneration. This baseline pin is not a live topology attestation.
+* AUD-07: new `tools/qualified_release.py` and `tools/release-requirements.json` bind versioned public requirement IDs, numeric coverage, reviewer fields, file hashes, private archive approval and production scope to checked artifact inputs. Disable npm and legacy PowerShell deployment/remote migration shortcuts. See [qualification runbook](operations/qualified-release.md). No private evidence or receipt included. Deployment must remain blocked pending actual qualification, independent environment protection, private artifacts and a controlled dry-run rehearsal. Revert tooling only as a reviewed unit; never reinstate a shortcut for expediency.
+* `python -m unittest discover -s tests/python -p test_NAME.py` for qualified_release, deployment_policy, release_gate: 16 passed. `python tools/deployment_policy.py` passed. Isolated direct-command regression passed; full R95 local harness could not load the sparse zod runtime, defer to locked CI. No paid services, production deploy, migration, or live database writes.
+
 ## TODO / resume
 
 1. R01 open: reconcile actual Worker changes, assets, provider schemas and migration hashes, rollback and approved scope; never repurpose 0126 or assume 0128 free.

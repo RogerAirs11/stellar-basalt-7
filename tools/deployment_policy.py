@@ -6,6 +6,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = 'wrangler.deploy.jsonc'
+# Review baseline, not proof of live identity. Never update this via --write.
+# Production independently checks a protected environment approval as well.
+REVIEWED_CONFIG = '67600abbdb362a02d324dedc0dca0f950d5f7c519abefa7537ab328c174e0376'
+
+
+def config_hash(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()).hexdigest()
 
 
 def require(condition, reason):
@@ -49,11 +56,12 @@ def derive(source):
 def verify(root=ROOT, write=False):
     expected = derive(load(root / 'wrangler.jsonc'))
     target = root / TARGET
+    digest = config_hash(expected)
+    require(digest == REVIEWED_CONFIG, 'Configuration has not passed independent topology review')
     if write:
         text = '// Generated from wrangler.jsonc: python tools/deployment_policy.py --write\n'
         target.write_text(text + json.dumps(expected, indent=2, ensure_ascii=False) + '\n', encoding='utf8')
-    require(load(target) == expected, 'Production configuration drift; review and regenerate')
-    digest = hashlib.sha256(json.dumps(expected, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    require(config_hash(load(target)) == digest, 'Production configuration drift; review and regenerate')
     print('Production config SHA-256:', digest)
 
 

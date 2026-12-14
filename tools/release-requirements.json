@@ -1,0 +1,582 @@
+{
+  "allowed_scope": [
+    "BOUNDED_SYNTHETIC_DEMO",
+    "FULL_AUTHORIZED_REGISTRY_DEMO"
+  ],
+  "capabilities": [
+    "ai_assistant",
+    "authority_pilots",
+    "coworker_proposal",
+    "expense_pilot",
+    "farm_reports",
+    "lightweight_additions",
+    "private_studio",
+    "public_analytics"
+  ],
+  "cases": {
+    "BASE-ADMIN-01-classic-registry": "core",
+    "BASE-ADMIN-01-equidata-elite": "core",
+    "BASE-ADMIN-01-fei-classic": "core",
+    "BASE-ADMIN-01-heritage": "core",
+    "BASE-ADMIN-01-modern-horse": "core",
+    "BASE-ADMIN-01-retro-astra": "core",
+    "BASE-AI-01-classic-registry": "ai_assistant",
+    "BASE-AI-01-equidata-elite": "ai_assistant",
+    "BASE-AI-01-fei-classic": "ai_assistant",
+    "BASE-AI-01-heritage": "ai_assistant",
+    "BASE-AI-01-modern-horse": "ai_assistant",
+    "BASE-AI-01-retro-astra": "ai_assistant",
+    "BASE-AUTH-01-classic-registry": "core",
+    "BASE-AUTH-01-equidata-elite": "core",
+    "BASE-AUTH-01-fei-classic": "core",
+    "BASE-AUTH-01-heritage": "core",
+    "BASE-AUTH-01-modern-horse": "core",
+    "BASE-AUTH-01-retro-astra": "core",
+    "BASE-AUTH-02-classic-registry": "core",
+    "BASE-AUTH-02-equidata-elite": "core",
+    "BASE-AUTH-02-fei-classic": "core",
+    "BASE-AUTH-02-heritage": "core",
+    "BASE-AUTH-02-modern-horse": "core",
+    "BASE-AUTH-02-retro-astra": "core",
+    "BASE-AUTH-03-classic-registry": "core",
+    "BASE-AUTH-03-equidata-elite": "core",
+    "BASE-AUTH-03-fei-classic": "core",
+    "BASE-AUTH-03-heritage": "core",
+    "BASE-AUTH-03-modern-horse": "core",
+    "BASE-AUTH-03-retro-astra": "core",
+    "BASE-AUTH-04-classic-registry": "core",
+    "BASE-AUTH-04-equidata-elite": "core",
+    "BASE-AUTH-04-fei-classic": "core",
+    "BASE-AUTH-04-heritage": "core",
+    "BASE-AUTH-04-modern-horse": "core",
+    "BASE-AUTH-04-retro-astra": "core",
+    "BASE-LOC-01-classic-registry": "core",
+    "BASE-LOC-01-equidata-elite": "core",
+    "BASE-LOC-01-fei-classic": "core",
+    "BASE-LOC-01-heritage": "core",
+    "BASE-LOC-01-modern-horse": "core",
+    "BASE-LOC-01-retro-astra": "core",
+    "BASE-NAV-01-classic-registry": "core",
+    "BASE-NAV-01-equidata-elite": "core",
+    "BASE-NAV-01-fei-classic": "core",
+    "BASE-NAV-01-heritage": "core",
+    "BASE-NAV-01-modern-horse": "core",
+    "BASE-NAV-01-retro-astra": "core",
+    "BASE-PUB-01-classic-registry": "core",
+    "BASE-PUB-01-equidata-elite": "core",
+    "BASE-PUB-01-fei-classic": "core",
+    "BASE-PUB-01-heritage": "core",
+    "BASE-PUB-01-modern-horse": "core",
+    "BASE-PUB-01-retro-astra": "core",
+    "BASE-PUB-02-classic-registry": "core",
+    "BASE-PUB-02-equidata-elite": "core",
+    "BASE-PUB-02-fei-classic": "core",
+    "BASE-PUB-02-heritage": "core",
+    "BASE-PUB-02-modern-horse": "core",
+    "BASE-PUB-02-retro-astra": "core",
+    "BASE-PUB-03-classic-registry": "core",
+    "BASE-PUB-03-equidata-elite": "core",
+    "BASE-PUB-03-fei-classic": "core",
+    "BASE-PUB-03-heritage": "core",
+    "BASE-PUB-03-modern-horse": "core",
+    "BASE-PUB-03-retro-astra": "core",
+    "BASE-PUB-04-classic-registry": "core",
+    "BASE-PUB-04-equidata-elite": "core",
+    "BASE-PUB-04-fei-classic": "core",
+    "BASE-PUB-04-heritage": "core",
+    "BASE-PUB-04-modern-horse": "core",
+    "BASE-PUB-04-retro-astra": "core",
+    "BASE-PUB-05-classic-registry": "core",
+    "BASE-PUB-05-equidata-elite": "core",
+    "BASE-PUB-05-fei-classic": "core",
+    "BASE-PUB-05-heritage": "core",
+    "BASE-PUB-05-modern-horse": "core",
+    "BASE-PUB-05-retro-astra": "core",
+    "BASE-PUB-06-classic-registry": "core",
+    "BASE-PUB-06-equidata-elite": "core",
+    "BASE-PUB-06-fei-classic": "core",
+    "BASE-PUB-06-heritage": "core",
+    "BASE-PUB-06-modern-horse": "core",
+    "BASE-PUB-06-retro-astra": "core",
+    "BASE-PUB-07-classic-registry": "core",
+    "BASE-PUB-07-equidata-elite": "core",
+    "BASE-PUB-07-fei-classic": "core",
+    "BASE-PUB-07-heritage": "core",
+    "BASE-PUB-07-modern-horse": "core",
+    "BASE-PUB-07-retro-astra": "core",
+    "BASE-PUB-08-classic-registry": "core",
+    "BASE-PUB-08-equidata-elite": "core",
+    "BASE-PUB-08-fei-classic": "core",
+    "BASE-PUB-08-heritage": "core",
+    "BASE-PUB-08-modern-horse": "core",
+    "BASE-PUB-08-retro-astra": "core",
+    "BASE-PUB-09-classic-registry": "core",
+    "BASE-PUB-09-equidata-elite": "core",
+    "BASE-PUB-09-fei-classic": "core",
+    "BASE-PUB-09-heritage": "core",
+    "BASE-PUB-09-modern-horse": "core",
+    "BASE-PUB-09-retro-astra": "core",
+    "BASE-PUB-10-classic-registry": "core",
+    "BASE-PUB-10-equidata-elite": "core",
+    "BASE-PUB-10-fei-classic": "core",
+    "BASE-PUB-10-heritage": "core",
+    "BASE-PUB-10-modern-horse": "core",
+    "BASE-PUB-10-retro-astra": "core",
+    "BASE-PUB-11-classic-registry": "core",
+    "BASE-PUB-11-equidata-elite": "core",
+    "BASE-PUB-11-fei-classic": "core",
+    "BASE-PUB-11-heritage": "core",
+    "BASE-PUB-11-modern-horse": "core",
+    "BASE-PUB-11-retro-astra": "core",
+    "BASE-RES-01-classic-registry": "core",
+    "BASE-RES-01-equidata-elite": "core",
+    "BASE-RES-01-fei-classic": "core",
+    "BASE-RES-01-heritage": "core",
+    "BASE-RES-01-modern-horse": "core",
+    "BASE-RES-01-retro-astra": "core",
+    "BASE-WRITE-01-classic-registry": "core",
+    "BASE-WRITE-01-equidata-elite": "core",
+    "BASE-WRITE-01-fei-classic": "core",
+    "BASE-WRITE-01-heritage": "core",
+    "BASE-WRITE-01-modern-horse": "core",
+    "BASE-WRITE-01-retro-astra": "core",
+    "BASE-WRITE-02-classic-registry": "core",
+    "BASE-WRITE-02-equidata-elite": "core",
+    "BASE-WRITE-02-fei-classic": "core",
+    "BASE-WRITE-02-heritage": "core",
+    "BASE-WRITE-02-modern-horse": "core",
+    "BASE-WRITE-02-retro-astra": "core",
+    "BASE-WRITE-03-classic-registry": "core",
+    "BASE-WRITE-03-equidata-elite": "core",
+    "BASE-WRITE-03-fei-classic": "core",
+    "BASE-WRITE-03-heritage": "core",
+    "BASE-WRITE-03-modern-horse": "core",
+    "BASE-WRITE-03-retro-astra": "core",
+    "BASE-WRITE-04-classic-registry": "core",
+    "BASE-WRITE-04-equidata-elite": "core",
+    "BASE-WRITE-04-fei-classic": "core",
+    "BASE-WRITE-04-heritage": "core",
+    "BASE-WRITE-04-modern-horse": "core",
+    "BASE-WRITE-04-retro-astra": "core",
+    "BASE-WRITE-05-classic-registry": "expense_pilot",
+    "BASE-WRITE-05-equidata-elite": "expense_pilot",
+    "BASE-WRITE-05-fei-classic": "expense_pilot",
+    "BASE-WRITE-05-heritage": "expense_pilot",
+    "BASE-WRITE-05-modern-horse": "expense_pilot",
+    "BASE-WRITE-05-retro-astra": "expense_pilot",
+    "BASE-WRITE-06-classic-registry": "core",
+    "BASE-WRITE-06-equidata-elite": "core",
+    "BASE-WRITE-06-fei-classic": "core",
+    "BASE-WRITE-06-heritage": "core",
+    "BASE-WRITE-06-modern-horse": "core",
+    "BASE-WRITE-06-retro-astra": "core",
+    "BASE-WRITE-07-classic-registry": "core",
+    "BASE-WRITE-07-equidata-elite": "core",
+    "BASE-WRITE-07-fei-classic": "core",
+    "BASE-WRITE-07-heritage": "core",
+    "BASE-WRITE-07-modern-horse": "core",
+    "BASE-WRITE-07-retro-astra": "core",
+    "C01-classic-registry": "core",
+    "C01-equidata-elite": "core",
+    "C01-fei-classic": "core",
+    "C01-heritage": "core",
+    "C01-modern-horse": "core",
+    "C01-retro-astra": "core",
+    "C02-classic-registry": "core",
+    "C02-equidata-elite": "core",
+    "C02-fei-classic": "core",
+    "C02-heritage": "core",
+    "C02-modern-horse": "core",
+    "C02-retro-astra": "core",
+    "C03-classic-registry": "core",
+    "C03-equidata-elite": "core",
+    "C03-fei-classic": "core",
+    "C03-heritage": "core",
+    "C03-modern-horse": "core",
+    "C03-retro-astra": "core",
+    "C04-classic-registry": "core",
+    "C04-equidata-elite": "core",
+    "C04-fei-classic": "core",
+    "C04-heritage": "core",
+    "C04-modern-horse": "core",
+    "C04-retro-astra": "core",
+    "C05-classic-registry": "core",
+    "C05-equidata-elite": "core",
+    "C05-fei-classic": "core",
+    "C05-heritage": "core",
+    "C05-modern-horse": "core",
+    "C05-retro-astra": "core",
+    "C06-classic-registry": "core",
+    "C06-equidata-elite": "core",
+    "C06-fei-classic": "core",
+    "C06-heritage": "core",
+    "C06-modern-horse": "core",
+    "C06-retro-astra": "core",
+    "C07-classic-registry": "core",
+    "C07-equidata-elite": "core",
+    "C07-fei-classic": "core",
+    "C07-heritage": "core",
+    "C07-modern-horse": "core",
+    "C07-retro-astra": "core",
+    "C08-classic-registry": "core",
+    "C08-equidata-elite": "core",
+    "C08-fei-classic": "core",
+    "C08-heritage": "core",
+    "C08-modern-horse": "core",
+    "C08-retro-astra": "core",
+    "C09-classic-registry": "core",
+    "C09-equidata-elite": "core",
+    "C09-fei-classic": "core",
+    "C09-heritage": "core",
+    "C09-modern-horse": "core",
+    "C09-retro-astra": "core",
+    "C10-classic-registry": "core",
+    "C10-equidata-elite": "core",
+    "C10-fei-classic": "core",
+    "C10-heritage": "core",
+    "C10-modern-horse": "core",
+    "C10-retro-astra": "core",
+    "C11-classic-registry": "core",
+    "C11-equidata-elite": "core",
+    "C11-fei-classic": "core",
+    "C11-heritage": "core",
+    "C11-modern-horse": "core",
+    "C11-retro-astra": "core",
+    "C12-classic-registry": "core",
+    "C12-equidata-elite": "core",
+    "C12-fei-classic": "core",
+    "C12-heritage": "core",
+    "C12-modern-horse": "core",
+    "C12-retro-astra": "core",
+    "M01-classic-registry": "core",
+    "M01-equidata-elite": "core",
+    "M01-fei-classic": "core",
+    "M01-heritage": "core",
+    "M01-modern-horse": "core",
+    "M01-retro-astra": "core",
+    "M02-classic-registry": "core",
+    "M02-equidata-elite": "core",
+    "M02-fei-classic": "core",
+    "M02-heritage": "core",
+    "M02-modern-horse": "core",
+    "M02-retro-astra": "core",
+    "M03-classic-registry": "core",
+    "M03-equidata-elite": "core",
+    "M03-fei-classic": "core",
+    "M03-heritage": "core",
+    "M03-modern-horse": "core",
+    "M03-retro-astra": "core",
+    "P01": "core",
+    "P02": "core",
+    "P03": "core",
+    "P04": "core",
+    "P05": "core",
+    "P06": "core",
+    "P07": "core",
+    "P08": "core",
+    "P09": "core",
+    "P10": "core",
+    "P11": "core",
+    "P12": "core",
+    "P13": "expense_pilot",
+    "P14": "core",
+    "P15": "core",
+    "P16": "core",
+    "P17": "core",
+    "P18": "core",
+    "P19": "ai_assistant",
+    "P20": "core",
+    "P21": "core",
+    "P22": "core",
+    "P23": "core",
+    "P24": "core"
+  },
+  "conditional_packets": {
+    "D13": "public_analytics",
+    "O08": "private_studio",
+    "P01": "coworker_proposal",
+    "P02": "expense_pilot",
+    "P06": "farm_reports",
+    "P07": "authority_pilots",
+    "P08": "lightweight_additions"
+  },
+  "depends": {
+    "D01": [
+      "R01"
+    ],
+    "D02": [
+      "D01"
+    ],
+    "D03": [
+      "D02"
+    ],
+    "D04": [
+      "R01",
+      "D01"
+    ],
+    "D05": [
+      "R01",
+      "D04"
+    ],
+    "D06": [
+      "D02",
+      "D05"
+    ],
+    "D07": [
+      "D06"
+    ],
+    "D08": [
+      "R01"
+    ],
+    "D09": [
+      "R01",
+      "D05"
+    ],
+    "D10": [
+      "D09",
+      "D04"
+    ],
+    "D11": [
+      "D08",
+      "D09",
+      "D10",
+      "D05",
+      "F02",
+      "F03"
+    ],
+    "D12": [
+      "S07",
+      "S10",
+      "D09"
+    ],
+    "D13": [
+      "D05",
+      "D11",
+      "D12"
+    ],
+    "F01": [
+      "R01"
+    ],
+    "F02": [
+      "F01",
+      "R01"
+    ],
+    "F03": [
+      "F02"
+    ],
+    "F04": [
+      "D06",
+      "F02",
+      "F03"
+    ],
+    "F05": [
+      "F02",
+      "S11",
+      "S08",
+      "F04"
+    ],
+    "F06": [
+      "F03",
+      "F05"
+    ],
+    "F07": [
+      "F02",
+      "F06",
+      "R02"
+    ],
+    "F08": [
+      "F02",
+      "D06"
+    ],
+    "O01": [
+      "S05"
+    ],
+    "O02": [
+      "S05",
+      "D05"
+    ],
+    "O03": [
+      "D03",
+      "D05",
+      "D06",
+      "D11",
+      "D12"
+    ],
+    "O04": [
+      "R02"
+    ],
+    "O05": [
+      "R03",
+      "D11",
+      "D12",
+      "O03"
+    ],
+    "O07": [
+      "F02",
+      "D01",
+      "D02",
+      "D03",
+      "D04"
+    ],
+    "O08": [
+      "R01",
+      "R02"
+    ],
+    "P01": [],
+    "P02": [
+      "F05",
+      "D08",
+      "D12"
+    ],
+    "P03": [
+      "S01",
+      "F01"
+    ],
+    "P04": [
+      "F05",
+      "P03",
+      "D04",
+      "D06"
+    ],
+    "P05": [
+      "F05",
+      "P03",
+      "S12",
+      "D06"
+    ],
+    "P06": [
+      "P02",
+      "O03"
+    ],
+    "P07": [
+      "P03",
+      "P04",
+      "O03"
+    ],
+    "P08": [
+      "P04",
+      "P05",
+      "F08",
+      "O03"
+    ],
+    "R01": [],
+    "R02": [
+      "R01"
+    ],
+    "R03": [
+      "R01",
+      "R02"
+    ],
+    "S01": [
+      "R01"
+    ],
+    "S02": [
+      "R01"
+    ],
+    "S03": [
+      "R01"
+    ],
+    "S04": [
+      "S02",
+      "S03"
+    ],
+    "S05": [
+      "R01"
+    ],
+    "S06": [
+      "R01"
+    ],
+    "S07": [
+      "S05"
+    ],
+    "S08": [
+      "S07"
+    ],
+    "S09": [
+      "S05"
+    ],
+    "S10": [
+      "S09"
+    ],
+    "S11": [
+      "S02",
+      "S03",
+      "S04",
+      "F02"
+    ],
+    "S12": [
+      "R01"
+    ]
+  },
+  "full_registry_additional_proofs": [
+    "real_registry_authority",
+    "real_registry_hosted",
+    "real_registry_storage"
+  ],
+  "mandatory_packets": [
+    "D01",
+    "D02",
+    "D03",
+    "D04",
+    "D05",
+    "D06",
+    "D07",
+    "D08",
+    "D09",
+    "D10",
+    "D11",
+    "D12",
+    "F01",
+    "F02",
+    "F03",
+    "F04",
+    "F05",
+    "F06",
+    "F07",
+    "F08",
+    "O01",
+    "O02",
+    "O03",
+    "O04",
+    "O05",
+    "O07",
+    "P03",
+    "P04",
+    "P05",
+    "R01",
+    "R02",
+    "R03",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S09",
+    "S10",
+    "S11",
+    "S12"
+  ],
+  "mandatory_proofs": [
+    "atlas_and_evidence_boundary",
+    "browser_accessibility",
+    "exact_candidate",
+    "hosted_budgets",
+    "hosted_three_provider",
+    "owner_release_review",
+    "peak_storage",
+    "restore",
+    "route_inventory",
+    "security",
+    "source_lineage_and_migration_ledger",
+    "strict_free_policy"
+  ],
+  "required_capability_dependencies": {
+    "farm_reports": [
+      "expense_pilot"
+    ]
+  },
+  "revision": "3.0"
+}

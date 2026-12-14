@@ -758,7 +758,13 @@ test('supported deployment paths reject unattended production repair',()=>{
   const repair=fs.readFileSync(path.join(__dirname,'../.github/workflows/deploy-self-heal.yml'),'utf8');
   assert.ok(!repair.includes('schedule:'));assert.ok(!repair.includes('wrangler d1'));assert.ok(repair.includes('exit 1'));
   const powershell=fs.readFileSync(path.join(__dirname,'../scripts/deploy-cloudflare.ps1'),'utf8');
-  assert.ok(powershell.indexOf('node tools/require-r95-release-approval.mjs')<powershell.indexOf('function Get-Wrangler'));
+  assert.match(powershell,/throw 'Direct deployment is disabled/);
+  assert.doesNotMatch(powershell,/wrangler|Invoke-Expression/i);
+  const scripts=require('../package.json').scripts;
+  for(const command of ['deploy','db:migrate:remote']) {
+    assert.match(scripts[command],/^node -e "throw Error/);
+    assert.doesNotMatch(scripts[command],/wrangler|&&|\|\|/);
+  }
   assert.ok(powershell.includes('Bulk production replacement is disabled'));
 });
 

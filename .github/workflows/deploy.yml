@@ -87,6 +87,24 @@ jobs:
       - name: Build validated production assets
         run: npm run build
 
+      - name: Bundle Worker once without publishing
+        run: |
+          npx --no-install wrangler deploy -c wrangler.deploy.jsonc --dry-run --minify --outdir "$RUNNER_TEMP/qualified-worker" --var "SOURCE_FINGERPRINT:${RELEASE_SHA}"
+          test -s "$RUNNER_TEMP/qualified-worker/worker.js"
+
+      - name: Read approved evidence from private review repository
+        env:
+          GH_TOKEN: ${{ secrets.REVIEW_ARTIFACT_READ_TOKEN }}
+          REVIEW_REPO: ${{ vars.REVIEW_PRIVATE_REPOSITORY }}
+          REVIEW_ARTIFACT: ${{ vars.REVIEW_EVIDENCE_ARTIFACT_ID }}
+        run: |
+          set -euo pipefail
+          [[ -n "$GH_TOKEN" && "$REVIEW_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && "$REVIEW_ARTIFACT" =~ ^[1-9][0-9]*$ ]]
+          test "$(gh api "repos/$REVIEW_REPO" --jq '.private')" = true
+          umask 077
+          ulimit -f 262144
+          gh api "repos/$REVIEW_REPO/actions/artifacts/$REVIEW_ARTIFACT/zip" > "$RUNNER_TEMP/approved-evidence.zip"
+
       - name: Recheck approval, source identity and release gates immediately before shipping
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -108,7 +126,13 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx wrangler deploy -c wrangler.deploy.jsonc --minify --message "GitHub ${RELEASE_SHA}" --var "SOURCE_FINGERPRINT:${RELEASE_SHA}"
+          APPROVED_CONFIGURATION_SHA256: ${{ vars.APPROVED_CONFIGURATION_SHA256 }}
+          APPROVED_EVIDENCE_SHA256: ${{ vars.APPROVED_EVIDENCE_SHA256 }}
+        run: |
+          set -euo pipefail
+          worker="$RUNNER_TEMP/qualified-worker/worker.js"
+          python tools/qualified_release.py "$worker" "$RUNNER_TEMP/approved-evidence.zip"
+          npx --no-install wrangler deploy "$worker" --no-bundle -c wrangler.deploy.jsonc --message "GitHub ${RELEASE_SHA}" --var "SOURCE_FINGERPRINT:${RELEASE_SHA}"
 
       - name: Verify live build, freshness boundaries and exact atlas assets
         run: python tools/verify-public-release.py --sha "$RELEASE_SHA"
