@@ -15,6 +15,31 @@ async function seed(db){await db.exec("INSERT INTO horses(id,name_latin) VALUES(
 function afterSource(db,fn){let hooked=false;return {...db,prepare(sql){const stmt=db.prepare(sql);if(!sql.trimStart().startsWith('SELECT h.id,h.name_latin'))return stmt;return {bind(...args){const bound=stmt.bind(...args);return {...bound,async first(){const row=await bound.first();if(!hooked){hooked=true;await fn();}return row;}};}};}};}
 const journal=db=>many(db,'SELECT id,search_status FROM canonical_mutation_log ORDER BY id');
 const index=db=>one(db,'SELECT name_latin,all_text FROM horse_search_source WHERE horse_id=1');
+test('D04: exception diagnostics never persist raw errors; failed job yields to older waiting work',async()=>{
+  const db=await fixture();await seed(db);
+  await db.exec(`UPDATE horse_search_reindex_queue SET queued_at='2001-01-01 00:00:00';
+    INSERT INTO horses(id,name_latin) VALUES(2,'Second');
+    INSERT INTO horse_search_reindex_queue(horse_id,reason,queued_at) VALUES(2,'second','2001-01-02 00:00:00')`);
+  const failing=afterSource(db,async()=>{throw new Error('synthetic private document contents')});
+  assert.deepEqual(await processSearchReindexQueue(failing,1),{processed:0,failed:1,remaining:2});
+  const failed=await one(db,'SELECT attempts,last_error FROM horse_search_reindex_queue WHERE horse_id=1');
+  assert.equal(failed.attempts,1);
+  assert.equal(failed.last_error,'search_refresh_failed');
+  assert.notEqual((await journal(db))[0].search_status,'complete');
+  assert.equal((await processSearchReindexQueue(db,1)).processed,1);
+  assert.equal((await one(db,'SELECT horse_id FROM horse_search_reindex_queue')).horse_id,1);
+  assert.equal((await processSearchReindexQueue(db,1)).remaining,0);
+});
+test('D04: late diagnostics do not overwrite a replaced queue item',async()=>{
+  const db=await fixture();await seed(db);
+  const failing=afterSource(db,async()=>{
+    await db.exec("DELETE FROM horse_search_reindex_queue WHERE horse_id=1; INSERT INTO horse_search_reindex_queue(horse_id,reason) VALUES(1,'newer')");
+    throw new Error('unknown publication outcome');
+  });
+  assert.equal((await processSearchReindexQueue(failing,1)).failed,1);
+  const row=await one(db,'SELECT reason,attempts,last_error FROM horse_search_reindex_queue');
+  assert.equal(row.reason,'newer');assert.equal(row.attempts,0);assert.equal(row.last_error,null);
+});
 test('D04: newer canonical edit cannot publish old document or acknowledge new work',async()=>{const db=await fixture();await seed(db);await refreshHorseSearch(db,1);await db.exec("UPDATE canonical_mutation_log SET search_status='pending'; INSERT INTO horse_search_reindex_queue(horse_id,reason) VALUES(1,'edit-a');");const wrapped=afterSource(db,()=>db.exec("UPDATE horses SET name_latin='Newname',row_version=row_version+1,last_mutation_id='edit-b' WHERE id=1; INSERT INTO canonical_mutation_log(id,action,entity_type,entity_id,status) VALUES('edit-b','update','horse','1','committed'); INSERT OR IGNORE INTO horse_search_reindex_queue(horse_id,reason) VALUES(1,'edit-b');"));const r=await processSearchReindexQueue(wrapped);assert.equal(r.processed,0);assert.equal(r.failed,1);assert.equal(r.remaining,1);assert.equal((await index(db)).name_latin,'oldname');assert.deepEqual((await journal(db)).map(r=>r.search_status),['pending','pending']);const next=await processSearchReindexQueue(db);assert.equal(next.processed,1);assert.equal(next.remaining,0);assert.equal((await index(db)).name_latin,'newname');assert.deepEqual((await journal(db)).map(r=>r.search_status),['complete','complete']);assert.equal((await many(db,"SELECT rowid FROM horse_search_fts WHERE horse_search_fts MATCH 'newname'")).length,1);assert.equal((await many(db,"SELECT rowid FROM horse_search_fts WHERE horse_search_fts MATCH 'oldname'")).length,0);});
 test('D04: alias/parent/people edits are guarded even without a horse row_version change',async()=>{const db=await fixture();await seed(db);await db.exec("INSERT INTO horses(id,name_latin) VALUES(2,'Parent'); UPDATE horses SET father_id=2 WHERE id=1; INSERT INTO people(id,name_latin) VALUES(1,'Owner One'),(2,'Owner Two'); INSERT INTO horse_people(horse_id,person_id,role) VALUES(1,2,'owner'),(1,1,'owner'); INSERT INTO horse_aliases(horse_id,alias,alias_normalized) VALUES(1,'Alias A','alias a');");const wrapped=afterSource(db,()=>db.exec("UPDATE people SET name_latin='Updated Owner' WHERE id=1; UPDATE horses SET name_latin='Updated Parent' WHERE id=2; UPDATE horse_aliases SET alias='Updated Alias' WHERE horse_id=1;"));assert.equal(await refreshHorseSearch(wrapped,1),false);assert.equal(await index(db),null);assert.equal((await journal(db))[0].search_status,'pending');assert.equal(await refreshHorseSearch(db,1),true);const text=(await index(db)).all_text;assert.match(text,/updated owner/);assert.match(text,/updated parent/);assert.match(text,/updated alias/);});
 test('D04: insertion failure rolls back previous source, FTS and acknowledgement',async()=>{const db=await fixture();await seed(db);await refreshHorseSearch(db,1);await db.exec("UPDATE horses SET name_latin='Newname',row_version=row_version+1 WHERE id=1; UPDATE canonical_mutation_log SET search_status='pending'; INSERT INTO horse_search_reindex_queue(horse_id,reason) VALUES(1,'edit-a'); CREATE TRIGGER test_fail_index BEFORE INSERT ON horse_search_source BEGIN SELECT RAISE(ABORT,'test insertion failure'); END;");await assert.rejects(refreshHorseSearch(db,1),/test insertion failure/);assert.equal((await index(db)).name_latin,'oldname');assert.equal((await many(db,"SELECT rowid FROM horse_search_fts WHERE horse_search_fts MATCH 'oldname'")).length,1);assert.equal((await journal(db))[0].search_status,'pending');assert.ok(await one(db,'SELECT horse_id FROM horse_search_reindex_queue WHERE horse_id=1'));});

@@ -112,16 +112,24 @@ export async function queueChildSearchRefresh(db: D1Database, parentId: number, 
 export async function processSearchReindexQueue(db: D1Database, limit = 3): Promise<{ processed: number; failed: number; remaining: number }> {
   const safeLimit = Number.isFinite(limit) ? Math.max(1, Math.min(Math.trunc(limit), 3)) : 3;
   await materializePendingMutationSearchWork(db, safeLimit);
-  const jobs = await db.prepare("SELECT horse_id FROM horse_search_reindex_queue ORDER BY queued_at LIMIT ?").bind(safeLimit).all<{ horse_id: number }>();
+  const jobs = await db.prepare(`SELECT horse_id,queued_at,attempts,reason FROM horse_search_reindex_queue
+    ORDER BY queued_at,horse_id LIMIT ?`).bind(safeLimit).all<{
+      horse_id: number; queued_at: string; attempts: number; reason: string;
+    }>();
   let processed = 0; let failed = 0;
   for (const job of jobs.results) {
     try {
       if (await refreshHorseSearch(db, job.horse_id)) processed++;
       else failed++; // changed source: retain durable work for a later pass
-    } catch (cause) {
+    } catch {
       failed++;
-      const message = cause instanceof Error ? cause.message.slice(0,500) : "unknown reindex error";
-      await db.prepare("UPDATE horse_search_reindex_queue SET attempts=attempts+1,last_error=? WHERE horse_id=?").bind(message,job.horse_id).run();
+      // Provider errors may contain SQL or record values. Rotate the failed
+      // item behind pending work, but never recreate an acknowledged job or
+      // stamp diagnostics on a changed queue row. This is not a lease.
+      await db.prepare(`UPDATE horse_search_reindex_queue
+        SET attempts=attempts+1,last_error='search_refresh_failed',queued_at=CURRENT_TIMESTAMP
+        WHERE horse_id=? AND queued_at=? AND attempts=? AND reason=?`)
+        .bind(job.horse_id,job.queued_at,job.attempts,job.reason).run();
     }
   }
   const row = await db.prepare("SELECT COUNT(*) AS count FROM horse_search_reindex_queue").first<{ count: number }>();
