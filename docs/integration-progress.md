@@ -75,6 +75,11 @@
 
 * Full native replay found one regression at 0f75326: an empty adapter response was indistinguishable from a conditional no-op. A cold empty return now requires one indexed read to confirm a saturated or later window. Without valid evidence production returns 503, not 429. Warm denied attempts still skip D1. Original R104 negative tests retained. `node --test tools/test-v3-local-hardening.cjs tools/test-r104-regressions.cjs` 113 passed, backend-core typecheck passed. Separate eight-connection SQLite replay: 200 attempts, 12 admissions, 188 denials and 12 row changes. No real account usage implied.
 
+## V3.3 — F04 shared cursor transport after d1fd029
+
+* GitHub CI 49404889338 on d1fd029 passed all three jobs. This does not qualify subsequent changes. Modern and `platform.registry.cursorPage` now use the same read-only SDK method with the shared fetch transport. Requests omit credentials and bypass caches. Reject malformed, out-of-order, repeated, inactive or unexpected chip/passport-bearing rows; keep expired cursor resets distinct from quota errors. A server Retry-After blocks further page calls on the same client without scheduling network retries. The bilingual view displays the wait and unlocks controls on expiry.
+* Local six-file Node suite including `tools/test-registry-cursor.cjs`: 91 passed. `npm run typecheck:frontend-kit`, `validate:platform`, `validate:classic:embedded` and `validate:all-source-syntax` passed; Modern paging bundled with esbuild (external packages). No new database statements, schema changes or provider calls. Browser behavior and the other five skin migrations remain open. Revert this isolated SDK/UI change as a single unit if necessary.
+
 ## TODO / resume
 
 1. R01 open: reconcile actual Worker changes, assets, provider schemas and migration hashes, rollback and approved scope; never repurpose 0126 or assume 0128 free.

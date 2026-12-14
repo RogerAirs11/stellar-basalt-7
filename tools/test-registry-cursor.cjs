@@ -6,6 +6,52 @@ require('./lib/register-typescript.cjs');
 const {openLocalSqlite}=require('../src/db/localSqlite.ts');
 const {cursorBrowse}=require('../src/registry/cursorBrowse.ts');
 const project=(from,where)=>`SELECT h.id,h.name_latin ${from} WHERE ${where}`;
+const {createFetchPlatformTransport,createPlatformClient}=require('../src/frontend-kit/platformClient.ts');
+const {createRegistryCursorPage}=require('../src/frontend-kit/registryCursorClient.ts');
+const sdkPage=()=>({pageMode:'cursor-v1',sort:'id',dir:'asc',limit:2,totalKind:'unknown',total:null,dataRevision:3,
+  rows:[{id:1,is_active:1,name_latin:'Alpha'},{id:3,is_active:1,name_latin:'Beta'}],hasMore:true,nextCursor:'next'});
+test('F04: shared client preserves typed cursor errors and uses only public uncached transport',async()=>{
+  const calls=[];
+  const transport=createFetchPlatformTransport(async(url,init)=>{
+    calls.push({url,init});
+    return calls.length===1?Response.json(sdkPage()):Response.json({error:{code:'browse_cursor_reset',message:'Restart'}},{status:409});
+  });
+  const {registry}=createPlatformClient({transport});
+  const first=await registry.cursorPage({limit:2,breed:'اسب & pony'});
+  assert.equal(first.nextCursor,'next');
+  assert.equal(calls[0].init.credentials,'omit');assert.equal(calls[0].init.cache,'no-store');
+  const url=new URL(calls[0].url,'https://example.invalid');
+  assert.equal(url.pathname,'/api/horses');assert.equal(url.searchParams.get('breed'),'اسب & pony');
+  assert.equal(url.searchParams.get('pageMode'),'cursor-v1');assert.equal(url.searchParams.has('offset'),false);
+  await assert.rejects(registry.cursorPage({limit:2,cursor:first.nextCursor}),e=>e.status===409&&e.code==='browse_cursor_reset');
+  assert.equal(calls.length,2);
+});
+test('F04: invalid, private, repeated and out-of-order rows fail closed in all cursor consumers',async()=>{
+  for(const mutate of [p=>p.rows.reverse(),p=>p.rows[1].id=1,p=>p.rows[0].is_active=0,p=>p.rows[0].microchip_no='fixture',
+    p=>p.nextCursor='previous',p=>p.hasMore=false,p=>p.total=0,p=>p.dataRevision=-1,p=>p.rows.pop(),p=>p.dir='desc']){
+    const data=sdkPage();mutate(data);
+    await assert.rejects(createRegistryCursorPage(async()=>data)({limit:2,cursor:'previous'}),e=>e.code==='invalid_registry_page');
+  }
+});
+test('F04: abort before and after transport; no automatic retries during server cooldown',async()=>{
+  const before=new AbortController();before.abort();let requests=0;
+  const during=new AbortController();
+  const cancelled=createRegistryCursorPage(async()=>{requests++;during.abort();return sdkPage()});
+  for(const signal of [before.signal,during.signal])await assert.rejects(cancelled({limit:2},{signal}),{name:'AbortError'});
+  assert.equal(requests,1);
+  const now=Date.now;let time=Date.parse('2026-12-14T14:00:00Z');let calls=0;
+  const page=createRegistryCursorPage(createFetchPlatformTransport(async()=>++calls===1
+    ?Response.json({error:{code:'rate_limited',message:'Wait'}},{status:429,headers:{'Retry-After':new Date(time+7000).toUTCString()}})
+    :Response.json(sdkPage())));
+  try{
+    Date.now=()=>time;
+    await assert.rejects(page({limit:2}),e=>e.status===429&&e.details.retry_after_seconds===7);
+    time+=6000;
+    await assert.rejects(page({limit:2}),e=>e.status===429&&e.details.retry_after_seconds===1);
+    assert.equal(calls,1);time+=1000;
+    assert.equal((await page({limit:2})).rows.length,2);assert.equal(calls,2);
+  }finally{Date.now=now;}
+});
 const {load}=require('./lib/r104-isolated-module.cjs');
 const {compileRegistryQuery}=require('../src/registry/query.ts');
 for(const postgres of [false,true]){

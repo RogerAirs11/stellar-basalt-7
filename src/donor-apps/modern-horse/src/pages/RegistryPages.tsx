@@ -5,6 +5,12 @@ import { mapRow, type RegistryRow } from '../live';
 import { HorseList } from '../components/HorseViews';
 import { inputCls } from '../components/ui';
 import type { Horse } from '../data';
+import { createFetchPlatformTransport } from '../../../../frontend-kit/platformClient';
+import { createRegistryCursorPage } from '../../../../frontend-kit/registryCursorClient';
+import { isPlatformClientError } from '../../../../frontend-kit/errors';
+
+// Same method as platform.registry.cursorPage, without the write clients.
+const cursorPage = createRegistryCursorPage(createFetchPlatformTransport());
 
 type Query = { field:'breed'|'sex'|'color'; value:string; dir:'asc'|'desc' };
 const initial: Query = { field:'breed', value:'', dir:'asc' };
@@ -23,6 +29,19 @@ export function RegistryPages() {
   const [result,setResult] = useState<Result|null>(null);
   const [failure,setFailure] = useState<Failure|null>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const [blockedUntil,setBlockedUntil] = useState(0);
+  const [wait,setWait] = useState(0);
+  useEffect(()=>{
+    if(!blockedUntil)return;
+    const update=()=>{
+      const left=Math.max(0,Math.ceil((blockedUntil-Date.now())/1000));
+      setWait(left);
+      if(!left)setBlockedUntil(0);
+    };
+    update();
+    const timer=window.setInterval(update,1000);
+    return ()=>window.clearInterval(timer);
+  },[blockedUntil]);
   const cursor = history[history.length-1];
   const busy = !result && !failure;
   const changed = draft.dir!==query.dir || draft.field!==query.field || draft.value.trim()!==query.value;
@@ -34,37 +53,35 @@ export function RegistryPages() {
     const controller = new AbortController();
     let active=true;
     const timer = window.setTimeout(()=>controller.abort(),15000);
-    const params = new URLSearchParams({pageMode:'cursor-v1',sort:'id',dir:query.dir,limit:'24'});
-    if (cursor) params.set('cursor',cursor);
-    if (query.value) params.set(query.field,query.value);
+    const params = {dir:query.dir,limit:24,cursor:cursor || undefined,
+      ...(query.value ? {[query.field]:query.value} : {})};
     setFailure(null);setResult(null);
     async function read(){
       try {
-        const res=await fetch('/api/horses?'+params,{signal:controller.signal,cache:'no-store',headers:{accept:'application/json'}});
-        if (!active) return;
-        if (!res.ok) {
-          setFailure(res.status===409?'expired':res.status===429?'limited':res.status===400?'invalid':'offline');
-          return;
-        }
-        const data=await res.json() as {pageMode:string;rows:RegistryRow[];nextCursor:string|null;hasMore:boolean;dataRevision:number};
+        const data=await cursorPage(params,{signal:controller.signal});
         if(!active)return;
-        if(data.pageMode!=='cursor-v1'||!Array.isArray(data.rows)||data.rows.length>24||
-           !Number.isSafeInteger(data.dataRevision)||typeof data.hasMore!=='boolean'||
-           (data.hasMore ? data.rows.length!==24 || typeof data.nextCursor!=='string'|| !data.nextCursor || data.nextCursor===cursor : data.nextCursor!==null)) throw Error('Invalid page');
-        setResult({rows:data.rows.map(mapRow),next:data.nextCursor});
+        setResult({rows:data.rows.map(row=>mapRow(row as RegistryRow)),next:data.nextCursor});
         panel.current?.scrollTo({top:0});
-      } catch { if(active)setFailure('offline'); }
+      } catch (error) {
+        if (!active) return;
+        if (!isPlatformClientError(error)) {setFailure('offline');return;}
+        if (error.status===429) {
+          const seconds=(error.details as {retry_after_seconds?:number}|undefined)?.retry_after_seconds ?? 60;
+          setWait(seconds);setBlockedUntil(Date.now()+seconds*1000);
+        }
+        setFailure(error.status===409?'expired':error.status===429?'limited':error.status===400?'invalid':'offline');
+      }
       finally { window.clearTimeout(timer); }
     }
     void read();
     return ()=>{active=false;controller.abort();window.clearTimeout(timer);};
   },[query,cursor,attempt]);
   const message = failure==='expired'?tx('The registry changed or this page expired. Start again to see current records.','فهرست تغییر کرده یا این صفحه منقضی شده است. از ابتدا شروع کنید.'):
-    failure==='limited'?tx('Request limit reached. Wait a minute before trying again.','به حد مجاز درخواست رسیدید. یک دقیقه صبر کنید.'):
+    failure==='limited'?tx('Request limit reached.','به حد مجاز درخواست رسیدید.'):
     failure==='invalid'?tx('Check the filter and try a shorter value.','مقدار کوتاه‌تری برای فیلتر وارد کنید.'):
     tx('Live paging is unavailable. You can still use the search view.','مرور زنده در دسترس نیست. می‌توانید از بخش جستجو استفاده کنید.');
   return <div ref={panel} className="thin-scroll min-h-0 space-y-3 lg:flex-1 lg:overflow-y-auto">
-    <form className="panel flex flex-wrap items-end gap-2 p-3" onSubmit={e=>{e.preventDefault();start({...draft,value:draft.value.trim()})}}>
+    <form className="panel flex flex-wrap items-end gap-2 p-3" onSubmit={e=>{e.preventDefault();if(!busy&&!wait)start({...draft,value:draft.value.trim()})}}>
       <label className="text-sm">{tx('Filter by','فیلتر بر اساس')}
         <select className={inputCls} value={draft.field} onChange={e=>setDraft({...draft,field:e.target.value as Query['field'],value:''})}>
           <option value="breed">{tx('Breed','نژاد')}</option><option value="sex">{tx('Sex','جنسیت')}</option><option value="color">{tx('Coat color','رنگ پوشش')}</option>
@@ -78,8 +95,8 @@ export function RegistryPages() {
           <option value="asc">{tx('Lowest first','صعودی')}</option><option value="desc">{tx('Highest first','نزولی')}</option>
         </select>
       </label>
-      <button type="submit" disabled={busy} className="btn-gold min-h-11 rounded-xl px-4">{tx('Apply','اعمال')}</button>
-      <button type="button" disabled={busy} className={control} onClick={()=>start(initial)}>{tx('Clear','پاک کردن')}</button>
+      <button type="submit" disabled={busy || wait>0} className="btn-gold min-h-11 rounded-xl px-4">{tx('Apply','اعمال')}</button>
+      <button type="button" disabled={busy || wait>0} className={control} onClick={()=>start(initial)}>{tx('Clear','پاک کردن')}</button>
     </form>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div role="status" aria-live="polite" className="text-sm">
@@ -92,7 +109,7 @@ export function RegistryPages() {
     </div>
     {changed && <p className="text-sm">{tx('Apply changes to update the results.','برای به‌روزرسانی نتایج، تغییرات را اعمال کنید.')}</p>}
     {failure && <div role="alert" className="panel space-y-2 p-4"><p>{message}</p>
-      <button className={control} onClick={()=>failure==='expired'?start(query):retry(x=>x+1)}>{failure==='expired'?tx('Start again','شروع مجدد'):tx('Try again','تلاش دوباره')}</button></div>}
+      <button className={control} disabled={wait>0} onClick={()=>failure==='expired'?start(query):retry(x=>x+1)}>{wait>0?tx(`Try again in ${n(wait)}s`,`${n(wait)} ثانیه تا تلاش دوباره`):failure==='expired'?tx('Start again','شروع مجدد'):tx('Try again','تلاش دوباره')}</button></div>}
     {result && (result.rows.length ? <HorseList rows={result.rows} onPick={id=>go('/horses/'+id)}/> : <p role="status">{tx('No public records match this filter.','هیچ پرونده عمومی با این فیلتر یافت نشد.')}</p>)}
   </div>;
 }
