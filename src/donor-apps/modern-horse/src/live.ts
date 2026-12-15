@@ -204,12 +204,13 @@ export async function hydrateRegistry(): Promise<void> {
 
 /** Public snapshot only. No platform-wide aggregate fallback. Re-read on
  * remount after expiry; never poll or silently retry a quota rejection. */
-export type PlatformMeta = { horses: number; people: number; ownerLinks: number; breederLinks: number; horsesWithBothParents: number; horsesWithDnaData: number };
+export type PlatformMeta = { generatedAt:string; revision:number; horses: number; people: number; ownerLinks: number; breederLinks: number; horsesWithBothParents: number; horsesWithDnaData: number };
 let platformMeta: PlatformMeta | null = null;
 const metaSubs = new Set<() => void>();
 let metaStarted = false;
 let nextMetaRead = 0;
-async function hydrateMeta(): Promise<void> {
+export function statsRetrySeconds() { return Math.max(0,Math.ceil((nextMetaRead-Date.now())/1000)); }
+export async function hydrateMeta(): Promise<void> {
   if (metaStarted || Date.now()<nextMetaRead) return;
   metaStarted = true;
   platformMeta=null;
@@ -222,12 +223,14 @@ async function hydrateMeta(): Promise<void> {
       if(Number.isSafeInteger(wait)&&wait>0)nextMetaRead=Date.now()+Math.min(3600,wait)*1000;
       return;
     }
-    const body = await res.json() as {kind?:string; stats?: Record<string, number> };
+    const body = await res.json() as {kind?:string; generatedAt?:string; revision?:number; stats?: Record<string, number> };
     const s = body.stats;
-    if (body.kind!=='registry-stats-v1'|| !s) return;
+    if (body.kind!=='registry-stats-v1'|| !s || typeof body.generatedAt!=='string' || !Number.isFinite(Date.parse(body.generatedAt)) ||
+        typeof body.revision!=='number' || !Number.isSafeInteger(body.revision) || body.revision<0) return;
     const keys = ['horses','people','ownerLinks','breederLinks','horsesWithBothParents','horsesWithDnaData'] as const;
     if (!keys.every(key => Number.isSafeInteger(s[key]) && s[key] >= 0)) return;
-    platformMeta = { horses: s.horses, people: s.people, ownerLinks: s.ownerLinks, breederLinks: s.breederLinks,
+    if (s.horsesWithBothParents>s.horses || s.horsesWithDnaData>s.horses) return;
+    platformMeta = { generatedAt:body.generatedAt,revision:body.revision,horses: s.horses, people: s.people, ownerLinks: s.ownerLinks, breederLinks: s.breederLinks,
       horsesWithBothParents: s.horsesWithBothParents, horsesWithDnaData: s.horsesWithDnaData };
     metaSubs.forEach((fn) => fn());
   } catch { /* offline: keep statistics unavailable */ }
@@ -236,11 +239,23 @@ async function hydrateMeta(): Promise<void> {
 export function usePlatformMeta(): PlatformMeta | null {
   const [v, setV] = useState<PlatformMeta | null>(Date.now()<nextMetaRead ? platformMeta : null);
   useEffect(() => {
-    const fn = () => setV(platformMeta);
+    // Expire the displayed snapshot even when the component stays mounted.
+    // Returning from a suspended tab rechecks time, never starts a poll.
+    let expiry: ReturnType<typeof setTimeout> | undefined;
+    const fn = () => {
+      clearTimeout(expiry);
+      const remaining=nextMetaRead-Date.now();
+      setV(remaining>0 ? platformMeta : null);
+      if(platformMeta && remaining>0)expiry=setTimeout(fn,remaining);
+    };
     metaSubs.add(fn);
+    if(typeof document!=='undefined')document.addEventListener('visibilitychange',fn);
     void hydrateMeta();
     fn();
-    return () => { metaSubs.delete(fn); };
+    return () => {
+      metaSubs.delete(fn);clearTimeout(expiry);
+      if(typeof document!=='undefined')document.removeEventListener('visibilitychange',fn);
+    };
   }, []);
   return v;
 }

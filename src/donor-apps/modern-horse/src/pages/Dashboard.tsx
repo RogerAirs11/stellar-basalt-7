@@ -11,6 +11,7 @@ import { useI18n } from '../i18n';
 import { Avatar, CountUp, Img, PanelHeader, Pill, Chip, TrustBadge, trustBar } from '../components/ui';
 import { Page } from '../components/Shell';
 import { usePlatformMeta, useRegistryAnalytics } from '../live';
+import { StatsTimestamp } from '../components/StatsTimestamp';
 import { PHASE } from '../theme';
 import { cn } from '../utils/cn';
 
@@ -103,6 +104,7 @@ export function Dashboard() {
           </div>
         </section>
 
+        <StatsTimestamp meta={meta}/>
         {/* main grid */}
         <section className="grid gap-3 lg:grid-cols-2 xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,3fr)]">
           <div className="panel flex flex-col p-3">

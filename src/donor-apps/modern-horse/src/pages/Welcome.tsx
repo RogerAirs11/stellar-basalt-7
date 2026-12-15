@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, FileCheck2, GitBranch, HeartHandshake, Search, Trophy } from 'lucide-react';
-import { HORSES, horseById, px , REGISTRY_TOTAL} from '../data';
+import { HORSES, horseById, px } from '../data';
+import { StatsTimestamp } from '../components/StatsTimestamp';
 import { primaryTrust } from '../records';
 import { useI18n } from '../i18n';
 import { CountUp, Ornament, TrustBadge } from '../components/ui';
@@ -33,7 +34,7 @@ function WelcomeModern() {
   const [q, setQ] = useState('');
   useHydratedTick(); // once live data lands, the hero features the registry's leading horse
   const meta = usePlatformMeta();
-  const totalHorses = meta?.horses ?? REGISTRY_TOTAL;
+  const totalHorses = meta?.horses ?? null;
   const hero = (isHydrated() && HORSES[0]) || horseById('nika')!;
   const search = (v: string) => go('/horses' + (v ? `?q=${encodeURIComponent(v)}` : ''));
   const nast = lang === 'fa' ? 'font-nastaliq' : '';
@@ -114,6 +115,7 @@ function WelcomeModern() {
                   </div>
                 ))}
               </dl>
+              <StatsTimestamp meta={meta}/>
             </div>
           </div>
         </section>
@@ -153,7 +155,7 @@ function WelcomeClassic() {
   const { tx, tr, lang, n } = useI18n();
   const [q, setQ] = useState('');
   const meta = usePlatformMeta();
-  const totalHorses = meta?.horses ?? REGISTRY_TOTAL;
+  const totalHorses = meta?.horses ?? null;
   const fa = lang === 'fa';
   const hero = horseById('nika')!;
   const search = (v: string) => go('/horses' + (v ? `?q=${encodeURIComponent(v)}` : ''));
@@ -211,6 +213,7 @@ function WelcomeClassic() {
           {stats.map(([v, l], i) => <span key={l}>{i > 0 && <span className="mx-2 text-fg-gold-500" aria-hidden>◆</span>}<b className="stat-num not-italic font-semibold text-fg-navy-900">{v === null ? "—" : <CountUp value={v} />}</b> {l}</span>)}
         </p>
 
+        <div className="text-center"><StatsTimestamp meta={meta}/></div>
         {/* ---- four columns ---- */}
         <section className="mt-12" aria-labelledby="start">
           <div className="mb-5 flex items-center gap-4"><span className="h-px flex-1 bg-line" /><h2 id="start" className="font-display text-[1.45rem] font-semibold text-fg-navy-900">{tx('Where would you like to begin?', 'از کجا شروع می‌کنید؟')}</h2><span className="h-px flex-1 bg-line" /></div>

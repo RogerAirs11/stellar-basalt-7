@@ -212,12 +212,25 @@ test('D05: Modern coalesces public stats and does not retry with costly platform
   try{
     Date.now=()=>now;
     global.fetch=async(url,opts)=>{calls.push(url);assert.equal(opts.credentials,'omit');assert.equal(opts.cache,'no-store');
-      return calls.length===1?Response.json({kind:'registry-stats-v1',stats:{horses:42,people:10,ownerLinks:1,breederLinks:2,horsesWithBothParents:10,horsesWithDnaData:3}}):new Response('',{status:503,headers:{'retry-after':'120'}});
+      return calls.length===1?Response.json({kind:'registry-stats-v1',revision:3,generatedAt:'2026-12-15T12:00:00Z',stats:{horses:42,people:10,ownerLinks:1,breederLinks:2,horsesWithBothParents:10,horsesWithDnaData:3}}):new Response('',{status:503,headers:{'retry-after':'120'}});
     };
     live.usePlatformMeta();live.usePlatformMeta();await new Promise(setImmediate);assert.equal(value.horses,42);assert.equal(calls.length,1);
+    assert.equal(value.generatedAt,'2026-12-15T12:00:00Z');assert.equal(value.revision,3);
     now+=61000;live.usePlatformMeta();await new Promise(setImmediate);assert.equal(value,null);
+    assert.equal(live.statsRetrySeconds(),120);
     now+=61000;live.usePlatformMeta();assert.deepEqual(calls,['/api/registry/public-stats','/api/registry/public-stats']);
   }finally{cleanups.forEach(f=>f());global.fetch=original;Date.now=clock;}
+});
+test('D05: aged Modern numbers disappear on an open page without automatic traffic',async()=>{
+  const original=global.fetch,clock=Date.now,timer=global.setTimeout;let now=clock(),value=null,expires,cleanup,calls=0;
+  const {live}=makeLive({useState:init=>[init,v=>value=v],useEffect:f=>cleanup=f()});
+  try{
+    Date.now=()=>now;
+    global.setTimeout=(fn,ms,...args)=>{if(ms===60000){expires=fn;return undefined;}return timer(fn,ms,...args);};
+    global.fetch=async()=>{calls++;return Response.json({kind:'registry-stats-v1',revision:2,generatedAt:'2026-12-01T00:00:00Z',stats:{horses:7,people:2,ownerLinks:0,breederLinks:0,horsesWithBothParents:1,horsesWithDnaData:1}})};
+    live.usePlatformMeta();await new Promise(setImmediate);assert.equal(value.horses,7);
+    now+=60000;expires();assert.equal(value,null);assert.equal(calls,1);
+  } finally{cleanup?.();global.fetch=original;Date.now=clock;global.setTimeout=timer;}
 });
 test('F04: exactly one startup page, no repeated hydration; quota failure requires explicit retry',async()=>{
   const original=global.fetch;const calls=[];const {live,horses,totals}=makeLive();

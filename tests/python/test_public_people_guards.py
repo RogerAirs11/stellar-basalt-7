@@ -1,11 +1,13 @@
 """Trigger-fenced registry_public_people_state protocol and parity tests."""
 from pathlib import Path
 import sqlite3
+import tempfile
 import unittest
+from dataclasses import replace
+from tools.public_people_protocol import Budget, prepare, publish
 
 ROOT = Path(__file__).resolve().parents[2]
 INSTALL_SQL = (ROOT / "ops/d1/public-people.sql").read_text()
-PUBLISH_SQL = (ROOT / "ops/d1/public-people-publish.sql").read_text()
 
 
 class PublicPeopleGuardTests(unittest.TestCase):
@@ -27,15 +29,97 @@ class PublicPeopleGuardTests(unittest.TestCase):
         )
 
     def _publish(self):
-        epoch, rev = self.db.execute("SELECT epoch, revision FROM registry_public_people_state WHERE id=1").fetchone()
-        self.db.executescript(PUBLISH_SQL)
-        cur = self.db.execute(
-            "UPDATE registry_public_people_state SET ready_revision=?, audience_policy='public-active-v1', updated_at=CURRENT_TIMESTAMP "
-            "WHERE id=1 AND epoch=? AND revision=? "
-            "AND (SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name LIKE 'public_people_%') = 9",
-            (rev, epoch, rev),
-        )
-        return cur.rowcount
+        self.db.commit()
+        budget = Budget()
+        return int(publish(self.db, prepare(self.db, budget), budget).stamp)
+
+    def test_unchanged_republish_is_a_noop_and_delta_writes_only_one_row_plus_stamp(self):
+        self._publish()
+        before = self.db.total_changes
+        self.assertEqual(self._publish(), 0)
+        self.assertEqual(self.db.total_changes, before)
+        self.db.execute("UPDATE people SET name_native='نام' WHERE id=11")
+        self.db.commit()
+        plan = prepare(self.db, Budget())
+        self.assertEqual((plan.upserts, plan.deletes, plan.writes), (1,0,2))
+        before = self.db.total_changes
+        publish(self.db, plan, Budget())
+        self.assertEqual(self.db.total_changes-before, 2)
+        self.db.execute("UPDATE people SET deleted_at='withdrawn' WHERE id=11")
+        self.db.commit()
+        plan = prepare(self.db, Budget())
+        self.assertEqual(plan.deletes, 1)
+        publish(self.db, plan, Budget())
+        self.assertIsNone(self.db.execute('SELECT 1 FROM registry_public_people_stats WHERE person_id=11').fetchone())
+
+    def test_withdrawal_and_same_revision_new_epoch_refuse_old_plan(self):
+        self._publish()
+        for change in ["UPDATE horses SET is_active=0 WHERE id=1", "UPDATE registry_public_people_state SET epoch=lower(hex(randomblob(16)))"]:
+            plan = prepare(self.db, Budget())
+            self.db.execute(change)
+            self.db.commit()
+            with self.assertRaisesRegex(ValueError,'Generation changed'):
+                publish(self.db,plan,Budget())
+            self.assertFalse(self.db.in_transaction)
+            self.assertIsNone(self.db.execute('SELECT 1 FROM registry_public_people_state WHERE ready_revision=revision').fetchone())
+
+    def test_replacing_trigger_under_same_name_is_not_valid(self):
+        self.db.executescript('''DROP TRIGGER public_people_people_update;
+            CREATE TRIGGER public_people_people_update AFTER UPDATE ON people BEGIN SELECT 1; END;''')
+        with self.assertRaisesRegex(ValueError,'altered'):
+            prepare(self.db, Budget())
+
+    def test_budget_digest_and_rollback(self):
+        plan = prepare(self.db, Budget())
+        for limited in [Budget(rows=1),Budget(bytes=1),Budget(changes=2)]:
+            with self.assertRaisesRegex(ValueError,'budget'):
+                publish(self.db,plan,limited)
+        with self.assertRaisesRegex(ValueError,'plan changed'):
+            publish(self.db,replace(plan,digest='0'*64),Budget())
+        # Deny only the final readiness update after the actual inserts.
+        def deny_stamp(action, table, column, database, trigger):
+            return sqlite3.SQLITE_DENY if action==sqlite3.SQLITE_UPDATE and table=='registry_public_people_state' else sqlite3.SQLITE_OK
+        self.db.set_authorizer(deny_stamp)
+        try:
+            with self.assertRaises(sqlite3.DatabaseError):
+                publish(self.db,plan,Budget())
+        finally:
+            self.db.set_authorizer(None)
+        self.assertFalse(self.db.in_transaction)
+        self.assertEqual(self.db.execute('SELECT count(*) FROM registry_public_people_stats').fetchone()[0],0)
+        self.assertEqual(publish(self.db,plan,Budget()).writes,3)
+
+    def test_real_wal_connections_cannot_publish_a_replaced_projection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/'test.sqlite'
+            a = sqlite3.connect(path)
+            b = sqlite3.connect(path)
+            try:
+                self.db.backup(a)
+                a.execute('PRAGMA journal_mode=WAL')
+                candidate = prepare(a, Budget())
+                b.execute("UPDATE people SET name_latin='New' WHERE id=11")
+                b.commit()
+                with self.assertRaisesRegex(ValueError,'Generation changed'):
+                    publish(a, candidate, Budget())
+                publish(a,prepare(a,Budget()),Budget())
+                self.assertEqual(b.execute('SELECT name_latin FROM registry_public_people_stats WHERE person_id=11').fetchone(), ('New',))
+            finally:
+                a.close(); b.close()
+
+    def test_vm_budget_stops_large_projection_before_writing(self):
+        self.db.executescript('''WITH RECURSIVE n(i) AS (SELECT 100 UNION ALL SELECT i+1 FROM n WHERE i<2100)
+            INSERT INTO people(id,name_latin) SELECT i,'Fixture' FROM n;''')
+        with self.assertRaisesRegex(sqlite3.OperationalError,'interrupted'):
+            prepare(self.db, Budget(vm_steps=1000))
+        self.assertFalse(self.db.in_transaction)
+        self.assertEqual(self.db.execute('SELECT count(*) FROM registry_public_people_stats').fetchone()[0],0)
+
+    def test_empty_snapshot_is_published_not_unavailable(self):
+        self.db.execute('DELETE FROM people'); self.db.commit()
+        plan=prepare(self.db,Budget());self.assertEqual((plan.rows,plan.writes),(0,1))
+        publish(self.db,plan,Budget())
+        self.assertEqual(self.db.execute('SELECT ready_revision=revision FROM registry_public_people_state').fetchone(),(1,))
 
     def test_publish_ordering_and_trigger_invalidation(self):
         self.assertEqual(self._publish(), 1)
