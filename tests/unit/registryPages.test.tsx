@@ -69,9 +69,9 @@ it('follows signed cursors, resets on query changes, and never silently retries 
   const render=async(params:RegistryBrowseParams,enabled=true)=>{await act(async()=>{root.render(<View params={params} enabled={enabled}/>);});};
   const click=async()=>{await act(async()=>{host.querySelector('button')!.click();});};
   try {
-    await render({});await click();expect(host.textContent).toBe('ready:2');
+    await render({limit:24});await click();expect(host.textContent).toBe('ready:2');
     await click();expect(host.textContent).toBe('ready:1');
-    await click();await render({breed:'A'});expect(host.textContent).toBe('ready:1');
+    await click();await render({breed:'A',limit:24});expect(host.textContent).toBe('ready:1');
     reject=true;await click();expect(host.textContent).toBe('error:2');
     reject=false;await click();expect(host.textContent).toBe('ready:1');
     await render({q:'exact'});await render({},false);

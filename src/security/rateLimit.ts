@@ -132,7 +132,12 @@ export async function enforceRateLimit(request: Request, env: Env, kind: "public
   }
 
   const url = new URL(request.url);
-  const actor = request.headers.get("cf-connecting-ip") || request.headers.get("cf-ray") || "anonymous";
+  // CF-Ray identifies a single request, not an actor. A missing client IP
+  // must not create a fresh durable counter (and spend a write) per request.
+  // The Worker ingress owns CF-Connecting-IP; never accept forwarded-for here.
+  const address = request.headers.get("cf-connecting-ip")?.trim() ?? "";
+  const actor = address.length <= 64 && /^[0-9a-fA-F:.]+$/.test(address)
+    && (address.includes(".") || address.includes(":")) ? address.toLowerCase() : "anonymous";
   const bucket = kind === "auth" ? "auth"
     : kind === "expensive" ? `expensive:${routeBucket(url.pathname)}`
     : kind === "write" ? "write"
@@ -191,7 +196,7 @@ export async function enforceAccountLoginLimit(request: Request, env: Env): Prom
       accountKind = "otp-account";
     } else if (typeof body?.email === "string") identity = body.email;
   } catch (cause) {
-    if (cause instanceof HttpError && cause.status === 413) throw cause;
+    if (cause instanceof HttpError && (cause.status === 413 || cause.status === 408)) throw cause;
     return; // Malformed bodies are rejected by the login schema with the generic 400.
   }
   if (!identity?.trim()) return;

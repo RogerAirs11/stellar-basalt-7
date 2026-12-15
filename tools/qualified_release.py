@@ -125,6 +125,9 @@ def validate(receipt, commit, candidate, hashes):
         proof(record, 'PASSED' if key in required_proposal else 'PASSED_DISABLED')
     for case, key in overlay['cases'].items():
         proof(review['cases'][case], 'PASSED' if key in required_proposal else 'PASSED_DISABLED')
+    check(set(review['proofs']) == set(overlay['proofs']))
+    for key, packet in overlay['proofs'].items():
+        proof(review['proofs'][key], 'PASSED' if packet in required_proposal else 'PASSED_DISABLED')
     proof(review['demo_scope'], 'APPROVED')
     proof(review['gates'][demo], 'PASSED')
     if gate == national:
@@ -136,6 +139,9 @@ def validate(receipt, commit, candidate, hashes):
         check(set(review['phases']) == {'0','1','2','3','4'})
         for phase in review['phases'].values():
             proof(phase, 'PASSED')
+        check(set(review['national_proofs']) == set(overlay['national_proofs']))
+        for record in review['national_proofs'].values():
+            proof(record)
         proof(review['gates'][national], 'PASSED')
     else:
         check(set(review['gates']) == {demo})

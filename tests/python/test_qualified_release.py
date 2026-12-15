@@ -29,7 +29,7 @@ class ReleaseEvidenceTests(unittest.TestCase):
             packets={k:proof() for k in p['national_live_mandatory_packets']},
             dispositions={k:dict(decision='ENABLED',reason='fixture',approval=proof('APPROVED'))
                           for k in p['bounded_demo_conditional_packets']},
-            cases={k:proof() for k in p['cases']})
+            cases={k:proof() for k in p['cases']}, proofs={k:proof() for k in p['proofs']})
 
     def test_proposal_requires_all_cases_and_real_off_state_proofs(self):
         r=self.receipt['proposal']
@@ -45,6 +45,8 @@ class ReleaseEvidenceTests(unittest.TestCase):
         with self.assertRaises(ValueError): run()
         for key, packet in P['proposal']['cases'].items():
             if packet=='PR07':r['cases'][key]['result']='PASSED_DISABLED'
+        with self.assertRaises(ValueError): run()
+        r['proofs']['scientific_validation']['result']='PASSED_DISABLED'
         run()
         r['dispositions']['PR07']['approval']['reviewed_by']=''
         with self.assertRaises(ValueError): run()
@@ -58,12 +60,22 @@ class ReleaseEvidenceTests(unittest.TestCase):
         r['gates']['O09']=copy.deepcopy(r['gates']['O06'])
         r['phases']={str(i):copy.deepcopy(r['gates']['O06']) for i in range(5)}
         r['governance']={k:copy.deepcopy(r['demo_scope']) for k in P['proposal']['governance']}
+        with self.assertRaises((ValueError,KeyError)): run()
+        r['national_proofs']={k:copy.deepcopy(r['gates']['O06']) for k in P['proposal']['national_proofs']}
         run()
+        missing=r['national_proofs'].pop('national_provider_continuity')
+        with self.assertRaises(ValueError): run()
+        r['national_proofs']['national_provider_continuity']=missing
         self.receipt['release_scope']='BOUNDED_SYNTHETIC_DEMO'
         with self.assertRaises(ValueError): run()
         self.receipt['release_scope']='FULL_AUTHORIZED_REGISTRY_DEMO'
         r['governance'].popitem()
         with self.assertRaises(ValueError): run()
+
+    def test_named_proposal_proofs_required(self):
+        for key in P['proposal']['proofs']:
+            r=copy.deepcopy(self.receipt);r['proposal']['proofs'].pop(key)
+            with self.assertRaises(ValueError): validate(r,self.commit,self.candidate,self.hashes)
 
     def test_exact_records_and_denials(self):
         validate(self.receipt, self.commit, self.candidate, self.hashes)

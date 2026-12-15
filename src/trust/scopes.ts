@@ -31,7 +31,7 @@ export const ACTIVE_ISSUER_SCOPE_SQL = `EXISTS(SELECT 1 FROM issuer_scopes s JOI
   WHERE s.issuer_id=i.id AND s.record_kind=? AND s.status='approved'
   AND s.valid_from IS NOT NULL AND datetime(s.valid_from)<=datetime('now')
   AND (s.valid_until IS NULL OR (datetime(s.valid_until)>datetime('now') AND datetime(s.valid_until)>datetime(s.valid_from)))
-  AND sa.action=?)`;
+  AND sa.action=? AND s.id=? AND s.scope_version=?)`;
 
 export interface IssuerScopeRow {
   id: string;

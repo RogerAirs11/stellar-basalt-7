@@ -99,7 +99,7 @@ export async function issueStoredAttestation(db: D1Database, actorId: string, is
       AND (CAST(? AS TEXT) IS NULL OR EXISTS(SELECT 1 FROM attestations old WHERE old.id=? AND old.issuer_id=i.id
         AND old.status='active' AND old.row_version=? AND old.record_kind=? AND old.record_id=? AND ${MANAGE_ISSUER_SQL}))
       ${targetGuardSql}`)
-            .bind(id, input.record_kind, input.record_id, input.field_scope?.length ? JSON.stringify(input.field_scope) : null, input.statement ?? null, input.evidence_media_id ?? null, snapshot.serverVersionMarker, expiry, op, issuerId, actorId, input.record_id, ...proof, input.record_kind, action, input.horse_id ?? null, input.horse_id ?? null, ...(input.evidence_media_id ? [input.evidence_media_id, ...evidenceGuardBinds] : []), supersedes?.id ?? null, supersedes?.id ?? null, supersedes?.expectedVersion ?? 0, input.record_kind, input.record_id, ...proof, ...targetGuardBinds),
+            .bind(id, input.record_kind, input.record_id, input.field_scope?.length ? JSON.stringify(input.field_scope) : null, input.statement ?? null, input.evidence_media_id ?? null, snapshot.serverVersionMarker, expiry, op, issuerId, actorId, input.record_id, ...proof, input.record_kind, action, scopeProof.scopeId, scopeProof.scopeVersion, input.horse_id ?? null, input.horse_id ?? null, ...(input.evidence_media_id ? [input.evidence_media_id, ...evidenceGuardBinds] : []), supersedes?.id ?? null, supersedes?.id ?? null, supersedes?.expectedVersion ?? 0, input.record_kind, input.record_id, ...proof, ...targetGuardBinds),
         // R98-N05: the immutable snapshot lands in the SAME consistency
         // boundary, conditioned on the attestation row it belongs to. The
         // bytes stay private; verification exposes only digest + markers.
@@ -208,7 +208,7 @@ export async function publicHorseAttestations(db: D1Database, horseId: number) {
 export async function activeAttestationCount(db: D1Database, recordKind: AttestableRecordKind, recordId: string): Promise<number> {
     const rows = await db.prepare(`SELECT a.status,a.issued_at,a.expires_at,i.status AS issuer_status FROM attestations a
     JOIN issuers i ON i.id=a.issuer_id JOIN horses h ON h.id=a.horse_id
-    WHERE a.record_kind=? AND a.record_id=? AND a.status='active' AND i.status='active' AND h.deleted_at IS NULL`)
+    WHERE a.record_kind=? AND a.record_id=? AND a.status='active' AND i.status='active' AND ${PUBLIC_ATTESTATION_TARGET_SQL}`)
         .bind(recordKind, recordId).all<{
         status: string;
         issuer_status: string;

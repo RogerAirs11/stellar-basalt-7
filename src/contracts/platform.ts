@@ -3150,7 +3150,8 @@ export interface CredentialVerificationResponse {
     schema_version: number;
     content_digest: string;
     source_row_versions: Record<string, unknown>;
-    scope_authority: Record<string, unknown>;
+    /** Private issuer-membership details are never returned by public verification. */
+    scope_authority: { redacted: true };
     captured_at: string;
     is_private: true;
   } | null;

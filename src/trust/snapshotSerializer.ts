@@ -1,5 +1,5 @@
 import type { D1Database } from "@cloudflare/workers-types";
-import { stableStringify } from "./extracts";
+import { stableStringify } from "./stableJson";
 import type { AttestableRecordKind } from "./attestations";
 
 /**
@@ -112,7 +112,7 @@ export async function buildAttestationSnapshot(input: {
   const rowDigests: Record<string, string> = {
     [SNAPSHOT_KIND_SPECS[input.recordKind].table]: await digestHex(stableStringify(input.targetRow)),
   };
-  if (input.evidenceRow) rowDigests.horse_media = await digestHex(stableStringify(input.evidenceRow));
+  if (input.evidenceRow) rowDigests[input.recordKind === "media" ? "evidence_media" : "horse_media"] = await digestHex(stableStringify(input.evidenceRow));
   const contentDigest = await digestHex(canonicalJson);
   return {
     canonicalJson,
@@ -125,13 +125,12 @@ export async function buildAttestationSnapshot(input: {
 
 /**
  * Commit-time column guard: one SQL predicate per allowlisted column, binding
- * the OBSERVED value. Engine-neutral null-safe equality following the
- * codebase's established COALESCE/CAST pattern. A row that changed in any
+ * the OBSERVED value. Engine-neutral null-safe equality distinguishes NULL from empty text. A row that changed in any
  * allowlisted column between the snapshot read and the INSERT refuses the
  * whole issuance (0 rows -> 409).
  */
 export function columnGuardSql(alias: string, columns: readonly string[]): string {
-  return columns.map((column) => `AND COALESCE(CAST(${alias}.${column} AS TEXT),'')=COALESCE(CAST(? AS TEXT),'')`).join("\n");
+  return columns.map((column) => `AND CAST(${alias}.${column} AS TEXT) IS NOT DISTINCT FROM CAST(? AS TEXT)`).join("\n");
 }
 
 export function columnGuardBinds(row: SnapshotRow, columns: readonly string[]): unknown[] {
@@ -182,9 +181,10 @@ export async function compareRowDigests(observed: Record<string, string>, curren
   const targetTable = SNAPSHOT_KIND_SPECS[kind].table;
   if (current.targetRow === null) removed.push(targetTable);
   else if ((await digestHex(stableStringify(current.targetRow))) !== observed[targetTable]) changed.push(targetTable);
-  if (Object.prototype.hasOwnProperty.call(observed, "horse_media")) {
-    if (current.evidenceRow === null) removed.push("horse_media");
-    else if ((await digestHex(stableStringify(current.evidenceRow))) !== observed.horse_media) changed.push("horse_media");
+  const evidenceKey = kind === "media" ? "evidence_media" : "horse_media";
+  if (Object.prototype.hasOwnProperty.call(observed, evidenceKey)) {
+    if (current.evidenceRow === null) removed.push(evidenceKey);
+    else if ((await digestHex(stableStringify(current.evidenceRow))) !== observed[evidenceKey]) changed.push(evidenceKey);
   }
   return { matches: changed.length === 0 && removed.length === 0, changed_tables: changed, removed_tables: removed };
 }
@@ -193,4 +193,35 @@ export async function compareRowDigests(observed: Record<string, string>, curren
  * defense in depth, same discipline as registry extract payloads). */
 export async function snapshotBytesMatchDigest(canonicalJson: string, contentDigest: string): Promise<boolean> {
   return (await digestHex(canonicalJson)) === contentDigest;
+}
+
+/** Re-derive the public markers from the verified frozen document. The old
+ * v1 media-target/evidence table-key collision is recovered from these bytes;
+ * stored row-marker JSON is never accepted as proof of current facts. */
+export async function verifiedSnapshotMarkers(stored: {
+  schema_version: number; canonical_json: string; content_digest: string;
+}, expected: { record_kind: AttestableRecordKind; record_id: string; horse_id: number|null; evidence_media_id: string|null }) {
+  if (stored.schema_version !== ATTESTATION_SNAPSHOT_SCHEMA_VERSION || typeof stored.canonical_json !== "string" ||
+      stored.canonical_json.length > 128 * 1024 || !/^[0-9a-f]{64}$/.test(stored.content_digest) ||
+      !await snapshotBytesMatchDigest(stored.canonical_json, stored.content_digest)) return null;
+  const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+  const validRow = (v: unknown, columns: readonly string[]): v is SnapshotRow => object(v) &&
+    Object.keys(v).length === columns.length && columns.every(k => Object.hasOwn(v,k) && (v[k] === null || ['number','string','boolean'].includes(typeof v[k])));
+  let doc: unknown;
+  try { doc = JSON.parse(stored.canonical_json); } catch { return null; }
+  if (!object(doc) || doc.schema_version !== stored.schema_version || doc.record_kind !== expected.record_kind ||
+      doc.record_id !== expected.record_id || doc.horse_id !== expected.horse_id ||
+      typeof doc.captured_at !== 'string' || !Number.isFinite(Date.parse(doc.captured_at))) return null;
+  const spec = SNAPSHOT_KIND_SPECS[expected.record_kind];
+  if (!spec || !validRow(doc.target,spec.columns) || String(doc.target.id) !== expected.record_id ||
+      Number(expected.record_kind === 'horse_identity' ? doc.target.id : doc.target.horse_id) !== expected.horse_id) return null;
+  // The evidence FK is ON DELETE SET NULL. Preserve the frozen evidence
+  // marker after deletion, so verification reports removal, not tampering.
+  if (doc.evidence === null) { if (expected.evidence_media_id !== null) return null; }
+  else if (!validRow(doc.evidence,MEDIA_SNAPSHOT_COLUMNS) || typeof doc.evidence.id !== 'string' ||
+      (expected.evidence_media_id !== null && doc.evidence.id !== expected.evidence_media_id) ||
+      Number(doc.evidence.horse_id) !== expected.horse_id) return null;
+  const markers: Record<string,string> = {[spec.table]:await digestHex(stableStringify(doc.target))};
+  if (doc.evidence !== null) markers[expected.record_kind === 'media' ? 'evidence_media' : 'horse_media'] = await digestHex(stableStringify(doc.evidence));
+  return { markers, capturedAt:doc.captured_at, serverVersionMarker:`snap:${stored.schema_version}:${stored.content_digest.slice(0,16)}` };
 }

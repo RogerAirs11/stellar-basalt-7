@@ -30,30 +30,38 @@ export function error(status: number, code: string, message: string, details?: u
 }
 
 /** Read at most maxBytes, including when Content-Length is absent or dishonest. */
-export async function readTextBody(request: Request, maxBytes = 256 * 1024): Promise<string> {
+export async function readTextBody(request: Request, maxBytes = 256 * 1024, deadlineMs = 30_000): Promise<string> {
   const declared = Number(request.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > maxBytes) {
+    void request.body?.cancel("body_too_large").catch(() => undefined);
     throw new HttpError(413, "body_too_large", `Request body exceeds ${maxBytes} bytes`, { maxBytes });
   }
   if (!request.body) return "";
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
-  let total = 0;
+  let total = 0, count = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new HttpError(408, "body_timeout", "Request body timed out.")), deadlineMs);
+  });
   try {
+    // Use one deadline for the entire body. Empty or tiny chunks must not
+    // permit an unbounded loop or an unbounded array of references.
     while (true) {
-      const { value, done } = await reader.read();
+      const { value, done } = await Promise.race([reader.read(), deadline]);
       if (done) break;
-      if (!value) continue;
+      if (++count > 4096) throw new HttpError(413, "body_too_complex", "Request body has too many chunks.");
+      if (!value?.byteLength) continue;
       total += value.byteLength;
-      if (total > maxBytes) {
-        // Do not await cancellation of a tee branch: the other branch may not
-        // be consumed until this probe returns (e.g. the account limiter).
-        void reader.cancel("body_too_large").catch(() => undefined);
-        throw new HttpError(413, "body_too_large", `Request body exceeds ${maxBytes} bytes`, { maxBytes });
-      }
+      if (total > maxBytes) throw new HttpError(413, "body_too_large", `Request body exceeds ${maxBytes} bytes`, { maxBytes });
       chunks.push(value);
     }
+  } catch (cause) {
+    // Cancellation of one tee branch can wait for its sibling. Never await it.
+    void reader.cancel("body_rejected").catch(() => undefined);
+    throw cause;
   } finally {
+    if (timer !== undefined) clearTimeout(timer);
     reader.releaseLock();
   }
   const bytes = new Uint8Array(total);

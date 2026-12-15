@@ -11,6 +11,10 @@ The existing schema 3.0 receipt now also needs a `proposal` object. Pin `revisio
 * National O09 additionally needs O06 and O09 gate evidence, all 13 PR packets enabled, `governance` approvals DEC-01 through DEC-15 and `phases` 0–4 passed on authorized data. Structural validation alone never authorizes national publication. The current deploy workflow explicitly rejects O09 and synthetic-only evidence. No national release path is enabled.
 * Confirm the separate cursor signing secret is present on the target before offering cursor-v1. Rotate via the protected secret store; old cursors will return 409. Confirm the active-ID index from `ops/d1/efficiency-indexes.sql` before switching on production paging. Never infer that a ledger gap authorizes replay.
 
+## V3.4 Patch03 receipt strengthening
+
+In `proposal.proofs`, supply exactly the nine proof IDs in the pinned policy, with candidate-specific evidence. `national_identifier` demonstrates separate namespaces and no invented official authority for O06; actual approved official identity is mandatory at O09. `scientific_validation`, `competition_validation` and `proposal_kpis` use PASSED only when the corresponding PR packet is enabled, otherwise PASSED_DISABLED with genuine off-state evidence. `farm_and_media_budget` is mandatory even with PR09 disabled: media admission remains required. For O09 require all eight `proposal.national_proofs` in addition to the existing governance decisions and phase receipts. Earlier receipts lacking these keys fail closed. No national deploy workflow is enabled. Do not fabricate proof files or change the approved digest to circumvent failure.
+
 ## Preparing a review
 
 1. Use the complete candidate, pinned toolchain, both locks, full media checks and existing preflight gates. Build in a clean disposable checkout. Follow the deployment workflow through the **dry run only**. The expected single Worker bundle is `worker.js`. Do not substitute a separately recompiled script, generated preview, or ad-hoc upload. If Wrangler produces multiple runtime modules, stop and qualify those separately.

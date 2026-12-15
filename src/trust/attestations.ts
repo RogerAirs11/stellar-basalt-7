@@ -1,13 +1,9 @@
 import { grantMembership, revokeMembership, normalizeTrustExpiry } from "./membershipCommands";
-import { issueStoredAttestation, revokeStoredAttestation, publicHorseAttestations, activeAttestationCount, effectiveAttestationStatus, PUBLIC_ATTESTATION_TARGET_SQL } from "./attestationStore";
+import { issueStoredAttestation, revokeStoredAttestation, publicHorseAttestations, activeAttestationCount } from "./attestationStore";
 import {
   SCOPE_RECORD_KINDS, SCOPE_ACTIONS, grantIssuerScope, transitionIssuerScope, transitionIssuerStatus,
   trustOperatorQueue, type ScopeRecordKind, type ScopeAction,
 } from "./scopes";
-import {
-  readCurrentRowsForVerification, compareRowDigests,
-  parseRowVersions, snapshotBytesMatchDigest,
-} from "./snapshotSerializer";
 import { z } from "zod";
 import { HttpError, json, readJson } from "../api/http";
 import { requireCsrf, requirePermission } from "../auth/guards";
@@ -519,67 +515,7 @@ export async function trustLabelsHandler(): Promise<Response> {
 // ---------------------------------------------------------------------------
 // R98-N05: public verification of an attestation against its immutable snapshot.
 
-export type AttestationVerificationState =
-  | "current" | "source_changed" | "superseded" | "revoked"
-  | "snapshot_tampered" | "unbound_legacy" | "expired" | "not_yet_valid"
-  | "invalid_dates" | "issuer_suspended" | "issuer_retired" | "issuer_inactive";
-
-export async function verifyAttestationHandler(db: D1Database, attestationId: string): Promise<Response> {
-  const row = await db.prepare(`SELECT a.id,a.issuer_id,a.horse_id,a.record_kind,a.record_id,a.evidence_media_id,a.issued_at,a.expires_at,a.status,a.source_version,
-    i.slug AS issuer_slug,i.name AS issuer_name,i.kind AS issuer_kind,i.status AS issuer_status
-    FROM attestations a JOIN issuers i ON i.id=a.issuer_id JOIN horses h ON h.id=a.horse_id WHERE a.id=? AND ${PUBLIC_ATTESTATION_TARGET_SQL}`).bind(attestationId)
-    .first<{ id: string; issuer_id: string; horse_id: number | null; record_kind: AttestableRecordKind; record_id: string; evidence_media_id: string | null; issued_at: string; expires_at: string | null; status: string; source_version: string | null; issuer_slug: string; issuer_name: string; issuer_kind: string; issuer_status: string }>();
-  if (!row) throw new HttpError(404, "not_found", "Attestation not found");
-  const snapshot = await db.prepare("SELECT schema_version,canonical_json,content_digest,source_row_versions,issuer_scope_snapshot,created_at FROM attestation_snapshots WHERE attestation_id=?")
-    .bind(attestationId).first<{ schema_version: number; canonical_json: string; content_digest: string; source_row_versions: string; issuer_scope_snapshot: string; created_at: string }>();
-  const effective = effectiveAttestationStatus(row);
-  let state: AttestationVerificationState;
-  let source_detail: { changed_tables?: string[]; removed_tables?: string[] } | null = null;
-  if (row.status === "revoked") state = "revoked";
-  else if (row.status === "superseded") state = "superseded";
-  else if (!snapshot) state = "unbound_legacy";
-  else {
-    const bytesOk = await snapshotBytesMatchDigest(snapshot.canonical_json, snapshot.content_digest);
-    if (!bytesOk) state = "snapshot_tampered";
-    else {
-      const observed = parseRowVersions(snapshot.source_row_versions);
-      const current = await readCurrentRowsForVerification(db, row.record_kind, row.record_id, row.evidence_media_id);
-      const comparison = await compareRowDigests(observed, current, row.record_kind);
-      if (!comparison.matches) {
-        state = "source_changed";
-        source_detail = { changed_tables: comparison.changed_tables, removed_tables: comparison.removed_tables };
-      } else if (effective === "expired" || effective === "not_yet_valid" || effective === "invalid_dates") state = effective;
-      else if (effective === "issuer_suspended" || effective === "issuer_retired" || effective === "issuer_inactive") state = effective;
-      else state = "current";
-    }
-  }
-  // Minimal public verification metadata only: digest + markers. The
-  // canonical bytes, statement, field scope and evidence identity stay private.
-  return json({
-    attestation_id: row.id,
-    issuer: { slug: row.issuer_slug, name: row.issuer_name, kind: row.issuer_kind, status: row.issuer_status },
-    record_kind: row.record_kind,
-    record_id: row.record_id,
-    horse_id: row.horse_id,
-    issued_at: row.issued_at,
-    expires_at: row.expires_at,
-    status: row.status,
-    effective_status: effective,
-    verification_state: state,
-    source_detail: source_detail,
-    snapshot: snapshot ? {
-      schema_version: snapshot.schema_version,
-      content_digest: snapshot.content_digest,
-      source_row_versions: parseRowVersions(snapshot.source_row_versions),
-      scope_authority: JSON.parse(snapshot.issuer_scope_snapshot) as Record<string, unknown>,
-      captured_at: snapshot.created_at,
-      is_private: true,
-    } : null,
-    server_derived_source_version: row.source_version,
-    limitations: VERIFICATION_LEVELS.issuer_attested,
-    note: "The snapshot bytes and private fields are never disclosed. A source_changed state means the underlying record was modified after issuance; the attested historical snapshot is preserved unchanged.",
-  });
-}
+export { verifyAttestationHandler, type AttestationVerificationState } from "./publicVerification";
 
 /** Private canonical snapshot export. Genetic reports require current scoped
  * evidence-read authority; other kinds retain current manager/issuer-owner

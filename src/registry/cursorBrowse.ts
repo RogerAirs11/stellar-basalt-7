@@ -26,7 +26,7 @@ function parameters(url: URL) {
   if (fields.length > 1) invalid();
   const field = fields[0];
   const value = field ? p.get(field)!.trim() : '';
-  if (field && (!value || utf8.encode(value).length > 128 || /[\x00-\x1f\x7f]/.test(value))) invalid();
+  if (field && (!value || utf8.encode(value).length > (field === 'sex' ? 80 : 120) || /[\x00-\x1f\x7f]/.test(value))) invalid();
   return { field, value, dir: dir as 'asc'|'desc', limit: Number(size), cursor:p.get('cursor') };
 }
 

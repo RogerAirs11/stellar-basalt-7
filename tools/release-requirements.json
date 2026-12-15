@@ -818,6 +818,27 @@
       "PR12",
       "PR13"
     ],
+    "national_proofs": [
+      "phase_zero",
+      "phase_one",
+      "phase_two",
+      "phase_three",
+      "phase_four",
+      "full_authorized_data",
+      "phase_acceptance",
+      "national_provider_continuity"
+    ],
+    "proofs": {
+      "api_and_portability": "PR11",
+      "backup_restore": "PR12",
+      "competition_validation": "PR08",
+      "farm_and_media_budget": "PR13",
+      "governance_scope": "PR01",
+      "national_identifier": "PR02",
+      "proposal_kpis": "PR10",
+      "proposal_traceability": "PR01",
+      "scientific_validation": "PR07"
+    },
     "proposal_sha256": "54522fb4568afb0c9c5e069979d880b191d8d75ea45cb70080d686591bff7314",
     "revision": "3.3"
   },

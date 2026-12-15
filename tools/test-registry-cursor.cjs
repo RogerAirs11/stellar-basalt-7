@@ -14,7 +14,7 @@ test('cursor availability is explicit: unconfigured production, replicas and sho
   assert.equal(registryCursorConfigured({...env,DB_RUNTIME:{active:'d1',failoverUsed:true}}),false);
 });
 test('shared pager chooses cursors only for fully supported query shapes',()=>{
-  const {asCursorQuery}=require('../src/frontend-kit/useRegistryPages.ts');
+  const {asCursorQuery}=require('../src/frontend-kit/registryCursorQuery.ts');
   assert.deepEqual(asCursorQuery({limit:25,dir:'desc',offset:0,breed:'اسب',q:undefined}),{limit:25,dir:'desc',breed:'اسب'});
   for(const params of [{sort:'name'},{offset:24},{limit:50},{hasDam:false},{sex:'M',breed:'Arabian'},{q:'search'},{place:'Test'},{yearFrom:2016}])assert.equal(asCursorQuery(params),null);
 });
