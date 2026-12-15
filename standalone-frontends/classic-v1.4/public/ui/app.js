@@ -2,7 +2,7 @@ import { captureFormState, restoreFormState } from "./presentationState.js";
 import { NAVIGATION_LABELS, fitNavigationTabs, navigationGroups, filterNavigation, navigationStorageKey, parseNavigationLayout } from "./navigationModel.js";
 import { state,t,fa,esc,attr,num,bootstrapData,setLocale,parseHash,api,toast,closeModal,loading,errorBox , refreshAuth,L3 } from "./core.js";
 import { renderHome } from "./views/home.js";
-import { renderRegistry,registryActions,submitRegistryFilter } from "./views/registry.js";
+import { cancelRegistry,renderRegistry,registryActions,submitRegistryFilter } from "./views/registry.js";
 import { renderHorse,horseActions,submitHorseDepth,submitPedigreePath } from "./views/horse.js";
 import { renderPeople,renderPerson,submitPeopleSearch } from "./views/people.js";
 import { renderPedigree,renderBreeding,renderAnalytics,submitRelationship,submitPedigreeOpen,submitPairing,submitOptimizer } from "./views/labs.js";
@@ -177,6 +177,7 @@ function compact(n){return new Intl.NumberFormat(L3("en-US","fa-IR"),{notation:"
 function navActive(){const n=state.route.name;if(["horse","search"].includes(n))return "registry";if(n==="person")return "people";if(n==="post")return "content";return n}
 function titleForRoute(){const m={directory:L3("Professional directory","\u0641\u0647\u0631\u0633\u062a \u0645\u062a\u062e\u0635\u0635\u0627\u0646"),services:L3("Service requests","\u062f\u0631\u062e\u0648\u0627\u0633\u062a\u200c\u0647\u0627\u06cc \u062e\u062f\u0645\u062a"),home:t("home"),registry:t("registry"),search:t("search"),horse:t("horseProfile"),people:t("people"),person:t("profile"),pedigree:t("pedigree"),breeding:t("breeding"),market:t("marketplace"),analytics:t("analytics"),content:t("content"),post:t("content"),account:t("account"),admin:t("admin")};return m[state.route.name]||t("app")}
 async function renderRoute(){
+ cancelRegistry();
  const target=freshWorkspace();
  target.setAttribute("aria-busy","true");
  try{

@@ -1,5 +1,8 @@
 /** Generated into Classic's native ES module; deliberately has no React/DOM imports. */
 export { PlatformClientError } from "./errors";
+export { createRegistryCursorPage } from './registryCursorClient';
+export { asCursorQuery } from './registryCursorQuery';
+export { createFetchPlatformTransport } from './platformClient';
 export { ServiceRequestWorkbench, serviceRequestStatusLabel, validServiceRequest, validServiceRequestId } from "./domain/serviceWorkbench";
 export { ServiceRequestComposer } from "./domain/serviceComposer";
 export { serviceTransitionsFor } from "../shared/serviceTransitions";

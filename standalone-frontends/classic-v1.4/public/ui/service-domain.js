@@ -15,6 +15,192 @@ function isPlatformClientError(value) {
   return value instanceof PlatformClientError;
 }
 
+// src/frontend-kit/transportErrors.ts
+function record(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? value : void 0;
+}
+function parseRetryAfter(value, now = Date.now()) {
+  if (!value) return void 0;
+  const text = value.trim();
+  if (/^\d+$/.test(text)) {
+    const seconds = Number(text);
+    return Number.isSafeInteger(seconds) ? seconds : void 0;
+  }
+  if (!/^[A-Za-z]{3}, \d{2} [A-Za-z]{3} \d{4} \d{2}:\d{2}:\d{2} GMT$/.test(text)) return void 0;
+  const instant = Date.parse(text);
+  return Number.isFinite(instant) && Number.isFinite(now) ? Math.max(0, Math.ceil((instant - now) / 1e3)) : void 0;
+}
+function platformResponseError(response, data, fallbackCode = "request_failed") {
+  const envelope = record(record(data)?.error);
+  const code = typeof envelope?.code === "string" && envelope.code ? envelope.code : fallbackCode;
+  const message = typeof envelope?.message === "string" && envelope.message ? envelope.message : `Request failed (${response.status})`;
+  let details = envelope?.details;
+  const retryAfter = parseRetryAfter(response.headers.get("retry-after"));
+  if (retryAfter !== void 0) {
+    details = { ...record(details) ?? (details === void 0 ? {} : { response_details: details }), retry_after_seconds: retryAfter };
+  }
+  return new PlatformClientError(response.status, code, message, details);
+}
+function throwIfRequestAborted(signal, cause) {
+  if (signal?.aborted) throw signal.reason ?? new DOMException("Request aborted", "AbortError");
+  if (cause instanceof Error && cause.name === "AbortError") throw cause;
+}
+
+// src/frontend-kit/registryCursorClient.ts
+function invalidPage() {
+  throw new PlatformClientError(502, "invalid_registry_page", "The registry returned an invalid page.");
+}
+function checkedPage(data, params) {
+  const dir = params.dir ?? "asc";
+  const limit = params.limit ?? 24;
+  if (!data || data.pageMode !== "cursor-v1" || data.sort !== "id" || data.dir !== dir || !Number.isSafeInteger(limit) || limit < 1 || limit > 48 || data.limit !== limit || data.total !== null || data.totalKind !== "unknown" || typeof data.hasMore !== "boolean" || !Number.isSafeInteger(data.dataRevision) || data.dataRevision < 0 || !Array.isArray(data.rows) || data.rows.length > limit) invalidPage();
+  if (data.hasMore) {
+    if (data.rows.length !== limit || typeof data.nextCursor !== "string" || !data.nextCursor.trim() || data.nextCursor.length > 512 || data.nextCursor === params.cursor) invalidPage();
+  } else if (data.nextCursor !== null) invalidPage();
+  let previous;
+  for (const row of data.rows) {
+    if (!row || !Number.isSafeInteger(row.id) || row.id <= 0 || row.is_active !== 1 || typeof row.name_latin !== "string" || "microchip_no" in row || "passport_no" in row || previous !== void 0 && (dir === "asc" ? row.id <= previous : row.id >= previous)) invalidPage();
+    previous = row.id;
+  }
+  return data;
+}
+function createRegistryCursorPage(transport) {
+  let deniedUntil = 0;
+  return async (params = {}, request) => {
+    const signal = request?.signal;
+    throwIfRequestAborted(signal);
+    const wait = Math.ceil((deniedUntil - Date.now()) / 1e3);
+    if (wait > 0) throw new PlatformClientError(429, "rate_limited", "Please wait before trying again.", { retry_after_seconds: wait });
+    const query = new URLSearchParams({ pageMode: "cursor-v1", sort: "id" });
+    for (const key of ["limit", "dir", "cursor", "breed", "sex", "color"]) {
+      const value = params[key];
+      if (value !== void 0) query.set(key, String(value));
+    }
+    try {
+      const data = await transport(`/api/horses?${query}`, {
+        signal,
+        cache: "no-store",
+        credentials: "omit",
+        headers: { accept: "application/json" }
+      });
+      throwIfRequestAborted(signal);
+      return checkedPage(data, params);
+    } catch (error) {
+      throwIfRequestAborted(signal, error);
+      if (error instanceof PlatformClientError && error.status === 429) {
+        const seconds = error.details?.retry_after_seconds;
+        const delay = typeof seconds === "number" && Number.isSafeInteger(seconds) && seconds >= 0 ? Math.min(seconds, 3600) : 60;
+        deniedUntil = Math.max(deniedUntil, Date.now() + delay * 1e3);
+        throw new PlatformClientError(429, error.code, error.message, { retry_after_seconds: Math.ceil((deniedUntil - Date.now()) / 1e3) });
+      }
+      throw error;
+    }
+  };
+}
+
+// src/frontend-kit/registryCursorQuery.ts
+function asCursorQuery(params) {
+  if ((params.sort ?? "id") !== "id" || (params.offset ?? 0) !== 0) return null;
+  const limit = params.limit ?? 50;
+  if (!Number.isInteger(limit) || limit < 1 || limit > 48) return null;
+  const dir = params.dir ?? "asc";
+  if (dir !== "asc" && dir !== "desc") return null;
+  const query = { limit, dir };
+  let filtered = false;
+  for (const [key, value] of Object.entries(params)) {
+    if (value === void 0 || value === null || value === "" || ["sort", "dir", "offset", "limit", "lang"].includes(key)) continue;
+    if (filtered || !["breed", "sex", "color"].includes(key) || typeof value !== "string") return null;
+    const normalized = value.trim();
+    if (!normalized || /[\x00-\x1f\x7f]/.test(normalized) || new TextEncoder().encode(normalized).length > (key === "sex" ? 80 : 120)) return null;
+    query[key] = normalized;
+    filtered = true;
+  }
+  return query;
+}
+
+// src/contracts/platform.ts
+var PLATFORM_FEATURE_SPECS = {
+  authentication: { version: "1.0.0", stability: "core", access: "public" },
+  search: { version: "1.0.0", stability: "core", access: "public" },
+  structured_search: { version: "1.3.0", stability: "stable", access: "public" },
+  registry: { version: "1.2.0", stability: "core", access: "public" },
+  registry_facets: { version: "1.1.0", stability: "stable", access: "public" },
+  horse_profiles: { version: "1.1.0", stability: "core", access: "public" },
+  people: { version: "1.1.0", stability: "stable", access: "public" },
+  pedigree_ancestors: { version: "1.0.0", stability: "core", access: "public" },
+  pedigree_descendants: { version: "1.0.0", stability: "stable", access: "public" },
+  pedigree_metrics: { version: "0.4.0", stability: "experimental", access: "public" },
+  pedigree_paths: { version: "0.1.0", stability: "experimental", access: "public" },
+  pedigree_coefficients: { version: "0.1.0", stability: "experimental", access: "public" },
+  relationships: { version: "1.2.0", stability: "stable", access: "public" },
+  horse_insights: { version: "0.3.0", stability: "experimental", access: "public" },
+  registry_analytics: { version: "0.5.0", stability: "experimental", access: "public" },
+  quality_summary: { version: "1.0.0", stability: "stable", access: "public" },
+  quality_queue: { version: "1.0.0", stability: "stable", access: "privileged" },
+  evidence_summary: { version: "1.0.0", stability: "stable", access: "public" },
+  exact_identifier: { version: "1.0.0", stability: "stable", access: "privileged" },
+  owner_claims: { version: "1.0.0", stability: "stable", access: "authenticated" },
+  change_requests: { version: "1.0.0", stability: "stable", access: "authenticated" },
+  audit: { version: "1.0.0", stability: "stable", access: "privileged" },
+  admin: { version: "1.0.0", stability: "stable", access: "privileged" },
+  media: { version: "1.0.0", stability: "stable", access: "public" },
+  curation: { version: "1.0.0", stability: "stable", access: "privileged" },
+  verification: { version: "0.0.0", stability: "reserved", access: "public" },
+  inspections: { version: "0.0.0", stability: "reserved", access: "public" },
+  exports: { version: "1.0.0", stability: "stable", access: "privileged" },
+  breed_standards: { version: "0.0.0", stability: "reserved", access: "public" },
+  breeding_analysis: { version: "0.3.0", stability: "experimental", access: "public" },
+  genomics: { version: "0.0.0", stability: "reserved", access: "public" },
+  performance_records: { version: "1.0.0", stability: "stable", access: "public" },
+  market_data: { version: "1.0.0", stability: "stable", access: "public" },
+  ai_assistant: { version: "1.0.0", stability: "experimental", access: "public" }
+};
+var PLATFORM_FEATURE_KEYS = Object.freeze(
+  Object.keys(PLATFORM_FEATURE_SPECS)
+);
+var PLATFORM_PERMISSION_KEYS = [
+  "horse.read",
+  "horse.create",
+  "horse.edit",
+  "horse.archive",
+  "person.read",
+  "pedigree.read",
+  "relationship.read",
+  "registry.export",
+  "claim.create",
+  "claim.read_own",
+  "claim.review",
+  "change.create",
+  "change.read_own",
+  "change.review",
+  "quality.read",
+  "audit.read",
+  "maintenance.run",
+  "content.manage"
+];
+
+// src/frontend-kit/sessionState.ts
+var permissionKeys = new Set(PLATFORM_PERMISSION_KEYS);
+
+// src/frontend-kit/platformClient.ts
+function createFetchPlatformTransport(fetcher = fetch) {
+  return async (url, init) => {
+    throwIfRequestAborted(init?.signal);
+    const response = await fetcher(url, { credentials: "same-origin", ...init });
+    let data;
+    try {
+      data = await response.json();
+    } catch (cause) {
+      throwIfRequestAborted(init?.signal, cause);
+      if (!response.ok) throw platformResponseError(response, void 0, "invalid_error_response");
+      throw new PlatformClientError(response.status, "invalid_json_response", "Platform returned an invalid JSON response");
+    }
+    throwIfRequestAborted(init?.signal);
+    if (!response.ok) throw platformResponseError(response, data);
+    return data;
+  };
+}
+
 // src/shared/serviceTransitions.ts
 var SERVICE_TRANSITION_MATRIX = {
   new: {
@@ -81,8 +267,8 @@ function classifyCommandError(error) {
 }
 function currentVersionOf(details) {
   if (details == null || typeof details !== "object") return void 0;
-  const record = details;
-  const value = record.current_version ?? record.row_version;
+  const record2 = details;
+  const value = record2.current_version ?? record2.row_version;
   if (typeof value === "number" && Number.isSafeInteger(value) && value > 0) return value;
   return void 0;
 }
@@ -1655,8 +1841,8 @@ var ServiceRequestWorkbench = class {
       if (!Array.isArray(result.requests) || !result.requests.every(validServiceRequest)) throw new Error("Invalid service request response.");
       const rows = result.requests.flatMap((row) => {
         const newer = this.recordReads.get(row.id);
-        const record = newer && newer.sequence > started ? newer.record === void 0 ? this.maskPrivate(row) : newer.record : row;
-        return record ? [this.visibleRecord(record)] : [];
+        const record2 = newer && newer.sequence > started ? newer.record === void 0 ? this.maskPrivate(row) : newer.record : row;
+        return record2 ? [this.visibleRecord(record2)] : [];
       });
       this.publish({ list: rows.length ? { phase: "ready", data: rows } : { phase: "empty" } });
     } catch (error) {
@@ -1670,15 +1856,15 @@ var ServiceRequestWorkbench = class {
   };
   maskPrivate = (row) => ({ ...row, contact: null, note: void 0 });
   visibleRecord = (row) => this.privacyPending.has(row.id) ? this.maskPrivate(row) : row;
-  replaceRecord(id, record) {
-    if (record) record = this.visibleRecord(record);
+  replaceRecord(id, record2) {
+    if (record2) record2 = this.visibleRecord(record2);
     const patch = {};
     const rows = carried(this.snapshot.list);
     if (rows) {
-      const next = rows.flatMap((row) => row.id !== id ? [row] : record ? [record] : []);
+      const next = rows.flatMap((row) => row.id !== id ? [row] : record2 ? [record2] : []);
       patch.list = this.snapshot.list.phase === "reloading" ? { phase: "reloading", data: next } : next.length ? { phase: "ready", data: next } : { phase: "empty" };
     }
-    if (this.snapshot.selectedId === id) patch.detail = record ? { phase: "ready", data: record } : { phase: "unavailable", reason: "This request is no longer available." };
+    if (this.snapshot.selectedId === id) patch.detail = record2 ? { phase: "ready", data: record2 } : { phase: "unavailable", reason: "This request is no longer available." };
     this.publish(patch);
   }
   readSelected = async (id) => {
@@ -2248,7 +2434,7 @@ function openIntentStorage() {
     },
     load(scope, workflow, resource) {
       const key = intentStorageKey(scope, workflow, resource);
-      let record = null;
+      let record2 = null;
       if (durable && backing) {
         try {
           const raw = backing.getItem(key);
@@ -2256,8 +2442,8 @@ function openIntentStorage() {
             memoryStore.delete(key);
             return null;
           }
-          record = parseRecord(raw);
-          if (!record) {
+          record2 = parseRecord(raw);
+          if (!record2) {
             remove(key);
             return null;
           }
@@ -2265,19 +2451,19 @@ function openIntentStorage() {
           durable = false;
         }
       }
-      record ??= memoryStore.get(key) ?? null;
-      if (record && (record.scope !== scope || record.workflow !== workflow || record.resource !== resource)) {
+      record2 ??= memoryStore.get(key) ?? null;
+      if (record2 && (record2.scope !== scope || record2.workflow !== workflow || record2.resource !== resource)) {
         remove(key);
         return null;
       }
-      if (record) memoryStore.set(key, record);
-      return record;
+      if (record2) memoryStore.set(key, record2);
+      return record2;
     },
-    save(record) {
-      const raw = JSON.stringify(record);
+    save(record2) {
+      const raw = JSON.stringify(record2);
       const validated = parseRecord(raw);
       if (!validated) throw new Error("Intent recovery metadata failed validation");
-      const key = intentStorageKey(record.scope, record.workflow, record.resource);
+      const key = intentStorageKey(record2.scope, record2.workflow, record2.resource);
       memoryStore.set(key, validated);
       try {
         if (durable && backing) backing.setItem(key, raw);
@@ -2312,8 +2498,8 @@ function openIntentStorage() {
     }
   };
 }
-function isIntentExpired(record, now = Date.now()) {
-  const created = Date.parse(record.createdAt);
+function isIntentExpired(record2, now = Date.now()) {
+  const created = Date.parse(record2.createdAt);
   return !Number.isFinite(created) || created > now + 5 * 6e4 || now - created > MUTATION_INTENT_TTL_MS;
 }
 
@@ -2380,12 +2566,12 @@ var ServiceRequestComposer = class {
     this.active = true;
     this.epoch += 1;
     this.storage.sweepForeignScopes(this.scope);
-    const record = this.storage.load(this.scope, WORKFLOW, this.resource);
-    if (record && isIntentExpired(record)) {
-      this.storage.clear(this.scope, WORKFLOW, this.resource, record.key);
+    const record2 = this.storage.load(this.scope, WORKFLOW, this.resource);
+    if (record2 && isIntentExpired(record2)) {
+      this.storage.clear(this.scope, WORKFLOW, this.resource, record2.key);
       this.setIntent({ phase: "expired", record: null });
-    } else if (record) {
-      this.setIntent({ phase: "unknown", record, unknownReason: "dispatch_unknown" });
+    } else if (record2) {
+      this.setIntent({ phase: "unknown", record: record2, unknownReason: "dispatch_unknown" });
       void this.reconcile();
     } else this.publish({});
   };
@@ -2422,7 +2608,7 @@ var ServiceRequestComposer = class {
       return false;
     }
     const now = (/* @__PURE__ */ new Date()).toISOString();
-    const record = {
+    const record2 = {
       key: crypto.randomUUID(),
       scope: this.scope,
       workflow: WORKFLOW,
@@ -2439,11 +2625,11 @@ var ServiceRequestComposer = class {
       }
     };
     this.exact = Object.freeze(payload);
-    this.storage.save(record);
-    this.setIntent({ record, phase: "submitted", requestId: null, unknownReason: null });
-    return this.dispatch(record);
+    this.storage.save(record2);
+    this.setIntent({ record: record2, phase: "submitted", requestId: null, unknownReason: null });
+    return this.dispatch(record2);
   };
-  async dispatch(record) {
+  async dispatch(record2) {
     if (!this.live() || this.busy || !this.exact) return false;
     const epoch = this.epoch, payload = this.exact, wasUncertain = this.snapshot.intent.phase === "unknown";
     this.busy = true;
@@ -2452,18 +2638,18 @@ var ServiceRequestComposer = class {
     this.publish({ command: { phase: "submitting" }, intent: { ...this.snapshot.intent, phase: "submitted", reconciling: false } });
     let accepted = false;
     try {
-      const result = await this.api.create(payload, { idempotencyKey: record.key });
-      if (!this.live(epoch) || this.snapshot.intent.record?.key !== record.key) return false;
+      const result = await this.api.create(payload, { idempotencyKey: record2.key });
+      if (!this.live(epoch) || this.snapshot.intent.record?.key !== record2.key) return false;
       if (result?.created !== true || !validServiceRequestId(result.request?.id) || result.request.provider_person_id !== payload.provider_person_id || result.request.category !== payload.category || result.request.share_contact !== payload.share_contact || typeof result.request_digest !== "string" || !result.request_digest) {
         throw new Error("The server response did not confirm this request. Recheck the exact request key.");
       }
-      this.confirm(result.request.id, record.key);
+      this.confirm(result.request.id, record2.key);
       accepted = true;
     } catch (error) {
-      if (!this.live(epoch) || this.snapshot.intent.record?.key !== record.key) return false;
+      if (!this.live(epoch) || this.snapshot.intent.record?.key !== record2.key) return false;
       const command = classifyCommandError(error);
       if (!wasUncertain && command.phase === "rejected" && command.status !== 409) {
-        this.storage.clear(this.scope, WORKFLOW, this.resource, record.key);
+        this.storage.clear(this.scope, WORKFLOW, this.resource, record2.key);
         this.exact = null;
         this.publish({ command, intent: { ...this.snapshot.intent, record: null, phase: "idle", unknownReason: null } });
       } else this.publish({ command, intent: { ...this.snapshot.intent, phase: "unknown", unknownReason: "dispatch_unknown" } });
@@ -2476,17 +2662,17 @@ var ServiceRequestComposer = class {
     return accepted && this.live(epoch);
   }
   reconcile = async () => {
-    const record = this.snapshot.intent.record;
-    if (!this.live() || this.busy || !record) return;
+    const record2 = this.snapshot.intent.record;
+    if (!this.live() || this.busy || !record2) return;
     const epoch = this.epoch, sequence = ++this.lookupSequence;
     this.replayReady = false;
     this.setIntent({ reconciling: true });
-    const current = () => this.live(epoch) && sequence === this.lookupSequence && this.snapshot.intent.record?.key === record.key;
+    const current = () => this.live(epoch) && sequence === this.lookupSequence && this.snapshot.intent.record?.key === record2.key;
     try {
-      const answer = await this.api.reconcileIntent(record.key);
+      const answer = await this.api.reconcileIntent(record2.key);
       if (!current()) return;
       if (answer?.state === "confirmed" && validServiceRequestId(answer.request_id)) {
-        this.confirm(answer.request_id, record.key);
+        this.confirm(answer.request_id, record2.key);
       } else if (answer?.state === "unknown") {
         this.replayReady = !!this.exact;
         this.setIntent({ phase: "unknown", unknownReason: "no_receipt_on_server", reconciling: false });
@@ -2498,16 +2684,16 @@ var ServiceRequestComposer = class {
     }
   };
   retryExact = async () => {
-    const record = this.snapshot.intent.record;
-    if (!this.live() || !this.snapshot.canReplay || !record) return false;
+    const record2 = this.snapshot.intent.record;
+    if (!this.live() || !this.snapshot.canReplay || !record2) return false;
     const stored = this.storage.load(this.scope, WORKFLOW, this.resource);
-    if (stored && stored.key !== record.key) {
+    if (stored && stored.key !== record2.key) {
       this.exact = null;
       this.replayReady = false;
       this.setIntent({ record: stored, phase: "unknown", unknownReason: "dispatch_unknown" });
       return false;
     }
-    return this.dispatch(record);
+    return this.dispatch(record2);
   };
   /** UI must first explain that discarding local recovery does not cancel a request. */
   discard = () => {
@@ -2607,6 +2793,9 @@ export {
   SERVICE_CATEGORIES,
   ServiceRequestComposer,
   ServiceRequestWorkbench,
+  asCursorQuery,
+  createFetchPlatformTransport,
+  createRegistryCursorPage,
   formatDirectoryLanguages,
   mutationIntentCopy,
   principalScopeKey,

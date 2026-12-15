@@ -3,7 +3,7 @@ import { HERITAGE_DECORATION } from "./assetCatalog";
 import { HeritageHeader } from "./heritage/Header";
 import { uiText, parseUiLocale, isUiRtl, legacyUiLocale, engineUiLocale, type UiLocale } from "../shared/uiLocale";
 import { DemoSessionPicker } from "./DemoSessionPicker";
-import { principalScopeKey, useNavigationLayout, isRegistryId } from "../frontend-kit";
+import { principalScopeKey, useNavigationLayout, isRegistryId, asCursorQuery } from "../frontend-kit";
 import { HierarchicalNavigation, ContextNavigation } from "./heritage/Navigation";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -164,7 +164,7 @@ type Horse = HorseRecord & { score?: number; matched_by?: string[] };
 type SearchResponse = { query: string; results: Horse[] };
 type AuthUser = PlatformUser;
 type HealthResponse = PlatformHealthResponse;
-type BrowseResponse = { rows: Horse[]; total: number; limit: number; offset: number; nextOffset: number|null; previousOffset: number|null; sort: string; dir: string; filter: string };
+type BrowseResponse = { rows: Horse[]; total: number|null; nextCursor?: string|null; limit: number; offset: number; nextOffset: number|null; previousOffset: number|null; sort: string; dir: string; filter: string };
 // R136: the internal serial column and the native-name column are gone from
 // the explorer table. The serial is registry plumbing, not user information
 // (the register number covers identification), and the native name always
@@ -771,9 +771,17 @@ function BrowsePage({navigate,health,platform,platformMeta,user,permissions}:{na
   const advancedFilterCount=Object.values(advanced).filter(Boolean).length+[facetBreed,facetSex,facetLifecycle,facetDecade,facetColor,facetStrain,facetImportedFrom,facetFlag].filter(Boolean).length;
   const smartMode=queryMode==="registry"?false:(!appliedAdvancedActive&&!facetsActive&&appliedFilter.trim().length>=2);
   const registryParams=useMemo<Omit<RegistryBrowseParams,"limit"|"offset">>(()=>{const decade=facetDecade?Number(facetDecade):null;const advancedParams=advancedRegistryParams(appliedAdvanced);const definedAdvanced=Object.fromEntries(Object.entries(advancedParams).filter(([,value])=>value!==undefined)) as Partial<RegistryBrowseParams>;return {sort,dir,lang:locale,q:appliedFilter||undefined,breed:facetBreed||undefined,sex:facetSex||undefined,lifecycle:facetLifecycle||undefined,color:facetColor||undefined,mainStrain:facetStrain||undefined,importedFrom:facetImportedFrom||undefined,isImported:facetFlag==="imported"||undefined,isSport:facetFlag==="sport"||undefined,isStallion:facetFlag==="stallion"||undefined,hasSportCard:facetFlag==="sport_card"||undefined,yearFrom:decade??undefined,yearTo:decade!=null?decade+9:undefined,...definedAdvanced}},[sort,dir,locale,appliedFilter,appliedAdvanced,facetBreed,facetSex,facetLifecycle,facetDecade,facetColor,facetStrain,facetImportedFrom,facetFlag]);
+  // Explicitly opt into a 48-record window. Restored offset links, the
+  // optional chip column and unsupported searches keep their original DTO.
+  const signedPage=useMemo(()=>!smartMode && platformMeta?.registryCursorV1 && !visibleColumns.has('microchip')
+    ? asCursorQuery({...registryParams,limit:48,offset}) : null,
+    [registryParams,offset,smartMode,platformMeta?.registryCursorV1,visibleColumns.has('microchip')]);
+  const [continuation,setContinuation]=useState({scope:signedPage,token:'',attempt:0});
+  const token=continuation.scope===signedPage ? continuation.token : '';
+  if(continuation.scope!==signedPage)setContinuation({scope:signedPage,token:'',attempt:0});
   const csvExport=platform.exports.registry(registryParams,"csv");
   const jsonExport=platform.exports.registry(registryParams,"json");
-  useEffect(()=>{const onPop=()=>{registryQueryKeyRef.current="";const next=parseRegistryUrlState(location.search);setFilter(next.q);setAppliedFilter(next.q);setAdvanced({...next.advanced});setAppliedAdvanced({...next.advanced});setFacetBreed(next.breed);setFacetSex(next.sex);setFacetLifecycle(next.lifecycle);setFacetColor(next.color);setFacetStrain(next.mainStrain);setFacetImportedFrom(next.importedFrom);setFacetDecade(next.decade);setFacetFlag(next.flag);setSort(next.sort);setDir(next.dir);setOffset(next.offset);setQueryMode(next.mode)};addEventListener("popstate",onPop);return()=>removeEventListener("popstate",onPop)},[]);
+  useEffect(()=>{const onPop=()=>{registryQueryKeyRef.current="";setContinuation(previous=>({...previous,token:'',attempt:previous.attempt+1}));const next=parseRegistryUrlState(location.search);setFilter(next.q);setAppliedFilter(next.q);setAdvanced({...next.advanced});setAppliedAdvanced({...next.advanced});setFacetBreed(next.breed);setFacetSex(next.sex);setFacetLifecycle(next.lifecycle);setFacetColor(next.color);setFacetStrain(next.mainStrain);setFacetImportedFrom(next.importedFrom);setFacetDecade(next.decade);setFacetFlag(next.flag);setSort(next.sort);setDir(next.dir);setOffset(next.offset);setQueryMode(next.mode)};addEventListener("popstate",onPop);return()=>removeEventListener("popstate",onPop)},[]);
   // R40: the advanced panel is a temporary side rail — Escape always dismisses it.
   useEffect(()=>{if(!advancedOpen)return;const onKey=(event:KeyboardEvent)=>{if(event.key==="Escape")setAdvancedOpen(false)};addEventListener("keydown",onKey);return()=>removeEventListener("keydown",onKey)},[advancedOpen]);
   useEffect(()=>{if(!advancedOpen||facets)return;const controller=new AbortController();setFacetsUnavailable(false);platform.registry.facets({signal:controller.signal}).then(result=>{if(!controller.signal.aborted)setFacets(result)}).catch(()=>{if(!controller.signal.aborted)setFacetsUnavailable(true)});return()=>controller.abort();},[advancedOpen,facets,platform]);
@@ -797,7 +805,8 @@ function BrowsePage({navigate,health,platform,platformMeta,user,permissions}:{na
     // query) or APPENDS the next page (same query, larger offset). The query
     // key is cleared by popstate so back/forward always replaces.
     const queryKey=smartMode?`smart:${appliedFilter}`:JSON.stringify({f:appliedFilter,p:registryParams});
-    const isNextPage=offset>0&&registryQueryKeyRef.current===queryKey;
+    const isNextPage=(signedPage?!!token:offset>0)&&registryQueryKeyRef.current===queryKey;
+    if(!isNextPage){setData(null);setRows([]);}
     registryQueryKeyRef.current=queryKey;
     setAppending(isNextPage);
     const absorb=(next:BrowseResponse)=>{
@@ -812,11 +821,16 @@ function BrowsePage({navigate,health,platform,platformMeta,user,permissions}:{na
     };
     if(smartMode){
       platform.search.horses(appliedFilter,{limit:50,signal:controller.signal}).then(result=>{if(!controller.signal.aborted){const list=result.results as Horse[];setData({rows:list,total:list.length,limit:50,offset:0,nextOffset:null,previousOffset:null,sort:"relevance",dir:"desc",filter:appliedFilter});setRows(list)}}).catch(e=>{if(!controller.signal.aborted&&(e as Error).name!=="AbortError")setError((e as Error).message)}).finally(()=>{if(!controller.signal.aborted){setLoading(false);setAppending(false)}});
+    }else if(signedPage){
+      platform.registry.cursorPage({...signedPage,cursor:token||undefined},{signal:controller.signal})
+        .then(page=>absorb({rows:page.rows,total:null,limit:page.limit,offset:0,nextOffset:null,previousOffset:null,nextCursor:page.nextCursor,sort:page.sort,dir:page.dir,filter:''}))
+        .catch(()=>{if(!controller.signal.aborted){setData(null);setRows([]);setError(locale==='fa'?'بارگذاری صفحه ممکن نشد. کمی صبر کنید و از ابتدا شروع کنید.':'Page unavailable. Please wait and restart from the first page.');}})
+        .finally(()=>{if(!controller.signal.aborted){setLoading(false);setAppending(false);}});
     }else{
       platform.registry.browse({...registryParams,limit:50,offset},{signal:controller.signal}).then(result=>{absorb(result as BrowseResponse)}).catch(e=>{if(!controller.signal.aborted&&(e as Error).name!=="AbortError")setError((e as Error).message)}).finally(()=>{if(!controller.signal.aborted){setLoading(false);setAppending(false)}});
     }
     return()=>controller.abort();
-  },[offset,appliedFilter,smartMode,registryParams,platform]);
+  },[offset,appliedFilter,smartMode,registryParams,platform,signedPage,token,continuation.attempt]);
   // R135 infinite scroll: keep loading the next page as the reader reaches the
   // bottom (sentinel + IntersectionObserver, one subscription for the lifetime
   // of the page). The visible "Load more" button stays as the keyboard/AT path.
@@ -857,8 +871,12 @@ function BrowsePage({navigate,health,platform,platformMeta,user,permissions}:{na
   // records), then the reader-friendly orders. Each choice carries its natural
   // direction so the first click is never a surprise empty-feeling tail.
   const applySortChoice=(next:RegistrySort)=>{if(smartMode)return;setSort(next);setDir(next==="importance"||next==="year"?"desc":"asc");setOffset(0)};
-  const canLoadMore=!smartMode&&!loading&&Array.isArray(data?.rows)&&(data?.rows.length??0)>0&&data?.nextOffset!=null&&rows.length<(data?.total??Infinity);
-  const loadMore=useCallback(()=>{if(!canLoadMore||loading)return;setOffset(data?.nextOffset??offset)},[canLoadMore,loading,data?.nextOffset,offset]);
+  const canLoadMore=!smartMode&&!loading&&!error&&!!data?.rows.length&&(signedPage?!!data.nextCursor:data.nextOffset!=null&&rows.length<(data.total??Infinity));
+  const loadMore=useCallback(()=>{
+    if(!canLoadMore||loading)return;
+    if(signedPage && data?.nextCursor)setContinuation({scope:signedPage,token:data.nextCursor,attempt:0});
+    else if(!signedPage)setOffset(data?.nextOffset??offset);
+  },[canLoadMore,loading,data?.nextOffset,data?.nextCursor,offset,signedPage]);
   useEffect(()=>{loadMoreRef.current=loadMore},[loadMore]);
   const [appending,setAppending]=useState(false);
   const updateAdvanced=(key:keyof AdvancedRegistrySearch,value:string)=>{setAdvanced(current=>({...current,[key]:value}));setOffset(0)};
@@ -884,7 +902,7 @@ function BrowsePage({navigate,health,platform,platformMeta,user,permissions}:{na
         </label>}
         {smartMode&&<span className="relevance-badge">{t("browse.relevance")}</span>}
       </div>
-      <div className="browse-count"><small>{smartMode?t("browse.smartResults"):t("browse.visible")}</small><strong>{n(data?.total??health?.horses??0)}</strong><span>{smartMode?t("browse.bestMatches"):t("browse.horses")}</span></div>
+      <div className="browse-count"><small>{smartMode?t("browse.smartResults"):t("browse.visible")}</small><strong>{data?n(data.total??rows.length):'—'}</strong><span>{smartMode?t("browse.bestMatches"):t("browse.horses")}</span></div>
       <img className="page-head-ornament" src={HERITAGE_DECORATION.divider} alt=""/>
     </section>
     {health && health.dataMode!=="client"&&<div className="data-state demo"><strong>{health.dataMode==="empty"?(uiText(locale, "Registry data is not loaded.", "داده‌های سامانه ثبت بارگذاری نشده‌اند.")):(uiText(locale, "Only the synthetic demonstration dataset is connected.", "فقط داده‌های نمایشی متصل است."))}</strong><span>{uiText(locale, "Connect the intended authorized dataset before validating production coverage.", "پیش از ارزیابی پوشش نسخه واقعی، مجموعه‌داده موردنظر را با مجوز لازم متصل کنید.")}</span></div>}
@@ -952,14 +970,14 @@ function BrowsePage({navigate,health,platform,platformMeta,user,permissions}:{na
         </aside>
       </>,document.body)}
       <div className="table-subbar"><span>{smartMode?<>{t("browse.smartFiltering")} <strong dir="auto">“{appliedFilter}”</strong></>:<>{t("browse.showing")}</>}</span><span>{smartMode?t("browse.sameEngine"):t("browse.openHint")}</span></div>
-      {error&&<div className="error-card">{error}</div>}
+      {error&&<div className="error-card" role="alert">{error} {signedPage&&<button type="button" className="ghost" onClick={()=>setContinuation(prev=>({scope:signedPage,token:'',attempt:prev.attempt+1}))}>{locale==='fa'?'شروع مجدد':'Restart'}</button>}</div>}
       <div className="table-scroll"><table className="registry-table"><thead><tr><th className="sticky-name">{sortLabel("name",t("col.horse"))}</th>{visibleColumns.has("aka")&&<th className="cell-aka">{t("col.aka")}</th>}{smartMode&&<th className="cell-match">{t("col.match")}</th>}{visibleColumns.has("year")&&<th className="cell-year">{sortLabel("year",t("col.year"))}</th>}{visibleColumns.has("sex")&&<th className="cell-sex">{sortLabel("sex",t("col.sex"))}</th>}{visibleColumns.has("breed")&&<th className="cell-breed">{sortLabel("breed",t("col.breed"))}</th>}{visibleColumns.has("place")&&<th className="cell-place">{sortLabel("place",t("col.place"))}</th>}{visibleColumns.has("sire")&&<th className="cell-sire">{t("col.sire")}</th>}{visibleColumns.has("dam")&&<th className="cell-dam">{t("col.dam")}</th>}{visibleColumns.has("register")&&<th className="cell-register">{t("col.register")}</th>}{visibleColumns.has("microchip")&&<th className="cell-microchip">{t("col.microchip")}</th>}</tr></thead><tbody>{rows.map(h=>{const sex=registrySexKind(h.sex_desc);const life=horseLifecycleState(h.is_active,h.is_dead);const breed=breedEncoding(h.breed_desc,locale);const coat=coatColorEncoding(h.color_desc,locale);return <tr key={h.id} data-href={`/horse/${h.id}`} className={`sex-${sex} life-${life} registry-row-clickable`} onClick={()=>navigate(`/horse/${h.id}`)} onDoubleClick={()=>navigate(`/horse/${h.id}`)}><td className="sticky-name cell-name"><button className="table-name" onClick={()=>navigate(`/horse/${h.id}`)}><span className="table-name-primary" dir="auto">{life!=='active'?<i className={`enc-life-dot enc-life-${life}`} title={horseLifecycleLabel(life,locale)} aria-label={horseLifecycleLabel(life,locale)}></i>:null}<span className="horse-dot"></span><b>{primaryHorseName(h,locale)}</b></span>{(h.owner_name_native||h.owner_name)&&<small className="table-owner" dir="auto"><span className="table-owner-label">{t("table.owner")}</span>{locale==='fa'?(h.owner_name_native||h.owner_name):(h.owner_name||h.owner_name_native)}</small>}</button></td>{visibleColumns.has("aka")&&<td dir="auto" className="cell-aka">{secondaryHorseName(h,locale)||"—"}</td>}{smartMode&&<td className="cell-match">{h.matched_by?.length?<span className="table-match" title={h.matched_by.join(", ")}>≈ {h.matched_by.slice(0,2).map(x=>x.replaceAll("-"," ")).join(" · ")}</span>:"—"}</td>}{visibleColumns.has("year")&&<td className="cell-year">{year(h.birth_year)}</td>}{visibleColumns.has("sex")&&<td className="cell-sex"><span className={`sex-badge ${sex}`}>{horseSexSymbol(sex)} {sexLabel(h.sex_desc,locale)}</span></td>}{visibleColumns.has("breed")&&<td dir="auto" className="cell-breed">{h.breed_desc?<><i className={`enc-swatch enc-swatch-xs${coat?"":" enc-swatch-unknown"}`} aria-hidden="true" style={coat?({"--enc-swatch":coat.swatch,"--enc-swatch-alt":coat.swatchAlt??coat.swatch} as React.CSSProperties):undefined}></i><span className={breed?`enc-breed-text enc-breed-${breed.tone}`:undefined}>{breed?breed.label:localizedControlledValue(h.breed_desc,locale,"breed")}</span></>:"—"}</td>}{visibleColumns.has("place")&&<td dir="auto" className="cell-place">{h.birth_place_desc||"—"}</td>}{visibleColumns.has("sire")&&<td dir="auto" className="cell-sire">{h.father_name||h.father_id||"—"}</td>}{visibleColumns.has("dam")&&<td dir="auto" className="cell-dam">{h.mother_name||h.mother_id||"—"}</td>}{visibleColumns.has("register")&&<td dir="auto" className="cell-register">{h.register_no||"—"}</td>}{visibleColumns.has("microchip")&&<td dir="ltr" className="cell-microchip">{h.microchip_no||"—"}</td>}</tr>;})}</tbody></table>{loading&&<div className="table-loading">{t("browse.searching")}…</div>}{!loading&&rows.length===0&&<div className="empty-state"><strong>{t("browse.none")}</strong><span>{t("browse.noneHint")}</span></div>}<div className="registry-load-more-sentinel" aria-hidden="true"></div></div>
       <div className="mobile-registry-list">{rows.map(h=>{const sex=registrySexKind(h.sex_desc);const life=horseLifecycleState(h.is_active,h.is_dead);const coat=coatColorEncoding(h.color_desc,locale);const breed=breedEncoding(h.breed_desc,locale);return <button key={h.id} data-href={`/horse/${h.id}`} className={`mobile-registry-card sex-${sex} life-${life}`} onClick={()=>navigate(`/horse/${h.id}`)} title={life!=="active"?horseLifecycleLabel(life,locale):undefined}><span className="mobile-horse-accent" aria-hidden="true"></span><span className="mobile-card-head"><span className="mobile-card-title"><strong dir="auto">{primaryHorseName(h,locale)}</strong>{secondaryHorseName(h,locale)&&<small className="mobile-native" dir="auto">{secondaryHorseName(h,locale)}</small>}{(h.owner_name_native||h.owner_name)&&<small className="mobile-owner" dir="auto"><span className="table-owner-label">{t("table.owner")}</span>{locale==='fa'?(h.owner_name_native||h.owner_name):(h.owner_name||h.owner_name_native)}</small>}</span><span className="mobile-card-id">{smartMode&&h.matched_by?.length?<small className="mobile-match" title={h.matched_by.join(", ")}>≈ {h.matched_by.slice(0,2).map(x=>x.replaceAll("-"," ")).join(" · ")}</small>:null}<b dir="ltr">#{n(h.id)}</b></span></span><span className="mobile-card-chips"><span className={`enc-chip enc-sex-${sex}`}>{horseSexSymbol(sex)} {sexLabel(h.sex_desc,locale)}</span>{h.birth_year?<span className="enc-chip enc-chip-year">{year(h.birth_year)}</span>:null}{breed?<span className={`enc-chip enc-chip-breed ${breed.className}`}><i className="enc-dot" aria-hidden="true"></i>{breed.label}</span>:h.breed_desc?<span className="enc-chip enc-chip-breed"><i className="enc-dot" aria-hidden="true"></i><span dir="auto">{localizedControlledValue(h.breed_desc,locale,"breed")}</span></span>:null}{coat?<span className="enc-chip enc-chip-coat"><i className="enc-swatch" aria-hidden="true" style={{"--enc-swatch":coat.swatch,"--enc-swatch-alt":coat.swatchAlt??coat.swatch} as React.CSSProperties}></i>{coat.label}</span>:h.color_desc?<span className="enc-chip enc-chip-coat"><i className="enc-swatch enc-swatch-unknown" aria-hidden="true"></i><span dir="auto">{localizedControlledValue(h.color_desc,locale,"color")}</span></span>:null}{life!=="active"?<span className={`enc-chip enc-chip-life enc-life-${life}`}>{horseLifecycleGlyph(life)} {horseLifecycleLabel(life,locale)}</span>:null}</span><span className="mobile-lineage"><span className="mobile-lineage sire"><small className="tone-sire">{t("result.sire")}</small><b dir="auto">{localizedParentName(h,"father",locale)||t("result.unknown")}</b></span><span className="mobile-lineage dam"><small className="tone-dam">{t("result.dam")}</small><b dir="auto">{localizedParentName(h,"mother",locale)||t("result.unknown")}</b></span></span></button>})}{loading&&!appending&&<div className="table-loading mobile-loading">{t("browse.searching")}…</div>}{!loading&&rows.length===0&&<div className="empty-state"><strong>{t("browse.none")}</strong><span>{t("browse.noneHint")}</span></div>}<div className="registry-load-more-sentinel" aria-hidden="true"></div></div>
       {/* R135 infinite scroll: no more Previous/Next. The list keeps loading
           pages as the reader scrolls; this slim bar only reports progress and
           offers the explicit keyboard path. */}
       <div className="table-pager registry-load-more" aria-live="polite">
-        <span className="pager-range">{smartMode?`${n(rows.length)} ${t("browse.bestMatches")}`:data&&data.total?<>{"\u200e"}{n(Math.min(rows.length,data.total))} {t("browse.of")} {n(data.total)} {t("browse.horses")}{loading&&appending?` · ${t("browse.searching")}…`:""}</>: `0 ${t("browse.records")}`}</span>
+        <span className="pager-range">{smartMode?`${n(rows.length)} ${t("browse.bestMatches")}`:signedPage?`${n(rows.length)} ${locale==='fa'?'پرونده بارگذاری‌شده':'records loaded'}`:data&&data.total?<>{"\u200e"}{n(Math.min(rows.length,data.total))} {t("browse.of")} {n(data.total)} {t("browse.horses")}{loading&&appending?` · ${t("browse.searching")}…`:""}</>: `0 ${t("browse.records")}`}</span>
         {canLoadMore&&!appending&&<button type="button" className="ghost pager-button registry-more-button" onClick={loadMore}>{t("browse.loadMore")}</button>}
       </div>
     </section>

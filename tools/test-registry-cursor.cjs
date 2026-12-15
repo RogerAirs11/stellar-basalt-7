@@ -19,6 +19,34 @@ test('shared pager chooses cursors only for fully supported query shapes',()=>{
   for(const params of [{sort:'name'},{offset:24},{limit:50},{hasDam:false},{sex:'M',breed:'Arabian'},{q:'search'},{place:'Test'},{yearFrom:2016}])assert.equal(asCursorQuery(params),null);
 });
 const project=(from,where)=>`SELECT h.id,h.name_latin ${from} WHERE ${where}`;
+test('Classic: native registry pages use shared transport, preserve legacy filters and never downgrade on expiry',async()=>{
+  const source=path.join(__dirname,'../public/classic-registry/ui');
+  const shared=await import('data:text/javascript;base64,'+fs.readFileSync(path.join(source,'service-domain.js')).toString('base64'));
+  const state={route:{query:new URLSearchParams('limit=2')},auth:{permissions:[]},platform:{registryCursorV1:true},facets:{}};
+  const calls=[];const legacy=[];let expired=false;
+  const stub={state,api:async url=>{legacy.push(url);return {rows:[]}},errorBox:e=>'error:'+e.status};
+  for(const key of ['t','fa','esc','attr','domainValue','num','pageHead','panel','badge','loading','horseLink','lifecycleBadge','horseFlags','toQuery','toast','L3'])stub[key]=(s)=>String(s??'');
+  const view=load('public/classic-registry/ui/views/registry.js',{'../core.js':stub,'../service-domain.js':{
+    ...shared,createFetchPlatformTransport:()=>shared.createFetchPlatformTransport(async url=>{
+      calls.push(new URL(url,'https://registry.test'));
+      if(expired)return Response.json({error:{code:'browse_cursor_reset'}},{status:409});
+      return Response.json(sdkPage());
+    })
+  }});
+  const buttons={};const root={innerHTML:'',querySelector(key){return buttons[key]??=(key==='[data-cursor-nav]'?this:{focus(){}})},append(){}};
+  const previous=global.document;global.document={createElement:()=>({})};
+  try{
+    await view.renderRegistry(root);
+    assert.match(root.innerHTML,/on this page/);assert.doesNotMatch(root.innerHTML,/NaN|of null/);
+    assert.equal(buttons['[data-prev]'].disabled,true);assert.equal(buttons['[data-next]'].disabled,false);
+    expired=true;buttons['[data-next]'].onclick();await new Promise(setImmediate);
+    assert.equal(calls[1].searchParams.get('cursor'),'next');assert.equal(root.innerHTML,'error:409');assert.equal(legacy.length,0);
+    for(const query of ['sort=year','offset=50','limit=50','breed=A&color=B','breed=A&breed=B']){
+      state.route.query=new URLSearchParams(query);await view.renderRegistry(root);
+    }
+    assert.equal(legacy.length,5);assert.equal(calls.length,2);
+  }finally{view.cancelRegistry();if(previous===undefined)delete global.document;else global.document=previous;}
+});
 const {createFetchPlatformTransport,createPlatformClient}=require('../src/frontend-kit/platformClient.ts');
 const {createRegistryCursorPage}=require('../src/frontend-kit/registryCursorClient.ts');
 const sdkPage=()=>({pageMode:'cursor-v1',sort:'id',dir:'asc',limit:2,totalKind:'unknown',total:null,dataRevision:3,
