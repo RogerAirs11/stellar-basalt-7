@@ -17,6 +17,7 @@ import { hasPlatformPermission, supportsPlatformFeature } from "../../frontend-k
 import { useI18n } from "../i18n";
 import { parseRegistryDate } from "../../registry/dates";
 import { SubmissionEvidencePanel } from "./SubmissionEvidencePanel";
+import { SubmissionDuplicateCheck } from './SubmissionDuplicateCheck';
 import { forgetSubmissionDraft, readSubmissionDraft, rememberSubmissionDraft, setSubmissionDraftPrincipal } from "./submissionDraftMemory";
 import "../styles/heritage.submission.css";
 
@@ -641,6 +642,8 @@ function HorseSubmissionForm({
       <div>{field(L("Birth name (if different)", "نام بدو تولد (اگر متفاوت است)"), "birth_name")}<label>{L("Previous names — one per line", "نام‌های قبلی — هر نام در یک خط")}<textarea dir="auto" rows={2} maxLength={6030} value={form.previous_names} onChange={event => setForm(current => ({ ...current, previous_names: event.target.value }))} /></label></div>
       <div>{field(L("Registry number", "شماره ثبت"), "register_no", { dir: "ltr", maxLength: 120 })}{field(L("Microchip", "میکروچیپ"), "microchip_no", { dir: "ltr", maxLength: 120 })}</div>
     </section>
+    <SubmissionDuplicateCheck key={JSON.stringify([activeDraftId,form.name_native,form.name_latin,form.register_no])}
+      platform={platform} native={form.name_native} latin={form.name_latin} registration={form.register_no}/>
     <section className="submission-field-group">
       <h3>{L("Passport & external identifiers", "گذرنامه و شناسه‌های دیگر")}</h3>
       <p>{L("Record the issuing authority along with each passport or foreign registration number.", "مرجع صادرکننده را همراه شماره گذرنامه یا ثبت خارجی وارد کنید.")}</p>

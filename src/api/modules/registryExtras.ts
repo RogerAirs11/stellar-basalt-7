@@ -1,4 +1,5 @@
 import { HttpError, json, readJson, requestId } from "../http";
+import { duplicateNamePattern } from '../../registry/duplicateName';
 import { requireAuth, requireCsrf, requirePermission } from "../../auth/guards";
 import {
   EXTRACT_LEGAL_NOTE_EN,
@@ -40,8 +41,7 @@ export async function duplicateCheck(db: D1Database, url: URL, allowPrivateIdent
   // D1 bounds the compiled LIKE pattern, not the displayed name length.
   // Escape the escape character itself before counting UTF-8 bytes. Reject
   // before any query, even when an exact identifier was supplied as well.
-  const normalizedName = name.toLowerCase().replace(/\s+/g, " ");
-  const namePattern = name ? `%${normalizedName.replace(/[\\%_]/g, (m) => `\\${m}`)}%` : null;
+  const namePattern = name ? duplicateNamePattern(name) : null;
   if (namePattern && new TextEncoder().encode(namePattern).byteLength > 50) {
     throw new HttpError(400, "filter_too_long", "Shorten the duplicate name search or use an exact identifier.", { field: "name", maxPatternUtf8Bytes: 50 });
   }
@@ -56,7 +56,9 @@ export async function duplicateCheck(db: D1Database, url: URL, allowPrivateIdent
   };
 
   if (registerNo) {
-    const rows = await db.prepare("SELECT id,name_latin,name_native,register_no,birth_year,breed_desc,sex_desc FROM horses WHERE deleted_at IS NULL AND is_active=1 AND register_no=? ORDER BY id LIMIT 10").bind(registerNo).all();
+    // Use the existing NOCASE index for discovery AND preserve the exact
+    // case-sensitive check. Never coerce a registration number to a number.
+    const rows = await db.prepare("SELECT id,name_latin,name_native,register_no,birth_year,breed_desc,sex_desc FROM horses WHERE deleted_at IS NULL AND is_active=1 AND register_no=? COLLATE NOCASE AND register_no=? ORDER BY id LIMIT 10").bind(registerNo,registerNo).all();
     for (const row of rows.results ?? []) record(row as Record<string, unknown>, "register_no_exact");
   }
   if (microchip) {

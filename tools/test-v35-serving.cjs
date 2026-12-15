@@ -51,6 +51,20 @@ test('D05: absent optional tables use the existing canonical fallback; other err
   await assert.rejects(readPublicPeoplePage({prepare(){throw Error('fixture driver outage')}},null,false,10,0),/fixture driver outage/);
 });
 function url(params){return new URL('https://registry.test/api/horses/duplicate-check?'+new URLSearchParams(params));}
+test('PR05: shared name budget includes wildcards; exact number alone uses indexed lookup and retains case and leading zeros',async()=>{
+  const {duplicateNameFits}=require('../src/registry/duplicateName.ts');
+  assert.equal(duplicateNameFits('ا'.repeat(24)),true);
+  assert.equal(duplicateNameFits('ا'.repeat(25)),false);
+  assert.equal(duplicateNameFits('%'.repeat(25)),false);
+  const db=await fixture();
+  await db.exec(`INSERT INTO horses(id,name_latin,register_no) VALUES(1,'First','Ab001'),(2,'Second','ab001'),(3,'Third','Ab1')`);
+  const statements=[];
+  const body=await (await duplicateCheck({...db,prepare(sql){statements.push(sql);return db.prepare(sql)}},url({registerNo:'Ab001'}))).json();
+  assert.deepEqual(body.candidates.map(x=>x.horse.id),[1]);assert.equal(body.blocked,true);
+  assert.equal(statements.length,1);assert.doesNotMatch(statements[0],/\bLIKE\b/i);
+  const plan=await db.prepare('EXPLAIN QUERY PLAN '+statements[0]).bind('Ab001','Ab001').all();
+  assert.match(plan.results.map(r=>r.detail).join(' '),/SEARCH horses USING INDEX idx_horses_(reg_nocase|register_no)/i);
+});
 test('D02: duplicate-check rejects over-budget, truncated and unsafe inputs before any database statement',async()=>{
   const never={prepare(){throw Error('query should not execute')}};
   for(const q of [{name:'ا'.repeat(25),registerNo:'EXACT'},{name:'%'.repeat(25)},{name:'a'.repeat(49)}, {name:'a'.repeat(201)}, {registerNo:'R'.repeat(121)}, {name:'valid',fatherId:'9007199254740993'}, {name:'valid',birthYear:'abc'}]){
