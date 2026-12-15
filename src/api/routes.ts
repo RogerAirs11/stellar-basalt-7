@@ -4,7 +4,7 @@ import { cursorBrowse, registryCursorConfigured } from '../registry/cursorBrowse
 import { registryFacets } from "./modules/publicFacets";
 import { readPublicMeta } from "../db/publicMeta";
 import { publicRegistryStats } from './modules/publicRegistryStats';
-import { readPublicPeopleReady } from "../db/publicPeople";
+import { readPublicPeoplePage } from "../db/publicPeople";
 import {horseSourceDetails} from './modules/sourceDetails';
 import { z } from "zod";
 import { routeMfa } from "../auth/mfa";
@@ -1403,18 +1403,8 @@ async function listPeople(db: D1Database, url: URL): Promise<Response> {
   const like = q ? d1ContainsLikePattern(q, "q") : null;
   const bindings = like ? [like, like] : [];
 
-  if (await readPublicPeopleReady(db)) {
-    const fastWhere = like ? "(ps.name_latin LIKE ? COLLATE NOCASE OR ps.name_native LIKE ?)" : "1=1";
-    const fastRows = await db.prepare(`
-      SELECT ps.person_id AS id,ps.name_latin,ps.name_native,
-        ps.owner_count,ps.breeder_count,ps.importer_count,ps.passport_receiver_count,ps.horse_count
-      FROM registry_public_people_stats ps
-      WHERE ${fastWhere} ${role ? "AND ps.breeder_count > 0" : ""}
-      ORDER BY ps.has_name DESC,ps.horse_count DESC,ps.name_latin COLLATE NOCASE,ps.person_id
-      LIMIT ? OFFSET ?
-    `).bind(...bindings, limit + 1, offset).all();
-    return page(fastRows.results);
-  }
+  const currentPage = await readPublicPeoplePage(db, like, role === 'breeder', limit + 1, offset);
+  if (currentPage !== null) return page(currentPage);
 
   // Normal deployment precomputes role counts once. This removes a 26k-person /
   // 110k-link GROUP BY from every people-page request while returning identical

@@ -37,6 +37,7 @@ export function classifyApiRateLimit(path: string, method: string): RateLimitKin
   if ((upper === 'GET' || upper === 'HEAD') && /^\/api\/attestations\/[a-f0-9-]{36}\/verify$/.test(path)) return 'expensive';
   if ((upper === 'GET' || upper === 'HEAD') && [
     '/api/search', '/api/horses', '/api/platform/meta', '/api/quality/summary',
+    '/api/people', '/api/horses/duplicate-check', '/api/registry/export',
   ].includes(path)) return 'expensive';
   if (upper === "GET" || upper === "HEAD" || upper === "OPTIONS") return "public";
   return "write";

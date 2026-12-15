@@ -1,0 +1,81 @@
+// Locally executed synthetic SQLite and explicit unrelated import doubles.
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');const path=require('node:path');const os=require('node:os');
+require('./lib/register-typescript.cjs');
+const {openLocalSqlite}=require('../src/db/localSqlite.ts');
+const {readPublicPeopleReady,readPublicPeoplePage}=require('../src/db/publicPeople.ts');
+const {load}=require('./lib/r104-isolated-module.cjs');
+const {duplicateCheck}=load('src/api/modules/registryExtras.ts',{'../../auth/guards':{},'../../trust/extracts':{}});
+const {sqliteSqlToPostgres}=require('../src/db/sqliteSqlToPostgres.ts');
+const {classifyApiRateLimit}=require('../src/security/classify.ts');
+async function fixture(file=':memory:'){
+  const db=openLocalSqlite(file);
+  const migrations=path.join(__dirname,'../migrations');
+  for(const name of fs.readdirSync(migrations).filter(x=>/^\d+.*\.sql$/.test(x)).sort())await db.exec(fs.readFileSync(path.join(migrations,name),'utf8'));
+  return db;
+}
+async function publishPeople(db){
+  await db.exec(fs.readFileSync(path.join(__dirname,'../ops/d1/public-people.sql'),'utf8'));
+  await db.exec(`INSERT INTO registry_public_people_stats(person_id,has_name,name_latin,name_native,horse_count,breeder_count)
+    VALUES(1,1,'Zebra','الف',2,1),(2,1,'alpha','ب',2,1),(3,1,'Alpha','پ',2,0),(4,0,NULL,NULL,0,0);
+    UPDATE registry_public_people_state SET ready_revision=revision,audience_policy='public-active-v1' WHERE id=1;`);
+}
+test('D05: ready generation, empty page, deterministic rank, filters and public DTO use one statement',async()=>{
+  const db=await fixture();await publishPeople(db);const queries=[];
+  const wrap={...db,prepare(sql){queries.push(sql);return db.prepare(sql)}};
+  const page=await readPublicPeoplePage(wrap,null,false,2,0);
+  assert.deepEqual(page.map(r=>r.id),[2,3]);assert.equal(queries.length,1);
+  assert.ok(page.every(r=>!('snapshot_ready' in r)&&!('has_name' in r)));
+  const translated=sqliteSqlToPostgres(queries[0]);assert.match(translated,/WITH ready AS MATERIALIZED/);assert.equal((translated.match(/\$\d+/g)||[]).length,2);
+  assert.deepEqual((await readPublicPeoplePage(db,null,false,2,2)).map(r=>r.id),[1,4]);
+  assert.deepEqual((await readPublicPeoplePage(db,'%alpha%',true,10,0)).map(r=>r.id),[2]);
+  assert.deepEqual(await readPublicPeoplePage(db,null,false,2,99),[]);
+  assert.deepEqual(await readPublicPeoplePage(db,'%absent%',false,2,0),[]);
+});
+test('D05: real two-connection withdrawal after old readiness probe cannot return superseded page',async t=>{
+  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'v35-people-'));t.after(()=>fs.rmSync(temp,{recursive:true,force:true}));
+  const file=path.join(temp,'p.sqlite');const a=await fixture(file);const b=openLocalSqlite(file);
+  await a.exec("INSERT INTO people(id,name_latin) VALUES(1,'Zebra')");await publishPeople(a);
+  assert.equal(await readPublicPeopleReady(a),true);
+  // A real source edit triggers the shipped invalidation trigger. The old
+  // second query can still see the superseded read model.
+  await b.exec("UPDATE people SET name_latin='New name' WHERE id=1");
+  const old=(await a.prepare('SELECT name_latin FROM registry_public_people_stats WHERE person_id=1').first()).name_latin;
+  assert.equal(old,'Zebra');
+  assert.equal(await readPublicPeoplePage(a,null,false,25,0),null);
+  assert.equal(await readPublicPeopleReady(a),false);
+});
+test('D05: absent optional tables use the existing canonical fallback; other errors propagate',async()=>{
+  const db=await fixture();assert.equal(await readPublicPeoplePage(db,null,false,10,0),null);
+  await assert.rejects(readPublicPeoplePage({prepare(){throw Error('fixture driver outage')}},null,false,10,0),/fixture driver outage/);
+});
+function url(params){return new URL('https://registry.test/api/horses/duplicate-check?'+new URLSearchParams(params));}
+test('D02: duplicate-check rejects over-budget, truncated and unsafe inputs before any database statement',async()=>{
+  const never={prepare(){throw Error('query should not execute')}};
+  for(const q of [{name:'ا'.repeat(25),registerNo:'EXACT'},{name:'%'.repeat(25)},{name:'a'.repeat(49)}, {name:'a'.repeat(201)}, {registerNo:'R'.repeat(121)}, {name:'valid',fatherId:'9007199254740993'}, {name:'valid',birthYear:'abc'}]){
+    await assert.rejects(duplicateCheck(never,url(q)),e=>e.status===400&&['filter_too_long','invalid_query_parameter'].includes(e.code));
+  }
+  await assert.rejects(duplicateCheck(never,url({microchip:'private'})),e=>e.status===403);
+});
+test('D02/PR05: duplicate-check preserves literal escaping and exact match priority without exposing inactive records',async()=>{
+  const db=await fixture();
+  await db.exec(`INSERT INTO horses(id,name_latin) VALUES(100,'Sire'),(101,'Dam');
+    INSERT INTO horses(id,name_latin,register_no) VALUES(50,'Unique exact','R-EXACT');
+    INSERT INTO horses(id,name_latin) VALUES(51,'literal\\%_name'),(52,'literalXname');
+    INSERT INTO horses(id,name_latin,is_active) VALUES(53,'literal\\%_name',0);
+    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<15)
+      INSERT INTO horses(id,name_latin,father_id,mother_id) SELECT i,'Shared candidate',100,101 FROM n;`);
+  const result=await (await duplicateCheck(db,url({name:'Shared',fatherId:'100',motherId:'101',registerNo:'R-EXACT'}))).json();
+  assert.equal(result.blocked,true);assert.equal(result.candidates.length,10);assert.equal(result.candidates[0].horse.id,50);
+  assert.ok(result.candidates[0].reasons.includes('register_no_exact'));
+  const literal=await (await duplicateCheck(db,url({name:'literal\\%_name'}))).json();
+  assert.deepEqual(literal.candidates.map(x=>x.horse.id),[51]);
+  const unicode=await duplicateCheck(db,url({name:'ا'.repeat(24)}));assert.equal(unicode.status,200);
+});
+test('S05: collection/duplicate/export reads use durable admission; OPTIONS remains cheap',()=>{
+  for(const p of ['/api/people','/api/horses/duplicate-check','/api/registry/export']){
+    assert.equal(classifyApiRateLimit(p,'GET'),'expensive');assert.equal(classifyApiRateLimit(p,'HEAD'),'expensive');assert.equal(classifyApiRateLimit(p,'OPTIONS'),'public');
+  }
+  assert.equal(classifyApiRateLimit('/api/registry/public-stats','GET'),'public');
+});

@@ -247,7 +247,7 @@ const workerDouble=(route=async()=>new Response('current',{headers:{'cache-contr
 };
 test('AUD-06: real Worker classifier denies costly collection reads before provider selection',async()=>{
   const {enforceRateLimit}=require('../src/security/rateLimit.ts');
-  for(const path of ['/api/search?q=fixture','/api/horses?offset=80000','/api/platform/meta','/api/quality/summary']){
+  for(const path of ['/api/search?q=fixture','/api/horses?offset=80000','/api/platform/meta','/api/quality/summary','/api/people','/api/horses/duplicate-check?name=fixture','/api/registry/export']){
     const {worker,env,events}=workerDouble(undefined,enforceRateLimit);
     let checks=0;
     Object.assign(env,{APP_ENV:'production',EXPENSIVE_RATE_LIMITER:{limit:async()=>{checks++;return {success:false}}}});

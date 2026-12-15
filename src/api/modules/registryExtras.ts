@@ -16,14 +16,35 @@ import type { D1Database } from "@cloudflare/workers-types";
 // entry time instead of merging them later.
 
 export async function duplicateCheck(db: D1Database, url: URL, allowPrivateIdentifiers = false): Promise<Response> {
-  const name = (url.searchParams.get("name") ?? "").trim().slice(0, 200);
-  const registerNo = (url.searchParams.get("registerNo") ?? "").trim().slice(0, 120);
-  const microchip = (url.searchParams.get("microchip") ?? "").trim().slice(0, 120);
+  const name = (url.searchParams.get("name") ?? "").trim();
+  const registerNo = (url.searchParams.get("registerNo") ?? "").trim();
+  const microchip = (url.searchParams.get("microchip") ?? "").trim();
   if (microchip && !allowPrivateIdentifiers) throw new HttpError(403,"private_identifier_lookup_required","Private identifier checks require an authorized registry reviewer");
-  const birthYear = /^\d{4}$/.test(url.searchParams.get("birthYear") ?? "") ? Number(url.searchParams.get("birthYear")) : null;
-  const fatherId = /^\d+$/.test(url.searchParams.get("fatherId") ?? "") ? Number(url.searchParams.get("fatherId")) : null;
-  const motherId = /^\d+$/.test(url.searchParams.get("motherId") ?? "") ? Number(url.searchParams.get("motherId")) : null;
+  for (const [field,value,max] of [['name',name,200],['registerNo',registerNo,120],['microchip',microchip,120]] as const) {
+    if (value.length > max || /[\x00-\x1f\x7f]/.test(value)) throw new HttpError(400,'invalid_query_parameter','Invalid duplicate-check field.',{field,maxLength:max});
+  }
+  function optionalInteger(field: string, year = false): number | null {
+    const raw = url.searchParams.get(field)?.trim() ?? '';
+    if (!raw) return null;
+    const value = Number(raw);
+    if (!(year ? /^\d{4}$/ : /^\d+$/).test(raw) || !Number.isSafeInteger(value) || value < 1) {
+      throw new HttpError(400,'invalid_query_parameter','Invalid duplicate-check number.',{field});
+    }
+    return value;
+  }
+  const birthYear = optionalInteger('birthYear',true);
+  const fatherId = optionalInteger('fatherId');
+  const motherId = optionalInteger('motherId');
   if (!name && !registerNo && !microchip) throw new HttpError(400, "missing_query", "Provide at least a name, register number or microchip");
+
+  // D1 bounds the compiled LIKE pattern, not the displayed name length.
+  // Escape the escape character itself before counting UTF-8 bytes. Reject
+  // before any query, even when an exact identifier was supplied as well.
+  const normalizedName = name.toLowerCase().replace(/\s+/g, " ");
+  const namePattern = name ? `%${normalizedName.replace(/[\\%_]/g, (m) => `\\${m}`)}%` : null;
+  if (namePattern && new TextEncoder().encode(namePattern).byteLength > 50) {
+    throw new HttpError(400, "filter_too_long", "Shorten the duplicate name search or use an exact identifier.", { field: "name", maxPatternUtf8Bytes: 50 });
+  }
 
   const seen = new Map<number, { horse: Record<string, unknown>; reasons: string[] }>();
   const record = (row: Record<string, unknown> | null | undefined, reason: string) => {
@@ -35,21 +56,20 @@ export async function duplicateCheck(db: D1Database, url: URL, allowPrivateIdent
   };
 
   if (registerNo) {
-    const rows = await db.prepare("SELECT id,name_latin,name_native,register_no,birth_year,breed_desc,sex_desc FROM horses WHERE deleted_at IS NULL AND is_active=1 AND register_no=? LIMIT 10").bind(registerNo).all();
+    const rows = await db.prepare("SELECT id,name_latin,name_native,register_no,birth_year,breed_desc,sex_desc FROM horses WHERE deleted_at IS NULL AND is_active=1 AND register_no=? ORDER BY id LIMIT 10").bind(registerNo).all();
     for (const row of rows.results ?? []) record(row as Record<string, unknown>, "register_no_exact");
   }
   if (microchip) {
-    const rows = await db.prepare("SELECT id,name_latin,name_native,register_no,birth_year,breed_desc,sex_desc FROM horses WHERE deleted_at IS NULL AND is_active=1 AND microchip_no=? LIMIT 10").bind(microchip).all();
+    const rows = await db.prepare("SELECT id,name_latin,name_native,register_no,birth_year,breed_desc,sex_desc FROM horses WHERE deleted_at IS NULL AND is_active=1 AND microchip_no=? ORDER BY id LIMIT 10").bind(microchip).all();
     for (const row of rows.results ?? []) record(row as Record<string, unknown>, "microchip_exact");
   }
-  if (name) {
-    const normalized = name.trim().toLowerCase().replace(/\s+/g, " ");
-    const pattern = `%${normalized.replace(/[%_]/g, (m) => `\\${m}`)}%`;
+  if (namePattern) {
+    const pattern = namePattern;
     const rows = await db.prepare(`
       SELECT id,name_latin,name_native,register_no,birth_year,breed_desc,sex_desc FROM horses
       WHERE deleted_at IS NULL AND is_active=1 AND (LOWER(REPLACE(name_latin,'  ',' ')) LIKE ? ESCAPE '\\' OR name_native LIKE ? ESCAPE '\\')
       ${birthYear ? "AND (birth_year IS NULL OR ABS(COALESCE(birth_year,0)-?)<=1)" : ""}
-      LIMIT 15
+      ORDER BY id LIMIT 15
     `).bind(...(birthYear ? [pattern, pattern, birthYear] : [pattern, pattern])).all();
     for (const row of rows.results ?? []) record(row, "name_match");
   }
@@ -58,20 +78,24 @@ export async function duplicateCheck(db: D1Database, url: URL, allowPrivateIdent
       SELECT id,name_latin,name_native,register_no,birth_year,breed_desc,sex_desc FROM horses
       WHERE deleted_at IS NULL AND is_active=1 AND father_id=? AND mother_id=?
         AND EXISTS(SELECT 1 FROM horses p WHERE p.id=? AND p.deleted_at IS NULL AND p.is_active=1)
-        AND EXISTS(SELECT 1 FROM horses p WHERE p.id=? AND p.deleted_at IS NULL AND p.is_active=1) LIMIT 10
+        AND EXISTS(SELECT 1 FROM horses p WHERE p.id=? AND p.deleted_at IS NULL AND p.is_active=1) ORDER BY id LIMIT 10
     `).bind(fatherId, motherId, fatherId, motherId).all();
     for (const row of rows.results ?? []) record(row, "same_parents");
   }
 
+  const isExact = (entry: {reasons: string[]}) => entry.reasons.includes("register_no_exact") || entry.reasons.includes("microchip_exact");
+  // A capped result list must never hide an exact collision behind fuzzy
+  // candidates with an equal score. The block decision is independent of the display cap.
+  const blocked = [...seen.values()].some(isExact);
   const candidates = [...seen.values()]
     .map((entry) => {
       const weight = (reason: string) => (reason === "register_no_exact" || reason === "microchip_exact" ? 100 : reason === "same_parents" ? 70 : reason === "name_match" ? 40 : 10);
       const score = Math.min(100, entry.reasons.reduce((sum, reason) => sum + weight(reason), 0));
       return { ...entry, score };
     })
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => Number(isExact(b)) - Number(isExact(a)) || b.score - a.score || Number(a.horse.id) - Number(b.horse.id))
     .slice(0, 10);
-  return json({ query: { name, registerNo, microchip, birthYear, fatherId, motherId }, candidates, blocked: candidates.some((c) => c.reasons.includes("register_no_exact") || c.reasons.includes("microchip_exact")) });
+  return json({ query: { name, registerNo, microchip, birthYear, fatherId, motherId }, candidates, blocked });
 }
 
 // ---------------------------------------------------------------------------
