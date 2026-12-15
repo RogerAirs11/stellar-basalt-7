@@ -42,6 +42,42 @@ const SOURCE_KEYS = ["id", "row_version", "last_mutation_id", "name_latin", "nam
 const PENDING_JOURNAL = `entity_type='horse' AND search_status='pending' AND status IN ('intent','committed') AND (entity_id=? OR id=(SELECT last_mutation_id FROM horses WHERE id=?))`;
 const MAX_JOURNAL_ACK = 20;
 
+// Compatibility protocol for migration 0004: reserve one diagnostic state
+// in last_error while a worker owns this row. No DDL, raw error text, changes
+// to producer reasons or timestamp-based identity. INSERTs omit last_error,
+// so an identical delete/reinsert cannot inherit the previous claim. A claim
+// is not an enqueue revision: coalesced work still needs the source guard.
+const CLAIMABLE = `(last_error IS NULL OR substr(last_error,1,13)<>'search-lease:'
+  OR substr(last_error,14,19)<=CURRENT_TIMESTAMP)`;
+const OWNED = `horse_id=? AND last_error=? AND substr(last_error,14,19)>CURRENT_TIMESTAMP`;
+
+async function claimSearch(db:D1Database, horseId:number):Promise<string|null> {
+  const result = await db.prepare(`UPDATE horse_search_reindex_queue
+    SET last_error='search-lease:' || datetime('now','+90 seconds') || ':' || ?
+    WHERE horse_id=? AND ${CLAIMABLE} RETURNING last_error`)
+    .bind(crypto.randomUUID(),horseId).first<{last_error:string}>();
+  return result?.last_error ?? null;
+}
+
+async function runRefresh(db:D1Database, horseId:number, queueOnly:boolean):Promise<boolean> {
+  const claim = await claimSearch(db,horseId);
+  if (!claim && (queueOnly || await db.prepare('SELECT 1 FROM horse_search_reindex_queue WHERE horse_id=?').bind(horseId).first())) return false;
+  try {
+    return await publishSearch(db,horseId,claim);
+  } catch (cause) {
+    // Never replay an ambiguous commit. The exact live claim is the only
+    // row allowed to rotate; a committed publication consumed that marker.
+    if (claim) {
+      try {
+        await db.prepare(`UPDATE horse_search_reindex_queue
+          SET attempts=attempts+1,last_error='search_refresh_failed',queued_at=CURRENT_TIMESTAMP
+          WHERE ${OWNED}`).bind(horseId,claim).run();
+      } catch { /* Expiry recovers abandoned claims. Keep the original error. */ }
+    }
+    throw cause;
+  }
+}
+
 /** Read/normalize outside the write transaction, then compare the actual
  * projection inputs inside the same atomic publication/acknowledgement batch.
  * A failed fence leaves the queue and journal pending; never acknowledge a
@@ -50,17 +86,33 @@ const MAX_JOURNAL_ACK = 20;
  * Related source fields (parents, people, aliases) are compared as well as
  * row_version, since not every related edit increments the horse version. */
 export async function refreshHorseSearch(db: D1Database, horseId: number): Promise<boolean> {
+  return runRefresh(db,horseId,false);
+}
+
+async function publishSearch(db:D1Database,horseId:number,claim:string|null):Promise<boolean> {
   const pending = await db.prepare(`SELECT id FROM canonical_mutation_log WHERE ${PENDING_JOURNAL} ORDER BY created_at,id LIMIT ?`)
     .bind(String(horseId),horseId,MAX_JOURNAL_ACK).all<{ id: string }>();
   const postgres = isSupabaseD1Database(db);
   const sourceSql = searchSourceSql(postgres);
   const row = await db.prepare(sourceSql).bind(horseId).first<SearchSource>();
-  const guard = row
+  const fresh = row
     ? `EXISTS(SELECT 1 FROM (${sourceSql}) AS source WHERE ${SOURCE_KEYS.map(key=>`source.${key} IS ?`).join(" AND ")})`
     : `NOT EXISTS(SELECT 1 FROM horses WHERE id=? AND deleted_at IS NULL AND is_active=1)`;
   const fence = row ? [horseId, ...SOURCE_KEYS.map(key=>row[key] ?? null)] : [horseId];
   const statements: D1PreparedStatement[] = [];
   if (postgres) statements.push(db.prepare(SEARCH_PUBLISH_MARKER));
+  // Check expiry ONCE while taking the transactional write lock. Do not let
+  // a clock boundary separate FTS deletion from insertion. The publishing
+  // marker exists only inside this batch; rollback restores the old lease.
+  const marker = `search-publish:${crypto.randomUUID()}`;
+  if (claim) statements.push(db.prepare(`UPDATE horse_search_reindex_queue SET last_error=? WHERE ${OWNED}`)
+    .bind(marker,horseId,claim));
+  const ownership = claim
+    ? 'EXISTS (SELECT 1 FROM horse_search_reindex_queue WHERE horse_id=? AND last_error=?)'
+    : 'NOT EXISTS (SELECT 1 FROM horse_search_reindex_queue WHERE horse_id=?)';
+  const guard = `${fresh} AND ${ownership}`;
+  fence.push(horseId);
+  if (claim) fence.push(marker);
   // Keep external-content FTS deletes before the source deletion. All deletes,
   // inserts, and acknowledgements are one transaction, not two visible batches.
   if (!postgres) {
@@ -94,11 +146,19 @@ export async function refreshHorseSearch(db: D1Database, horseId: number): Promi
   const ids = pending.results.map(item=>item.id);
   if (ids.length) statements.push(db.prepare(`UPDATE canonical_mutation_log SET search_status='complete',updated_at=CURRENT_TIMESTAMP WHERE ${PENDING_JOURNAL} AND id IN (${ids.map(()=>"?").join(",")}) AND ${guard}`)
     .bind(String(horseId),horseId,...ids,...fence));
-  statements.push(db.prepare(`DELETE FROM horse_search_reindex_queue WHERE horse_id=? AND NOT EXISTS(SELECT 1 FROM canonical_mutation_log WHERE ${PENDING_JOURNAL}) AND ${guard}`)
-    .bind(horseId,String(horseId),horseId,...fence));
+  const publishedIndex=statements.length;
   statements.push(db.prepare(`SELECT 1 AS published WHERE ${guard}`).bind(...fence));
+  if (claim) {
+    statements.push(db.prepare(`DELETE FROM horse_search_reindex_queue WHERE horse_id=? AND last_error=?
+      AND NOT EXISTS(SELECT 1 FROM canonical_mutation_log WHERE ${PENDING_JOURNAL}) AND ${guard}`)
+      .bind(horseId,marker,String(horseId),horseId,...fence));
+    // If source changed or the captured journal window was incomplete, leave
+    // the remaining work eligible for a subsequent pass, not a stuck lease.
+    statements.push(db.prepare(`UPDATE horse_search_reindex_queue SET last_error=NULL
+      WHERE horse_id=? AND last_error=?`).bind(horseId,marker));
+  }
   const results = await db.batch(statements);
-  return Number((results.at(-1)?.results[0] as { published?: number } | undefined)?.published ?? 0) === 1;
+  return Number((results[publishedIndex]?.results[0] as { published?: number } | undefined)?.published ?? 0) === 1;
 }
 
 export async function queueChildSearchRefresh(db: D1Database, parentId: number, reason = "parent_name_changed"): Promise<number> {
@@ -112,24 +172,15 @@ export async function queueChildSearchRefresh(db: D1Database, parentId: number, 
 export async function processSearchReindexQueue(db: D1Database, limit = 3): Promise<{ processed: number; failed: number; remaining: number }> {
   const safeLimit = Number.isFinite(limit) ? Math.max(1, Math.min(Math.trunc(limit), 3)) : 3;
   await materializePendingMutationSearchWork(db, safeLimit);
-  const jobs = await db.prepare(`SELECT horse_id,queued_at,attempts,reason FROM horse_search_reindex_queue
-    ORDER BY queued_at,horse_id LIMIT ?`).bind(safeLimit).all<{
-      horse_id: number; queued_at: string; attempts: number; reason: string;
-    }>();
+  const jobs = await db.prepare(`SELECT horse_id FROM horse_search_reindex_queue
+    WHERE ${CLAIMABLE} ORDER BY queued_at,horse_id LIMIT ?`).bind(safeLimit).all<{horse_id:number}>();
   let processed = 0; let failed = 0;
   for (const job of jobs.results) {
     try {
-      if (await refreshHorseSearch(db, job.horse_id)) processed++;
-      else failed++; // changed source: retain durable work for a later pass
+      if (await runRefresh(db, job.horse_id, true)) processed++;
+      else failed++; // changed source or concurrent claim: do not acknowledge
     } catch {
       failed++;
-      // Provider errors may contain SQL or record values. Rotate the failed
-      // item behind pending work, but never recreate an acknowledged job or
-      // stamp diagnostics on a changed queue row. This is not a lease.
-      await db.prepare(`UPDATE horse_search_reindex_queue
-        SET attempts=attempts+1,last_error='search_refresh_failed',queued_at=CURRENT_TIMESTAMP
-        WHERE horse_id=? AND queued_at=? AND attempts=? AND reason=?`)
-        .bind(job.horse_id,job.queued_at,job.attempts,job.reason).run();
     }
   }
   const row = await db.prepare("SELECT COUNT(*) AS count FROM horse_search_reindex_queue").first<{ count: number }>();
