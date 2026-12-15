@@ -1,4 +1,5 @@
 import { parseRegistryDate } from '../../../registry/dates';
+import { parseRetryAfter } from '../../../frontend-kit/transportErrors';
 import { breedEncoding, coatColorEncoding } from '../../../frontend-kit/registryEncoding';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { HORSES, setRegistryTotal, registerHorse, ALL_BY_ID, type Horse } from './data';
@@ -219,8 +220,8 @@ export async function hydrateMeta(): Promise<void> {
   try {
     const res = await fetch('/api/registry/public-stats', { credentials:'omit',cache:'no-store',signal: AbortSignal.timeout(15000), headers: { accept: 'application/json' } });
     if (!res.ok) {
-      const wait=Number(res.headers.get('retry-after'));
-      if(Number.isSafeInteger(wait)&&wait>0)nextMetaRead=Date.now()+Math.min(3600,wait)*1000;
+      const wait=parseRetryAfter(res.headers.get('retry-after'));
+      if(wait!==undefined)nextMetaRead=Math.max(nextMetaRead, Date.now()+Math.min(wait,86400)*1000);
       return;
     }
     const body = await res.json() as {kind?:string; generatedAt?:string; revision?:number; stats?: Record<string, number> };

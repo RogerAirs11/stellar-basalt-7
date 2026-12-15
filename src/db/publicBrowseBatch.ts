@@ -16,17 +16,7 @@ export const POSTGRES_BROWSE_COUNT_SQL = `SELECT COALESCE(
   (SELECT COUNT(*) FROM horses WHERE deleted_at IS NULL AND is_active=1)
 ) AS count`;
 
-const SAFE_PRECOMPUTED_FILTER_KEYS = new Set([
-  "breed",
-  "sex",
-  "color",
-  "mainStrain",
-  "importedFrom",
-  "lifecycle",
-]);
-
 const missingUntil = new WeakMap<D1Database, number>();
-const missingFilterCountsUntil = new WeakMap<D1Database, number>();
 
 export interface BrowseFilterLookup {
   key: string;
@@ -66,9 +56,9 @@ export async function publicBrowseBatchWithLookup(
     filterLookup?: BrowseFilterLookup | null;
   },
 ): Promise<D1Result[]> {
-  // Count lookup adds two parameters to the compiled where-clause. Keep
-  // the same ceiling on every adapter, even before a missing-table retry.
-  if (opts.filterLookup && opts.filterLookup.exactBindings.length + 2 > 100) {
+  // Old callers may still provide a candidate lookup. It is not a public
+  // audience certificate; retain the compiler's binding bound for compatibility.
+  if (opts.filterLookup && opts.filterLookup.exactBindings.length > 98) {
     throw new HttpError(400, 'query_too_complex', 'Use fewer search terms or filters.');
   }
   const postgres = isSupabaseD1Database(db);
@@ -83,22 +73,9 @@ export async function publicBrowseBatchWithLookup(
       missingUntil.set(db, Date.now() + 5 * 60 * 1000);
     }
   }
-  const lookup = opts.filterLookup;
-  if (lookup && SAFE_PRECOMPUTED_FILTER_KEYS.has(lookup.key) && (missingFilterCountsUntil.get(db) ?? 0) <= Date.now()) {
-    try {
-      const stmt = db.prepare(`SELECT COALESCE(
-        (SELECT fc.count_value FROM registry_filter_counts fc
-         JOIN registry_state rs ON rs.id=1
-         WHERE rs.analytics_stale=0 AND rs.canonical_revision=0
-           AND fc.source_revision=rs.analytics_source_revision
-           AND fc.filter_key=? AND lower(fc.filter_value)=lower(?)),
-        (SELECT COUNT(*) FROM horses h${lookup.exactJoinsSql} WHERE ${lookup.exactWhereSql})
-      ) AS count`).bind(lookup.key, lookup.value, ...lookup.exactBindings);
-      return await db.batch([prepareRows(), stmt]);
-    } catch (error) {
-      if (!/(?:no such table:\s*(?:main\.)?registry_(?:filter_counts|state)\b|relation\s+"?registry_(?:filter_counts|state)"?\s+does not exist)/i.test(String(error))) throw error;
-      missingFilterCountsUntil.set(db, Date.now() + 5 * 60 * 1000);
-    }
-  }
+  // registry_filter_counts is derived from all non-deleted records, including
+  // inactive horses. A matching global source revision and canonical_revision=0
+  // do not establish the public cohort. Use exact visible predicates until a
+  // separately published, audience-fenced counter for this shape is qualified.
   return db.batch([prepareRows(), exactCount]);
 }

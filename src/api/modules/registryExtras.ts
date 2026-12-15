@@ -46,6 +46,17 @@ export async function duplicateCheck(db: D1Database, url: URL, allowPrivateIdent
     throw new HttpError(400, "filter_too_long", "Shorten the duplicate name search or use an exact identifier.", { field: "name", maxPatternUtf8Bytes: 50 });
   }
 
+  // A compatibility adapter may return success=false rather than throw.
+  // An unsuccessful/partial lookup is not evidence that no collision exists.
+  function checkedRows(result: {success: boolean; results?: unknown[]}, max: number): Record<string, unknown>[] {
+    const idOf = (value: unknown) => (typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value))) ? Number(value) : NaN;
+    if (!result.success || !Array.isArray(result.results) || result.results.length > max ||
+        result.results.some(row => !row || typeof row !== 'object' ||
+          !Number.isSafeInteger(idOf((row as Record<string,unknown>).id)) || idOf((row as Record<string,unknown>).id) < 1)) {
+      throw new HttpError(503, 'duplicate_check_unavailable', 'Duplicate checking is temporarily unavailable.');
+    }
+    return (result.results as Record<string, unknown>[]).map(row=>({...row,id:idOf(row.id)}));
+  }
   const seen = new Map<number, { horse: Record<string, unknown>; reasons: string[] }>();
   const record = (row: Record<string, unknown> | null | undefined, reason: string) => {
     if (!row) return;
@@ -59,11 +70,11 @@ export async function duplicateCheck(db: D1Database, url: URL, allowPrivateIdent
     // Use the existing NOCASE index for discovery AND preserve the exact
     // case-sensitive check. Never coerce a registration number to a number.
     const rows = await db.prepare("SELECT id,name_latin,name_native,register_no,birth_year,breed_desc,sex_desc FROM horses WHERE deleted_at IS NULL AND is_active=1 AND register_no=? COLLATE NOCASE AND register_no=? ORDER BY id LIMIT 10").bind(registerNo,registerNo).all();
-    for (const row of rows.results ?? []) record(row as Record<string, unknown>, "register_no_exact");
+    for (const row of checkedRows(rows,10)) record(row, "register_no_exact");
   }
   if (microchip) {
     const rows = await db.prepare("SELECT id,name_latin,name_native,register_no,birth_year,breed_desc,sex_desc FROM horses WHERE deleted_at IS NULL AND is_active=1 AND microchip_no=? ORDER BY id LIMIT 10").bind(microchip).all();
-    for (const row of rows.results ?? []) record(row as Record<string, unknown>, "microchip_exact");
+    for (const row of checkedRows(rows,10)) record(row, "microchip_exact");
   }
   if (namePattern) {
     const pattern = namePattern;
@@ -73,7 +84,7 @@ export async function duplicateCheck(db: D1Database, url: URL, allowPrivateIdent
       ${birthYear ? "AND (birth_year IS NULL OR ABS(COALESCE(birth_year,0)-?)<=1)" : ""}
       ORDER BY id LIMIT 15
     `).bind(...(birthYear ? [pattern, pattern, birthYear] : [pattern, pattern])).all();
-    for (const row of rows.results ?? []) record(row, "name_match");
+    for (const row of checkedRows(rows,15)) record(row, "name_match");
   }
   if (fatherId && motherId) {
     const rows = await db.prepare(`
@@ -82,7 +93,7 @@ export async function duplicateCheck(db: D1Database, url: URL, allowPrivateIdent
         AND EXISTS(SELECT 1 FROM horses p WHERE p.id=? AND p.deleted_at IS NULL AND p.is_active=1)
         AND EXISTS(SELECT 1 FROM horses p WHERE p.id=? AND p.deleted_at IS NULL AND p.is_active=1) ORDER BY id LIMIT 10
     `).bind(fatherId, motherId, fatherId, motherId).all();
-    for (const row of rows.results ?? []) record(row, "same_parents");
+    for (const row of checkedRows(rows,10)) record(row, "same_parents");
   }
 
   const isExact = (entry: {reasons: string[]}) => entry.reasons.includes("register_no_exact") || entry.reasons.includes("microchip_exact");

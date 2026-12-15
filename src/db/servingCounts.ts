@@ -1,4 +1,5 @@
 import type { D1Database } from "@cloudflare/workers-types";
+import { nonnegativeInteger, checkedReadCount, checkedReadBatch, readUnavailable } from './readResults';
 
 export type ServingCounts = { horses: number; searchRows: number; source: "maintained" | "measured" };
 type Entry<T> = { expiresAt: number; value?: T; pending?: Promise<T> };
@@ -29,13 +30,6 @@ export function databaseReadMemo<T>(ttlMs: number) {
 
 const fallbackMemo = databaseReadMemo<ServingCounts>(5 * 60 * 1000);
 const missingAcceleratorUntil = new WeakMap<D1Database, number>();
-function count(value: unknown): number | undefined {
-  // NULL is not zero, and malformed counter state must not masquerade as ready.
-  if (value === null || value === undefined || value === "") return undefined;
-  const n = Number(value);
-  return Number.isSafeInteger(n) && n >= 0 ? n : undefined;
-}
-
 /** The optional D1 accelerator costs one PK read, is transactionally maintained,
  * and is never TTL-cached. Other providers/missing installations use exact
  * queries with a per-database five-minute, coalesced fallback (not old analytics).
@@ -44,22 +38,23 @@ export async function servingCounts(db: D1Database): Promise<ServingCounts> {
   if ((missingAcceleratorUntil.get(db) ?? 0) <= Date.now()) {
     try {
       const row = await db.prepare("SELECT horses,search_rows FROM registry_serving_counts WHERE id=1").first<{ horses: unknown; search_rows: unknown }>();
-      const horses = count(row?.horses), searchRows = count(row?.search_rows);
-      if (horses !== undefined && searchRows !== undefined) return { horses, searchRows, source: "maintained" };
+      const horses = nonnegativeInteger(row?.horses), searchRows = nonnegativeInteger(row?.search_rows);
+      if (horses !== undefined && searchRows !== undefined && searchRows <= horses) return { horses, searchRows, source: "maintained" };
       // Missing/invalid row: fall back without publishing an invented zero.
-    } catch {
-      // A provider may not have this SQLite-only optional installation.
+    } catch (error) {
+      // Only absence means compatibility fallback; overloads must not induce scans.
+      if (!/(?:no such table:\s*(?:main\.)?registry_serving_counts\b|relation\s+"?registry_serving_counts"?\s+does not exist)/i.test(String(error))) throw error;
     }
     missingAcceleratorUntil.set(db, Date.now() + 5 * 60 * 1000);
   }
   return fallbackMemo(db, async () => {
-    const [horsesResult, searchResult] = await db.batch([
+    const [horsesResult, searchResult] = checkedReadBatch(await db.batch([
       db.prepare("SELECT COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1"),
       db.prepare("SELECT COUNT(*) AS count FROM horse_search_source s JOIN horses h ON h.id=s.horse_id WHERE h.deleted_at IS NULL AND h.is_active=1"),
-    ]);
-    const horses = count((horsesResult.results[0] as { count?: unknown } | undefined)?.count);
-    const searchRows = count((searchResult.results[0] as { count?: unknown } | undefined)?.count);
-    if (horses === undefined || searchRows === undefined) throw new Error("serving_counts_unavailable");
+    ]), 2, "serving_counts_unavailable");
+    const horses = checkedReadCount(horsesResult, "count", "serving_counts_unavailable");
+    const searchRows = checkedReadCount(searchResult, "count", "serving_counts_unavailable");
+    if (searchRows > horses) readUnavailable("serving_counts_unavailable");
     return { horses, searchRows, source: "measured" };
   });
 }

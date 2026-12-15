@@ -284,3 +284,16 @@ test('O01/O02: scheduled tick drains canonical queue; hourly retention/discovery
   try{const {worker,env,events}=workerDouble();await worker.scheduled({scheduledTime:Date.parse('2026-12-13T00:05:00Z')},env);assert.deepEqual(events,['resolve','drain','release']);events.length=0;await worker.scheduled({scheduledTime:Date.parse('2026-12-13T01:00:00Z')},env);assert.deepEqual(events,['resolve','retention','reminders','drain','release']);assert.equal(http,0);}
   finally{global.fetch=old;}
 });
+
+test('O03/F04: Modern statistics honors HTTP-date Retry-After without weakening the local cooldown',async()=>{
+  const original=global.fetch,clock=Date.now;let now=Date.parse('2026-12-15T12:00:00Z');
+  try {
+    Date.now=()=>now;
+    for(const [header,expected] of [['1',60],[new Date(now+180000).toUTCString(),180],['7200',7200],['invalid',60]]) {
+      const {live}=makeLive();let calls=0;
+      global.fetch=async()=>{calls++;return new Response('',{status:429,headers:{'retry-after':header}})};
+      await live.hydrateMeta();assert.equal(live.statsRetrySeconds(),expected);
+      await live.hydrateMeta();assert.equal(calls,1);
+    }
+  }finally{global.fetch=original;Date.now=clock;}
+});

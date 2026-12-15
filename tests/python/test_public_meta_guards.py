@@ -89,6 +89,14 @@ class PublicMetaGuardTests(unittest.TestCase):
             after = self.db.execute("SELECT revision FROM registry_public_meta_state WHERE id=1").fetchone()[0]
             self.assertEqual(after, before + 1, f"Trigger failed to bump revision for: {sql}")
 
+    def test_placeholder_dna_text_matches_live_public_predicate(self):
+        self.db.execute("UPDATE horses SET dna_status=NULL,dna_desc=NULL")
+        for sentinel in ('NULL','n/a',' NA ','UNKNOWN','None','0','---',' '):
+            self.db.execute("UPDATE horses SET dna_status=?,dna_desc=? WHERE id=1", (sentinel,sentinel))
+            self.assertEqual(compute_public_meta_from_sqlite(self.db)['stats']['horsesWithDnaData'],0)
+        self.db.execute("UPDATE horses SET dna_desc='DNA-OK' WHERE id=1")
+        self.assertEqual(compute_public_meta_from_sqlite(self.db)['stats']['horsesWithDnaData'],1)
+
 
 if __name__ == "__main__":
     unittest.main()

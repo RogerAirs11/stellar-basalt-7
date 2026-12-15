@@ -2,7 +2,7 @@ import type { D1Database } from "@cloudflare/workers-types";
 import type { PlatformSourceProvenance, PlatformStats } from "../contracts/platform";
 
 export const PUBLIC_META_READ_SQL = `SELECT epoch,revision,payload_json FROM registry_public_meta_state
-WHERE id=1 AND audience_policy='public-active-v1' AND payload_revision=revision`;
+WHERE id=1 AND audience_policy='public-active-v1' AND payload_revision=revision AND length(payload_json)<=100000`;
 
 const missingUntil = new WeakMap<D1Database, number>();
 
@@ -37,7 +37,7 @@ export async function readPublicMeta(db: D1Database): Promise<PublicMetaSnapshot
     throw error;
   }
   if (!row || !integer(row.revision) || typeof row.epoch !== "string" || !/^[a-f0-9]{32}$/.test(row.epoch)
-      || typeof row.payload_json !== "string" || row.payload_json.length > 100_000) return null;
+      || typeof row.payload_json !== "string" || row.payload_json.length > 100_000 || new TextEncoder().encode(row.payload_json).byteLength > 100_000) return null;
   let p: Record<string, unknown>;
   try {
     const parsed: unknown = JSON.parse(row.payload_json);
@@ -72,6 +72,7 @@ export async function readPublicMeta(db: D1Database): Promise<PublicMetaSnapshot
     horsesWithDnaData: s.horsesWithDnaData as number,
     openQualityIssues: s.openQualityIssues as number,
   };
+  if (stats.horsesWithBothParents > stats.horses || stats.horsesWithDnaData > stats.horses) return null;
   let source: PlatformSourceProvenance | null = null;
   if (p.source !== null && p.source !== undefined) {
     if (!object(p.source) || typeof p.source.filename !== "string" || !p.source.filename

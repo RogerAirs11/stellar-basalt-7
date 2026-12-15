@@ -126,13 +126,13 @@ for(const postgres of [false,true]){
     await assert.rejects(searchHorses(unavailable,'alpha'),e=>e.status===503&&e.code==='search_unavailable'&&!e.message.includes('PRIVATE'));
   });
 }
-test('D02: filter lookup includes both extra binds at 99, 100, 101; oversized semantic filters are not shortened',async()=>{
+test('D02: retired legacy filter lookup preserves compiler binding ceiling without preparing old counts',async()=>{
   const {publicBrowseBatchWithLookup}=load('src/db/publicBrowseBatch.ts',{'./supabaseCompat':{isSupabaseD1Database:()=>false}});
   const sizes=[];
   const db={prepare(){return {bind(...args){sizes.push(args.length);return {}}}},batch:async()=>[]};
   const run=n=>publicBrowseBatchWithLookup(db,()=>({}),{},{hasFilters:true,filterLookup:{key:'breed',value:'Fixture',exactWhereSql:'1',exactJoinsSql:'',exactBindings:Array(n).fill(1)}});
   await run(97);await run(98);await assert.rejects(run(99),e=>e.code==='query_too_complex');
-  assert.deepEqual(sizes,[99,100]);
+  assert.deepEqual(sizes,[]);
   assert.throws(()=>compileRegistryQuery(new URL('https://registry.test/api/horses?breed='+'ب'.repeat(61))),e=>e.code==='filter_too_long');
 });
 const url=q=>new URL('https://example.invalid/api/horses?pageMode=cursor-v1&'+q);

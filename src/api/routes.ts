@@ -4,8 +4,12 @@ import { cursorBrowse, registryCursorConfigured } from '../registry/cursorBrowse
 import { registryFacets } from "./modules/publicFacets";
 import { readPublicMeta } from "../db/publicMeta";
 import { readPublicQuality } from '../db/publicQuality';
+import { publicRegistryAnalytics } from '../db/publicAnalytics';
+import { registryHorseProjectionSql, registryHorseDeepPageSelectSql, registryBrowseResponse } from '../registry/publicHorseProjection';
+import { checkedReadRows, checkedReadBatch, checkedReadCount, nonnegativeInteger, readUnavailable } from '../db/readResults';
 import { publicRegistryStats } from './modules/publicRegistryStats';
-import { readPublicPeoplePage } from "../db/publicPeople";
+import { readCanonicalPublicPeoplePage, readPublicPeoplePage } from "../db/publicPeople";
+import { readPublicPersonProfile } from "../db/publicPersonProfile";
 import {horseSourceDetails} from './modules/sourceDetails';
 import { z } from "zod";
 import { routeMfa } from "../auth/mfa";
@@ -34,7 +38,7 @@ import { analyzeBreedingPairing, optimizeBreedingCandidates } from "../pedigree/
 import { calculateDescendantReach, calculatePedigreeCoverage, collectAncestorPathSets, loadAncestorGraph, pedigreePathBranch } from "../pedigree/engine";
 import { validateParentAssignment, type ParentAssignmentIssue } from "../pedigree/integrity";
 import type { HorseRow, PublicHorseProfileRow, PublicHorseRow, UserRow } from "../db/types";
-import { ADMIN_HORSE_DETAIL_COLUMNS, PUBLIC_HORSE_COLUMNS_H, PUBLIC_HORSE_PROFILE_COLUMNS_H } from "../db/types";
+import { ADMIN_HORSE_DETAIL_COLUMNS, PUBLIC_HORSE_PROFILE_COLUMNS_H } from "../db/types";
 import { normalizePublicHorseRecord } from "../db/publicProjection";
 import { isSupabaseD1Database, isSupabaseFullModeDatabase } from "../db/supabaseCompat";
 import { compileRegistryQuery, d1ContainsLikePattern, parseBoundedIntegerParam } from "../registry/query";
@@ -1146,10 +1150,10 @@ type RuntimeSnapshot = {
   currentHorseCount?: number;
 };
 
-async function loadRuntimeSnapshot(db: D1Database): Promise<RuntimeSnapshot> {
+async function loadRuntimeSnapshot(db: D1Database, includeSummary = true): Promise<RuntimeSnapshot> {
   try {
     const row = await db.prepare(`
-      SELECT s.analytics_stale,s.analytics_source_revision,a.schema_version,a.algorithm_version,a.source_revision,a.payload_json,r.active_horse_count
+      SELECT s.analytics_stale,s.analytics_source_revision,a.schema_version,a.algorithm_version,a.source_revision,${includeSummary ? "CASE WHEN length(a.payload_json)<=1000000 THEN a.payload_json ELSE NULL END" : "NULL"} AS payload_json,r.active_horse_count
       FROM registry_state s
       LEFT JOIN registry_runtime_counters r ON r.id=1
       LEFT JOIN analytics_snapshots a ON a.key IN ('registry-runtime','registry-overview')
@@ -1158,19 +1162,23 @@ async function loadRuntimeSnapshot(db: D1Database): Promise<RuntimeSnapshot> {
       LIMIT 1
     `).first<{ analytics_stale: number; analytics_source_revision?: string; schema_version?: string; algorithm_version?: string; source_revision?: string; payload_json?: string; active_horse_count?: number }>();
     let summary: RuntimeSummary | null = null;
-    if (row?.payload_json) {
+    if (includeSummary && row?.payload_json && new TextEncoder().encode(row.payload_json).byteLength <= 1_000_000) {
       const payload = JSON.parse(row.payload_json) as { runtimeSummary?: RuntimeSummary };
-      if (payload.runtimeSummary && typeof payload.runtimeSummary === "object") summary = payload.runtimeSummary;
+      const candidate = payload.runtimeSummary;
+      if (candidate && typeof candidate === "object" && candidate.stats &&
+          [candidate.stats.horses, candidate.stats.people, candidate.stats.searchRows, candidate.stats.openQualityIssues]
+            .every(n => typeof n === "number" && Number.isSafeInteger(n) && n >= 0) &&
+          candidate.stats.searchRows <= candidate.stats.horses) summary = candidate;
     }
-    const revisionMismatch = Boolean(row?.analytics_source_revision && row?.source_revision && row.analytics_source_revision !== row.source_revision);
+    const revisionMismatch = !row?.analytics_source_revision || !row?.source_revision || row.analytics_source_revision !== row.source_revision;
     return {
       // Restricted (is_active<>1) horses are excluded by every public query anyway, so they
       // must not invalidate the snapshot: with 4,118 such rows this term was permanently
       // true, which meant the snapshot cache was never used and facets re-scanned
       // 92,020 rows twelve times on every single request.
-      stale: Number(row?.analytics_stale ?? 1) !== 0 || revisionMismatch, summary,
+      stale: Number(row?.analytics_stale ?? 1) !== 0 || revisionMismatch || (includeSummary && !summary), summary,
       schemaVersion: row?.schema_version, algorithmVersion: row?.algorithm_version, sourceRevision: row?.source_revision,
-      currentHorseCount: Number.isSafeInteger(Number(row?.active_horse_count)) ? Number(row?.active_horse_count) : undefined,
+      currentHorseCount: nonnegativeInteger(row?.active_horse_count),
     };
   } catch {
     return { stale: true, summary: null };
@@ -1276,15 +1284,16 @@ async function activeUserCountCached(db: D1Database): Promise<number> {
 async function activeUserCount(db: D1Database): Promise<number> {
   // R59: Supabase is the full canonical database; the user count is served
   // from the same provider as every other read.
-  const users = await db.prepare("SELECT COUNT(*) AS count FROM users WHERE is_active=1").first<{ count: number }>();
-  return Number(users?.count ?? 0);
+  return checkedReadCount(await db.prepare("SELECT COUNT(*) AS count FROM users WHERE is_active=1").all(), "count", "platform_meta_unavailable");
 }
 
 async function platformMeta(env: Env): Promise<Response> {
   const [counts, metaSnapshot, runtime, activeUsers, capabilities] = await Promise.all([
     servingCounts(env.DB),
     readPublicMeta(env.DB),
-    loadRuntimeSnapshot(env.DB),
+    // The public metadata response always labels legacy analytics stale.
+    // Read only the header; never transfer its full JSON summary at startup.
+    loadRuntimeSnapshot(env.DB, false),
     activeUserCountCached(env.DB),
     platformCapabilities(env),
   ]);
@@ -1318,16 +1327,20 @@ async function platformMeta(env: Env): Promise<Response> {
       env.DB.prepare("SELECT COUNT(*) AS count FROM horse_search_source s JOIN horses h ON h.id=s.horse_id WHERE h.deleted_at IS NULL AND h.is_active=1"),
     ]),
   ];
-  const results = await env.DB.batch(statements);
-  const countAt = (index: number) => Number((results[index]?.results?.[0] as { count?: number } | undefined)?.count ?? 0);
+  const results = checkedReadBatch(await env.DB.batch(statements), statements.length, 'platform_meta_unavailable');
+  const countAt = (index: number) => checkedReadCount(results[index], 'count', 'platform_meta_unavailable');
   const roles: Record<string, number> = {};
-  for (const row of (results[1]?.results ?? []) as Array<{ role?: string; count?: number }>) {
-    if (row.role) roles[row.role] = Number(row.count ?? 0);
+  for (const row of checkedReadRows(results[1], 4, 'platform_meta_unavailable')) {
+    const n = nonnegativeInteger(row.count);
+    if (typeof row.role !== 'string' || !['owner','breeder','importer','passport_receiver'].includes(row.role) || Object.hasOwn(roles,row.role) || n === undefined) readUnavailable('platform_meta_unavailable');
+    roles[row.role] = n;
   }
-  const horseAttrRow = (results[2]?.results?.[0] ?? {}) as { both_parents?: number; dna_data?: number };
-  const sourceRow = results[4]?.results?.[0] as { source_filename?: string; source_sha256?: string; source_sheet?: string; source_rows?: number; completed_at?: string | null; status?: "running" | "complete" | "failed" } | undefined;
+  const bothParents = checkedReadCount(results[2], 'both_parents', 'platform_meta_unavailable');
+  const dnaData = checkedReadCount(results[2], 'dna_data', 'platform_meta_unavailable');
+  const sourceRow = checkedReadRows(results[4], 1, 'platform_meta_unavailable')[0];
   const horseCount = maintained ? counts.horses : countAt(5);
   const searchCount = maintained ? counts.searchRows : countAt(6);
+  if (bothParents > horseCount || dnaData > horseCount || searchCount > horseCount) readUnavailable('platform_meta_unavailable');
   const health = publicHealthSnapshot(env, { ...runtime, stale: true }, horseCount, searchCount, activeUsers);
   return json({
     contractVersion: PLATFORM_CONTRACT_VERSION,
@@ -1341,16 +1354,16 @@ async function platformMeta(env: Env): Promise<Response> {
       breederLinks: roles.breeder ?? 0,
       importerLinks: roles.importer ?? 0,
       passportReceiverLinks: roles.passport_receiver ?? 0,
-      horsesWithBothParents: Number(horseAttrRow.both_parents ?? 0),
-      horsesWithDnaData: Number(horseAttrRow.dna_data ?? 0),
+      horsesWithBothParents: bothParents,
+      horsesWithDnaData: dnaData,
       openQualityIssues: countAt(3),
     },
-    source: sourceRow?.source_filename && sourceRow.source_sha256 && sourceRow.source_sheet && sourceRow.status ? {
+    source: sourceRow && typeof sourceRow.source_filename === "string" && typeof sourceRow.source_sha256 === "string" && typeof sourceRow.source_sheet === "string" && ["running","complete","failed"].includes(String(sourceRow.status)) && nonnegativeInteger(sourceRow.source_rows) !== undefined ? {
       filename: sourceRow.source_filename,
       sheet: sourceRow.source_sheet,
-      rowCount: Number(sourceRow.source_rows ?? 0),
+      rowCount: nonnegativeInteger(sourceRow.source_rows)!,
       sha256: sourceRow.source_sha256,
-      completedAt: sourceRow.completed_at ?? null,
+      completedAt: typeof sourceRow.completed_at === "string" ? sourceRow.completed_at : null,
       status: sourceRow.status,
     } : null,
     capabilities,
@@ -1361,23 +1374,7 @@ async function platformMeta(env: Env): Promise<Response> {
 }
 
 async function registryAnalytics(db: D1Database): Promise<Response> {
-  try {
-    if (await db.prepare("SELECT 1 AS present FROM horses WHERE deleted_at IS NULL AND is_active<>1 LIMIT 1").first()) {
-      return error(409, "public_snapshot_rebuild_required", "This analytics snapshot does not have a verified public-only cohort; rebuild and verify its audience policy before publication");
-    }
-    const row = await db.prepare(`
-      SELECT a.payload_json,s.analytics_stale
-      FROM registry_state s LEFT JOIN analytics_snapshots a ON a.key='registry-overview'
-      WHERE s.id=1 LIMIT 1
-    `).first<{ payload_json?: string; analytics_stale: number }>();
-    if (Number(row?.analytics_stale ?? 1) !== 0) {
-      return error(409, "analytics_stale", "Registry analytics are stale for the current canonical data revision; rebuild derived analytics before presenting them as current");
-    }
-    if (!row?.payload_json) return error(503, "analytics_unavailable", "Registry analytics snapshot has not been built yet");
-    return json(JSON.parse(row.payload_json));
-  } catch {
-    return error(503, "analytics_unavailable", "Registry analytics snapshot is unavailable; rebuild derived analytics for this database revision");
-  }
+  return publicRegistryAnalytics(db);
 }
 
 async function publicQualitySummary(db: D1Database): Promise<Response> {
@@ -1390,54 +1387,16 @@ async function listPeople(db: D1Database, url: URL): Promise<Response> {
   const limit = parseBoundedIntegerParam(url.searchParams.get("limit"), 24, 1, 100, "limit");
   const offset = parseBoundedIntegerParam(url.searchParams.get("offset"), 0, 0, 1_000_000, "offset");
   const q = (url.searchParams.get("q") ?? "").trim().replace(/[%_]/g, " ");
-  const where = q ? "p.deleted_at IS NULL AND (p.name_latin LIKE ? COLLATE NOCASE OR p.name_native LIKE ?)" : "p.deleted_at IS NULL";
   const role = url.searchParams.get('role');
   if (role && role !== 'breeder') throw new HttpError(400,'INVALID_ROLE','Unsupported people role');
   const page = (rows: unknown[]) => json({ people: rows.slice(0,limit), limit, offset,
     nextOffset: rows.length > limit && offset + limit <= 1_000_000 ? offset + limit : null });
   const like = q ? d1ContainsLikePattern(q, "q") : null;
-  const bindings = like ? [like, like] : [];
-
   const currentPage = await readPublicPeoplePage(db, like, role === 'breeder', limit + 1, offset);
   if (currentPage !== null) return page(currentPage);
-
-  // Normal deployment precomputes role counts once. This removes a 26k-person /
-  // 110k-link GROUP BY from every people-page request while returning identical
-  // counts and ordering. If the derived model is absent, preserve the old exact path.
-  const [ready, materialized] = await db.batch([
-    db.prepare(`SELECT 1 AS ready FROM registry_state rs
-      WHERE rs.id=1 AND rs.analytics_stale=0
-        AND NOT EXISTS(SELECT 1 FROM horse_people visible_hp JOIN horses visible_h ON visible_h.id=visible_hp.horse_id WHERE visible_h.deleted_at IS NOT NULL OR visible_h.is_active<>1)
-        AND rs.analytics_source_revision IS NOT NULL
-        AND EXISTS(SELECT 1 FROM person_registry_stats ps WHERE ps.source_revision=rs.analytics_source_revision LIMIT 1)`),
-    db.prepare(`
-      SELECT p.id,p.name_latin,p.name_native,
-        ps.owner_count,ps.breeder_count,ps.importer_count,ps.passport_receiver_count,ps.horse_count
-      FROM person_registry_stats ps
-      JOIN registry_state rs ON rs.id=1 AND rs.analytics_stale=0 AND ps.source_revision=rs.analytics_source_revision
-      JOIN people p ON p.id=ps.person_id
-      WHERE ${where} ${role ? "AND ps.breeder_count > 0" : ""}
-      ORDER BY ps.horse_count DESC,p.name_latin COLLATE NOCASE,p.id
-      LIMIT ? OFFSET ?
-    `).bind(...bindings, limit+1, offset),
-  ]);
-  if (ready.results.length) return page(materialized.results);
-
-  const rows = await db.prepare(`
-    SELECT p.id,p.name_latin,p.name_native,
-      SUM(CASE WHEN hp.role='owner' THEN 1 ELSE 0 END) AS owner_count,
-      SUM(CASE WHEN hp.role='breeder' THEN 1 ELSE 0 END) AS breeder_count,
-      SUM(CASE WHEN hp.role='importer' THEN 1 ELSE 0 END) AS importer_count,
-      SUM(CASE WHEN hp.role='passport_receiver' THEN 1 ELSE 0 END) AS passport_receiver_count,
-      COUNT(DISTINCT hp.horse_id) AS horse_count
-    FROM people p LEFT JOIN horse_people hp ON hp.person_id=p.id AND EXISTS(SELECT 1 FROM horses visible_h WHERE visible_h.id=hp.horse_id AND visible_h.deleted_at IS NULL AND visible_h.is_active=1)
-    WHERE ${where}
-    GROUP BY p.id,p.name_latin,p.name_native
-    ${role ? "HAVING SUM(CASE WHEN hp.role='breeder' THEN 1 ELSE 0 END)>0" : ""}
-    ORDER BY (CASE WHEN COALESCE(TRIM(p.name_latin),'')<>'' OR COALESCE(TRIM(p.name_native),'')<>'' THEN 0 ELSE 1 END),horse_count DESC,p.name_latin COLLATE NOCASE,p.id
-    LIMIT ? OFFSET ?
-  `).bind(...bindings, limit+1, offset).all();
-  return page(rows.results);
+  // An invalidated or missing audience-specific snapshot must not select
+  // the older global person_registry_stats shortcut. Use canonical visibility.
+  return page(await readCanonicalPublicPeoplePage(db, like, role === 'breeder', limit + 1, offset));
 }
 
 async function browseHorses(db: D1Database, url: URL): Promise<Response> {
@@ -1450,10 +1409,10 @@ async function browseHorses(db: D1Database, url: URL): Promise<Response> {
   // Only the optional transactional public counter has this same predicate;
   // historical analytics counters must never supply browse totals.
   plan.where += " AND h.is_active=1";
-  const prepareRows = () => shouldDeferRegistryProjection(plan)
-    ? db.prepare(registryHorseDeepPageSelectSql(plan)).bind(...plan.bindings, plan.limit, plan.offset)
-    : db.prepare(`${registryHorseSelectSql(plan.where)} ORDER BY ${plan.sortSql} ${plan.directionSql}, h.id ASC LIMIT ? OFFSET ?`).bind(...plan.bindings, plan.limit, plan.offset);
-  const [rows, totalResult] = await publicBrowseBatchWithLookup(
+  // Always bound the display projection to the selected page, including the
+  // first page of a computed importance/name ordering. Sort only IDs first.
+  const prepareRows = () => db.prepare(registryHorseDeepPageSelectSql(plan)).bind(...plan.bindings, plan.limit, plan.offset);
+  const [rows, totalResult] = checkedReadBatch(await publicBrowseBatchWithLookup(
     db,
     prepareRows,
     db.prepare(`SELECT COUNT(*) AS count FROM horses h${plan.countJoinsSql} WHERE ${plan.where}`).bind(...plan.bindings),
@@ -1469,62 +1428,8 @@ async function browseHorses(db: D1Database, url: URL): Promise<Response> {
           }
         : null,
     },
-  );
-  return registryBrowseResponse(rows, Number((totalResult.results?.[0] as { count?: number } | undefined)?.count ?? 0), plan);
-}
-
-function registryBrowseResponse(rows: D1Result, total: number, plan: ReturnType<typeof compileRegistryQuery>): Response {
-  return json({
-    rows: rows.results.map((row) => normalizePublicHorseRecord(row as Record<string, unknown>)),
-    total, limit: plan.limit, offset: plan.offset,
-    nextOffset: plan.offset + plan.limit < total ? plan.offset + plan.limit : null,
-    previousOffset: plan.offset > 0 ? Math.max(0, plan.offset - plan.limit) : null,
-    sort: plan.requestedSort, dir: plan.direction, filter: plan.filter,
-  });
-}
-
-function registryPersonDisplayFallbackSql(role: "owner" | "breeder" | "importer" | "passport_receiver", column: "name_latin" | "name_native"): string {
-  return `(SELECT p_people.${column}
-    FROM horse_people hp_people JOIN people p_people ON p_people.id=hp_people.person_id
-    WHERE hp_people.horse_id=h.id AND hp_people.role='${role}' AND hp_people.is_current=1 AND p_people.deleted_at IS NULL
-    ORDER BY p_people.name_latin COLLATE NOCASE,p_people.id LIMIT 1)`;
-}
-
-function registryHorseProjectionSql(fromSql: string, whereSql = ""): string {
-  const person = (role: "owner" | "breeder" | "importer" | "passport_receiver", column: "name_latin" | "name_native", materializedColumn: string) =>
-    `CASE WHEN ps.horse_id IS NOT NULL THEN ps.${materializedColumn} ELSE ${registryPersonDisplayFallbackSql(role,column)} END AS ${materializedColumn}`;
-  return `SELECT ${PUBLIC_HORSE_COLUMNS_H.replace("h.father_id", "f.id AS father_id").replace("h.mother_id", "m.id AS mother_id")}, f.name_latin AS father_name, f.name_native AS father_name_native, m.name_latin AS mother_name, m.name_native AS mother_name_native,
-    ${person("owner","name_latin","owner_name")}, ${person("owner","name_native","owner_name_native")},
-    ${person("breeder","name_latin","breeder_name")}, ${person("breeder","name_native","breeder_name_native")},
-    ${person("importer","name_latin","importer_name")}, ${person("importer","name_native","importer_name_native")},
-    ${person("passport_receiver","name_latin","passport_receiver_name")}, ${person("passport_receiver","name_native","passport_receiver_name_native")}
-    ${fromSql}
-    LEFT JOIN horses f ON f.id=h.father_id AND f.deleted_at IS NULL AND f.is_active=1
-    LEFT JOIN horses m ON m.id=h.mother_id AND m.deleted_at IS NULL AND m.is_active=1
-    LEFT JOIN registry_state rs_people ON rs_people.id=1
-    LEFT JOIN horse_registry_people_summary ps ON ps.horse_id=h.id AND rs_people.analytics_stale=0 AND ps.source_revision=rs_people.analytics_source_revision${whereSql ? ` WHERE ${whereSql}` : ""}`;
-}
-
-function registryHorseSelectSql(where: string): string {
-  return registryHorseProjectionSql("FROM horses h", where);
-}
-
-function registryHorseDeepPageSelectSql(plan: ReturnType<typeof compileRegistryQuery>): string {
-  return `WITH page_ids AS MATERIALIZED (
-      SELECT h.id FROM horses h${plan.countJoinsSql}
-      WHERE ${plan.where}
-      ORDER BY ${plan.sortSql} ${plan.directionSql}, h.id ASC
-      LIMIT ? OFFSET ?
-    )
-    ${registryHorseProjectionSql("FROM page_ids page JOIN horses h ON h.id=page.id")}
-    ORDER BY ${plan.sortSql} ${plan.directionSql}, h.id ASC`;
-}
-
-function shouldDeferRegistryProjection(plan: ReturnType<typeof compileRegistryQuery>): boolean {
-  // Deep OFFSET normally causes SQLite/D1 to evaluate the expensive public-row
-  // projection (parent/people joins) for rows that are discarded. Page IDs first
-  // once the skip is large, then project only the requested <=100 rows.
-  return plan.offset >= 10_000;
+  ), 2, "registry_browse_unavailable");
+  return registryBrowseResponse(rows, checkedReadCount(totalResult, "count", "registry_browse_unavailable"), plan);
 }
 
 async function exportRegistry(request: Request, env: Env, url: URL): Promise<Response> {
@@ -1534,11 +1439,9 @@ async function exportRegistry(request: Request, env: Env, url: URL): Promise<Res
   const db = env.DB;
   const format = url.searchParams.get("format") === "json" ? "json" : "csv";
   const plan = compileRegistryQuery(url, { defaultLimit: REGISTRY_EXPORT_ROWS_MAX, maxLimit: REGISTRY_EXPORT_ROWS_MAX, maxOffset: 1_000_000 }, isSupabaseD1Database(db) ? "postgres" : "sqlite");
-  const exportSql = shouldDeferRegistryProjection(plan)
-    ? registryHorseDeepPageSelectSql(plan)
-    : `${registryHorseSelectSql(plan.where)} ORDER BY ${plan.sortSql} ${plan.directionSql}, h.id ASC LIMIT ? OFFSET ?`;
+  const exportSql = registryHorseDeepPageSelectSql(plan);
   const result = await db.prepare(exportSql).bind(...plan.bindings, plan.limit, plan.offset).all();
-  const rows = result.results.map((row) => normalizePublicHorseRecord(row as Record<string, unknown>));
+  const rows = checkedReadRows(result, plan.limit, "registry_export_unavailable").map(normalizePublicHorseRecord);
   const headers = new Headers({
     "content-disposition": `attachment; filename="horse-registry-export.${format}"`,
     "cache-control": "no-store",
@@ -1856,52 +1759,9 @@ async function adminCreateLifecycleEvent(request: Request, env: Env, horseId: nu
 }
 
 async function getPerson(db: D1Database, id: number): Promise<Response> {
-  const materialized = await db.prepare(`
-    SELECT p.id,p.name_latin,p.name_native,
-      ps.profile_owner_count AS owner_count,ps.profile_breeder_count AS breeder_count,
-      ps.profile_importer_count AS importer_count,ps.profile_passport_receiver_count AS passport_receiver_count,
-      ps.profile_horse_count AS horse_count,
-      EXISTS(SELECT 1 FROM horse_people visible_hp JOIN horses visible_h ON visible_h.id=visible_hp.horse_id WHERE visible_hp.person_id=p.id AND (visible_h.deleted_at IS NOT NULL OR visible_h.is_active<>1)) AS has_private_links,
-      rs.analytics_stale,rs.analytics_source_revision,ps.source_revision AS stats_source_revision
-    FROM people p
-    CROSS JOIN registry_state rs
-    LEFT JOIN person_registry_stats ps ON ps.person_id=p.id
-    WHERE p.id=? AND p.deleted_at IS NULL
-  `).bind(id).first<Record<string, unknown>>();
-  if (!materialized) return error(404, "not_found", "Person not found");
-
-  const statsFresh = Number(materialized.analytics_stale ?? 1) === 0
-    && Number(materialized.has_private_links ?? 1) === 0
-    && typeof materialized.analytics_source_revision === "string"
-    && materialized.analytics_source_revision === materialized.stats_source_revision;
-  let person: Record<string, unknown>;
-  if (statsFresh) {
-    const { analytics_stale, analytics_source_revision, stats_source_revision, has_private_links, ...publicPerson } = materialized;
-    person = publicPerson;
-  } else {
-    const exact = await db.prepare(`
-      SELECT p.id,p.name_latin,p.name_native,
-        (SELECT COUNT(*) FROM horse_people hp JOIN horses h ON h.id=hp.horse_id WHERE hp.person_id=p.id AND hp.role='owner' AND h.deleted_at IS NULL AND h.is_active=1) AS owner_count,
-        (SELECT COUNT(*) FROM horse_people hp JOIN horses h ON h.id=hp.horse_id WHERE hp.person_id=p.id AND hp.role='breeder' AND h.deleted_at IS NULL AND h.is_active=1) AS breeder_count,
-        (SELECT COUNT(*) FROM horse_people hp JOIN horses h ON h.id=hp.horse_id WHERE hp.person_id=p.id AND hp.role='importer' AND h.deleted_at IS NULL AND h.is_active=1) AS importer_count,
-        (SELECT COUNT(*) FROM horse_people hp JOIN horses h ON h.id=hp.horse_id WHERE hp.person_id=p.id AND hp.role='passport_receiver' AND h.deleted_at IS NULL AND h.is_active=1) AS passport_receiver_count,
-        (SELECT COUNT(DISTINCT hp.horse_id) FROM horse_people hp JOIN horses h ON h.id=hp.horse_id WHERE hp.person_id=p.id AND h.deleted_at IS NULL AND h.is_active=1) AS horse_count
-      FROM people p WHERE p.id=? AND p.deleted_at IS NULL
-    `).bind(id).first<Record<string, unknown>>();
-    if (!exact) return error(404, "not_found", "Person not found");
-    person = exact;
-  }
-
-  const rows = await db.prepare(`
-    SELECT hp.role,h.id,h.name_latin,h.name_native,h.birth_year,h.breed_desc,h.sex_desc,h.color_desc,
-      (SELECT id FROM horses parent WHERE parent.id=h.father_id AND parent.deleted_at IS NULL AND parent.is_active=1) AS father_id,
-      (SELECT id FROM horses parent WHERE parent.id=h.mother_id AND parent.deleted_at IS NULL AND parent.is_active=1) AS mother_id,
-      h.register_no,h.birth_place_desc,h.is_active,h.is_dead,h.main_strain_desc,h.sub_strain_desc
-    FROM horse_people hp JOIN horses h ON h.id=hp.horse_id
-    WHERE hp.person_id=? AND h.deleted_at IS NULL AND h.is_active=1
-    ORDER BY hp.is_current DESC,h.birth_year DESC,h.name_latin COLLATE NOCASE LIMIT 101
-  `).bind(id).all();
-  return json({ person, horses: rows.results.slice(0,100).map((horse) => normalizePublicHorseRecord(horse as Record<string, unknown>)), truncated: rows.results.length > 100 });
+  if (!Number.isSafeInteger(id) || id < 1) throw new HttpError(400, "invalid_person_id", "Invalid person ID");
+  const profile = await readPublicPersonProfile(db, id);
+  return profile ? json(profile) : error(404, "not_found", "Person not found");
 }
 
 async function getAdminHorse(request: Request, env: Env, id: number): Promise<Response> {

@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');const path=require('node:path');const os=require('node:os');
 require('./lib/register-typescript.cjs');
 const {openLocalSqlite}=require('../src/db/localSqlite.ts');
-const {readPublicPeopleReady,readPublicPeoplePage}=require('../src/db/publicPeople.ts');
+const {readPublicPeopleReady,readPublicPeoplePage,readCanonicalPublicPeoplePage}=require('../src/db/publicPeople.ts');
 const {load}=require('./lib/r104-isolated-module.cjs');
 const {duplicateCheck}=load('src/api/modules/registryExtras.ts',{'../../auth/guards':{},'../../trust/extracts':{}});
 const {sqliteSqlToPostgres}=require('../src/db/sqliteSqlToPostgres.ts');
@@ -133,4 +133,44 @@ test('S05: collection/duplicate/export reads use durable admission; OPTIONS rema
     assert.equal(classifyApiRateLimit(p,'GET'),'expensive');assert.equal(classifyApiRateLimit(p,'HEAD'),'expensive');assert.equal(classifyApiRateLimit(p,'OPTIONS'),'public');
   }
   assert.equal(classifyApiRateLimit('/api/registry/public-stats','GET'),'public');
+});
+
+// Patch05: the previous optional-public model fence does not qualify the legacy
+// analytics table. Exercise the actual canonical fallback with stale old counts.
+test('D05: canonical directory fallback ignores stale global analytics and withdrawn links',async()=>{
+  const db=await fixture();
+  await db.exec(`INSERT INTO people(id,name_latin) VALUES(1,'Named'),(2,'Hidden-link only');
+    INSERT INTO horses(id,name_latin,is_active) VALUES(1,'Visible',1),(2,'Withdrawn',0);
+    INSERT INTO horse_people(horse_id,person_id,role) VALUES(1,1,'breeder'),(2,2,'breeder');
+    INSERT INTO person_registry_stats(person_id,breeder_count,horse_count,source_revision,generated_at)
+      VALUES(1,99,99,'legacy','2000-01-01'),(2,99,99,'legacy','2000-01-01');`);
+  const read=[];const wrapped={...db,prepare(sql){read.push(sql);return db.prepare(sql);}};
+  const result=await readCanonicalPublicPeoplePage(wrapped,null,true,25,0);
+  assert.equal(read.length,1);assert.doesNotMatch(read[0],/person_registry_stats|registry_state/);
+  assert.deepEqual(result.map(r=>[r.id,r.breeder_count,r.horse_count]),[[1,1,1]]);
+  await db.exec('UPDATE horses SET is_active=0 WHERE id=1');
+  assert.deepEqual(await readCanonicalPublicPeoplePage(db,null,true,25,0),[]);
+  assert.deepEqual((await readCanonicalPublicPeoplePage(db,null,false,25,0)).map(r=>r.horse_count),[0,0]);
+  const source=fs.readFileSync(path.join(__dirname,'../src/api/routes.ts'),'utf8').split('async function listPeople')[1].split('async function browseHorses')[0];
+  assert.match(source,/return page\(await readCanonicalPublicPeoplePage/);assert.doesNotMatch(source,/FROM person_registry_stats|db\.batch/);
+});
+test('D05: unsuccessful or overlong canonical directory replies are not an empty page',async()=>{
+  for(const result of [{success:false,results:[]},{success:true,results:null},{success:true,results:[{},{}]}]){
+    await assert.rejects(readCanonicalPublicPeoplePage({prepare(){return {bind(){return {all:async()=>result}}}}},null,false,1,0),e=>e.status===503&&e.code==='people_unavailable');
+  }
+});
+test('PR05: failed, missing or malformed duplicate results cannot claim a negative lookup',async()=>{
+  for(const result of [{success:false,results:[]},{success:true},{success:true,results:[{id:true}]},{success:true,results:[{id:'1e0'}]},{success:true,results:[{id:'9007199254740993'}]}]){
+    const db={prepare(){return {bind(){return {all:async()=>result}}}}};
+    await assert.rejects(duplicateCheck(db,url({registerNo:'001'})),e=>e.status===503&&e.code==='duplicate_check_unavailable');
+  }
+  const db={prepare(){return {bind(){return {all:async()=>({success:true,results:[{id:'12',register_no:'001'}]})}}}}};
+  const body=await (await duplicateCheck(db,url({registerNo:'001'}))).json();
+  assert.equal(body.blocked,true);assert.equal(body.candidates[0].horse.id,12);
+});
+test('PR05: a failed later criterion refuses the entire advisory result',async()=>{
+  let n=0;
+  const db={prepare(){return {bind(){return {all:async()=>++n===1?{success:true,results:[{id:1,register_no:'001'}]}:{success:false,results:[]}}}}}};
+  await assert.rejects(duplicateCheck(db,url({registerNo:'001',name:'Valid'})),e=>e.status===503);
+  assert.equal(n,2);
 });

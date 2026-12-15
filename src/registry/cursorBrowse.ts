@@ -1,4 +1,5 @@
 import { HttpError } from '../api/http';
+import { record } from '../db/readResults';
 import type { RegistryCursorPage, HorseRecord } from '../contracts/platform';
 
 // Public active horses only. No derived snapshot or broad aggregate is trusted.
@@ -95,19 +96,25 @@ export async function cursorBrowse(env: Env, url: URL,
     if (activeIndex && /no such index:\s*idx_horses_active_id\b/i.test(String(error))) unavailable();
     throw error;
   }
+  if (!Array.isArray(batch) || batch.length !== 2) unavailable();
   const [state, result] = batch;
   const revision = (state?.results?.[0] as {canonical_revision?: number}|undefined)?.canonical_revision;
-  if (!state?.success || !result?.success || typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision<0 ||
+  if (state?.success !== true || result?.success !== true || !Array.isArray(state.results) || state.results.length !== 1 || typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision<0 ||
       !Array.isArray(result?.results) || result.results.length > limit+1) unavailable();
   if (previousRevision !== undefined && previousRevision !== revision) reset();
-  const hasMore = result.results.length > limit;
-  const rows = result.results.slice(0,limit).map(row=>{
-    // R151 supports an opt-in chip column on legacy browse. This new public
-    // page has no chip column and does not need the identifier in its DTO.
-    const {microchip_no: _chip, ...record} = normalize(row as Record<string,unknown>);
-    if (typeof record.id !== 'number' || !positive(record.id)) unavailable();
-    return record as unknown as HorseRecord;
+  // Validate the lookahead too: a malformed or non-monotonic record must
+  // never create a false hasMore, a repeated cursor or an endless page loop.
+  let previousId = anchor;
+  const normalized = result.results.map(row => {
+    if (!record(row) || typeof row.id !== 'number' || !positive(row.id) ||
+        (previousId !== undefined && (dir === 'asc' ? row.id <= previousId : row.id >= previousId))) unavailable();
+    previousId = row.id;
+    const {microchip_no: _chip, ...projected} = normalize(row);
+    if (projected.id !== row.id) unavailable();
+    return projected as unknown as HorseRecord;
   });
+  const hasMore = normalized.length > limit;
+  const rows = normalized.slice(0,limit);
   let nextCursor: string | null = null;
   if (hasMore) {
     const id = Number(rows[rows.length-1].id);

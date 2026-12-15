@@ -28,8 +28,9 @@ function makeDb(script: ScriptedDb) {
     args,
     bind: (...nextArgs: unknown[]) => makeBuilder(sql, nextArgs),
     first: async () => {
+      if (sql.includes("rate_limit_counters")) return { count: 1 };
       if (sql.includes("FROM registry_state s LEFT JOIN analytics_snapshots")) {
-        return { payload_json: script.payloadJson ?? undefined, analytics_stale: script.analyticsStale };
+        return { payload_json: script.payloadJson ?? undefined, gate: script.analyticsStale ? "stale" : script.payloadJson ? "ready" : "missing", source_revision: "r117-21-test", source_horse_count: 5 };
       }
       return null;
     },

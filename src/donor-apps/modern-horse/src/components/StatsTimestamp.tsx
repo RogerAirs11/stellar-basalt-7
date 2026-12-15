@@ -4,17 +4,22 @@ import {hydrateMeta,statsRetrySeconds,type PlatformMeta} from '../live';
 
 export function StatsTimestamp({meta}:{meta:PlatformMeta|null}) {
   const {tx,n,lang}=useI18n();
-  const [wait,setWait]=useState(0);
+  const [wait,setWait]=useState(statsRetrySeconds);
   const [busy,setBusy]=useState(false);
   useEffect(()=>{
-    if(meta || wait<=0)return;
-    const timer=setTimeout(()=>setWait(statsRetrySeconds()),1000);
+    if(meta)return;
+    const refreshWait=()=>setWait(statsRetrySeconds());
+    refreshWait();
+    if(statsRetrySeconds()<=0)return;
+    // The timer only reads local state during a cooldown; no network polling.
+    const timer=setTimeout(refreshWait,1000);
     return ()=>clearTimeout(timer);
   },[meta,wait]);
   if(meta)return <p className="mt-2 text-xs" role="status">
     {tx('Public registry snapshot','آمار عمومی ثبت')} · <time dateTime={meta.generatedAt}>{new Intl.DateTimeFormat(lang==='fa'?'fa-IR':'en-GB',{dateStyle:'medium',timeStyle:'short'}).format(new Date(meta.generatedAt))}</time>
   </p>;
   async function refresh(){
+    if(statsRetrySeconds()>0){setWait(statsRetrySeconds());return;}
     setBusy(true);
     try{await hydrateMeta();setWait(statsRetrySeconds());}finally{setBusy(false);}
   }

@@ -35,9 +35,11 @@ export function classifyApiRateLimit(path: string, method: string): RateLimitKin
   // filters. Keep preflight, PK details and published facets edge-only. Do
   // not let a query flag assert that a cheap serving plan is available.
   if ((upper === 'GET' || upper === 'HEAD') && /^\/api\/attestations\/[a-f0-9-]{36}\/verify$/.test(path)) return 'expensive';
+  if ((upper === 'GET' || upper === 'HEAD') && /^\/api\/people\/\d+$/.test(path)) return 'expensive';
   if ((upper === 'GET' || upper === 'HEAD') && [
     '/api/search', '/api/horses', '/api/platform/meta', '/api/quality/summary',
     '/api/people', '/api/horses/duplicate-check', '/api/registry/export',
+    '/api/health', '/api/analytics/registry',
   ].includes(path)) return 'expensive';
   if (upper === "GET" || upper === "HEAD" || upper === "OPTIONS") return "public";
   return "write";

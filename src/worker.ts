@@ -2,7 +2,7 @@ import { databaseAtlasResponse } from "./research/atlas";
 import { safeErrorCategory } from "./security/logging";
 import { withSecurityHeaders } from "./security/responseHeaders";
 import { routeApi } from "./api/routes";
-import { error, HttpError } from "./api/http";
+import { error, HttpError, json } from "./api/http";
 import { enforceAccountLoginLimit, enforceRateLimit } from "./security/rateLimit";
 import { classifyApiRateLimit } from "./security/classify";
 import { releaseDatabaseForRequest, resolveDatabaseForRequest, resolveReadFallbackAfterFailure } from "./db/provider";
@@ -30,6 +30,12 @@ export default {
           await enforceAccountLoginLimit(request, env);
         } else {
           await enforceRateLimit(request, env, kind);
+        }
+        // Liveness is only evidence that the Worker can answer after edge
+        // admission. Never probe a provider or imply database readiness here.
+        if (url.pathname === "/api/liveness" && (request.method === "GET" || request.method === "HEAD")) {
+          const response = json({ alive: true, databaseChecked: false });
+          return withSecurityHeaders(request.method === "HEAD" ? new Response(null, { status: 200, headers: response.headers }) : response, request, env);
         }
         let databaseEnv: Env | undefined;
         let fallbackEnv: Env | undefined;

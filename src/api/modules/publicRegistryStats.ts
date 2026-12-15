@@ -7,7 +7,7 @@ export async function publicRegistryStats(env: Env): Promise<Response> {
   const unavailable = () => json({error:{code:'registry_stats_unavailable',message:'Public statistics are temporarily unavailable.'}},
     {status:503,headers:{'retry-after':'120','cache-control':'private, no-store'}});
   if (env.DB_RUNTIME?.failoverUsed || (env.DB_RUNTIME && env.DB_RUNTIME.active !== 'd1')) return unavailable();
-  const snapshot = await readPublicMeta(env.DB);
+  const snapshot = await readPublicMeta(env.DB).catch(() => null);
   if (!snapshot) return unavailable();
   const {horses,people,ownerLinks,breederLinks,horsesWithBothParents,horsesWithDnaData} = snapshot.stats;
   if (horsesWithBothParents>horses || horsesWithDnaData>horses) return unavailable();

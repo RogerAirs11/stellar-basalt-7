@@ -235,15 +235,18 @@ class PeopleStatsArchivedSemanticsTests(unittest.TestCase):
         finally:
             conn.close()
 
-    def test_runtime_source_contains_both_semantic_fast_paths_and_exact_stale_fallbacks(self):
+    def test_runtime_uses_current_public_profile_not_historical_analytics(self):
         routes = (ROOT / "src" / "api" / "routes.ts").read_text(encoding="utf-8")
-        self.assertIn("ps.profile_owner_count AS owner_count", routes)
-        self.assertIn("ps.profile_horse_count AS horse_count", routes)
-        self.assertIn("JOIN registry_state rs ON rs.id=1 AND rs.analytics_stale=0 AND ps.source_revision=rs.analytics_source_revision", routes)
-        self.assertIn("hp.role='owner' AND h.deleted_at IS NULL", routes)
+        profile = (ROOT / "src" / "db" / "publicPersonProfile.ts").read_text(encoding="utf-8")
+        self.assertIn("await readPublicPersonProfile(db, id)", routes)
+        self.assertNotIn("person_registry_stats", profile)
+        self.assertIn("links AS MATERIALIZED", profile)
+        self.assertIn("h.deleted_at IS NULL AND h.is_active=1", profile)
+        self.assertIn("LIMIT 101", profile)
         self.assertIn("runtime.summary && !runtime.stale", routes)
-        self.assertIn("rs_people.analytics_stale=0 AND ps.source_revision=rs_people.analytics_source_revision", routes)
-        self.assertIn("registryPersonDisplayFallbackSql", routes)
+        projection = (ROOT / "src" / "registry" / "publicHorseProjection.ts").read_text(encoding="utf-8")
+        self.assertNotIn("horse_registry_people_summary", projection)
+        self.assertIn("hp.is_current=1 AND p.deleted_at IS NULL", projection)
 
 
 if __name__ == "__main__":

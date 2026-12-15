@@ -8,11 +8,16 @@ KIND = "registry-public-meta"
 POLICY = "public-active-v1"
 VERSION = "1.0.0"
 
-MEANINGFUL_DNA_SQL = (
-    "(CASE WHEN (dna_status IS NOT NULL AND TRIM(dna_status) <> '' AND REPLACE(TRIM(dna_status), '-', '') <> '') "
-    "OR (dna_desc IS NOT NULL AND TRIM(dna_desc) <> '' AND REPLACE(TRIM(dna_desc), '-', '') <> '') "
-    "THEN 1 ELSE 0 END)"
-)
+# Same sentinel policy as the live public platform/meta query. In particular,
+# imported NULL/UNKNOWN/0 text is not evidence of recorded DNA data.
+def meaningful_text(column):
+    return (f"{column} IS NOT NULL AND trim({column})<>'' "
+            f"AND upper(trim({column})) NOT IN ('NULL','N/A','NA','UNKNOWN','NONE','0') "
+            f"AND replace(trim({column}),'-','')<>''")
+
+
+MEANINGFUL_DNA_SQL = (f"(CASE WHEN ({meaningful_text('dna_status')}) OR "
+                      f"({meaningful_text('dna_desc')}) THEN 1 ELSE 0 END)")
 
 
 def canonical_json(value):

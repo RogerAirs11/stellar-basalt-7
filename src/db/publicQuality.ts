@@ -1,6 +1,7 @@
 import type {D1Database} from '@cloudflare/workers-types';
 import type {QualitySummaryResponse} from '../contracts/platform';
 import {HttpError} from '../api/http';
+import {checkedReadRows} from './readResults';
 
 // Compatibility path until the independently fenced publisher is qualified.
 // Only the first CTE visits issue rows and checks subject visibility. Materialize
@@ -27,11 +28,11 @@ function refused():never {
 
 export async function readPublicQuality(db:D1Database):Promise<QualitySummaryResponse> {
   const result = await db.prepare(PUBLIC_QUALITY_SQL).all<{category:string;value:string;amount:number|string}>();
-  if (!result.success || !Array.isArray(result.results) || result.results.length>15) refused();
+  const rows=checkedReadRows(result,15,'quality_summary_unavailable');
   const severities: QualitySummaryResponse['severities']=[];
   const topIssueCodes: QualitySummaryResponse['topIssueCodes']=[];
   let openIssues=0, rankedTotal=0;
-  for (const row of result.results) {
+  for (const row of rows) {
     if (typeof row.value!=='string' || !row.value ||
         (typeof row.amount!=='number' && !(typeof row.amount==='string' && /^\d+$/.test(row.amount)))) refused();
     const count=Number(row.amount);

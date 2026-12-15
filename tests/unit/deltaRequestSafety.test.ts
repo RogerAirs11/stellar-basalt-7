@@ -53,7 +53,7 @@ describe("D08 rate-limit classification precedence", () => {
     expect(classifyApiRateLimit("/api/horses/12", "DELETE")).toBe("write");
     expect(classifyApiRateLimit("/api/admin/maintenance/reindex", "POST")).toBe("write");
     expect(classifyApiRateLimit("/api/auth/logout", "POST")).toBe("write");
-    for (const path of ['/api/search','/api/horses','/api/platform/meta','/api/quality/summary','/api/people','/api/horses/duplicate-check','/api/registry/export']) {
+    for (const path of ['/api/search','/api/horses','/api/platform/meta','/api/quality/summary','/api/people','/api/horses/duplicate-check','/api/registry/export','/api/health','/api/analytics/registry']) {
       expect(classifyApiRateLimit(path, 'GET')).toBe('expensive');
       expect(classifyApiRateLimit(path, 'HEAD')).toBe('expensive');
       expect(classifyApiRateLimit(path, 'OPTIONS')).toBe('public');
