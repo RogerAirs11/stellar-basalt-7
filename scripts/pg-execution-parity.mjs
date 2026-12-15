@@ -41,6 +41,7 @@
  * Exit codes: 0 = parity proven; 1 = parity failure; 2 = configuration error.
  */
 import postgres from "postgres";
+import { checkPublicReads } from './lib/public-read-parity.mjs';
 import { disposableSchemaName, createOwnedSchema, requireDisposableLocalDatabase } from "./lib/disposable-schema.mjs";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
@@ -218,6 +219,7 @@ try {
     const rows = await sql.unsafe(toPg(query));
     pgTranscript.snapshot[query] = normalizePgRows(rows);
   }
+  await checkPublicReads(sql, toPg);
 } finally {
   try {
     if (ownsSchema) await sql.unsafe(`DROP SCHEMA ${schema} CASCADE`);

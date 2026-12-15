@@ -9,6 +9,26 @@ const {load}=require('./lib/r104-isolated-module.cjs');
 const {duplicateCheck}=load('src/api/modules/registryExtras.ts',{'../../auth/guards':{},'../../trust/extracts':{}});
 const {sqliteSqlToPostgres}=require('../src/db/sqliteSqlToPostgres.ts');
 const {classifyApiRateLimit}=require('../src/security/classify.ts');
+const {readPublicQuality}=require('../src/db/publicQuality.ts');
+test('D05: quality uses one public projection, counts beyond the top 12 and reflects withdrawal',async()=>{
+  const db=await fixture();let statements=0;
+  const measured={prepare(q){statements++;return db.prepare(q)}};
+  await db.exec(`INSERT INTO horses(id,name_latin,is_active) VALUES(1,'Test',1),(2,'Withheld',0);
+    INSERT INTO data_quality_issues(horse_id,severity,issue_code,message) VALUES (2,'error','PRIVATE','hidden');
+    WITH RECURSIVE ids(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM ids WHERE n<15)
+    INSERT INTO data_quality_issues(horse_id,severity,issue_code,message) SELECT 1,'warning',printf('C%02d',n),'hidden' FROM ids`);
+  const page=await readPublicQuality(measured);assert.equal(statements,1);assert.equal(page.openIssues,15);
+  assert.deepEqual(page.severities,[{value:'warning',count:15}]);assert.equal(page.topIssueCodes.length,12);
+  assert.equal(page.topIssueCodes[11].value,'C12');assert.doesNotMatch(JSON.stringify(page),/PRIVATE|hidden/);
+  await db.exec('UPDATE horses SET is_active=0 WHERE id=1');
+  assert.equal((await readPublicQuality(measured)).openIssues,0);assert.equal(statements,2);
+});
+test('D05: incomplete or inconsistent quality reads never become a fabricated zero',async()=>{
+  for(const results of [null,[{category:'severity',value:'warning',amount:'3'}],[{category:'code',value:'P',amount:1}],[{category:'severity',value:'error',amount:'-1'}]]){
+    const db={prepare:()=>({all:async()=>({success:true,results})})};
+    await assert.rejects(readPublicQuality(db),e=>e.status===503&&e.code==='quality_summary_unavailable');
+  }
+});
 async function fixture(file=':memory:'){
   const db=openLocalSqlite(file);
   const migrations=path.join(__dirname,'../migrations');

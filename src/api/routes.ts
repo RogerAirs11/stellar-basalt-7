@@ -3,6 +3,7 @@ import { publicBrowseBatchWithLookup } from "../db/publicBrowseBatch";
 import { cursorBrowse, registryCursorConfigured } from '../registry/cursorBrowse';
 import { registryFacets } from "./modules/publicFacets";
 import { readPublicMeta } from "../db/publicMeta";
+import { readPublicQuality } from '../db/publicQuality';
 import { publicRegistryStats } from './modules/publicRegistryStats';
 import { readPublicPeoplePage } from "../db/publicPeople";
 import {horseSourceDetails} from './modules/sourceDetails';
@@ -1382,13 +1383,7 @@ async function registryAnalytics(db: D1Database): Promise<Response> {
 async function publicQualitySummary(db: D1Database): Promise<Response> {
   // Quality inputs change independently of horse counts. Never label an old
   // broad runtime summary fresh based on its legacy global stale bit.
-  const [total, severities, codes] = await db.batch([
-    db.prepare("SELECT COUNT(*) AS count FROM data_quality_issues WHERE resolved_at IS NULL AND (horse_id IS NULL OR EXISTS(SELECT 1 FROM horses qh WHERE qh.id=data_quality_issues.horse_id AND qh.deleted_at IS NULL AND qh.is_active=1))"),
-    db.prepare("SELECT severity AS value,COUNT(*) AS count FROM data_quality_issues WHERE resolved_at IS NULL AND (horse_id IS NULL OR EXISTS(SELECT 1 FROM horses qh WHERE qh.id=data_quality_issues.horse_id AND qh.deleted_at IS NULL AND qh.is_active=1)) GROUP BY severity ORDER BY count DESC"),
-    db.prepare("SELECT issue_code AS value,COUNT(*) AS count FROM data_quality_issues WHERE resolved_at IS NULL AND (horse_id IS NULL OR EXISTS(SELECT 1 FROM horses qh WHERE qh.id=data_quality_issues.horse_id AND qh.deleted_at IS NULL AND qh.is_active=1)) GROUP BY issue_code ORDER BY count DESC LIMIT 12"),
-  ]);
-  const count = Number((total.results?.[0] as { count?: number } | undefined)?.count ?? 0);
-  return json({ openIssues: count, severities: severities.results, topIssueCodes: codes.results, summarySource: "live-public-sql" });
+  return json(await readPublicQuality(db));
 }
 
 async function listPeople(db: D1Database, url: URL): Promise<Response> {
