@@ -1,0 +1,17 @@
+# D09 — compare provider generations without promotion
+
+`node scripts/db-sync.mjs status --json` makes one bounded metadata query on each explicitly configured provider. D1 is the only comparison authority. The old tool's static counts, public health approximation, hardcoded database targets and dump/apply paths have been retired. There is no automatic repair. The report never includes tokens, database addresses, per-record data, exception bodies or source hashes. The filter count subquery stops at 10,001 and marks that result incompatible. A failed replica check does not change D1 routing.
+
+Use an isolated runner and read-only credentials, injected as environment variables, not shell arguments. D1: `CLOUDFLARE_ACCOUNT_ID`, `D1_DATABASE_ID`, `CLOUDFLARE_API_TOKEN`; Supabase: `SUPABASE_PROJECT_REF`, `SUPABASE_ACCESS_TOKEN`; Turso: `TURSO_DB_URL`, `TURSO_AUTH_TOKEN`. Confirm each identity separately before use. Avoid storing management tokens in application configuration.
+
+## Explicit comparison evidence
+
+`node scripts/db-sync.mjs status --json --manifest <private-file> --observations <private-file>`
+
+Both JSON files (32 KiB maximum each) require independently approved lowercase SHA-256 digests of the exact bytes in `APPROVED_GENERATION_SHA256` and `APPROVED_OBSERVATIONS_SHA256`. Do not generate an approval from the file being checked. Neither file belongs in the public repository. Use `scripts/lib/registry-generation.mjs` as the field contract.
+
+* Manifest: `version: registry-generation-v1`, `authority: d1`, `audience: public-active-v1`, `status: published`, UTC `publishedAt` and `expiresAt` (at most one day apart), 32-hex `epoch`, nonnegative integer `publicRevision` and `watermark`, plus `projectionSha256`, `tombstoneSha256`, `algorithmSha256`. `generation` contains `horses`, `filterCounts`, `canonicalRevision`, `analyticsStale: 0`, `sourceSha256`, `analyticsSourceRevision` (sha256: prefix) and `importStatus: complete`. Source digests are normalized before comparison.
+* `providers` must have exactly `d1`, `supabase`, `turso`. Each requires approved `schemaSha256`, `opsSha256` and `identitySha256`. `identityHash` hashes the provider name, a colon and the exact identity (account/database, project reference or database hostname respectively).
+* Independent observation file: `version: registry-observations-v1`, `manifestSha256`, UTC `observedAt` no older than five minutes, and `providers` with the same keys. Per provider include `provider`, `identitySha256`, `evidenceSha256` (separately reviewed artifact), observed `schemaSha256`, `opsSha256`, `audience`, `epoch`, `publicRevision`, `watermark`, `projectionSha256`, `tombstoneSha256` and `algorithmSha256`. Use actual bounded readback evidence, never values copied from the expected manifest. The checker validates binding, not the authenticity of source records or evidence contents.
+
+Exit 1 is intentional on bare status, missing configuration, stale/unknown or differing evidence. Exit 2 is invalid input or a retired command. Exit 0 means all generation checks match; **promotionAllowed remains false**. Independent current withdrawal/consent evidence, source licensing, read eligibility for the exact operation, capacity and rollback tests remain required. Do not copy private authoritative tables into a public replica. No write retry, DDL, account upgrade, synchronization or promotion is performed here.

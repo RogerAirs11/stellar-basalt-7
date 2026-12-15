@@ -6,7 +6,6 @@ const assert = require('node:assert/strict');
 const { test, before } = require('node:test');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
 const { createHash } = require('node:crypto');
 require('./lib/register-typescript.cjs');
 const { load } = require('./lib/r104-isolated-module.cjs');
@@ -194,14 +193,42 @@ test('D08: a transient read can succeed on one replacement transport',async()=>{
   try{assert.deepEqual((await adapter.prepare('SELECT 1 AS ok').all()).results,[{ok:1}]);assert.equal(clients,2);}finally{await close(adapter);}
 });
 
-test('D09: missing and mismatched pinned stamps cannot produce a successful status',()=>{
-  const src=fs.readFileSync(path.join(root,'scripts/db-sync.mjs'),'utf8');
-  const ctx=vm.createContext({});
-  vm.runInContext(src.slice(src.indexOf('const PINNED ='),src.indexOf('const PROD_BASE'))+src.slice(src.indexOf('function stampSync('),src.indexOf('async function cmdStatus()'))+'\nthis.pins=PINNED;this.check=stampSync;',ctx);
-  assert.equal(ctx.check({reachable:true}).ok,false); assert.equal(ctx.check({reachable:true}).missing.length,7);
-  assert.equal(ctx.check({reachable:false,...ctx.pins}).ok,false);
-  assert.equal(ctx.check({reachable:true,...ctx.pins,horses:0}).ok,false);
-  assert.equal(ctx.check({reachable:true,...ctx.pins}).reason,'pinned_stamps_match_only');
+test('D09: approved generation comparison requires complete current evidence from all three providers',async()=>{
+  const {checkedManifest,checkedProofs,compareGenerations,stampRow,providers}=await import('../scripts/lib/registry-generation.mjs');
+  const now=Date.parse('2026-12-15T01:00:00Z');
+  const generation={horses:20,sourceSha256:hash('fixture'),importStatus:'complete',filterCounts:3,canonicalRevision:8,analyticsStale:0,analyticsSourceRevision:'sha256:'+hash('analytic')};
+  const proof={projectionSha256:hash('public'),tombstoneSha256:hash('removed'),algorithmSha256:hash('algorithm'),audience:'public-active-v1',publicRevision:19,epoch:'a'.repeat(32),watermark:12};
+  const targets=Object.fromEntries(providers.map(k=>[k,{identitySha256:hash(k),schemaSha256:hash(k+'schema'),opsSha256:hash(k+'ops')}]));
+  const candidate={...proof,version:'registry-generation-v1',status:'published',authority:'d1',generation,providers:targets,publishedAt:'2026-12-15T00:30:00Z',expiresAt:'2026-12-15T02:00:00Z'};
+  const bytes=Buffer.from(JSON.stringify(candidate));const m=checkedManifest(bytes,hash(bytes),now);
+  assert.throws(()=>checkedManifest(bytes,hash('wrong'),now));assert.throws(()=>checkedManifest(bytes,hash(bytes),now+3600000));
+  const valid=Object.fromEntries(providers.map(k=>[k,{identitySha256:targets[k].identitySha256,stamp:generation,proof:{...proof,...targets[k],provider:k,evidenceSha256:hash('evidence'+k)}}]));
+  const report={version:'registry-observations-v1',observedAt:new Date(now).toISOString(),manifestSha256:hash(bytes),providers:Object.fromEntries(providers.map(k=>[k,valid[k].proof]))};
+  const raw=Buffer.from(JSON.stringify(report));
+  assert.deepEqual(checkedProofs(raw,hash(raw),hash(bytes),m,now),report.providers);
+  assert.throws(()=>checkedProofs(raw,hash(raw),hash(bytes),m,now+301000));
+  assert.throws(()=>checkedProofs(raw,hash(raw),hash('other'),m,now));
+  const swapped=Buffer.from(JSON.stringify({...report,providers:{...report.providers,turso:report.providers.d1}}));
+  assert.throws(()=>checkedProofs(swapped,hash(swapped),hash(bytes),m,now));
+  assert.equal(stampRow({source_sha256:'sha256:'+hash('fixture')}).sourceSha256,hash('fixture'));
+  assert.equal(compareGenerations(valid,m,now).generationVerified,true);
+  assert.equal(compareGenerations(valid,m,now).promotionAllowed,false);
+  assert.equal(compareGenerations(valid,undefined,now).generationVerified,false);
+  assert.equal(compareGenerations({},m,now).generationVerified,false);
+  for(const name of providers)for(const bad of [null,{unreachable:true},{stamp:stampRow({})},{...valid[name],proof:null},
+    {...valid[name],stamp:{...generation,horses:0}},{...valid[name],stamp:{...generation,canonicalRevision:7}},
+    {...valid[name],stamp:{...generation,analyticsStale:1}},{...valid[name],identitySha256:hash('other')},
+    ...Object.keys(proof).map(field=>({...valid[name],proof:{...valid[name].proof,[field]:null}}))]){
+    assert.equal(compareGenerations({...valid,[name]:bad},m,now).generationVerified,false);
+  }
+});
+test('D09: status refuses missing providers and retired dump/apply shortcuts without leaking credentials',()=>{
+  const {spawnSync}=require('node:child_process');
+  for(const cmd of ['status','apply','d1-dump']){
+    const run=spawnSync(process.execPath,['scripts/db-sync.mjs',cmd,'--json'],{cwd:root,encoding:'utf8',env:{TOK:'PRIVATE_SENTINEL',TURSO_DB_URL:'https://example.invalid'}});
+    assert.equal(run.status,cmd==='status'?1:2);assert.doesNotMatch(run.stdout+run.stderr,/PRIVATE_SENTINEL|example.invalid/);
+    if(cmd==='status')assert.deepEqual(JSON.parse(run.stdout).providers.map(x=>x.state),['unconfigured','unconfigured','incompatible']);
+  }
 });
 
 test('D03: actual 8191-node ancestry bounded before materialization, shallow closure preserved',async()=>{

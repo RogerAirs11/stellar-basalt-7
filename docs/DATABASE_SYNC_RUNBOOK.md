@@ -1,4 +1,6 @@
-# Database Sync & Failover Runbook
+# Database Sync & Failover Runbook — archived
+
+**Superseded: do not execute these historical commands.** Use [generation verification](operations/generations.md). Historical provider identities, counts, commands and activation instructions below are not current. Direct dump and apply are retired. An approved comparison never grants authority to serve mutable records.
 
 > How the Horse-DB provider fleet (Cloudflare D1 · Turso · Supabase · local SQLite)
 > stays in sync, how drift is detected, and how failover is armed.
