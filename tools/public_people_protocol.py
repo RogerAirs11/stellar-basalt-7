@@ -119,6 +119,15 @@ def _hash(epoch, revision):
 
 def _plan(db, budget):
     epoch, revision, ready, audience = _state(db)
+    # Independent audit of imported/legacy SQLite copies that may lack the
+    # production CHECK or compound primary key. Never stamp ambiguous counts.
+    invalid = db.execute('''SELECT 1 FROM horse_people
+        GROUP BY horse_id,person_id,role
+        HAVING horse_id IS NULL OR person_id IS NULL OR role IS NULL
+          OR role NOT IN ('owner','breeder','importer','passport_receiver')
+          OR COUNT(*)<>1 LIMIT 1''').fetchone()
+    if invalid:
+        raise ValueError('Invalid or duplicate horse-person association')
     digest = _hash(epoch, revision)
     upserts, deletes = [], []
     current = iter(_rows(db, STORED, budget))

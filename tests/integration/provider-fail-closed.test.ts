@@ -80,6 +80,24 @@ async function errorBody(response: Response): Promise<{ code: string; message: s
 }
 
 describe("P01 fail-closed database provider checks over HTTP", () => {
+  it('serves liveness after edge admission even when the database cannot be selected',async()=>{
+    let dbReads=0,admissions=0;
+    const env={...makeEnv('bogus_mode'),DB:{prepare(){dbReads++;throw new Error('unexpected query');}},
+      PUBLIC_RATE_LIMITER:{limit:async()=>{admissions++;return {success:true};}}};
+    for(const method of ['GET','HEAD']){
+      const response=await call(env,'/api/liveness',{method});
+      expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toContain('no-store');
+      expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+      if(method==='HEAD')expect(await response.text()).toBe('');
+      else expect(await response.json()).toEqual({alive:true,databaseChecked:false});
+    }
+    expect(admissions).toBe(2);expect(dbReads).toBe(0);
+    expect((await call({...env,PUBLIC_RATE_LIMITER:undefined},'/api/liveness')).status).toBe(503);
+    expect((await call({...env,PUBLIC_RATE_LIMITER:{limit:async()=>({success:false})}},'/api/liveness')).status).toBe(429);
+    expect(dbReads).toBe(0);
+  });
+
   it("rejects an unsupported provider mode with a specific 500 instead of guessing", async () => {
     const response = await call(makeEnv("bogus_mode"), "/api/horses");
     expect(response.status).toBe(500);

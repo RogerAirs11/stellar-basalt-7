@@ -115,6 +115,29 @@ class PublicPeopleGuardTests(unittest.TestCase):
         self.assertFalse(self.db.in_transaction)
         self.assertEqual(self.db.execute('SELECT count(*) FROM registry_public_people_stats').fetchone()[0],0)
 
+    def test_invalid_or_repeated_associations_cannot_publish(self):
+        self._publish()
+        for role in ('unknown', None, 'breeder'):
+            with self.subTest(role=role):
+                self.db.execute('INSERT INTO horse_people VALUES(1,11,?)',(role,))
+                self.db.commit()
+                with self.assertRaisesRegex(ValueError,'association'):
+                    prepare(self.db,Budget())
+                self.assertIsNone(self.db.execute('SELECT 1 FROM registry_public_people_state WHERE ready_revision=revision').fetchone())
+                self.db.execute('DELETE FROM horse_people WHERE rowid=(SELECT MAX(rowid) FROM horse_people)')
+                self.db.commit()
+
+    def test_mixed_delta_replaces_only_changed_rows(self):
+        self._publish()
+        self.db.executescript('''UPDATE people SET name_latin='Changed' WHERE id=11;
+            UPDATE people SET deleted_at='withdrawn' WHERE id=10;
+            INSERT INTO people VALUES(14,'New',NULL,NULL);
+            INSERT INTO horse_people VALUES(1,14,'owner');''')
+        plan=prepare(self.db,Budget())
+        self.assertEqual((plan.upserts,plan.deletes,plan.writes),(2,1,4))
+        publish(self.db,plan,Budget())
+        self.assertEqual(self.db.execute('SELECT person_id,name_latin,horse_count FROM registry_public_people_stats ORDER BY person_id').fetchall(),[(11,'Changed',1),(14,'New',1)])
+
     def test_empty_snapshot_is_published_not_unavailable(self):
         self.db.execute('DELETE FROM people'); self.db.commit()
         plan=prepare(self.db,Budget());self.assertEqual((plan.rows,plan.writes),(0,1))

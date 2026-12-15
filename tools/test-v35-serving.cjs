@@ -159,6 +159,17 @@ test('D05: unsuccessful or overlong canonical directory replies are not an empty
     await assert.rejects(readCanonicalPublicPeoplePage({prepare(){return {bind(){return {all:async()=>result}}}}},null,false,1,0),e=>e.status===503&&e.code==='people_unavailable');
   }
 });
+test('PR05: exact checks reject contradictory results and never echo private identifiers',async()=>{
+  const fake=result=>({prepare(){return {bind(){return {all:async()=>result}}}}});
+  const row={id:1,register_no:'001',passport_no:'PRIVATE-PASSPORT',microchip_no:'PRIVATE-CHIP',raw_json:'PRIVATE-JSON'};
+  const reply=await duplicateCheck(fake({success:true,results:[row]}),url({microchip:'PRIVATE-CHIP'}),true);
+  const text=await reply.text();assert.doesNotMatch(text,/PRIVATE-|passport_no|microchip_no|raw_json/);
+  assert.equal(JSON.parse(text).blocked,true);
+  for(const result of [null,{success:1,results:[]},{success:true,results:[row,row]},
+    {success:true,results:[{...row,register_no:'1'}]},{success:true,results:[{...row,name_native:{}}]}]) {
+    await assert.rejects(duplicateCheck(fake(result),url({registerNo:'001'})),e=>e.status===503);
+  }
+});
 test('PR05: failed, missing or malformed duplicate results cannot claim a negative lookup',async()=>{
   for(const result of [{success:false,results:[]},{success:true},{success:true,results:[{id:true}]},{success:true,results:[{id:'1e0'}]},{success:true,results:[{id:'9007199254740993'}]}]){
     const db={prepare(){return {bind(){return {all:async()=>result}}}}};

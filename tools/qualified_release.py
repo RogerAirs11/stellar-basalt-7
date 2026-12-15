@@ -11,8 +11,10 @@ import zipfile
 
 if __package__:
     from .deployment_policy import ROOT, REVIEWED_CONFIG, unique, verify
+    from .peak_storage import verify_capacity
 else:
     from deployment_policy import ROOT, REVIEWED_CONFIG, unique, verify
+    from peak_storage import verify_capacity
 
 POLICY = json.loads((ROOT / 'tools/release-requirements.json').read_bytes(), object_pairs_hook=unique)
 
@@ -174,6 +176,10 @@ def bundle(path, approved, commit, candidate):
             # The production topology is not an isolated synthetic cohort.
             check(receipt['release_scope'] == 'FULL_AUTHORIZED_REGISTRY_DEMO')
             validate(receipt, commit, candidate, hashes)
+            # Require measured capacity, not only a correctly hashed PASSED label.
+            capacity_path=receipt['proofs']['peak_storage']['path']
+            check(archive.getinfo(capacity_path).file_size <= 65536)
+            verify_capacity(json.loads(archive.read(capacity_path), object_pairs_hook=unique), candidate)
             # This workflow remains demo-only. National launch requires its
             # own protected environment and independent authorization.
             check(receipt['proposal']['gate'] == 'O06')

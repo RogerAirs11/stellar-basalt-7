@@ -48,14 +48,30 @@ export async function duplicateCheck(db: D1Database, url: URL, allowPrivateIdent
 
   // A compatibility adapter may return success=false rather than throw.
   // An unsuccessful/partial lookup is not evidence that no collision exists.
+  function unavailable():never {
+    throw new HttpError(503, 'duplicate_check_unavailable', 'Duplicate checking is temporarily unavailable.');
+  }
   function checkedRows(result: {success: boolean; results?: unknown[]}, max: number): Record<string, unknown>[] {
     const idOf = (value: unknown) => (typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value))) ? Number(value) : NaN;
-    if (!result.success || !Array.isArray(result.results) || result.results.length > max ||
-        result.results.some(row => !row || typeof row !== 'object' ||
-          !Number.isSafeInteger(idOf((row as Record<string,unknown>).id)) || idOf((row as Record<string,unknown>).id) < 1)) {
-      throw new HttpError(503, 'duplicate_check_unavailable', 'Duplicate checking is temporarily unavailable.');
-    }
-    return (result.results as Record<string, unknown>[]).map(row=>({...row,id:idOf(row.id)}));
+    if (result?.success !== true || !Array.isArray(result.results) || result.results.length > max) unavailable();
+    const unique = new Set<number>();
+    return result.results.map(value=>{
+      if (!value || typeof value !== 'object' || Array.isArray(value)) unavailable();
+      const row=value as Record<string,unknown>;
+      const id=idOf(row.id);
+      if(!Number.isSafeInteger(id) || id<1 || unique.has(id)) unavailable();
+      unique.add(id);
+      // Reconstruct the public DTO rather than copying unexpected adapter fields.
+      const safe:Record<string,unknown>={id};
+      for(const field of ['name_latin','name_native','register_no','breed_desc','sex_desc']) {
+        if(row[field]!=null && typeof row[field]!=='string') unavailable();
+        safe[field]=row[field]??null;
+      }
+      const year=row.birth_year==null?null:idOf(row.birth_year);
+      if(year!==null && !Number.isSafeInteger(year)) unavailable();
+      safe.birth_year=year;
+      return safe;
+    });
   }
   const seen = new Map<number, { horse: Record<string, unknown>; reasons: string[] }>();
   const record = (row: Record<string, unknown> | null | undefined, reason: string) => {
@@ -70,7 +86,10 @@ export async function duplicateCheck(db: D1Database, url: URL, allowPrivateIdent
     // Use the existing NOCASE index for discovery AND preserve the exact
     // case-sensitive check. Never coerce a registration number to a number.
     const rows = await db.prepare("SELECT id,name_latin,name_native,register_no,birth_year,breed_desc,sex_desc FROM horses WHERE deleted_at IS NULL AND is_active=1 AND register_no=? COLLATE NOCASE AND register_no=? ORDER BY id LIMIT 10").bind(registerNo,registerNo).all();
-    for (const row of checkedRows(rows,10)) record(row, "register_no_exact");
+    for (const row of checkedRows(rows,10)) {
+      if(row.register_no!==registerNo) unavailable();
+      record(row, 'register_no_exact');
+    }
   }
   if (microchip) {
     const rows = await db.prepare("SELECT id,name_latin,name_native,register_no,birth_year,breed_desc,sex_desc FROM horses WHERE deleted_at IS NULL AND is_active=1 AND microchip_no=? ORDER BY id LIMIT 10").bind(microchip).all();
@@ -108,7 +127,7 @@ export async function duplicateCheck(db: D1Database, url: URL, allowPrivateIdent
     })
     .sort((a, b) => Number(isExact(b)) - Number(isExact(a)) || b.score - a.score || Number(a.horse.id) - Number(b.horse.id))
     .slice(0, 10);
-  return json({ query: { name, registerNo, microchip, birthYear, fatherId, motherId }, candidates, blocked });
+  return json({ query: { name, registerNo, microchip: null, birthYear, fatherId, motherId }, candidates, blocked });
 }
 
 // ---------------------------------------------------------------------------

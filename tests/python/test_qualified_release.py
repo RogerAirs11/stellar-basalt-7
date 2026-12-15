@@ -2,6 +2,8 @@ import copy
 import hashlib
 import json
 from pathlib import Path
+from datetime import datetime, timezone, timedelta
+from tools.peak_storage import evaluate_capacity, verify_capacity
 from tempfile import TemporaryDirectory
 import unittest
 import zipfile
@@ -92,16 +94,51 @@ class ReleaseEvidenceTests(unittest.TestCase):
             with self.assertRaises((ValueError, KeyError)):
                 validate(broken, self.commit, self.candidate, self.hashes)
 
+    def capacity(self):
+        return {'revision':'peak-storage-v1','candidate_artifact_sha256':self.candidate,
+                'measured_at':datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+                'providers':{name:dict(units='bytes',measurement_basis='synthetic rehearsal',quota_verified=True,
+                    physical=300000000,growth=10000000,delta=20000000,temporary=10000000,wal=5000000,restore=10000000,
+                    other_account_usage=0,database_limit=500000000,account_limit=5000000000)
+                    for name in ('d1','supabase','turso')}}
+
+    def test_storage_worksheet_rejects_omissions_wrong_units_and_stale_evidence(self):
+        doc=self.capacity()
+        self.assertEqual(verify_capacity(doc,self.candidate)['d1']['peak_bytes'],355000000)
+        for change in [lambda d:d['providers'].pop('turso'),lambda d:d['providers']['d1'].pop('wal'),
+                       lambda d:d['providers']['supabase'].update(units='MiB'),
+                       lambda d:d['providers']['turso'].update(restore=False),
+                       lambda d:d['providers']['supabase'].update(quota_verified=False),
+                       lambda d:d['providers']['d1'].update(other_account_usage=3200000000),
+                       lambda d:d['providers']['supabase'].update(database_limit=350000000),
+                       lambda d:d['providers']['turso'].update(growth=60000000),
+                       lambda d:d.update(candidate_artifact_sha256='c'*64)]:
+            invalid=copy.deepcopy(doc);change(invalid)
+            with self.assertRaises(ValueError): verify_capacity(invalid,self.candidate)
+        with self.assertRaises(ValueError):verify_capacity(doc,self.candidate,datetime.now(timezone.utc)+timedelta(days=2))
+
+    def test_storage_exact_warning_and_stop_thresholds(self):
+        doc=self.capacity()
+        for peak,stop in [(400000000,False),(450000000,True)]:
+            doc['providers']['supabase']['delta']=peak-335000000
+            result=evaluate_capacity(doc,self.candidate)['supabase']
+            self.assertTrue(result['warning']);self.assertEqual(result['stop_growth'],stop)
+            with self.assertRaises(ValueError): verify_capacity(doc,self.candidate)
+
     def test_private_zip_digest_scope_and_paths(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp)/'review.zip'
-            def run(data=b'synthetic fixture', name='proof.txt', approved=None):
+            def run(data=b'synthetic fixture', name='proof.txt', approved=None, capacity=None):
+                capacity_bytes=json.dumps(self.capacity() if capacity is None else capacity).encode()
+                self.receipt['proofs']['peak_storage'].update(path='capacity.json',sha256=hashlib.sha256(capacity_bytes).hexdigest())
                 with zipfile.ZipFile(path,'w') as archive:
+                    archive.writestr('capacity.json',capacity_bytes)
                     archive.writestr('receipt.json',json.dumps(self.receipt))
                     archive.writestr(name,data)
                 bundle(path,approved or hashlib.sha256(path.read_bytes()).hexdigest(),self.commit,self.candidate)
             run()
-            for changes in [dict(data=b'changed'),dict(name='../proof.txt'),dict(approved='0'*64)]:
+            full=self.capacity();full['providers']['supabase']['physical']=497252019
+            for changes in [dict(data=b'changed'),dict(name='../proof.txt'),dict(approved='0'*64),dict(capacity=full),dict(capacity={})]:
                 with self.assertRaises(ValueError):
                     run(**changes)
             self.receipt['release_scope']='BOUNDED_SYNTHETIC_DEMO'
