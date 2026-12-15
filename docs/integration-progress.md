@@ -128,6 +128,12 @@
 * Replaced three quality aggregate statements with one visibility-fenced materialized group pass and deterministic top twelve, returning at most 15 output rows. Synthetic SQLite fixture: 10k horses/100k issues, partial covering index, 68,580 public open issues before and after. Approx. 5,486,600 → 1,903,800 VM steps sampled every 100; 92.1 → 27.2 ms in one local run. Not a constant-cost snapshot or billing measurement. A read-only synthetic VALUES-only query on configured Turso returned correct public counts and suppressed the inactive fixture. Added actual translated quality and people queries to the disposable PostgreSQL gate. No production fallback changes.
 * Local `node --test tools/test-v35-serving.cjs` 9 passed; `python -m unittest discover -s tests/python -p test_public_summary_guards.py` 5 passed; backend-core typecheck and SQL literal checks passed (914 checked, 500 dynamic skipped). Roll back route and model together if needed; keep audience checks. Pending: exact hosted CI, primary read-model publication, scoped provider access and capacity/restore proof.
 
+## V3.5 — O03 recovery and D08 read checks after d5c832e
+
+* GitHub 49618048455 passed the PostgreSQL job including the new production-translated quality and public-people statements on isolated tables, and Atlas browser. A separate Turso read-only trial of the actual people CTE over synthetic VALUES (no private rows) passed ready, ready-empty and stale cases. Neither proves installed replica readiness. Supabase project metadata also returned 404. Verify the authorized project reference and account access before more hosted checks.
+* Replaced unlimited metadata boot retries with at most two calls per manual attempt. HTTP 429, explicit retry hints and permanent errors stop immediately. A bounded timer aborts hung requests, stale responses cannot publish, and a manual metadata retry no longer repeats session discovery. Heritage and external views show a retry control on failure. No production operations.
+* Eight-file focused Node suite 105 passed. Frontend-kit typecheck, platform, visible surfaces, Classic build parity and syntax checks passed. Full source type analysis in the sparse sandbox lacks motion/react; use exact hosted build. Revert UI and boot helper together if recovery breaks. No automated claim of complete UX, provider, or budget qualification.
+
 ## TODO / resume
 
 1. R01 open: reconcile actual Worker changes, assets, provider schemas and migration hashes, rollback and approved scope; never repurpose 0126 or assume 0128 free.

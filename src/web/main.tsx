@@ -1,4 +1,5 @@
 import {SourceNotes} from '../frontend-kit/SourceNotes';
+import {startMetadataBoot, type BootState} from '../frontend-kit/metadataBoot';
 import { HERITAGE_DECORATION } from "./assetCatalog";
 import { HeritageHeader } from "./heritage/Header";
 import { uiText, parseUiLocale, isUiRtl, legacyUiLocale, engineUiLocale, type UiLocale } from "../shared/uiLocale";
@@ -397,36 +398,28 @@ function App() {
     document.title = uiText(locale, "Equine Registry", "سامانه ثبت اسب");
     safeStorageSet("registry-locale", locale);
   }, [locale, frontendId]);
-  // R162: the boot gate depends entirely on platform/meta. A single hung or
-  // dropped request used to strand every /f/* deep link on "checking
-  // compatibility…" forever with no retry and no recovery button. Each attempt
-  // now carries its own AbortSignal (a signaled request bypasses the caching
-  // transport's dedupe, so a stuck shared promise can never poison retries),
-  // times out, and retries with bounded backoff until it lands.
   const [metaBootToken,setMetaBootToken]=useState(0);
-  useEffect(() => {
-    platform.auth.me().catch(()=>{});
-    let live=true; let attempt=0; let timer:ReturnType<typeof setTimeout>|undefined; let current:AbortController|undefined;
-    const attemptOnce=()=>{
-      if(!live)return;
-      current=new AbortController();
-      const timeout=setTimeout(()=>current?.abort(),8000);
-      platform.meta({signal:current.signal}).then(meta=>{
-        clearTimeout(timeout);
-        if(!live)return;
-        setPlatformMeta(meta);
-        if(meta.health)setHealth(meta.health);
-        else platform.health().then(setHealth).catch(()=>{});
-      }).catch(()=>{
-        clearTimeout(timeout);
-        if(!live)return;
-        attempt+=1;
-        timer=setTimeout(attemptOnce,Math.min(1500*attempt,3000));
-      });
-    };
-    attemptOnce();
-    return ()=>{live=false;if(timer)clearTimeout(timer);current?.abort();};
-  }, [platform, metaBootToken]);
+  const [boot,setBoot]=useState<BootState>({phase:'loading',retryAt:0});
+  const [wait,setWait]=useState(0);
+  useEffect(()=>{void platform.auth.me().catch(()=>{});},[platform]);
+  useEffect(()=>{
+    if(!boot.retryAt){setWait(0);return;}
+    const update=()=>setWait(Math.max(0,Math.ceil((boot.retryAt-Date.now())/1000)));
+    update();
+    const id=setInterval(()=>{update();if(Date.now()>=boot.retryAt)clearInterval(id);},1000);
+    return ()=>clearInterval(id);
+  },[boot.retryAt]);
+  useEffect(()=>startMetadataBoot(signal=>platform.meta({signal}),meta=>{
+    setPlatformMeta(meta);
+    if(meta.health)setHealth(meta.health);
+    else void platform.health().then(setHealth).catch(()=>{});
+  },setBoot),[platform,metaBootToken]);
+  const bootNotice=boot.phase==='failed' && !platformMeta ? <div className="error-card" role="status">
+    {uiText(locale,'Registry information is temporarily unavailable.','اطلاعات سامانه موقتاً در دسترس نیست.')}{' '}
+    <button disabled={wait>0 || boot.retryAt>Date.now()} onClick={()=>{if(Date.now()>=boot.retryAt)setMetaBootToken(value=>value+1);}}>
+      {uiText(locale,'Retry','تلاش دوباره')}{wait>0?` (${wait})`:''}
+    </button>
+  </div> : null;
   useEffect(() => {
     // R42 hyper-optimization: once the shell is interactive and the browser is
     // idle, prefetch the two most-visited async route chunks (stats, newsroom).
@@ -538,12 +531,13 @@ function App() {
     const compatibility=manifest?evaluateFrontendCompatibility(manifest,platformMeta):null;
     const ready=Boolean(platformMeta&&compatibility?.compatible);
     const failure=platformMeta&&compatibility&&!compatibility.compatible?compatibility.blockingIssues[0]?.message:null;
-    return <I18nProvider locale={legacyUiLocale(locale)}><>{locale === "fr" && <p className="h122-locale-preview" lang={locale} dir={isUiRtl(locale) ? "rtl" : "ltr"}>{uiText(locale, "This design currently uses English. Return to Core for your selected language.", "این رابط فعلاً انگلیسی است.")}</p>}<DemoSessionPicker platform={platform} locale={legacyUiLocale(locale)} enabled={Boolean(platformMeta?.demoAdminLoginAvailable)} userId={user?.id??null}/>{ready?<ExternalFrontendHost key={`${frontendId}:${principalScope}`} frontendId={frontendId} runtime={runtime} onRecover={()=>switchFrontend("heritage")}/>:<main className="frontend-load-state"><strong>{failure?(uiText(locale, "Frontend incompatible.", "رابط کاربری ناسازگار است.")):(uiText(locale, "Checking frontend compatibility…", "در حال بررسی سازگاری رابط کاربری…"))}</strong>{failure&&<span>{failure}</span>}{failure?<button onClick={()=>switchFrontend("heritage")}>{uiText(locale, "Return to Heritage Registry", "بازگشت به سامانه ثبت اصلی")}</button>:<button onClick={()=>setMetaBootToken(value=>value+1)}>{uiText(locale, "Retry", "تلاش دوباره")}</button>}</main>}<AssistantLauncher key={principalScope} platform={platform} locale={legacyUiLocale(locale)} pageContext={aiPageContext} variant={frontendId==="classic-registry"?"classic-registry":"default"}/><FrontendSwitcher value={frontendId} onChange={switchFrontend} platformMeta={platformMeta}/></></I18nProvider>;
+    return <I18nProvider locale={legacyUiLocale(locale)}><>{locale === "fr" && <p className="h122-locale-preview" lang={locale} dir={isUiRtl(locale) ? "rtl" : "ltr"}>{uiText(locale, "This design currently uses English. Return to Core for your selected language.", "این رابط فعلاً انگلیسی است.")}</p>}<DemoSessionPicker platform={platform} locale={legacyUiLocale(locale)} enabled={Boolean(platformMeta?.demoAdminLoginAvailable)} userId={user?.id??null}/>{ready?<ExternalFrontendHost key={`${frontendId}:${principalScope}`} frontendId={frontendId} runtime={runtime} onRecover={()=>switchFrontend("heritage")}/>:<main className="frontend-load-state">{bootNotice??<strong>{failure?(uiText(locale, "Frontend incompatible.", "رابط کاربری ناسازگار است.")):(uiText(locale, "Checking frontend compatibility…", "در حال بررسی سازگاری رابط کاربری…"))}</strong>}{failure&&<span>{failure}</span>}{(failure||bootNotice)&&<button onClick={()=>switchFrontend("heritage")}>{uiText(locale, "Return to Heritage Registry", "بازگشت به سامانه ثبت اصلی")}</button>}</main>}<AssistantLauncher key={principalScope} platform={platform} locale={legacyUiLocale(locale)} pageContext={aiPageContext} variant={frontendId==="classic-registry"?"classic-registry":"default"}/><FrontendSwitcher value={frontendId} onChange={switchFrontend} platformMeta={platformMeta}/></></I18nProvider>;
   }
   return <I18nProvider locale={locale}><HeritageMobileDockProvider route={route} navigate={navigate} enabled={tabHierarchy==="docked" && navigationLayout!=="sidebar"}><FrontendErrorBoundary frontendId="heritage" locale={locale} onRecover={()=>{history.replaceState({},"","/");location.reload()}}><div className="app-shell" data-core-area={market ? "market" : competitions ? "events" : workspaces ? "workspaces" : serviceRequests ? "services" : authPage ? "account" : newsroom ? "newsroom" : directory ? "directory" : admin ? "administration" : "registry"} data-navigation-layout={wallpaper ? "tabs" : navigationLayout} data-nav-both={!wallpaper && navigationChrome.sidebar && navigationChrome.tabs ? "1" : undefined}>
     <HeritageBackgroundStage visualAssets={parallaxVisualAssets} mode={appearanceMode} enabled={frontendId==="heritage"}/>
     <HeritageSurfaceEffectsBinder />
     <HeritageLightingOverlay />
+    {bootNotice}
     <DemoSessionPicker platform={platform} locale={legacyUiLocale(locale)} enabled={Boolean(platformMeta?.demoAdminLoginAvailable)} userId={user?.id??null}/>
     <HeritageHeader health={health} route={route} navigate={navigate} locale={locale} setLocale={setLocale} user={user} navigationLayout={navigationLayout} navigationTabs={navigationChrome.tabs} showAppearanceTools={appearanceAdmin} />
     <div className="h102-workspace">

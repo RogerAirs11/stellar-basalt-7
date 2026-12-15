@@ -10,6 +10,27 @@ const {duplicateCheck}=load('src/api/modules/registryExtras.ts',{'../../auth/gua
 const {sqliteSqlToPostgres}=require('../src/db/sqliteSqlToPostgres.ts');
 const {classifyApiRateLimit}=require('../src/security/classify.ts');
 const {readPublicQuality}=require('../src/db/publicQuality.ts');
+const {startMetadataBoot}=require('../src/frontend-kit/metadataBoot.ts');
+const {PlatformClientError}=require('../src/frontend-kit/errors.ts');
+test('O03: metadata boot stops on denials, honors Retry-After and never loops on outages',async()=>{
+  for(const [status,retry,attempts] of [[429,7,1],[403,undefined,1],[503,10,1],[503,undefined,2],[0,undefined,2]]){
+    let calls=0;const start=Date.now();let stop;
+    const result=await new Promise(resolve=>{
+      stop=startMetadataBoot(async()=>{calls++;throw new PlatformClientError(status,'test','private',{retry_after_seconds:retry})},()=>assert.fail('not ready'),s=>{if(s.phase==='failed')resolve(s)},200,1);
+    });
+    stop();assert.equal(calls,attempts);assert.ok(result.retryAt>=start+(retry??0)*1000);assert.doesNotMatch(JSON.stringify(result),/private/);
+  }
+});
+test('O03: a stalled metadata transport cannot poison its retry or repaint after cleanup',async()=>{
+  const calls=[],values=[];let late,stop;
+  await new Promise(resolve=>{
+    stop=startMetadataBoot(signal=>{calls.push(signal);return calls.length===1?new Promise(done=>late=done):Promise.resolve('fresh')},v=>{values.push(v);resolve()},()=>{},15,1);
+  });
+  stop();late('old');await new Promise(setImmediate);
+  assert.equal(calls.length,2);assert.equal(calls[0].aborted,true);assert.deepEqual(values,['fresh']);
+  const cancel=startMetadataBoot(async()=>{assert.fail('cancelled before request')},()=>assert.fail('stale paint'),()=>{});
+  cancel();await new Promise(setImmediate);
+});
 test('D05: quality uses one public projection, counts beyond the top 12 and reflects withdrawal',async()=>{
   const db=await fixture();let statements=0;
   const measured={prepare(q){statements++;return db.prepare(q)}};
