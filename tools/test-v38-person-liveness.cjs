@@ -2,7 +2,18 @@
  * control-flow with explicit dependency doubles. No hosted claims. */
 const {test}=require('node:test');const assert=require('node:assert/strict');
 const fs=require('node:fs');const path=require('node:path');const os=require('node:os');
-require('./lib/register-typescript.cjs');const {load}=require('./lib/r104-isolated-module.cjs');
+require('./lib/register-typescript.cjs');
+const {load}=require('./lib/r104-isolated-module.cjs');
+test('O03: local browser start polls Worker liveness, rejects shell HTML and does not claim data readiness',async()=>{
+  const {demoResponding}=await import('../scripts/lib/demo-liveness.mjs');
+  const base='http://127.0.0.1:3000';let calls=0;
+  const transport=response=>async(url,init)=>{calls++;assert.equal(url.pathname,'/api/liveness');assert.equal(init.redirect,'error');assert.equal(init.cache,'no-store');return response;};
+  assert.equal(await demoResponding(base,transport(Response.json({alive:true,databaseChecked:false}))),true);
+  for(const response of [new Response('<html></html>'),Response.json({ok:true}),Response.json({alive:true,databaseChecked:true}),Response.json({}, {status:429})]){
+    assert.equal(await demoResponding(base,transport(response)),false);
+  }
+  await assert.rejects(demoResponding('https://example.invalid',transport(null)));assert.equal(calls,5);
+});
 const {openLocalSqlite}=require('../src/db/localSqlite.ts');
 const {readPublicPersonProfile,PUBLIC_PERSON_PROFILE_SQL}=require('../src/db/publicPersonProfile.ts');
 const {sqliteSqlToPostgres}=require('../src/db/sqliteSqlToPostgres.ts');

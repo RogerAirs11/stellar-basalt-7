@@ -13,7 +13,9 @@ import { createRequire } from "node:module";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const root = "/home/z/my-project/repos/horse-registry";
+import {fileURLToPath} from 'node:url';
+import {demoResponding} from './lib/demo-liveness.mjs';
+const root = fileURLToPath(new URL('../',import.meta.url));
 const OUT = join(root, "review-r120", "evidence-local", "retro-mobile");
 mkdirSync(OUT, { recursive: true });
 
@@ -40,12 +42,12 @@ const base = "http://127.0.0.1:3000";
 let ready = false;
 for (let i = 0; i < 90; i++) {
   await new Promise(r => setTimeout(r, 2000));
-  try { const res = await fetch(`${base}/api/health`); if (res.ok) { const b = await res.json(); if (b.ok) { ready = true; break; } } } catch {}
+  try { if(await demoResponding(base)){ ready=true; break; } } catch {}
 }
 if (!ready) { console.error("demo server did not become ready:\n" + serverLog.slice(-2000)); process.exit(2); }
-console.log("[demo] server ready");
+console.log('[demo] Worker responding; registry checks follow');
 
-const playwrightModule = createRequire("/home/z/package.json")("playwright");
+const playwrightModule = createRequire(import.meta.url)('playwright');
 const browser = await playwrightModule.chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 390, height: 900 }, reducedMotion: "reduce" });
 await context.addInitScript(() => {

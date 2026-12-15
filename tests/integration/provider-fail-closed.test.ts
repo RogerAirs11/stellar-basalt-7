@@ -22,7 +22,7 @@ const worker = workerDefault as unknown as {
 
 const ORIGIN = "https://registry.example";
 
-function makeDb(): D1Database {
+function makeDb(omitCount = false): D1Database {
   interface Builder {
     sql: string;
     args: unknown[];
@@ -45,7 +45,8 @@ function makeDb(): D1Database {
   return {
     prepare: (sql: string) => makeBuilder(sql, []),
     batch: async (statements: Array<{ sql: string; args: unknown[] }>) =>
-      statements.map(() => ({ results: [], success: true, meta: { changes: 1 } })),
+      // An empty registry still produces one SQL aggregate row with count 0.
+      statements.map(({sql}) => ({ results: !omitCount && /\bAS count\b/i.test(sql) ? [{count:0}] : [], success: true, meta: { changes: 1 } })),
   } as unknown as D1Database;
 }
 
@@ -181,6 +182,16 @@ describe("P01 fail-closed database provider checks over HTTP", () => {
     const unconfigured = await call(makeEnv(undefined), "/api/horses");
     expect(unconfigured.status, "undefined").toBe(503);
     expect((await errorBody(unconfigured)).code).toBe("supabase_not_configured");
+  });
+
+  it('distinguishes a genuine empty registry from an absent count result over HTTP', async () => {
+    const env=makeEnv('d1_only');
+    const ready=await call(env,'/api/horses');
+    expect(ready.status).toBe(200);
+    expect(await ready.json()).toMatchObject({rows:[],total:0,nextOffset:null});
+    const broken=await call({...env,DB:makeDb(true)},'/api/horses');
+    expect(broken.status).toBe(503);
+    expect((await errorBody(broken)).code).toBe('registry_browse_unavailable');
   });
 
   it("never silently substitutes a mock or a different source of truth", async () => {

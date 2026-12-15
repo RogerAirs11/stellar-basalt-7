@@ -113,5 +113,5 @@ export async function readCanonicalPublicPeoplePage(db: D1Database, like: string
     ORDER BY (CASE WHEN COALESCE(TRIM(p.name_latin),'')<>'' OR COALESCE(TRIM(p.name_native),'')<>'' THEN 0 ELSE 1 END),horse_count DESC,p.name_latin COLLATE NOCASE,p.id
     LIMIT ? OFFSET ?
   `).bind(...(like ? [like,like] : []), limit, offset).all<PublicPeopleRow>();
-  return publicPeopleRows(checkedReadRows(result, limit, 'people_unavailable')); 
+  return publicPeopleRows(checkedReadRows(result, limit, 'people_unavailable'));
 }

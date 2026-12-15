@@ -16,7 +16,9 @@ import { createRequire } from "node:module";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const root = "/home/z/my-project/repos/horse-registry";
+import {fileURLToPath} from 'node:url';
+import {demoResponding} from './lib/demo-liveness.mjs';
+const root = fileURLToPath(new URL('../',import.meta.url));
 const OUT = join(root, "review-r122", "evidence", "core-ui-browser");
 mkdirSync(OUT, { recursive: true });
 
@@ -44,8 +46,7 @@ const ready = await new Promise((resolve, reject) => {
   const deadline = Date.now() + 120_000;
   const poll = async () => {
     try {
-      const response = await fetch(`${base}/api/health`);
-      if (response.ok) return resolve(true);
+      if (await demoResponding(base)) return resolve(true);
     } catch {}
     if (Date.now() > deadline) return reject(new Error(`demo server not ready in 120s:\n${serverLog.slice(-2000)}`));
     setTimeout(poll, 1000);
@@ -55,7 +56,7 @@ const ready = await new Promise((resolve, reject) => {
 if (!ready) throw new Error("demo server failed to start");
 
 const require = createRequire(import.meta.url);
-const { chromium } = require("/home/z/.npm-global/lib/node_modules/playwright");
+const { chromium } = require('playwright');
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 const page = await context.newPage();

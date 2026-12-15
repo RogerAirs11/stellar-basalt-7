@@ -56,4 +56,3 @@ export function registryHorseDeepPageSelectSql(plan: RegistryQueryPlan): string 
     ${registryHorseProjectionSql("FROM page_ids page CROSS JOIN horses h ON h.id=page.id")}
     ORDER BY ${plan.sortSql} ${plan.directionSql}, h.id ASC`;
 }
-

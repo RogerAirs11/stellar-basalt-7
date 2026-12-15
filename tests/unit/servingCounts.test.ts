@@ -57,7 +57,9 @@ describe("serving counters and DB-scoped request coalescing", () => {
     const db = await openRealDatabase();
     await db.exec("INSERT INTO horses(id,name_latin) VALUES(1,'synthetic'); INSERT INTO horse_search_source(horse_id) VALUES(1)");
     await db.exec(install);
-    const payload = JSON.stringify({ runtimeSummary: { stats: { horses: 999, searchRows: 999 } } });
+    // Give the decoder every required counter so this exercises a genuine
+    // parity mismatch, not the separate malformed-summary path below.
+    const payload = JSON.stringify({ runtimeSummary: { stats: { horses: 999, searchRows: 999, people: 0, openQualityIssues: 0 } } });
     await db.prepare(`INSERT INTO analytics_snapshots(key,schema_version,algorithm_version,source_revision,source_horse_count,generated_at,payload_json)
       VALUES('registry-runtime','test','test','fixture',999,CURRENT_TIMESTAMP,?)`).bind(payload).run();
     await db.exec("UPDATE registry_state SET analytics_stale=0,analytics_source_revision='fixture'");
@@ -72,5 +74,10 @@ describe("serving counters and DB-scoped request coalescing", () => {
     expect(meta.stats.horses).toBe(1); expect(meta.health.horses).toBe(1);
     expect(meta.snapshotStale).toBe(true); expect(meta.health.snapshotStale).toBe(true);
     expect(metaResponse.headers.get("x-registry-snapshot-stale")).toBe("1");
+
+    await db.prepare("UPDATE analytics_snapshots SET payload_json=? WHERE key='registry-runtime'")
+      .bind(JSON.stringify({runtimeSummary:{stats:{horses:1,searchRows:1}}})).run();
+    const malformed = await routeApi(new Request('https://registry.test/api/health'), {DB:db, APP_ENV:'production'} as Env);
+    expect(await malformed.json()).toMatchObject({horses:1,searchRows:1,analyticsCountParity:null,analyticsReady:false,snapshotStale:true});
   });
 });
