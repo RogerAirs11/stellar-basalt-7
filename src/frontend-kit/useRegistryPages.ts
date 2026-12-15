@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import {firstPage,nextPage,previousPage} from './cursorTrail';
 import type { PlatformClient, RegistryBrowseParams } from '../contracts/platform';
 import { useLatestAsyncValue } from './useLatestAsyncValue';
 import { isPlatformClientError } from './errors';
@@ -10,12 +11,12 @@ type Registry = PlatformClient['registry'];
 export function useRegistryPages(browse: Registry['browse'], cursorPage: Registry['cursorPage'], params: RegistryBrowseParams, enabled: boolean, fa: boolean, debounceMs = 0) {
   const query = enabled ? asCursorQuery(params) : null;
   const key = JSON.stringify([params,!!query]);
-  const [stack,setStack] = useState({key,browse,cursorPage,cursors:['']});
+  const [stack,setStack] = useState(()=>({key,browse,cursorPage,trail:firstPage()}));
   // Reset synchronously. Returning to an old filter must not resurrect its cursor.
-  const current = stack.key===key && stack.browse===browse && stack.cursorPage===cursorPage ? stack : {key,browse,cursorPage,cursors:['']};
+  const current = stack.key===key && stack.browse===browse && stack.cursorPage===cursorPage ? stack : {key,browse,cursorPage,trail:firstPage()};
   if (current!==stack) setStack(current);
-  const trail = current.cursors;
-  const cursor = trail[trail.length-1];
+  const trail = current.trail;
+  const cursor = trail.tokens[trail.tokens.length-1];
   const [attempt,setAttempt] = useState(0);
   const result = useLatestAsyncValue(async signal=>{
     if (debounceMs > 0) {
@@ -29,7 +30,9 @@ export function useRegistryPages(browse: Registry['browse'], cursorPage: Registr
     }
     try {
       if (!query) return await browse(params,{signal});
-      return await cursorPage({...query,cursor:cursor||undefined},{signal});
+      const page=await cursorPage({...query,cursor:cursor||undefined},{signal});
+      if(page.nextCursor && trail.tokens.includes(page.nextCursor))throw Error('Repeated continuation');
+      return page;
     } catch (cause) {
       if (isPlatformClientError(cause)) {
         if (cause.status===409) throw Error(fa?'صفحه منقضی شده یا فهرست تغییر کرده است. از ابتدا شروع کنید.':'The registry changed or this page expired. Start from the first page.');
@@ -40,9 +43,10 @@ export function useRegistryPages(browse: Registry['browse'], cursorPage: Registr
   },[browse,cursorPage,key,cursor,attempt,debounceMs,fa]);
   const next = result.data && 'nextCursor' in result.data ? result.data.nextCursor : null;
   return {
-    ...result, cursorMode:!!query, pageNumber:trail.length, canNext:!!next,
-    next:()=>{if(next)setStack({...current,cursors:[...trail,next]});},
-    previous:()=>{if(trail.length>1)setStack({...current,cursors:trail.slice(0,-1)});},
-    restart:()=>{setStack({...current,cursors:['']});setAttempt(n=>n+1);},
+    ...result, cursorMode:!!query, pageNumber:trail.page, canNext:!!next,
+    atHistoryBoundary:trail.page>1 && trail.tokens.length===1,
+    next:()=>{if(next)setStack({...current,trail:nextPage(trail,next)});},
+    previous:()=>{if(trail.tokens.length>1)setStack({...current,trail:previousPage(trail)});},
+    restart:()=>{setStack({...current,trail:firstPage()});setAttempt(n=>n+1);},
   };
 }

@@ -571,7 +571,7 @@ function App() {
       : wallpaper ? <WallpaperView navigate={navigate} />
       : deskSubmit ? <HorseSubmissionPage platform={platform} platformMeta={platformMeta} user={user} permissions={permissions} navigate={navigate} />
       : desk ? <RegistryDeskPage platform={platform} platformMeta={platformMeta} user={user} permissions={permissions} navigate={navigate} />
-      : browse ? <BrowsePage navigate={navigate} health={health} platform={platform} platformMeta={platformMeta} user={user} permissions={permissions} />
+      : browse ? <BrowsePage key={principalScope} navigate={navigate} health={health} platform={platform} platformMeta={platformMeta} user={user} permissions={permissions} />
       : <SearchPage navigate={navigate} health={health} platform={platform} />}
       </React.Suspense>}
       </div>
@@ -735,6 +735,9 @@ function BrowsePage({navigate,health,platform,platformMeta,user,permissions}:{na
   // is what the table and the phone cards actually render.
   const [rows,setRows]=useState<Horse[]>([]);
   const registryQueryKeyRef=useRef("");
+  const resetWindow=useRef(false);
+  const [windowStart,setWindowStart]=useState(0);
+  const pendingMore=useRef(false);
   const [facets,setFacets]=useState<RegistryFacetsResponse|null>(null);
   const [facetsUnavailable,setFacetsUnavailable]=useState(false);
   const [facetBreed,setFacetBreed]=useState(()=>initialUrl.breed);
@@ -805,13 +808,28 @@ function BrowsePage({navigate,health,platform,platformMeta,user,permissions}:{na
     // query) or APPENDS the next page (same query, larger offset). The query
     // key is cleared by popstate so back/forward always replaces.
     const queryKey=smartMode?`smart:${appliedFilter}`:JSON.stringify({f:appliedFilter,p:registryParams});
-    const isNextPage=(signedPage?!!token:offset>0)&&registryQueryKeyRef.current===queryKey;
+    const continuing=(signedPage?!!token:offset>0)&&registryQueryKeyRef.current===queryKey;
+    const newWindow=continuing && resetWindow.current;
+    const isNextPage=continuing && !newWindow;
+    resetWindow.current=false;
+    pendingMore.current=false;
+    if(!continuing)setWindowStart(0);
     if(!isNextPage){setData(null);setRows([]);}
     registryQueryKeyRef.current=queryKey;
     setAppending(isNextPage);
     const absorb=(next:BrowseResponse)=>{
       if(controller.signal.aborted)return;
       setData(next);
+      if(newWindow) {
+        requestAnimationFrame(()=>{
+          if(controller.signal.aborted)return;
+          const heading=document.querySelector<HTMLElement>('.table-subbar');
+          heading?.focus({preventScroll:true});
+          heading?.scrollIntoView?.({block:'start'});
+          const table=document.querySelector<HTMLElement>('.table-scroll:has(.registry-table)');
+          if(table)table.scrollTop=0;
+        });
+      }
       setRows(previous=>{
         if(!isNextPage)return next.rows;
         const seen=new Set(previous.map(row=>row.id));
@@ -872,12 +890,18 @@ function BrowsePage({navigate,health,platform,platformMeta,user,permissions}:{na
   // direction so the first click is never a surprise empty-feeling tail.
   const applySortChoice=(next:RegistrySort)=>{if(smartMode)return;setSort(next);setDir(next==="importance"||next==="year"?"desc":"asc");setOffset(0)};
   const canLoadMore=!smartMode&&!loading&&!error&&!!data?.rows.length&&(signedPage?!!data.nextCursor:data.nextOffset!=null&&rows.length<(data.total??Infinity));
+  // Keep at most ten pages mounted. A full window advances only on explicit
+  // activation, never because a sentinel remained visible during a repaint.
+  const windowFull=rows.length>=10*(data?.limit??50);
   const loadMore=useCallback(()=>{
-    if(!canLoadMore||loading)return;
+    if(!canLoadMore||loading||pendingMore.current)return;
+    pendingMore.current=true;
+    resetWindow.current=windowFull;
+    if(windowFull)setWindowStart(start=>start+rows.length);
     if(signedPage && data?.nextCursor)setContinuation({scope:signedPage,token:data.nextCursor,attempt:0});
     else if(!signedPage)setOffset(data?.nextOffset??offset);
-  },[canLoadMore,loading,data?.nextOffset,data?.nextCursor,offset,signedPage]);
-  useEffect(()=>{loadMoreRef.current=loadMore},[loadMore]);
+  },[canLoadMore,loading,data?.nextOffset,data?.nextCursor,offset,signedPage,windowFull,rows.length]);
+  useEffect(()=>{loadMoreRef.current=windowFull?()=>{}:loadMore;return()=>{loadMoreRef.current=()=>{};};},[loadMore,windowFull]);
   const [appending,setAppending]=useState(false);
   const updateAdvanced=(key:keyof AdvancedRegistrySearch,value:string)=>{setAdvanced(current=>({...current,[key]:value}));setOffset(0)};
   const clearAdvanced=()=>{setAdvanced({...EMPTY_ADVANCED_REGISTRY_SEARCH});setOffset(0)};
@@ -969,7 +993,7 @@ function BrowsePage({navigate,health,platform,platformMeta,user,permissions}:{na
           </section>
         </aside>
       </>,document.body)}
-      <div className="table-subbar"><span>{smartMode?<>{t("browse.smartFiltering")} <strong dir="auto">“{appliedFilter}”</strong></>:<>{t("browse.showing")}</>}</span><span>{smartMode?t("browse.sameEngine"):t("browse.openHint")}</span></div>
+      <div className="table-subbar" tabIndex={-1}><span>{smartMode?<>{t("browse.smartFiltering")} <strong dir="auto">“{appliedFilter}”</strong></>:<>{t("browse.showing")}</>}</span><span>{smartMode?t("browse.sameEngine"):t("browse.openHint")}</span></div>
       {error&&<div className="error-card" role="alert">{error} {signedPage&&<button type="button" className="ghost" onClick={()=>setContinuation(prev=>({scope:signedPage,token:'',attempt:prev.attempt+1}))}>{locale==='fa'?'شروع مجدد':'Restart'}</button>}</div>}
       <div className="table-scroll"><table className="registry-table"><thead><tr><th className="sticky-name">{sortLabel("name",t("col.horse"))}</th>{visibleColumns.has("aka")&&<th className="cell-aka">{t("col.aka")}</th>}{smartMode&&<th className="cell-match">{t("col.match")}</th>}{visibleColumns.has("year")&&<th className="cell-year">{sortLabel("year",t("col.year"))}</th>}{visibleColumns.has("sex")&&<th className="cell-sex">{sortLabel("sex",t("col.sex"))}</th>}{visibleColumns.has("breed")&&<th className="cell-breed">{sortLabel("breed",t("col.breed"))}</th>}{visibleColumns.has("place")&&<th className="cell-place">{sortLabel("place",t("col.place"))}</th>}{visibleColumns.has("sire")&&<th className="cell-sire">{t("col.sire")}</th>}{visibleColumns.has("dam")&&<th className="cell-dam">{t("col.dam")}</th>}{visibleColumns.has("register")&&<th className="cell-register">{t("col.register")}</th>}{visibleColumns.has("microchip")&&<th className="cell-microchip">{t("col.microchip")}</th>}</tr></thead><tbody>{rows.map(h=>{const sex=registrySexKind(h.sex_desc);const life=horseLifecycleState(h.is_active,h.is_dead);const breed=breedEncoding(h.breed_desc,locale);const coat=coatColorEncoding(h.color_desc,locale);return <tr key={h.id} data-href={`/horse/${h.id}`} className={`sex-${sex} life-${life} registry-row-clickable`} onClick={()=>navigate(`/horse/${h.id}`)} onDoubleClick={()=>navigate(`/horse/${h.id}`)}><td className="sticky-name cell-name"><button className="table-name" onClick={()=>navigate(`/horse/${h.id}`)}><span className="table-name-primary" dir="auto">{life!=='active'?<i className={`enc-life-dot enc-life-${life}`} title={horseLifecycleLabel(life,locale)} aria-label={horseLifecycleLabel(life,locale)}></i>:null}<span className="horse-dot"></span><b>{primaryHorseName(h,locale)}</b></span>{(h.owner_name_native||h.owner_name)&&<small className="table-owner" dir="auto"><span className="table-owner-label">{t("table.owner")}</span>{locale==='fa'?(h.owner_name_native||h.owner_name):(h.owner_name||h.owner_name_native)}</small>}</button></td>{visibleColumns.has("aka")&&<td dir="auto" className="cell-aka">{secondaryHorseName(h,locale)||"—"}</td>}{smartMode&&<td className="cell-match">{h.matched_by?.length?<span className="table-match" title={h.matched_by.join(", ")}>≈ {h.matched_by.slice(0,2).map(x=>x.replaceAll("-"," ")).join(" · ")}</span>:"—"}</td>}{visibleColumns.has("year")&&<td className="cell-year">{year(h.birth_year)}</td>}{visibleColumns.has("sex")&&<td className="cell-sex"><span className={`sex-badge ${sex}`}>{horseSexSymbol(sex)} {sexLabel(h.sex_desc,locale)}</span></td>}{visibleColumns.has("breed")&&<td dir="auto" className="cell-breed">{h.breed_desc?<><i className={`enc-swatch enc-swatch-xs${coat?"":" enc-swatch-unknown"}`} aria-hidden="true" style={coat?({"--enc-swatch":coat.swatch,"--enc-swatch-alt":coat.swatchAlt??coat.swatch} as React.CSSProperties):undefined}></i><span className={breed?`enc-breed-text enc-breed-${breed.tone}`:undefined}>{breed?breed.label:localizedControlledValue(h.breed_desc,locale,"breed")}</span></>:"—"}</td>}{visibleColumns.has("place")&&<td dir="auto" className="cell-place">{h.birth_place_desc||"—"}</td>}{visibleColumns.has("sire")&&<td dir="auto" className="cell-sire">{h.father_name||h.father_id||"—"}</td>}{visibleColumns.has("dam")&&<td dir="auto" className="cell-dam">{h.mother_name||h.mother_id||"—"}</td>}{visibleColumns.has("register")&&<td dir="auto" className="cell-register">{h.register_no||"—"}</td>}{visibleColumns.has("microchip")&&<td dir="ltr" className="cell-microchip">{h.microchip_no||"—"}</td>}</tr>;})}</tbody></table>{loading&&<div className="table-loading">{t("browse.searching")}…</div>}{!loading&&rows.length===0&&<div className="empty-state"><strong>{t("browse.none")}</strong><span>{t("browse.noneHint")}</span></div>}<div className="registry-load-more-sentinel" aria-hidden="true"></div></div>
       <div className="mobile-registry-list">{rows.map(h=>{const sex=registrySexKind(h.sex_desc);const life=horseLifecycleState(h.is_active,h.is_dead);const coat=coatColorEncoding(h.color_desc,locale);const breed=breedEncoding(h.breed_desc,locale);return <button key={h.id} data-href={`/horse/${h.id}`} className={`mobile-registry-card sex-${sex} life-${life}`} onClick={()=>navigate(`/horse/${h.id}`)} title={life!=="active"?horseLifecycleLabel(life,locale):undefined}><span className="mobile-horse-accent" aria-hidden="true"></span><span className="mobile-card-head"><span className="mobile-card-title"><strong dir="auto">{primaryHorseName(h,locale)}</strong>{secondaryHorseName(h,locale)&&<small className="mobile-native" dir="auto">{secondaryHorseName(h,locale)}</small>}{(h.owner_name_native||h.owner_name)&&<small className="mobile-owner" dir="auto"><span className="table-owner-label">{t("table.owner")}</span>{locale==='fa'?(h.owner_name_native||h.owner_name):(h.owner_name||h.owner_name_native)}</small>}</span><span className="mobile-card-id">{smartMode&&h.matched_by?.length?<small className="mobile-match" title={h.matched_by.join(", ")}>≈ {h.matched_by.slice(0,2).map(x=>x.replaceAll("-"," ")).join(" · ")}</small>:null}<b dir="ltr">#{n(h.id)}</b></span></span><span className="mobile-card-chips"><span className={`enc-chip enc-sex-${sex}`}>{horseSexSymbol(sex)} {sexLabel(h.sex_desc,locale)}</span>{h.birth_year?<span className="enc-chip enc-chip-year">{year(h.birth_year)}</span>:null}{breed?<span className={`enc-chip enc-chip-breed ${breed.className}`}><i className="enc-dot" aria-hidden="true"></i>{breed.label}</span>:h.breed_desc?<span className="enc-chip enc-chip-breed"><i className="enc-dot" aria-hidden="true"></i><span dir="auto">{localizedControlledValue(h.breed_desc,locale,"breed")}</span></span>:null}{coat?<span className="enc-chip enc-chip-coat"><i className="enc-swatch" aria-hidden="true" style={{"--enc-swatch":coat.swatch,"--enc-swatch-alt":coat.swatchAlt??coat.swatch} as React.CSSProperties}></i>{coat.label}</span>:h.color_desc?<span className="enc-chip enc-chip-coat"><i className="enc-swatch enc-swatch-unknown" aria-hidden="true"></i><span dir="auto">{localizedControlledValue(h.color_desc,locale,"color")}</span></span>:null}{life!=="active"?<span className={`enc-chip enc-chip-life enc-life-${life}`}>{horseLifecycleGlyph(life)} {horseLifecycleLabel(life,locale)}</span>:null}</span><span className="mobile-lineage"><span className="mobile-lineage sire"><small className="tone-sire">{t("result.sire")}</small><b dir="auto">{localizedParentName(h,"father",locale)||t("result.unknown")}</b></span><span className="mobile-lineage dam"><small className="tone-dam">{t("result.dam")}</small><b dir="auto">{localizedParentName(h,"mother",locale)||t("result.unknown")}</b></span></span></button>})}{loading&&!appending&&<div className="table-loading mobile-loading">{t("browse.searching")}…</div>}{!loading&&rows.length===0&&<div className="empty-state"><strong>{t("browse.none")}</strong><span>{t("browse.noneHint")}</span></div>}<div className="registry-load-more-sentinel" aria-hidden="true"></div></div>
@@ -977,8 +1001,9 @@ function BrowsePage({navigate,health,platform,platformMeta,user,permissions}:{na
           pages as the reader scrolls; this slim bar only reports progress and
           offers the explicit keyboard path. */}
       <div className="table-pager registry-load-more" aria-live="polite">
-        <span className="pager-range">{smartMode?`${n(rows.length)} ${t("browse.bestMatches")}`:signedPage?`${n(rows.length)} ${locale==='fa'?'پرونده بارگذاری‌شده':'records loaded'}`:data&&data.total?<>{"\u200e"}{n(Math.min(rows.length,data.total))} {t("browse.of")} {n(data.total)} {t("browse.horses")}{loading&&appending?` · ${t("browse.searching")}…`:""}</>: `0 ${t("browse.records")}`}</span>
-        {canLoadMore&&!appending&&<button type="button" className="ghost pager-button registry-more-button" onClick={loadMore}>{t("browse.loadMore")}</button>}
+        <span className="pager-range">{smartMode?`${n(rows.length)} ${t("browse.bestMatches")}`:signedPage?`${n(rows.length)} ${locale==='fa'?'پرونده بارگذاری‌شده':'records loaded'}`:data&&data.total?<>{"\u200e"}{n(Math.min(windowStart+rows.length,data.total))} {t("browse.of")} {n(data.total)} {t("browse.horses")}{loading&&appending?` · ${t("browse.searching")}…`:""}</>: `0 ${t("browse.records")}`}</span>
+        {windowStart>0&&!loading&&<button type="button" className="ghost pager-button" onClick={()=>{setOffset(0);setContinuation(prev=>({...prev,token:'',attempt:prev.attempt+1}));}}>{locale==='fa'?'شروع از ابتدا':'Back to first records'}</button>}
+        {canLoadMore&&!appending&&<button type="button" className="ghost pager-button registry-more-button" onClick={loadMore}>{windowFull?(locale==='fa'?'نمایش مجموعه بعدی':'Show next set'):t("browse.loadMore")}</button>}
       </div>
     </section>
   </main>;

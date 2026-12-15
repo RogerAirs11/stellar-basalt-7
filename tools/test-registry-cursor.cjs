@@ -5,6 +5,16 @@ const path=require('node:path');
 require('./lib/register-typescript.cjs');
 const {openLocalSqlite}=require('../src/db/localSqlite.ts');
 const {cursorBrowse,registryCursorConfigured}=require('../src/registry/cursorBrowse.ts');
+test('F04: 4000 signed pages retain 64 tokens, keep absolute position and restart without invented offsets',()=>{
+  const {firstPage,nextPage,previousPage}=require('../src/frontend-kit/cursorTrail.ts');
+  let trail=firstPage();
+  for(let i=2;i<=4000;i++)trail=nextPage(trail,'signed-'+i);
+  assert.equal(trail.page,4000);assert.equal(trail.tokens.length,64);
+  assert.equal(nextPage(trail,'signed-3999'),trail);
+  for(let i=0;i<63;i++)trail=previousPage(trail);
+  assert.deepEqual(trail,{page:3937,tokens:['signed-3937']});
+  assert.equal(previousPage(trail),trail);assert.deepEqual(firstPage(),{page:1,tokens:['']});
+});
 test('cursor availability is explicit: unconfigured production, replicas and short keys are not eligible',()=>{
   const env={APP_ENV:'production'};
   assert.equal(registryCursorConfigured(env),false);
@@ -36,7 +46,10 @@ test('Classic: native registry pages use shared transport, preserve legacy filte
   const buttons={};const root={innerHTML:'',querySelector(key){return buttons[key]??=(key==='[data-cursor-nav]'?this:{focus(){}})},append(){}};
   const previous=global.document;global.document={createElement:()=>({})};
   try{
+    state.facets={snapshotStale:true};
     await view.renderRegistry(root);
+    assert.match(root.innerHTML,/Filter options may be out of date/);
+    assert.doesNotMatch(root.innerHTML,/exact live fallback/);
     assert.match(root.innerHTML,/on this page/);assert.doesNotMatch(root.innerHTML,/NaN|of null/);
     assert.equal(buttons['[data-prev]'].disabled,true);assert.equal(buttons['[data-next]'].disabled,false);
     expired=true;buttons['[data-next]'].onclick();await new Promise(setImmediate);

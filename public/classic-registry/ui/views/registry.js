@@ -35,7 +35,7 @@ export async function renderRegistry(root, trail=[''], page=1) {
     const data = scope ? await cursorPage({...scope,cursor:trail.at(-1)||undefined},{signal}) : await api(`/api/horses?${q}`,{signal});
     if(active!==controller)return;
     root.innerHTML = `${pageHead(t("registry"), t("registryIntro"), `${state.auth.permissions.includes("registry.export")?`<button class="btn" data-action="registry-export">${esc(t("export"))}</button>`:""}`)}
-      ${state.facets?.snapshotStale?`<div class="notice warn">${esc(L3("Derived facet snapshot is stale; the platform is serving an exact live fallback for authoritative results.","\u0646\u0645\u0627\u06cc \u0641\u0633\u062a\u200c\u0647\u0627\u06cc \u0645\u0634\u062a\u0642\u200c\u0634\u062f\u0647 \u0642\u062f\u06cc\u0645\u06cc \u0627\u0633\u062a\u061b \u067e\u0644\u062a\u0641\u0631\u0645 \u0628\u0631\u0627\u06cc \u0646\u062a\u0627\u06cc\u062c \u062f\u0642\u06cc\u0642 \u0627\u0632 \u062c\u0627\u06cc\u06af\u0632\u06cc\u0646 \u0632\u0646\u062f\u0647 \u0627\u0633\u062a\u0641\u0627\u062f\u0647 \u0645\u06cc\u200c\u06a9\u0646\u062f."))}</div>`:""}
+      ${state.facets?.snapshotStale?`<div class="notice warn">${esc(L3('Filter options may be out of date.','گزینه‌های فیلتر ممکن است به‌روز نباشند.'))}</div>`:""}
       ${state.facets?'':`<p role="status">${esc(L3('Filter options unavailable.','گزینه‌های فیلتر در دسترس نیست.'))}</p>`}
       ${filterPanel(q)}
       <div class="mt-3">${registryResults(data)}</div>`;

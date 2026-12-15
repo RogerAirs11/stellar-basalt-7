@@ -82,7 +82,7 @@ export function RegistryPage({view}:{view:ClassicRuntime}){
   const sortMark=(sort:RegistryBrowseParams["sort"])=>params.sort===sort?(params.dir==="desc"?" ▼":" ▲"):"";
   const page=rows.data && 'offset' in rows.data ? Math.floor(rows.data.offset/Math.max(1,rows.data.limit))+1:rows.pageNumber;
   const cursorControls=<nav className="fei-search-actions" aria-label={L('Registry pages','صفحات ثبت')}>
-    <button className="fc-btn" disabled={page===1} onClick={rows.previous}>{L('Previous','قبلی')}</button>
+    <button className="fc-btn" disabled={page===1} onClick={rows.atHistoryBoundary?rows.restart:rows.previous}>{rows.atHistoryBoundary?L('First page','صفحه اول'):L('Previous','قبلی')}</button>
     <span role="status">{L('Page','صفحه')} {num(page,view.locale)}</span>
     <button className="fc-btn fc-btn-purple" disabled={!rows.canNext} onClick={rows.next}>{L('Next','بعدی')}</button>
     <label>{L('Per page','تعداد در صفحه')} <select value={params.limit??25} onChange={e=>{const limit=Number(e.target.value);setParams({...params,limit,offset:0});setDraft({...draft,limit});}}>

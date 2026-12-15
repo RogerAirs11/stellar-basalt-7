@@ -6,6 +6,7 @@ import { HorseList } from '../components/HorseViews';
 import { inputCls } from '../components/ui';
 import type { Horse } from '../data';
 import { createFetchPlatformTransport } from '../../../../frontend-kit/platformClient';
+import {firstPage,nextPage,previousPage} from '../../../../frontend-kit/cursorTrail';
 import { createRegistryCursorPage } from '../../../../frontend-kit/registryCursorClient';
 import { isPlatformClientError } from '../../../../frontend-kit/errors';
 
@@ -24,7 +25,7 @@ export function RegistryPages() {
   const { tx,n } = useI18n();
   const [draft,setDraft] = useState(initial);
   const [query,setQuery] = useState(initial);
-  const [history,setHistory] = useState(['']);
+  const [history,setHistory] = useState(firstPage);
   const [attempt,retry] = useState(0);
   const [result,setResult] = useState<Result|null>(null);
   const [failure,setFailure] = useState<Failure|null>(null);
@@ -42,12 +43,13 @@ export function RegistryPages() {
     const timer=window.setInterval(update,1000);
     return ()=>window.clearInterval(timer);
   },[blockedUntil]);
-  const cursor = history[history.length-1];
+  const cursor = history.tokens[history.tokens.length-1];
+  const boundary=history.page>1 && history.tokens.length===1;
   const busy = !result && !failure;
   const changed = draft.dir!==query.dir || draft.field!==query.field || draft.value.trim()!==query.value;
   const start = (settings:Query) => {
     setFailure(null); setResult(null); setQuery(settings); setDraft(settings);
-    setHistory(['']); retry(x=>x+1);
+    setHistory(firstPage()); retry(x=>x+1);
   };
   useEffect(()=>{
     const controller = new AbortController();
@@ -60,6 +62,7 @@ export function RegistryPages() {
       try {
         const data=await cursorPage(params,{signal:controller.signal});
         if(!active)return;
+        if(data.nextCursor && history.tokens.includes(data.nextCursor))throw Error('Repeated continuation');
         setResult({rows:data.rows.map(row=>mapRow(row as RegistryRow)),next:data.nextCursor});
         panel.current?.scrollTo({top:0});
       } catch (error) {
@@ -100,11 +103,11 @@ export function RegistryPages() {
     </form>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div role="status" aria-live="polite" className="text-sm">
-        {busy ? tx('Loading records…','در حال بارگذاری…') : result && <>{tx('Page','صفحه')} {n(history.length)} · {n(result.rows.length)} {tx('records on this page','پرونده در این صفحه')}{query.value && <> · <bdi>{query.value}</bdi></>}{!result.next && result.rows.length>0 && <> · {tx('Last page','آخرین صفحه')}</>}</>}
+        {busy ? tx('Loading records…','در حال بارگذاری…') : result && <>{tx('Page','صفحه')} {n(history.page)} · {n(result.rows.length)} {tx('records on this page','پرونده در این صفحه')}{query.value && <> · <bdi>{query.value}</bdi></>}{!result.next && result.rows.length>0 && <> · {tx('Last page','آخرین صفحه')}</>}</>}
       </div>
       <div className="flex gap-2">
-        <button className={control} disabled={busy || history.length===1 || changed || !!failure} onClick={()=>{setResult(null);setHistory(h=>h.slice(0,-1))}}>{tx('Previous','قبلی')}</button>
-        <button className={control} disabled={!result?.next || changed} onClick={()=>{if(result?.next){setResult(null);setHistory(h=>[...h,result.next!])}}}>{tx('Next','بعدی')}</button>
+        <button className={control} disabled={busy || history.page===1 || changed || !!failure} onClick={()=>{setResult(null);setHistory(h=>boundary?firstPage():previousPage(h))}}>{boundary?tx('First page','صفحه اول'):tx('Previous','قبلی')}</button>
+        <button className={control} disabled={!result?.next || changed} onClick={()=>{if(result?.next){setResult(null);setHistory(h=>nextPage(h,result.next!))}}}>{tx('Next','بعدی')}</button>
       </div>
     </div>
     {changed && <p className="text-sm">{tx('Apply changes to update the results.','برای به‌روزرسانی نتایج، تغییرات را اعمال کنید.')}</p>}
