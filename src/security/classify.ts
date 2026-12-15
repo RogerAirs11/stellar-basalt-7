@@ -34,6 +34,7 @@ export function classifyApiRateLimit(path: string, method: string): RateLimitKin
   // These collection reads can still count, sort or aggregate even without
   // filters. Keep preflight, PK details and published facets edge-only. Do
   // not let a query flag assert that a cheap serving plan is available.
+  if ((upper === 'GET' || upper === 'HEAD') && /^\/api\/attestations\/[a-f0-9-]{36}\/verify$/.test(path)) return 'expensive';
   if ((upper === 'GET' || upper === 'HEAD') && [
     '/api/search', '/api/horses', '/api/platform/meta', '/api/quality/summary',
   ].includes(path)) return 'expensive';

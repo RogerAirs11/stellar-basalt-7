@@ -197,6 +197,9 @@ describe("R98-N05 immutable server-derived evidence snapshots", () => {
     expect(verifyText).not.toContain("PRIVATE free-text statement");
     expect(verifyText).not.toContain("canonical_json");
     expect(verifyText).not.toContain("lab-report.pdf");
+    expect(verify.headers.get('cache-control')).toContain('no-store');
+    expect(verifyText).not.toMatch(/"(?:membership|membership_id|issuer_scope_snapshot|scope_id|source_version)"\s*:/);
+    expect(JSON.parse(verifyText).snapshot.scope_authority).toEqual({redacted:true});
     const verifyBody = JSON.parse(verifyText) as { snapshot: { content_digest: string; is_private: boolean; source_row_versions: Record<string, string> } };
     expect(verifyBody.snapshot.is_private).toBe(true);
     expect(verifyBody.snapshot.source_row_versions.horse_media).toMatch(/^[0-9a-f]{64}$/);

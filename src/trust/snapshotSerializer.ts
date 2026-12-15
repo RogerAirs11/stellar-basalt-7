@@ -1,5 +1,6 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { stableStringify } from "./stableJson";
+import { HttpError } from '../api/http';
 import type { AttestableRecordKind } from "./attestations";
 
 /**
@@ -21,6 +22,10 @@ import type { AttestableRecordKind } from "./attestations";
  */
 
 export const ATTESTATION_SNAPSHOT_SCHEMA_VERSION = 1;
+const SNAPSHOT_MAX_BYTES = 128 * 1024;
+function fitsSnapshot(text: string): boolean {
+  return text.length <= SNAPSHOT_MAX_BYTES && new TextEncoder().encode(text).byteLength <= SNAPSHOT_MAX_BYTES;
+}
 
 export interface SnapshotKindSpec {
   table: string;
@@ -109,6 +114,9 @@ export async function buildAttestationSnapshot(input: {
     captured_at: capturedAt,
   };
   const canonicalJson = stableStringify(payload);
+  if (!fitsSnapshot(canonicalJson)) {
+    throw new HttpError(413, 'attestation_snapshot_too_large', 'The evidence snapshot exceeds the permitted size.');
+  }
   const rowDigests: Record<string, string> = {
     [SNAPSHOT_KIND_SPECS[input.recordKind].table]: await digestHex(stableStringify(input.targetRow)),
   };
@@ -202,7 +210,7 @@ export async function verifiedSnapshotMarkers(stored: {
   schema_version: number; canonical_json: string; content_digest: string;
 }, expected: { record_kind: AttestableRecordKind; record_id: string; horse_id: number|null; evidence_media_id: string|null }) {
   if (stored.schema_version !== ATTESTATION_SNAPSHOT_SCHEMA_VERSION || typeof stored.canonical_json !== "string" ||
-      stored.canonical_json.length > 128 * 1024 || !/^[0-9a-f]{64}$/.test(stored.content_digest) ||
+      !fitsSnapshot(stored.canonical_json) || !/^[0-9a-f]{64}$/.test(stored.content_digest) ||
       !await snapshotBytesMatchDigest(stored.canonical_json, stored.content_digest)) return null;
   const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
   const validRow = (v: unknown, columns: readonly string[]): v is SnapshotRow => object(v) &&
@@ -212,6 +220,7 @@ export async function verifiedSnapshotMarkers(stored: {
   if (!object(doc) || doc.schema_version !== stored.schema_version || doc.record_kind !== expected.record_kind ||
       doc.record_id !== expected.record_id || doc.horse_id !== expected.horse_id ||
       typeof doc.captured_at !== 'string' || !Number.isFinite(Date.parse(doc.captured_at))) return null;
+  if (!Object.hasOwn(SNAPSHOT_KIND_SPECS, expected.record_kind)) return null;
   const spec = SNAPSHOT_KIND_SPECS[expected.record_kind];
   if (!spec || !validRow(doc.target,spec.columns) || String(doc.target.id) !== expected.record_id ||
       Number(expected.record_kind === 'horse_identity' ? doc.target.id : doc.target.horse_id) !== expected.horse_id) return null;
@@ -221,6 +230,9 @@ export async function verifiedSnapshotMarkers(stored: {
   else if (!validRow(doc.evidence,MEDIA_SNAPSHOT_COLUMNS) || typeof doc.evidence.id !== 'string' ||
       (expected.evidence_media_id !== null && doc.evidence.id !== expected.evidence_media_id) ||
       Number(doc.evidence.horse_id) !== expected.horse_id) return null;
+  // Only serialize again after bounding the shape: no untrusted nested keys.
+  // A recomputed digest alone does not make a non-canonical document valid.
+  if (Object.keys(doc).length !== 7 || stableStringify(doc) !== stored.canonical_json) return null;
   const markers: Record<string,string> = {[spec.table]:await digestHex(stableStringify(doc.target))};
   if (doc.evidence !== null) markers[expected.record_kind === 'media' ? 'evidence_media' : 'horse_media'] = await digestHex(stableStringify(doc.evidence));
   return { markers, capturedAt:doc.captured_at, serverVersionMarker:`snap:${stored.schema_version}:${stored.content_digest.slice(0,16)}` };

@@ -41,13 +41,17 @@ export async function readTextBody(request: Request, maxBytes = 256 * 1024, dead
   const chunks: Uint8Array[] = [];
   let total = 0, count = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let abortRead: (() => void) | undefined;
   const deadline = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new HttpError(408, "body_timeout", "Request body timed out.")), deadlineMs);
+    abortRead = () => reject(new HttpError(408, 'body_aborted', 'Request body was interrupted.'));
+    request.signal?.addEventListener('abort', abortRead, {once:true});
   });
   try {
     // Use one deadline for the entire body. Empty or tiny chunks must not
     // permit an unbounded loop or an unbounded array of references.
     while (true) {
+      if (request.signal?.aborted) throw new HttpError(408, 'body_aborted', 'Request body was interrupted.');
       const { value, done } = await Promise.race([reader.read(), deadline]);
       if (done) break;
       if (++count > 4096) throw new HttpError(413, "body_too_complex", "Request body has too many chunks.");
@@ -62,6 +66,7 @@ export async function readTextBody(request: Request, maxBytes = 256 * 1024, dead
     throw cause;
   } finally {
     if (timer !== undefined) clearTimeout(timer);
+    if (abortRead) request.signal?.removeEventListener('abort', abortRead);
     reader.releaseLock();
   }
   const bytes = new Uint8Array(total);

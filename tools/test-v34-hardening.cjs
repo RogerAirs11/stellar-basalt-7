@@ -7,7 +7,38 @@ const {openLocalSqlite}=require('../src/db/localSqlite.ts');
 const {issueStoredAttestation,activeAttestationCount}=require('../src/trust/attestationStore.ts');
 const {verifyAttestationHandler}=require('../src/trust/publicVerification.ts');
 const {readTextBody}=require('../src/api/http.ts');
-const {enforceRateLimit}=require('../src/security/rateLimit.ts');
+const {enforceRateLimit,ingressActor}=require('../src/security/rateLimit.ts');
+const {classifyApiRateLimit}=require('../src/security/classify.ts');
+const {buildAttestationSnapshot,verifiedSnapshotMarkers,SNAPSHOT_KIND_SPECS}=require('../src/trust/snapshotSerializer.ts');
+const {createHash}=require('node:crypto');
+
+test('S05: ingress normalizes IPv6, mapped IPv4 and rejects invalid or ambiguous literals',()=>{
+  assert.equal(ingressActor('2001:0DB8:0:0:0:0:0:1'),'2001:db8::1');
+  assert.equal(ingressActor('::ffff:192.0.2.9'),'192.0.2.9');
+  assert.equal(ingressActor('::ffff:c000:209'),'192.0.2.9');
+  assert.equal(ingressActor('192.0.2.9'),'192.0.2.9');
+  for(const address of [null,'','1.1','1.2.3.999','00.0.0.1','dead.beef',':','1::2::3','abc:def','[::1]','192.0.2.4, 192.0.2.5'])assert.equal(ingressActor(address),'anonymous');
+  const path='/api/attestations/00000000-0000-4000-8000-000000000000/verify';
+  assert.equal(classifyApiRateLimit(path,'GET'),'expensive');
+  assert.equal(classifyApiRateLimit(path,'OPTIONS'),'public');
+  assert.equal(classifyApiRateLimit(path,'POST'),'write');
+});
+
+test('S01: issuance and verification share the 128 KiB UTF-8 boundary and canonical encoding',async()=>{
+  const target=Object.fromEntries(SNAPSHOT_KIND_SPECS.horse_identity.columns.map(k=>[k,null]));
+  target.id=1;target.name_latin='';
+  const build=()=>buildAttestationSnapshot({recordKind:'horse_identity',recordId:'1',horseId:1,targetRow:target,evidenceRow:null,now:new Date('2026-01-01T00:00:00Z')});
+  const check=canonical_json=>verifiedSnapshotMarkers({schema_version:1,canonical_json,content_digest:createHash('sha256').update(canonical_json).digest('hex')},{record_kind:'horse_identity',record_id:'1',horse_id:1,evidence_media_id:null});
+  const empty=(await build()).canonicalJson;
+  assert.equal(await check(' '+empty),null);
+  const remaining=131072-Buffer.byteLength(empty);
+  target.name_latin='ا'.repeat(Math.floor(remaining/2))+'x'.repeat(remaining%2);
+  const boundary=await build();assert.equal(Buffer.byteLength(boundary.canonicalJson),131072);
+  assert.ok(await check(boundary.canonicalJson));
+  target.name_latin+='x';
+  await assert.rejects(build(),{status:413,code:'attestation_snapshot_too_large'});
+  assert.equal(await check(boundary.canonicalJson.replace('ا','اx')),null);
+});
 const {asCursorQuery}=require('../src/frontend-kit/registryCursorQuery.ts');
 const {cursorBrowse}=require('../src/registry/cursorBrowse.ts');
 async function fixture(){
@@ -64,6 +95,18 @@ test('S05: missing trusted client address cannot rotate admission buckets by CF-
   console.log(`Missing-address test: ${passed} admitted, ${denied} denied, ${writes} upserts, ${keys.size} actor bucket`);
 });
 function request(stream,headers={}){return new Request('https://fixture.test/api/x',{method:'POST',headers,body:stream,duplex:'half'});}
+test('S12: both pre-aborted and stalled reads cancel without leaking abort reasons',async()=>{
+  for(const alreadyAborted of [true,false]){
+    const abort=new AbortController();let cancelled=false;
+    const stream=new ReadableStream({pull(){return new Promise(()=>{})},cancel(){cancelled=true}},{highWaterMark:0});
+    const req=new Request('https://fixture.test/api/x',{method:'POST',body:stream,duplex:'half',signal:abort.signal});
+    if(alreadyAborted)abort.abort('PRIVATE-CANARY');
+    const pending=readTextBody(req,32,1000);
+    if(!alreadyAborted)abort.abort('PRIVATE-CANARY');
+    await assert.rejects(pending,e=>e.status===408&&e.code==='body_aborted'&&!e.message.includes('PRIVATE'));
+    assert.equal(cancelled,true);
+  }
+});
 test('S12: declared oversized body is cancelled without pulling',async()=>{
   let cancelled=false,pulls=0;const s=new ReadableStream({pull(){pulls++},cancel(){cancelled=true}},{highWaterMark:0});await assert.rejects(readTextBody(request(s,{'content-length':'99'}),4),{status:413});assert.equal(cancelled,true);assert.equal(pulls,0);
 });

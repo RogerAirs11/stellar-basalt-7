@@ -115,6 +115,28 @@ async function enforceD1Window(db: D1Database, env: Env, key: string, limit: num
   }
 }
 
+// Take only an ingress-supplied literal address. URL's IPv6 parser also
+// collapses alternate spellings; do not use its permissive IPv4 shorthand.
+export function ingressActor(raw: string | null): string {
+  const value = raw?.trim() ?? '';
+  if (!value || value.length > 45) return 'anonymous';
+  if (!value.includes(':')) {
+    const parts = value.split('.');
+    return parts.length === 4 && parts.every(n => /^(0|[1-9]\d{0,2})$/.test(n) && Number(n) <= 255)
+      ? value : 'anonymous';
+  }
+  if (!/^[0-9a-fA-F:.]+$/.test(value)) return 'anonymous';
+  try {
+    const host = new URL(`https://[${value}]/`).hostname.slice(1,-1);
+    const mapped = /^::ffff:([a-f0-9]{1,4}):([a-f0-9]{1,4})$/.exec(host);
+    if (mapped) {
+      const hi = parseInt(mapped[1],16), lo = parseInt(mapped[2],16);
+      return [hi >> 8, hi & 255, lo >> 8, lo & 255].join('.');
+    }
+    return host || 'anonymous';
+  } catch { return 'anonymous'; }
+}
+
 export async function enforceRateLimit(request: Request, env: Env, kind: "public" | "auth" | "expensive" | "write"): Promise<void> {
   const limiter = kind === "auth" ? env.AUTH_RATE_LIMITER
     : kind === "expensive" ? env.EXPENSIVE_RATE_LIMITER
@@ -135,9 +157,7 @@ export async function enforceRateLimit(request: Request, env: Env, kind: "public
   // CF-Ray identifies a single request, not an actor. A missing client IP
   // must not create a fresh durable counter (and spend a write) per request.
   // The Worker ingress owns CF-Connecting-IP; never accept forwarded-for here.
-  const address = request.headers.get("cf-connecting-ip")?.trim() ?? "";
-  const actor = address.length <= 64 && /^[0-9a-fA-F:.]+$/.test(address)
-    && (address.includes(".") || address.includes(":")) ? address.toLowerCase() : "anonymous";
+  const actor = ingressActor(request.headers.get('cf-connecting-ip'));
   const bucket = kind === "auth" ? "auth"
     : kind === "expensive" ? `expensive:${routeBucket(url.pathname)}`
     : kind === "write" ? "write"
