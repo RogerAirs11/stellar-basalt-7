@@ -13,6 +13,40 @@ it('does not discard filters when choosing the ID paging path',()=>{
   }
 });
 
+it('coalesces typing and suppresses stale responses after directory filters change',async()=>{
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
+  vi.useFakeTimers();
+  const host=document.createElement('div');
+  const root=createRoot(host);
+  const queries:string[]=[];
+  let complete!:()=>void;
+  let oldSignal:AbortSignal|undefined;
+  const browse:PlatformClient['registry']['browse']=async(params,options)=>{
+    const value=params?.q??'';
+    queries.push(value);
+    if(value==='old'){
+      oldSignal=options?.signal;
+      await new Promise<void>(resolve=>{complete=resolve;});
+    }
+    return {rows:[],total:0,limit:12,offset:0,nextOffset:null,previousOffset:null,sort:'name',dir:'asc',filter:value};
+  };
+  const cursor:PlatformClient['registry']['cursorPage']=async()=>{throw Error('unexpected cursor request');};
+  function Directory({q}:{q:string}){
+    const page=useRegistryPages(browse,cursor,{q,sort:'name',limit:12},true,false,180);
+    return <div>{page.data && 'filter' in page.data ? page.data.filter : page.status}</div>;
+  }
+  async function render(q:string){await act(async()=>{root.render(<Directory q={q}/>);});}
+  async function tick(ms:number){await act(async()=>{await vi.advanceTimersByTimeAsync(ms);});}
+  try{
+    await render('o');await tick(100);await render('old');await tick(180);
+    expect(queries).toEqual(['old']);
+    await render('new');expect(oldSignal?.aborted).toBe(true);
+    await tick(180);expect(host.textContent).toBe('new');
+    await act(async()=>{complete();});expect(host.textContent).toBe('new');
+    expect(queries).toEqual(['old','new']);
+  }finally{await act(async()=>root.unmount());vi.useRealTimers();vi.unstubAllGlobals();}
+});
+
 it('follows signed cursors, resets on query changes, and never silently retries a rejected page using offset',async()=>{
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
   const host=document.createElement('div');

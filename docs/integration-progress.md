@@ -86,6 +86,11 @@
 * Added a nonsecret Boolean to both metadata responses without an extra SQL call. It reflects signer and provider configuration, not index or release certification. Approved production provisioning and rehearsal remain mandatory. Both skins keep their visual controls; compiled browser behavior, cursor integration in other skins, real billing and RTL validation remain open. Revert this additive capability/hook and both consumers as a unit.
 * Local focused Node suite 93 passed, source syntax 1205 files, backend-core and frontend-kit typechecks and frontend, visible-surface, presentation and platform validators passed. Full local source/test type analysis blocked by absent motion/react and Vitest in sparse checkout. New React journey test requires locked CI.
 
+## V3.3 — Retro Astra directory after a6a64df
+
+* CI 49420182359 passed all three jobs at a6a64df. Retro now uses the shared registry paging hook. Registry ID order (ascending or descending) on configured hosts supports signed pages for eligible filters and sizes. Default name order, year, complex filters and 50-row pages retain legacy behavior. Only the current request drives the table, not a late shared featured-pool result. Debounced requests are cancelled on query change, no made-up total or numbered page list for cursor mode. Added React regression covering rapid typing, abort and out-of-order completion.
+* Local frontend-kit typecheck and frontend integration, visible surface, presentation and source syntax validators passed. Full locked CI required for the new React test (sparse checkout lacks Vitest and motion/react). No database or production changes. Revert this directory and hook update together if necessary. Still open: actual six-skin browser qualification, Heritage and Classic migration, cross-provider reconciliation, hosted budget evidence and the remaining V3.3 gates.
+
 ## TODO / resume
 
 1. R01 open: reconcile actual Worker changes, assets, provider schemas and migration hashes, rollback and approved scope; never repurpose 0126 or assume 0128 free.

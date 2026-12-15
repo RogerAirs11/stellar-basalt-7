@@ -22,7 +22,7 @@ export function asCursorQuery(params: RegistryBrowseParams): RegistryCursorParam
 }
 
 type Registry = PlatformClient['registry'];
-export function useRegistryPages(browse: Registry['browse'], cursorPage: Registry['cursorPage'], params: RegistryBrowseParams, enabled: boolean, fa: boolean) {
+export function useRegistryPages(browse: Registry['browse'], cursorPage: Registry['cursorPage'], params: RegistryBrowseParams, enabled: boolean, fa: boolean, debounceMs = 0) {
   const query = enabled ? asCursorQuery(params) : null;
   const key = JSON.stringify([params,!!query]);
   const [stack,setStack] = useState({key,browse,cursorPage,cursors:['']});
@@ -33,8 +33,17 @@ export function useRegistryPages(browse: Registry['browse'], cursorPage: Registr
   const cursor = trail[trail.length-1];
   const [attempt,setAttempt] = useState(0);
   const result = useLatestAsyncValue(async signal=>{
-    if (!query) return browse(params,{signal});
+    if (debounceMs > 0) {
+      await new Promise<void>((resolve,reject)=>{
+        const cancel=()=>{clearTimeout(timer);reject(signal.reason);};
+        const timer=setTimeout(()=>{signal.removeEventListener('abort',cancel);resolve();},debounceMs);
+        signal.addEventListener('abort',cancel,{once:true});
+        if(signal.aborted)cancel();
+      });
+      if(signal.aborted)throw signal.reason;
+    }
     try {
+      if (!query) return await browse(params,{signal});
       return await cursorPage({...query,cursor:cursor||undefined},{signal});
     } catch (cause) {
       if (isPlatformClientError(cause)) {
@@ -43,7 +52,7 @@ export function useRegistryPages(browse: Registry['browse'], cursorPage: Registr
       }
       throw Error(fa?'مرور فهرست در دسترس نیست.':'Registry paging is unavailable.');
     }
-  },[browse,cursorPage,key,cursor,attempt]);
+  },[browse,cursorPage,key,cursor,attempt,debounceMs,fa]);
   const next = result.data && 'nextCursor' in result.data ? result.data.nextCursor : null;
   return {
     ...result, cursorMode:!!query, pageNumber:trail.length, canNext:!!next,
