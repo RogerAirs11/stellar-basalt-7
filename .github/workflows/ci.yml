@@ -54,6 +54,7 @@ jobs:
           node --test tools/test-r106-release.mjs
           npm run test:audit
           npm run validate:ai
+          npm run validate:platform
           npm run validate:frontend-assets:source
           npm run db:demo:create -- --output "$RUNNER_TEMP/registry-demo.sqlite"
           npm run db:demo:check -- --output "$RUNNER_TEMP/registry-demo.sqlite"

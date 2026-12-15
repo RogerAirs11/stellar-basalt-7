@@ -14,8 +14,13 @@ WORKER_SOURCE = (ROOT / "src/worker.ts").read_text()
 
 class EfficiencyGuardTests(unittest.TestCase):
     def test_sources_use_optimized_projections_and_no_unmetered_warm(self):
-        self.assertIn("CASE WHEN ps.horse_id IS NOT NULL THEN ps.${materializedColumn}", ROUTES_SOURCE)
-        self.assertNotIn("COALESCE(ps.${materializedColumn},", ROUTES_SOURCE)
+        # Patch06 retired the unverified analytics summary. Keep the bounded
+        # projection guard; test-v37-public-reads.cjs exercises actual SQL plans.
+        projection=(ROOT/'src/registry/publicHorseProjection.ts').read_text()
+        self.assertIn('registryHorseDeepPageSelectSql(plan)', ROUTES_SOURCE)
+        self.assertIn('WITH page_ids AS MATERIALIZED',projection)
+        self.assertIn('hp.is_current=1 AND p.deleted_at IS NULL',projection)
+        self.assertNotIn('horse_registry_people_summary',projection)
         self.assertIn("WITH page_races AS MATERIALIZED", RACING_SOURCE)
         self.assertIn("publicRacingBrowseBatch", RACING_SOURCE)
         self.assertNotIn("warmUrls", WORKER_SOURCE)

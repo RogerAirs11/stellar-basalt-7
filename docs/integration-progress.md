@@ -154,6 +154,10 @@
 * PR05 duplicate checks now allowlist returned fields, avoid echoing microchip input and refuse malformed success indicators, duplicates within a query, wrong exact matches and noninteger IDs. D05 offline publication checks for malformed or duplicated associations under the same local VM limit. Adds one offline validation pass, no new online query. Mixed deltas and invalid roles exercised. No production claims or deployment.
 * Local validation: 129 focused Node tests, 32 public Python tests, 5 archived relationship tests, 9 release evidence tests passed. Backend-core typecheck passed. Literal validator checked 911 calls, 498 dynamic skipped. No formal packet closure. Rollback by isolated revert on the work branch only; do not turn absent or unmeasured capacity into permission to deploy.
 
+## V3.8 — full-checkout audit compatibility
+
+* Full Python discovery found one stale efficiency assertion still requiring the retired analytics join. Platform validator likewise expected inline SQL instead of the extracted projection. Replaced both checks with assertions for the materialized page boundary, current nondeleted people and generated bilingual importer/passport-receiver fields. Existing SQLite regressions retain actual SQL/plan coverage. No production code or thresholds were relaxed. `test_efficiency_guards.py` 3/3 passed, `npm run validate:platform` passed and now runs in CI. Full rerun required on candidate.
+
 ## TODO / resume
 
 1. R01 open: reconcile actual Worker changes, assets, provider schemas and migration hashes, rollback and approved scope; never repurpose 0126 or assume 0128 free.

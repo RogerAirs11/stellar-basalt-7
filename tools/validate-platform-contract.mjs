@@ -1,5 +1,9 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { extname, join } from "node:path";
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
+require('./lib/register-typescript.cjs');
+const {registryHorseProjectionSql}=require('../src/registry/publicHorseProjection.ts');
 
 const root = process.cwd();
 const problems = [];
@@ -101,11 +105,13 @@ for (const role of ["importer", "passport_receiver"]) {
   const generated = searchRefresh.includes(`people("${role}")`) && searchRefresh.includes("hp.role='${role}'");
   if (!generated && !searchRefresh.includes(`hp.role='${role}'`)) problems.push(`general search reindex omits canonical people role '${role}'`);
 }
+const browseSql=registryHorseProjectionSql('FROM horses h');
 for (const [field, role] of [["importer_name", "importer"], ["passport_receiver_name", "passport_receiver"]]) {
-  const directProjection = routes.includes(`AS ${field}`);
-  const helperProjection = routes.includes(`person("${role}","name_latin","${field}")`)
-    && routes.includes("AS ${materializedColumn}");
-  if (!directProjection && !helperProjection) problems.push(`registry browse projection omits '${field}'`);
+  if (!browseSql.includes(`p_${role}.name_latin AS ${field},`) ||
+      !browseSql.includes(`p_${role}.name_native AS ${field}_native`) ||
+      !browseSql.includes(`hp.role='${role}' AND hp.is_current=1 AND p.deleted_at IS NULL`)) {
+    problems.push(`registry browse projection lacks current bilingual '${field}'`);
+  }
   if (!routes.includes(`"${field}"`)) problems.push(`registry CSV export omits '${field}'`);
   if (!contract.includes(`${field}?: string | null`)) problems.push(`HorseRecord contract omits '${field}'`);
 }
