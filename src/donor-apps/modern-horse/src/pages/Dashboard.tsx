@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import {
   AlertTriangle, ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, Crown, Dna, FileCheck2, Hourglass, MapPin, Medal, Newspaper, Search, ShieldAlert, ShieldCheck, Tag, Users,
 } from 'lucide-react';
-import { EVENTS, HORSES, IMG, REGISTRY_TOTAL, RESULTS, DISCIPLINE_L, px, type Horse } from '../data';
+import { EVENTS, HORSES, IMG, RESULTS, DISCIPLINE_L, px, type Horse } from '../data';
 import { QUEUE } from '../admin-data';
 import { useRole } from '../role';
 import { primaryTrust, TRUST_L, type TrustLevel } from '../records';
@@ -16,7 +16,7 @@ import { cn } from '../utils/cn';
 
 export function Dashboard() {
   const { tx, tr, n, date } = useI18n();
-  // R158: the hero numbers come from the platform's live /api/platform/meta —
+  // Use only the public stats read model for these values —
   // the same registry-wide statistics the core frontend presents.
   const meta = usePlatformMeta();
   const { def } = useRole();
@@ -92,7 +92,7 @@ export function Dashboard() {
             </div>
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
               {([
-                [meta?.horses ?? REGISTRY_TOTAL, tx('Horses', 'اسب'), <FileCheck2 key="a" className="h-3.5 w-3.5" />, 'text-od-sky-300'],
+                [meta?.horses ?? null, tx('Horses', 'اسب'), <FileCheck2 key="a" className="h-3.5 w-3.5" />, 'text-od-sky-300'],
                 [meta?.people ?? null, tx('Registered people', 'افراد ثبت‌شده'), <BadgeCheck key="b" className="h-3.5 w-3.5" />, 'text-od-indigo-300'],
                 [meta?.horsesWithDnaData ?? null, tx('Records with DNA data', 'پرونده‌های دارای داده DNA'), <Dna key="c" className="h-3.5 w-3.5" />, 'text-od-fuchsia-300'],
                 [meta?.horsesWithBothParents ?? null, tx('Parents on record', 'والدین در پرونده'), <ShieldCheck key="d" className="h-3.5 w-3.5" />, 'text-od-teal-300'],

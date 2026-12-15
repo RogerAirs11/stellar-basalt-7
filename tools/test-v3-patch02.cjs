@@ -206,6 +206,19 @@ test('F04: distinguish rejected input, malformed data and rate limits; no fetch 
     assert.equal(calls,3);
   } finally { cleanup?.();global.fetch=original;global.setTimeout=timer; }
 });
+test('D05: Modern coalesces public stats and does not retry with costly platform meta on stale data',async()=>{
+  const original=global.fetch,clock=Date.now;let now=clock(),value=null;const calls=[],cleanups=[];
+  const {live}=makeLive({useState:init=>[init,v=>value=v],useEffect:f=>cleanups.push(f())});
+  try{
+    Date.now=()=>now;
+    global.fetch=async(url,opts)=>{calls.push(url);assert.equal(opts.credentials,'omit');assert.equal(opts.cache,'no-store');
+      return calls.length===1?Response.json({kind:'registry-stats-v1',stats:{horses:42,people:10,ownerLinks:1,breederLinks:2,horsesWithBothParents:10,horsesWithDnaData:3}}):new Response('',{status:503,headers:{'retry-after':'120'}});
+    };
+    live.usePlatformMeta();live.usePlatformMeta();await new Promise(setImmediate);assert.equal(value.horses,42);assert.equal(calls.length,1);
+    now+=61000;live.usePlatformMeta();await new Promise(setImmediate);assert.equal(value,null);
+    now+=61000;live.usePlatformMeta();assert.deepEqual(calls,['/api/registry/public-stats','/api/registry/public-stats']);
+  }finally{cleanups.forEach(f=>f());global.fetch=original;Date.now=clock;}
+});
 test('F04: exactly one startup page, no repeated hydration; quota failure requires explicit retry',async()=>{
   const original=global.fetch;const calls=[];const {live,horses,totals}=makeLive();
   try{

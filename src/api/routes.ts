@@ -3,6 +3,7 @@ import { publicBrowseBatchWithLookup } from "../db/publicBrowseBatch";
 import { cursorBrowse, registryCursorConfigured } from '../registry/cursorBrowse';
 import { registryFacets } from "./modules/publicFacets";
 import { readPublicMeta } from "../db/publicMeta";
+import { publicRegistryStats } from './modules/publicRegistryStats';
 import { readPublicPeopleReady } from "../db/publicPeople";
 import {horseSourceDetails} from './modules/sourceDetails';
 import { z } from "zod";
@@ -354,6 +355,7 @@ export async function routeApi(request: Request, env: Env): Promise<Response> {
     return duplicateCheck(env.DB,url,privateIdentifier);
   }
 
+  if (path === '/api/registry/public-stats' && method === 'GET') return publicRegistryStats(env);
   if (path === "/api/platform/meta" && method === "GET") return platformMeta(env);
   if (path === "/api/analytics/registry" && method === "GET") return registryAnalytics(env.DB);
 

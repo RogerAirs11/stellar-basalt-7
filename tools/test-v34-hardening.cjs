@@ -56,6 +56,30 @@ async function fixture(){
 }
 const issue=async(db,overrides={})=>{const id=await issueStoredAttestation(db,'attester','i',{record_kind:'horse_identity',record_id:'1',statement:'PRIVATE-statement',...overrides});assert.ok(id);return id;};
 const verify=async(db,id)=>{const r=await verifyAttestationHandler(db,id);assert.match(r.headers.get('cache-control'),/no-store/);return r.json();};
+test('D05: stats-only path performs one PK read, no aggregate on withdrawal, missing or invalid envelope',async()=>{
+  const {publicRegistryStats}=require('../src/api/modules/publicRegistryStats.ts');
+  const {PUBLIC_META_READ_SQL}=require('../src/db/publicMeta.ts');
+  const db=await fixture();const sql=[];
+  const env={DB:{prepare(q){sql.push(q);return db.prepare(q)}}};
+  async function read(status){
+    sql.length=0;const res=await publicRegistryStats(env);
+    assert.equal(res.status,status);assert.deepEqual(sql,[PUBLIC_META_READ_SQL]);
+    assert.match(res.headers.get('cache-control'),/no-store/);
+    if(status===503)assert.equal(res.headers.get('retry-after'),'120');
+    return res.json();
+  }
+  const missing=await publicRegistryStats({DB:db});assert.equal(missing.status,503);
+  await db.exec(fs.readFileSync(path.join(__dirname,'../ops/d1/public-meta.sql'),'utf8'));
+  const state=await db.prepare('SELECT epoch,revision FROM registry_public_meta_state WHERE id=1').first();
+  const body={...state,kind:'registry-public-meta',audiencePolicy:'public-active-v1',schemaVersion:'1.0.0',algorithmVersion:'1.0.0',generatedAt:'2026-12-15T12:00:00Z',stats:{horses:1,people:2,ownerLinks:0,breederLinks:0,importerLinks:0,passportReceiverLinks:0,horsesWithBothParents:0,horsesWithDnaData:0,openQualityIssues:8},source:{filename:'PRIVATE',sha256:'hash',sheet:'sheet',rowCount:1,status:'complete',completedAt:null}};
+  const publish=()=>db.prepare("UPDATE registry_public_meta_state SET audience_policy='public-active-v1',payload_revision=revision,payload_json=? WHERE id=1").bind(JSON.stringify(body)).run();
+  await publish();const current=await read(200);assert.equal(current.stats.horses,1);
+  assert.doesNotMatch(JSON.stringify(current),/PRIVATE|openQualityIssues|filename/);
+  body.stats.horsesWithDnaData=2;await publish();assert.equal((await read(503)).stats,undefined);
+  body.stats.horsesWithDnaData=0;await publish();await db.exec('UPDATE horses SET is_active=0 WHERE id=1');
+  assert.equal((await read(503)).stats,undefined);
+  sql.length=0;assert.equal((await publicRegistryStats({...env,DB_RUNTIME:{active:'supabase',failoverUsed:true}})).status,503);assert.equal(sql.length,0);
+});
 test('PR03: public verification allowlist suppresses private membership, stored marker and legacy metadata',async()=>{
   const db=await fixture();const id=await issue(db,{evidence_media_id:'evidence'});
   const original=await db.prepare('SELECT canonical_json,content_digest FROM attestation_snapshots WHERE attestation_id=?').bind(id).first();

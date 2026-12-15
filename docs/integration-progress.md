@@ -91,6 +91,11 @@
 * CI 49420182359 passed all three jobs at a6a64df. Retro now uses the shared registry paging hook. Registry ID order (ascending or descending) on configured hosts supports signed pages for eligible filters and sizes. Default name order, year, complex filters and 50-row pages retain legacy behavior. Only the current request drives the table, not a late shared featured-pool result. Debounced requests are cancelled on query change, no made-up total or numbered page list for cursor mode. Added React regression covering rapid typing, abort and out-of-order completion.
 * Local frontend-kit typecheck and frontend integration, visible surface, presentation and source syntax validators passed. Full locked CI required for the new React test (sparse checkout lacks Vitest and motion/react). No database or production changes. Revert this directory and hook update together if necessary. Still open: actual six-skin browser qualification, Heritage and Classic migration, cross-provider reconciliation, hosted budget evidence and the remaining V3.3 gates.
 
+## V3.4 — D05 bounded Modern public statistics after fee12b8
+
+* `GET /api/registry/public-stats` uses only the separately published public metadata row. Six aggregate fields allowlisted; no source filenames, quality counters, health probes or request-time aggregate rebuild. Missing, invalid, stale or unqualified data yields no-store 503 with Retry-After. Modern subscribers share one anonymous request; no automatic retries, no polling or fabricated totals. Dashboard shows unavailable data as a dash. Older `/api/platform/meta` consumers still need separate conversion. No changes to schema, cron, provider rights or other frontends.
+* Local combined Patch03 suite 108 passed (including one metadata PK read on ready, impossible and withdrawn states; zero replica statements; one shared Modern call and no costlier retry), backend-core typecheck and platform validator passed. No full-request billing or browser qualification inferred. No release. Revert client and endpoint together if required. Next: qualify all consumers and reconcile provider/ops installations before any lease DDL or fallback restoration.
+
 ## TODO / resume
 
 1. R01 open: reconcile actual Worker changes, assets, provider schemas and migration hashes, rollback and approved scope; never repurpose 0126 or assume 0128 free.

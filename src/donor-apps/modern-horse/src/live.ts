@@ -202,35 +202,44 @@ export async function hydrateRegistry(): Promise<void> {
 
 /* ---------------- platform meta ---------------- */
 
-/** Live public registry-wide statistics from GET /api/platform/meta — the
- * same numbers the core frontend presents. Fetched once per session. */
+/** Public snapshot only. No platform-wide aggregate fallback. Re-read on
+ * remount after expiry; never poll or silently retry a quota rejection. */
 export type PlatformMeta = { horses: number; people: number; ownerLinks: number; breederLinks: number; horsesWithBothParents: number; horsesWithDnaData: number };
 let platformMeta: PlatformMeta | null = null;
 const metaSubs = new Set<() => void>();
 let metaStarted = false;
+let nextMetaRead = 0;
 async function hydrateMeta(): Promise<void> {
-  if (metaStarted) return;
+  if (metaStarted || Date.now()<nextMetaRead) return;
   metaStarted = true;
+  platformMeta=null;
+  metaSubs.forEach(fn=>fn());
+  nextMetaRead=Date.now()+60000;
   try {
-    const res = await fetch('/api/platform/meta', { signal: AbortSignal.timeout(15000), headers: { accept: 'application/json' } });
-    if (!res.ok) return;
-    const body = await res.json() as { stats?: Record<string, number> };
+    const res = await fetch('/api/registry/public-stats', { credentials:'omit',cache:'no-store',signal: AbortSignal.timeout(15000), headers: { accept: 'application/json' } });
+    if (!res.ok) {
+      const wait=Number(res.headers.get('retry-after'));
+      if(Number.isSafeInteger(wait)&&wait>0)nextMetaRead=Date.now()+Math.min(3600,wait)*1000;
+      return;
+    }
+    const body = await res.json() as {kind?:string; stats?: Record<string, number> };
     const s = body.stats;
-    if (!s) return;
+    if (body.kind!=='registry-stats-v1'|| !s) return;
     const keys = ['horses','people','ownerLinks','breederLinks','horsesWithBothParents','horsesWithDnaData'] as const;
     if (!keys.every(key => Number.isSafeInteger(s[key]) && s[key] >= 0)) return;
     platformMeta = { horses: s.horses, people: s.people, ownerLinks: s.ownerLinks, breederLinks: s.breederLinks,
       horsesWithBothParents: s.horsesWithBothParents, horsesWithDnaData: s.horsesWithDnaData };
-    setRegistryTotal(platformMeta.horses);
     metaSubs.forEach((fn) => fn());
   } catch { /* offline: keep statistics unavailable */ }
+  finally { metaStarted=false; }
 }
 export function usePlatformMeta(): PlatformMeta | null {
-  const [v, setV] = useState<PlatformMeta | null>(platformMeta);
+  const [v, setV] = useState<PlatformMeta | null>(Date.now()<nextMetaRead ? platformMeta : null);
   useEffect(() => {
-    hydrateMeta();
     const fn = () => setV(platformMeta);
     metaSubs.add(fn);
+    void hydrateMeta();
+    fn();
     return () => { metaSubs.delete(fn); };
   }, []);
   return v;
