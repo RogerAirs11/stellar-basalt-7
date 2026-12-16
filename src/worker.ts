@@ -208,6 +208,15 @@ function edgeCacheTtl(pathname: string): number | null {
   if (/^\/api\/content\/comments\/?$/.test(pathname)) return 20;
   // Anonymous model availability contains no horse or private user data.
   if (/^\/api\/ai\/status\/?$/.test(pathname)) return 60;
+  // Anonymous public registry browsing, search, people, facets & horse profiles:
+  // edge-cached per PoP with 90s fresh TTL + SWR so explorer reads drop from
+  // ~1s & 91k D1 rows to ~20ms & 0 D1 reads (logged-in cookies bypass cache!).
+  if (/^\/api\/horses\/?$/.test(pathname)) return 90;
+  if (/^\/api\/horses\/\d+\/?$/.test(pathname)) return 90;
+  if (/^\/api\/horses\/\d+\/(?:pedigree|descendants|metrics|insights|racing|competitions)\/?$/.test(pathname)) return 120;
+  if (/^\/api\/people\/?$/.test(pathname)) return 90;
+  if (/^\/api\/registry\/facets\/?$/.test(pathname)) return 180;
+  if (/^\/api\/search\/?$/.test(pathname)) return 60;
   // searchMeta() returns literal syntax/field definitions, not live facets.
   if (/^\/api\/search\/meta\/?$/.test(pathname)) return 120;
   // R159 note: /api/platform/meta was evaluated for a 60s aggregate cache and

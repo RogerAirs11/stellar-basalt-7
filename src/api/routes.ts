@@ -1580,10 +1580,9 @@ function registryHorseDeepPageSelectSql(plan: ReturnType<typeof compileRegistryQ
 }
 
 function shouldDeferRegistryProjection(plan: ReturnType<typeof compileRegistryQuery>): boolean {
-  // Deep OFFSET normally causes SQLite/D1 to evaluate the expensive public-row
-  // projection (parent/people joins) for rows that are discarded. Page IDs first
-  // once the skip is large, then project only the requested <=100 rows.
-  return plan.offset >= 10_000;
+  // Always page IDs first when sorting by completeness/importance or deep offsets,
+  // avoiding parent/people join work on discarded rows across 91k horses.
+  return plan.offset >= 10_000 || plan.requestedSort === "completeness" || plan.requestedSort === "importance";
 }
 
 async function exportRegistry(request: Request, env: Env, url: URL): Promise<Response> {

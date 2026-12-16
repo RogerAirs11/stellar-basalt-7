@@ -1385,11 +1385,11 @@ html[data-page="home"]:root[data-frontend="heritage"][data-mode="light"] .premiu
 @media(min-width:821px){
   html[data-page="home"]:root[data-frontend="heritage"] .premium-hero{
     display:grid!important;
-    grid-template-columns:minmax(0,1.08fr) minmax(360px,.92fr)!important;
+    grid-template-columns:minmax(0,1.02fr) minmax(420px,.98fr)!important;
     grid-template-rows:1fr!important;
     align-items:stretch!important;
     height:auto!important;
-    min-height:520px!important;
+    min-height:540px!important;
     max-height:none!important;
     overflow:hidden!important;
   }
@@ -1404,21 +1404,22 @@ html[data-page="home"]:root[data-frontend="heritage"][data-mode="light"] .premiu
     grid-row:1!important;
     position:relative!important;
     z-index:3!important;
-    min-height:460px!important;
+    min-height:500px!important;
     height:100%!important;
     align-self:stretch!important;
     container-type:normal!important;
     overflow:visible!important;
+    padding:4px!important;
   }
   html[data-page="home"]:root[data-frontend="heritage"] .hero-art>.hero-crest-frame{
-    top:16px!important;
-    bottom:56px!important;
-    left:16px!important;
-    right:16px!important;
+    top:4px!important;
+    bottom:38px!important;
+    left:4px!important;
+    right:4px!important;
   }
   html[data-page="home"]:root[data-frontend="heritage"] .hero-art>.hero-crest-frame>.hero-crest{
-    width:min(360px,82%)!important;
-    height:min(360px,82%)!important;
+    width:min(510px,96%)!important;
+    height:min(510px,96%)!important;
     max-width:100%!important;
     max-height:100%!important;
     object-fit:contain!important;

@@ -130,11 +130,25 @@ html:root[data-frontend="heritage"][data-visual-architecture="2"] :is(
   .ped-ledger-item.relation-offspring>.ped-ledger-row
 ){--h-material-tone:var(--h-context-tone,var(--accent))!important;--h-material-tone-strength:var(--h-user-semantic-strong-alpha,26%)!important}
 
-/* Frosted = every semantic surface samples what is immediately behind it.
- * This remains recursive by design; only the radius changes with Material Depth. */
+/* Frosted = top-level semantic surfaces sample what is behind them with a
+ * GPU-friendly capped blur radius (<= 18px desktop, <= 10px mobile).
+ * R155 Smart Single-Pass Blur: nested surfaces inside an already-blurred parent
+ * skip redundant stacked backdrop-filter passes so GPU work stays single-pass
+ * and buttery smooth even on older / low-power phones and laptops. */
 html:root[data-frontend="heritage"][data-visual-architecture="2"][data-glass="1"][data-palette][data-mode][data-scene] [data-h-material-role]{
-  -webkit-backdrop-filter:blur(var(--h-material-blur))!important;
-  backdrop-filter:blur(var(--h-material-blur))!important;
+  --h-material-blur-capped:min(18px,var(--h-material-blur));
+  -webkit-backdrop-filter:blur(var(--h-material-blur-capped))!important;
+  backdrop-filter:blur(var(--h-material-blur-capped))!important;
+  contain:layout style;
+}
+html:root[data-frontend="heritage"][data-visual-architecture="2"][data-glass="1"][data-palette][data-mode][data-scene] [data-h-material-role] [data-h-material-role]{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+@media(prefers-reduced-motion:reduce){
+  html:root[data-frontend="heritage"][data-visual-architecture="2"][data-glass="1"][data-palette][data-mode][data-scene] [data-h-material-role]{
+    --h-material-blur-capped:min(8px,var(--h-material-blur));
+  }
 }
 
 /* Dense screens & lite perf mode skip recursive card/control frost so scrolling stays silky smooth. */

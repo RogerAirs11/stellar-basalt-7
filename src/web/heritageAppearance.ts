@@ -63,7 +63,7 @@ export const DEFAULT_HERITAGE_APPEARANCE_PRESET:HeritageAppearanceSnapshot=resol
     // (light mode, compact density) in case the JSON file itself fails to parse.
     // R157: glassMode now ships OFF — solid material (no backdrop blur) is the
     // default surface look; frost remains opt-in from the Appearance Studio.
-    palette:"auto",mode:"dark",scene:"full",ambientMotion:"animated",ambientPattern:"chromatic",ambientScope:"surfaces",ambientLayers:"major",ambientDither:false,glassMode:false,tabHierarchy:"contextual",density:"compact",performanceMode:"auto",tuning:{...DEFAULT_HERITAGE_THEME_TUNING}
+    palette:"auto",mode:"dark",scene:"full",ambientMotion:"animated",ambientPattern:"chromatic",ambientScope:"surfaces",ambientLayers:"major",ambientDither:false,glassMode:true,tabHierarchy:"contextual",density:"compact",performanceMode:"auto",tuning:{...DEFAULT_HERITAGE_THEME_TUNING}
   }
 );
 
@@ -131,7 +131,18 @@ function resolveResponsiveSnapshot(value:HeritageAppearanceSnapshot):HeritageApp
 }
 
 function loadSnapshot():HeritageAppearanceSnapshot{
-  const fallback=defaultSnapshot(),storage=safeStorage(),raw=storage?.getItem(APPEARANCE_STORAGE_KEY);
+  const fallback=defaultSnapshot(),storage=safeStorage();
+  // R155: Apply the owner-supplied makedefualtforcore.json default once for returning browsers.
+  try{
+    if(storage && !storage.getItem("registry-heritage-core-default-v4")){
+      storage.removeItem(APPEARANCE_STORAGE_KEY);
+      storage.removeItem("registry-mode");
+      storage.removeItem("registry-glass");
+      storage.setItem("registry-heritage-core-default-v4","1");
+      return resolveResponsiveSnapshot(DEFAULT_HERITAGE_APPEARANCE_PRESET);
+    }
+  }catch{/* ignore storage errors */}
+  const raw=storage?.getItem(APPEARANCE_STORAGE_KEY);
   if(!raw)return resolveResponsiveSnapshot(fallback);
   try{return resolveResponsiveSnapshot(parseHeritageThemePreset(JSON.parse(raw),fallback)??fallback);}catch{return resolveResponsiveSnapshot(fallback);}
 }

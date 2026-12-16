@@ -1,16 +1,35 @@
 {
-  "_readme": "Operator startup default for the Heritage appearance (v22 preset). Fresh visitors — before any Appearance Studio change is stored — start from this file. Edit it (or paste an Appearance Studio export here) to re-theme every default surface. Users who tune their own look in the studio keep their personal localStorage settings. R136: this is the owner-supplied v22 export of 2026-10-25, verbatim (material/ambient/shine/color/navigation/presentation); the companion visualAssets projection (flat engine, adaptive art, crescent-horse brand emblem, achaemenid sun-medallion splash) is pinned in heritageVisualAssets.ts.",
   "version": 22,
   "palette": "auto",
   "mode": "dark",
   "scene": "full",
-  "glassMode": false,
+  "glassMode": true,
   "tabHierarchy": "contextual",
   "material": {
-    "major": { "transparency": 62, "shade": -100, "saturation": 134, "blur": 24 },
-    "panel": { "transparency": 57, "shade": -100, "saturation": 100, "blur": 22 },
-    "card": { "transparency": 53, "shade": -76, "saturation": 120, "blur": 6 },
-    "control": { "transparency": 41, "shade": -100, "saturation": 130, "blur": 2 }
+    "major": {
+      "transparency": 56,
+      "shade": -100,
+      "saturation": 101,
+      "blur": 46
+    },
+    "panel": {
+      "transparency": 57,
+      "shade": -100,
+      "saturation": 100,
+      "blur": 46
+    },
+    "card": {
+      "transparency": 53,
+      "shade": -76,
+      "saturation": 120,
+      "blur": 28
+    },
+    "control": {
+      "transparency": 41,
+      "shade": -100,
+      "saturation": 130,
+      "blur": 23
+    }
   },
   "ambient": {
     "motion": "animated",
@@ -62,7 +81,7 @@
   },
   "visualAssets": {
     "version": 1,
-    "backgroundArt": "none",
+    "backgroundArt": "adaptive",
     "backgroundFocusX": 50,
     "backgroundFocusY": 50,
     "backgroundBottomFade": true,
@@ -77,7 +96,7 @@
     "brandArt": "library-logo-antique_gold_crescent_horse_emblem",
     "brandScale": 100,
     "favoriteBrands": [],
-    "splashArt": "library-logo-achaemenid_horse_sun_medallion",
+    "splashArt": "library-logo-antique_gold_crescent_horse_emblem",
     "splashScale": 100,
     "favoriteSplashes": []
   }
