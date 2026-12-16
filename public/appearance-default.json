@@ -62,7 +62,7 @@
   },
   "visualAssets": {
     "version": 1,
-    "backgroundArt": "adaptive",
+    "backgroundArt": "none",
     "backgroundFocusX": 50,
     "backgroundFocusY": 50,
     "backgroundBottomFade": true,

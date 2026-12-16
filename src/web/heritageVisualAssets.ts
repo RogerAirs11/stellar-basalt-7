@@ -198,7 +198,7 @@ export const LEGACY_R23_VISUAL_ASSETS:HeritageVisualAssetsSnapshot={
  * medallion splash.
  */
 export const DEFAULT_VISUAL_ASSETS:HeritageVisualAssetsSnapshot={
-  backgroundArt:"adaptive",backgroundFocusX:50,backgroundFocusY:50,backgroundBottomFade:true,backgroundFitWidth:true,backgroundParallax:false,backgroundEngine:"flat",background3DStrength:100,background3DZoom:100,background3DAutoMotion:true,background3DBlur:false,favoriteBackgrounds:[],
+  backgroundArt:"none",backgroundFocusX:50,backgroundFocusY:50,backgroundBottomFade:true,backgroundFitWidth:true,backgroundParallax:false,backgroundEngine:"flat",background3DStrength:100,background3DZoom:100,background3DAutoMotion:true,background3DBlur:false,favoriteBackgrounds:[],
   brandArt:EXTRA_LOGO_OPTIONS.some(option=>option.id==="library-logo-antique_gold_crescent_horse_emblem")?"library-logo-antique_gold_crescent_horse_emblem":"registry-neutral",brandScale:100,favoriteBrands:[],
   splashArt:EXTRA_LOGO_OPTIONS.some(option=>option.id==="library-logo-achaemenid_horse_sun_medallion")?"library-logo-achaemenid_horse_sun_medallion":"registry-neutral",splashScale:100,favoriteSplashes:[],
   customBackground:"",customBrand:"",customSplash:""
@@ -265,11 +265,12 @@ function loadSnapshot():HeritageVisualAssetsSnapshot{
   if(typeof localStorage==="undefined")return DEFAULT_VISUAL_ASSETS;
   let raw:Record<string,unknown>={};
   try{const saved=localStorage.getItem(STORAGE_KEY);if(saved)raw=JSON.parse(saved) as Record<string,unknown>;}catch{/* use defaults */}
-  // Upgrade old R150 "none" cached default to the adaptive wallpaper once.
+  // R154: Reset default background to basic minimalist geometry ("none") once;
+  // wallpapers belong only on the outer page background and stay selectable in Appearance Studio.
   try{
-    if(!localStorage.getItem("registry-heritage-bg-v2")){
-      if(raw.backgroundArt==="none")raw.backgroundArt=DEFAULT_VISUAL_ASSETS.backgroundArt;
-      localStorage.setItem("registry-heritage-bg-v2","1");
+    if(!localStorage.getItem("registry-heritage-bg-v3")){
+      if(raw.backgroundArt==="adaptive")raw.backgroundArt="none";
+      localStorage.setItem("registry-heritage-bg-v3","1");
     }
   }catch{/* ignore storage errors */}
   const legacyHero=localStorage.getItem("registry-hero-art");

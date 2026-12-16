@@ -702,9 +702,15 @@ function SearchPage({navigate,health,platform}:{navigate:(p:string)=>void;health
     <section className="results-section welcome-workspace" data-h-surface-role="major">
       <div className="welcome-summary-card workspace-summary-card">
         <div className="welcome-summary-copy">
-          <span className="section-kicker">{t("results.workspace")}</span>
-          <h2>{t("results.bloodline")}</h2>
-          <p className="workspace-sub">{t("results.workspaceSub")}</p>
+          <span className="section-kicker">{uiText(locale, "IRANIAN EQUINE INTELLIGENCE ECOSYSTEM", "اکوسیستم جامع اطلاعاتی اسب ایران")}</span>
+          <h2>{uiText(locale, "One Authoritative Registry — From Bloodlines to Smart Operations", "یک پایگاه داده مرجع؛ از تبارنامه و ژنتیک تا مدیریت حرفه‌ای")}</h2>
+          <p className="workspace-sub">{uiText(locale, "Unified access to 91,800+ registered horses, multi-generation pedigree & COI analysis, breeder directory, and visual multi-admin curation.", "دسترسی یکپارچه به بیش از ۹۱٬۸۰۰ پرونده ثبتی، تحلیل تبارنامه چندنسلی و هم‌خونی، فهرست پرورش‌دهندگان و استودیو بصری مدیریت با سطوح دسترسی دقیق.")}</p>
+          <div className="workspace-pill-row">
+            <span className="workspace-pill" style={{"--pill-tone":"#10b981"} as React.CSSProperties}>{uiText(locale, "91,883+ Horses", "۹۱٬۸۸۳ پرونده اسب")}</span>
+            <span className="workspace-pill" style={{"--pill-tone":"#6366f1"} as React.CSSProperties}>{uiText(locale, "Multi-Gen Pedigree & COI", "شجره چندنسلی و ضریب هم‌خونی")}</span>
+            <span className="workspace-pill" style={{"--pill-tone":"#f59e0b"} as React.CSSProperties}>{uiText(locale, "26,646+ Breeders & Owners", "۲۶٬۶۴۶ مالک و پرورش‌دهنده")}</span>
+            <span className="workspace-pill" style={{"--pill-tone":"#8b5cf6"} as React.CSSProperties}>{uiText(locale, "Granular Multi-Admin RBAC", "مدیریت چندادمینه با مجوز دقیق")}</span>
+          </div>
         </div>
       </div>
       <FeatureGrid navigate={navigate} />
@@ -713,15 +719,49 @@ function SearchPage({navigate,health,platform}:{navigate:(p:string)=>void;health
 }
 
 function FeatureGrid({navigate}:{navigate:(p:string)=>void}){
-  const {t}=useI18n();
+  const {locale}=useI18n();
+  const L=(en:string,fa:string)=>uiText(locale,en,fa);
+  const arrow=locale==="fa"?"←":"→";
   return <div className="feature-grid premium-features">
-    <button className="feature-card feature-search" onClick={()=>document.querySelector<HTMLInputElement>('.premium-search input')?.focus()}><span className="feature-no">01</span><div className="feature-icon"><SearchIcon size={16}/></div><h3>{t("feature.search.title")}</h3><p>{t("feature.search.body")}</p><b>{t("feature.search.cta")} →</b></button>
-    <button className="feature-card feature-table" onClick={()=>navigate('/browse')}><span className="feature-no">02</span><div className="feature-icon"><RegistryIcon size={16}/></div><h3>{t("feature.table.title")}</h3><p>{t("feature.table.body")}</p><b>{t("feature.table.cta")} →</b></button>
-    <article className="feature-card feature-pedigree"><span className="feature-no">03</span><div className="feature-icon pedigree-mini"><PedigreeIcon size={17}/></div><h3>{t("feature.pedigree.title")}</h3><p>{t("feature.pedigree.body")}</p><b>{t("feature.pedigree.cta")} →</b></article>
-    <article className="welcome-summary-card heritage-art-summary">
-      <span className="heritage-art-copy">{t("feature.art").split("\n").map((line,i)=><React.Fragment key={`${line}-${i}`}>{i>0&&<br/>}{line}</React.Fragment>)}</span>
-      <img src={HERITAGE_DECORATION.divider} alt=""/>
-    </article>
+    <button type="button" className="feature-card wc-pillar" data-pillar="emerald" onClick={()=>navigate("/browse")}>
+      <div className="wc-pillar-top">
+        <span className="wc-pillar-icon" aria-hidden="true"><RegistryIcon size={18}/></span>
+        <span className="wc-pillar-tag">01 · {L("REGISTRY","بانک اسب‌ها")}</span>
+      </div>
+      <h3>{L("Smart Explorer & Complete Records","کاوشگر هوشمند و کامل‌ترین پرونده‌ها")}</h3>
+      <p>{L("Instant bilingual search by name, microchip, register #, or owner — ranked by data completeness so the richest profiles appear first.","جست‌وجوی آنی بر اساس نام فارسی و لاتین، میکروچیپ، شماره ثبت و مالک؛ مرتب‌شده بر اساس کامل‌ترین و پرمحتواترین پرونده‌ها در صدر.")}</p>
+      <b className="wc-pillar-cta">{L("Explore all horses","کاوش ۹۱٬۸۸۳ پرونده اسب")} {arrow}</b>
+    </button>
+
+    <button type="button" className="feature-card wc-pillar" data-pillar="indigo" onClick={()=>navigate("/stats")}>
+      <div className="wc-pillar-top">
+        <span className="wc-pillar-icon" aria-hidden="true"><PedigreeIcon size={18}/></span>
+        <span className="wc-pillar-tag">02 · {L("LINEAGE & COI","تبار و ژنتیک")}</span>
+      </div>
+      <h3>{L("Pedigree Tree, Inbreeding & Analytics","درخت تبارنامه، هم‌خونی و تحلیل آمار")}</h3>
+      <p>{L("Trace sire & dam ancestors across generations, calculate Wright's inbreeding coefficient (COI), inspect shared founders, and review breed trends.","رسم تعاملی شجره پدری و مادری، محاسبه ضریب هم‌خونی (COI)، ردیابی نیاکان مشترک و مشاهده آمار دقیق نژادها و نسل‌ها.")}</p>
+      <b className="wc-pillar-cta">{L("Open pedigree & analytics","مشاهده تحلیل تبار و آمار")} {arrow}</b>
+    </button>
+
+    <button type="button" className="feature-card wc-pillar" data-pillar="amber" onClick={()=>navigate("/f/heritage/desk")}>
+      <div className="wc-pillar-top">
+        <span className="wc-pillar-icon" aria-hidden="true"><SearchIcon size={18}/></span>
+        <span className="wc-pillar-tag">03 · {L("PEOPLE & DESK","افراد و ثبت")}</span>
+      </div>
+      <h3>{L("Breeders, Owners & Registry Desk","فهرست مالکان، پرورش‌دهندگان و میز ثبت")}</h3>
+      <p>{L("Explore 26,600+ verified owners, breeders, and importers linked directly to their horses, submit ownership claims, or propose audited corrections.","شناسایی بیش از ۲۶٬۶۰۰ مالک، پرورش‌دهنده و واردکننده متصل به اسب‌ها، ثبت درخواست مالکیت و ارسال پیشنهاد اصلاح پرونده.")}</p>
+      <b className="wc-pillar-cta">{L("Open directory & desk","ورود به فهرست افراد و میز ثبت")} {arrow}</b>
+    </button>
+
+    <button type="button" className="feature-card wc-pillar" data-pillar="violet" onClick={()=>navigate("/admin")}>
+      <div className="wc-pillar-top">
+        <span className="wc-pillar-icon" aria-hidden="true">⛨</span>
+        <span className="wc-pillar-tag">04 · {L("ADMIN STUDIO","استودیو مدیریت")}</span>
+      </div>
+      <h3>{L("Visual Admin Studio & Granular RBAC","استودیو بصری مدیریت و سطوح دسترسی")}</h3>
+      <p>{L("Color-coded curation for horses and humans, approval queues, custom roles, per-user Allow/Deny overrides, and instant Role Preview.","ویرایش بصری و ایمن اسب‌ها و اشخاص، صف بررسی و تأیید، ساخت نقش‌های سفارشی، مجوز فردی و پیش‌نمایش آنی سطح دسترسی همکاران.")}</p>
+      <b className="wc-pillar-cta">{L("Launch Admin Studio","ورود به استودیو مدیریت")} {arrow}</b>
+    </button>
   </div>
 }
 

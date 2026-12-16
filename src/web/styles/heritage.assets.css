@@ -1241,16 +1241,146 @@ html[data-page="home"]:root[data-frontend="heritage"] .registry-metrics :is(stro
   }
 }
 
-/* R153b: Keep .hero-scene strictly out of grid flow (heritage.system.css >*
-   otherwise sets position:relative on it, pushing .hero-art into an overflowed
-   second row below the hero!). Pin .hero-copy (col 1) and .hero-art (col 2)
-   cleanly side by side on desktop and stacked cleanly on mobile. */
+/* R154: Never paint the wallpaper image inside the welcome hero rectangle —
+   backgrounds belong strictly on the very outer page background so the hero
+   keeps its rich chromatic colorful surface visuals and clean 2-column grid. */
 html[data-page="home"]:root[data-frontend="heritage"] .premium-hero>.hero-scene{
-  position:absolute!important;
-  inset:0!important;
-  z-index:0!important;
-  pointer-events:none!important;
-  border-radius:inherit!important;
+  display:none!important;
+}
+html[data-page="home"]:root[data-frontend="heritage"] .premium-hero{
+  background-image:
+    radial-gradient(62% 72% at 82% 24%, color-mix(in srgb, #10b981 18%, transparent), transparent 68%),
+    radial-gradient(54% 64% at 18% 82%, color-mix(in srgb, #8b5cf6 18%, transparent), transparent 68%),
+    radial-gradient(48% 58% at 54% 12%, color-mix(in srgb, #f59e0b 14%, transparent), transparent 64%),
+    linear-gradient(135deg, color-mix(in srgb, var(--panel-solid) 94%, #0f172a), color-mix(in srgb, var(--panel-solid) 86%, #1e1b4b))!important;
+}
+html[data-page="home"]:root[data-frontend="heritage"][data-mode="light"] .premium-hero{
+  background-image:
+    radial-gradient(62% 72% at 82% 24%, color-mix(in srgb, #10b981 14%, transparent), transparent 68%),
+    radial-gradient(54% 64% at 18% 82%, color-mix(in srgb, #6366f1 14%, transparent), transparent 68%),
+    radial-gradient(48% 58% at 54% 12%, color-mix(in srgb, #f59e0b 14%, transparent), transparent 64%),
+    linear-gradient(135deg, color-mix(in srgb, var(--panel-solid) 96%, #fff), color-mix(in srgb, var(--panel-solid) 92%, #f5f3ff))!important;
+}
+
+/* R154: Executive Welcome Workspace Showcase (4 Semantically Color-Coded Pillars) */
+:root[data-frontend="heritage"] .welcome-workspace .workspace-summary-card{
+  background:
+    radial-gradient(55% 110% at 85% 0%, rgba(16, 185, 129, 0.13), transparent 65%),
+    radial-gradient(55% 110% at 15% 100%, rgba(139, 92, 246, 0.14), transparent 65%),
+    var(--card, var(--panel-solid))!important;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line))!important;
+  padding: clamp(20px, 2.4vw, 30px) clamp(18px, 2.4vw, 28px)!important;
+}
+:root[data-frontend="heritage"] .welcome-workspace .workspace-summary-copy{
+  display:grid;
+  gap:8px;
+  justify-items:center;
+  text-align:center;
+  max-width:780px;
+  margin:0 auto;
+}
+:root[data-frontend="heritage"] .welcome-workspace .workspace-summary-copy h2{
+  font-size:clamp(22px, 2.5vw, 32px)!important;
+  line-height:1.25!important;
+  margin:0!important;
+}
+:root[data-frontend="heritage"] .welcome-workspace .workspace-sub{
+  font-size:clamp(13px, 1.15vw, 15px)!important;
+  line-height:1.65!important;
+  opacity:0.86;
+  margin:0!important;
+}
+:root[data-frontend="heritage"] .welcome-workspace .workspace-pill-row{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px;
+  margin-top:6px;
+}
+:root[data-frontend="heritage"] .welcome-workspace .workspace-pill{
+  font-size:11.5px;
+  font-weight:700;
+  padding:4px 11px;
+  border-radius:999px;
+  border:1px solid color-mix(in srgb, var(--pill-tone, var(--accent)) 36%, var(--line));
+  background:color-mix(in srgb, var(--pill-tone, var(--accent)) 12%, transparent);
+  color:var(--ink);
+}
+:root[data-frontend="heritage"] .welcome-workspace .feature-card.wc-pillar{
+  --pillar-tone:#10b981;
+  position:relative;
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+  text-align:start!important;
+  padding:20px 18px 18px!important;
+  border-radius:14px!important;
+  border:1px solid color-mix(in srgb, var(--pillar-tone) 30%, var(--line))!important;
+  border-top:3px solid var(--pillar-tone)!important;
+  background:linear-gradient(160deg, color-mix(in srgb, var(--pillar-tone) 11%, var(--panel-solid)), var(--panel-solid) 68%)!important;
+  transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease!important;
+  cursor:pointer;
+}
+:root[data-frontend="heritage"] .welcome-workspace .feature-card.wc-pillar:hover{
+  transform:translateY(-3px)!important;
+  border-color:color-mix(in srgb, var(--pillar-tone) 68%, var(--line))!important;
+  box-shadow:0 12px 28px color-mix(in srgb, var(--pillar-tone) 18%, rgba(0,0,0,.22))!important;
+}
+:root[data-frontend="heritage"] .welcome-workspace .feature-card.wc-pillar[data-pillar="emerald"]{--pillar-tone:#10b981}
+:root[data-frontend="heritage"] .welcome-workspace .feature-card.wc-pillar[data-pillar="indigo"]{--pillar-tone:#6366f1}
+:root[data-frontend="heritage"] .welcome-workspace .feature-card.wc-pillar[data-pillar="amber"]{--pillar-tone:#f59e0b}
+:root[data-frontend="heritage"] .welcome-workspace .feature-card.wc-pillar[data-pillar="violet"]{--pillar-tone:#8b5cf6}
+:root[data-frontend="heritage"] .welcome-workspace .wc-pillar-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  width:100%;
+  gap:8px;
+}
+:root[data-frontend="heritage"] .welcome-workspace .wc-pillar-icon{
+  width:38px;
+  height:38px;
+  border-radius:10px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  background:color-mix(in srgb, var(--pillar-tone) 18%, transparent);
+  border:1px solid color-mix(in srgb, var(--pillar-tone) 38%, transparent);
+  color:var(--pillar-tone);
+  font-size:17px;
+  font-weight:800;
+}
+:root[data-frontend="heritage"] .welcome-workspace .wc-pillar-tag{
+  font-size:10.5px;
+  font-weight:800;
+  letter-spacing:.04em;
+  padding:3px 8px;
+  border-radius:999px;
+  background:color-mix(in srgb, var(--pillar-tone) 15%, transparent);
+  color:var(--pillar-tone);
+}
+:root[data-frontend="heritage"] .welcome-workspace .wc-pillar h3{
+  margin:4px 0 2px!important;
+  font-size:16px!important;
+  font-weight:800!important;
+  color:var(--ink)!important;
+}
+:root[data-frontend="heritage"] .welcome-workspace .wc-pillar p{
+  margin:0!important;
+  font-size:12.5px!important;
+  line-height:1.65!important;
+  color:var(--muted)!important;
+  flex:1;
+}
+:root[data-frontend="heritage"] .welcome-workspace .wc-pillar-cta{
+  margin-top:6px;
+  font-size:12.5px!important;
+  font-weight:800!important;
+  color:var(--pillar-tone)!important;
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
 }
 @media(min-width:821px){
   html[data-page="home"]:root[data-frontend="heritage"] .premium-hero{
