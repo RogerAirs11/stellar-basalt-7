@@ -165,11 +165,17 @@
 * `platformMeta` now probes maintained counters without eagerly running two redundant fallback scans. When neither maintained counts nor public meta are usable, count eligible horses in the existing attribute pass; only one search count remains. This removes three standalone aggregate statements on a cold miss and one on subsequent misses, not all fallback work. No query added on the maintained/snapshot path. Verify current and withdrawn cohort in real SQLite.
 * Checked local locked Node 24 full typecheck and 20 Vitest cases (public summary, serving counts, provider boundaries), 153 focused Node cases and SQL validator. SQL validator skips dynamic expressions. Hosted costs and full provider parity not inferred. Roll back the metadata optimization independently; keep proof checks and restore controls.
 
+## V3.9 — verified integration and Modern browser qualification
+
+* `f12d627` and all affected before hashes matched the read-only selector. Verified 2050 master hashes, 1567 supplied source files and the 28 postimages after applying Patch08 once at `964fd4b`. Reverse check passed; selector then reported APPLY NONE. Handoff structural validator passed; historical migrations unchanged. GitHub 49705232994 passed all jobs on the patch-only commit. No production changes.
+* Restored clean checkout and both locked installs in disposable scratch, Node 24.24.0/npm 11.9.0. Root typecheck excluded Modern. Running `cd src/donor-apps/modern-horse && ./node_modules/.bin/tsc --noEmit` uncovered 45 errors: unused bindings, unsupported ES2020 APIs and evidence-state narrowing. Removed unused imports without reducing strictness, fixed evidence display and added an explicit CI step. Root and donor typechecks, `npm run build` with full assets and donor rebuild passed. No national accreditation claim in Modern shell/metadata.
+* Real Chromium with built React assets, loopback synthetic data and current Worker: 48 combinations of 320/360/390/768/1024/1440, EN/FA, light/dark, modern/classic. Manual screenshot inspection identified a clipped phone language button despite no page overflow. Compact keyboard-operable language switch and role text now fit. Added `tools/test-modern-browser.cjs` to run network-isolated in CI after build. Zero API traffic on Modern opening and typing; one explicit search, one requested stats read, one optional preview, two signed page reads. Profile opened; other five interfaces loaded in a separate smoke check. Not 364-case qualification, screen-reader review, real quota or provider proof. Revert UI and CI changes together if required; retain the prior production release.
+
 ## TODO / resume
 
 1. R01 open: reconcile actual Worker changes, assets, provider schemas and migration hashes, rollback and approved scope; never repurpose 0126 or assume 0128 free.
 2. R02: review complete runner, credit gaps and demo browser. R03: verify actual binding topology, provider versions and freshness, six-skin evidence, exact artifact digests and rollback plan. Current checks do not establish production readiness.
-3. Follow the V3.8 66-packet dependency graph, including privacy, truthful UI, search and publication fencing. All release statuses open. Run 276 browser cases, resource/restore checks and independent exact-candidate review before O06. Never include credentials, private code or data in public receipts.
+3. Follow the V3.9 66-packet dependency graph, including privacy, truthful UI, search and publication fencing. All release statuses open. Run 276 browser cases, resource/restore checks and independent exact-candidate review before O06. Never include credentials, private code or data in public receipts.
 
 ## V3.4 — integration verification and follow-up
 

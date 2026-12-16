@@ -1,10 +1,10 @@
 import { HorseThumbnail } from "./HorseThumbnail";
 import { MapPin, Search, Tag } from 'lucide-react';
-import { shownSex, px, type Horse, ageText, coatLabel, coatSwatch, sexDisplay } from '../data';
+import { shownSex, type Horse, ageText, coatLabel, coatSwatch, sexDisplay } from '../data';
 import { primaryTrust } from '../records';
 import { useI18n } from '../i18n';
 import { useAppearance } from '../appearance';
-import { Img, SexDot, TrustBadge } from './ui';
+import { SexDot, TrustBadge } from './ui';
 
 /** One calm card: photo + name, then breed, sex·age·colour, place, and a single trust badge. */
 export function HorseCard({ horse, index = 0, via }: { horse: Horse; index?: number; via?: string }) {

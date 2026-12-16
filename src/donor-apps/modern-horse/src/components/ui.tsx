@@ -94,8 +94,8 @@ export function Logo({ compact = false }: { compact?: boolean }) {
       <Emblem size={42} className="shrink-0 drop-shadow-[0_2px_6px_rgba(0,0,0,.25)]" />
       {!compact && (
         <div className="min-w-0 leading-none">
-          <div className="gold-text text-[10px] font-bold uppercase tracking-[0.36em]">{tx('Iran National', 'ایران')}</div>
-          <div className="mt-1.5 font-display text-[16px] font-semibold tracking-wide sb-fg">{tx('Equine Platform', 'پلتفرم ملی اسب')}</div>
+          <div className="gold-text text-[10px] font-bold uppercase tracking-[0.36em]">{tx('Equestrian', 'سوارکاری')}</div>
+          <div className="mt-1.5 font-display text-[16px] font-semibold tracking-wide sb-fg">{tx('Horse Registry', 'ثبت و استعلام اسب')}</div>
           <div className="mt-1.5 h-px w-full bg-gradient-to-r from-od-gold-300/70 via-od-gold-300/20 to-transparent" />
         </div>
       )}

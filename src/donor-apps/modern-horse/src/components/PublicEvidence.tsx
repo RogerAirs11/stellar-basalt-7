@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react';
 import {useI18n} from '../i18n';
 import {publicEvidenceModel,type EvidenceKind} from '../publicEvidenceModel';
 
-type State = {phase:'loading'|'failed'} | ({phase:'ready'} & ReturnType<typeof publicEvidenceModel>);
+type State = {phase:'loading'} | {phase:'failed'} | ({phase:'ready'} & ReturnType<typeof publicEvidenceModel>);
 export function PublicEvidence({id,kind}:{id:string;kind:EvidenceKind}) {
   const {lang}=useI18n();
   return <EvidencePanel key={`${id}:${kind}:${lang}`} id={id} kind={kind}/>;
@@ -39,7 +39,7 @@ function EvidencePanel({id,kind}:{id:string;kind:EvidenceKind}) {
     coat_color:tx('Coat color','رنگ پوشش'), disease:tx('Disease assay','آزمایش بیماری'),
     parentage:tx('Parentage','نسب'), not_yet_valid:tx('Not yet valid','هنوز معتبر نیست'),
   };
-  const label=(key:string)=>Object.hasOwn(labels,key)?labels[key]:key.replaceAll('_',' ');
+  const label=(key:string)=>Object.prototype.hasOwnProperty.call(labels,key)?labels[key]:key.replace(/_/g,' ');
   return <section className="panel space-y-3 p-3" aria-busy={state.phase==='loading'} data-evidence-state={state.phase}>
     <h2 className="text-base font-bold">{gen?tx('Public genetic tests','آزمایش‌های ژنتیکی عمومی'):tx('Public issuer attestations','گواهی‌های عمومی صادرکنندگان')}</h2>
     <p className="text-sm text-fg-navy-600">{gen

@@ -1,20 +1,17 @@
 import { HorseThumbnail } from "./HorseThumbnail";
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Dna as DnaIcon, FileCheck2 as RegIcon, Trophy as CupIcon, Feather, LayoutGrid, Layers as LayersIcon } from 'lucide-react';
-import {
-  ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Home as HomeIcon, LayoutDashboard, Menu, SwatchBook, Sun, Moon, Monitor, House, Search, X, Newspaper, Building2, Map as MapIcon, CalendarDays, Check,
-} from 'lucide-react';
-import { HORSES, horseById, px } from '../data';
+import { ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Home as HomeIcon, LayoutDashboard, Menu, SwatchBook, Sun, Moon, Monitor, House, Search, X, Map as MapIcon, CalendarDays, Check } from 'lucide-react';
+import { horseById } from '../data';
 import { SCHEMES, swatch, useAppearance, type Mode, type Style } from '../appearance';
-import { ALL_RIDERS, BREEDERS, NEWS } from '../people';
 import { L, useI18n } from '../i18n';
 import { getNav, groupOfPath, horseFromPath, horseTabs, type NavGroup } from '../nav';
 import { PHASE, SEX, type PhaseKey } from '../theme';
 import { ROLES, useRole } from '../role';
-import { TRUST_L, TRUST_ORDER, aliasesOf, idsOf } from '../records';
+import { TRUST_L, TRUST_ORDER } from '../records';
 import { TrustBadge } from './ui';
 import { go, useMedia, useRoute } from '../lib';
-import { Avatar, Emblem, Img, Logo } from './ui';
+import { Emblem, Logo } from './ui';
 import { cn } from '../utils/cn';
 
 /* =====================================================================
@@ -22,6 +19,13 @@ import { cn } from '../utils/cn';
    ===================================================================== */
 export function LangSwitch() {
   const { lang, setLang } = useI18n();
+  const compact=useMedia('(max-width: 420px)');
+  if(compact){
+    const next=lang==='fa'?'en':'fa';
+    return <button type="button" lang={next} aria-label={next==='en'?'Switch to English':'تغییر زبان به فارسی'}
+      className="h-11 min-w-11 rounded-full text-xs font-bold text-fg-navy-800 focus-visible:outline"
+      onClick={()=>setLang(next)}>{next==='en'?'EN':'فارسی'}</button>;
+  }
   return (
     <div dir="ltr" className="relative grid grid-cols-2 rounded-full bg-surface-2 p-0.5 text-[11px] font-bold ring-1 ring-line">
       <span className={cn('absolute inset-y-0.5 w-[calc(50%-2px)] rounded-full bg-navy-900 shadow transition-all duration-300', lang === 'en' ? 'left-0.5' : 'left-1/2')} />
@@ -339,7 +343,8 @@ function RoleMenu() {
     <div className="relative" onKeyDown={e=>{if(open && e.key==='Escape'){setOpen(false);trigger.current?.focus();}}}>
       <button ref={trigger} aria-label={tx('Role preview: ','پیش‌نمایش نقش: ')+tr(def.label)} onClick={() => setOpen((o) => !o)} aria-expanded={open} title={tx('Viewing as — switch role to preview permissions', 'مشاهده به عنوان — برای پیش‌نمایش دسترسی‌ها نقش را تغییر دهید')} className={cn('flex h-8 items-center gap-1.5 rounded-full border border-line bg-field ps-2.5 pe-2 text-xs font-semibold text-fg-navy-800 transition hover:bg-surface-2', open && 'bg-surface-2')}>
         <span className={cn('h-2.5 w-2.5 rounded-full', def.dot)} />
-        <span>{tx('Preview','پیش‌نمایش')}</span>
+        <span className="max-[360px]:hidden">{tx('Preview','پیش‌نمایش')}</span>
+        <span className="hidden max-[360px]:inline">{tx('Role','نقش')}</span>
         <span className="hidden max-w-[130px] truncate lg:block">{tr(def.label)}</span>
         <ChevronDown className="h-3.5 w-3.5 text-navy-400" />
       </button>
@@ -382,7 +387,7 @@ function CalToggle() {
  * and shows its own switcher there, so the round trip works both ways. */
 const INTERFACES: { id: string; name: string; fa: string; desc: string; faDesc: string }[] = [
   { id: 'modern-horse', name: 'Modern Pedigree', fa: 'شجره مدرن', desc: 'This interface — calm pedigree explorer', faDesc: 'همین رابط — کاوشگر آرام شجره‌نامه' },
-  { id: 'heritage', name: 'Heritage Registry', fa: 'ثبت میراث', desc: 'The core national registry interface', faDesc: 'رابط اصلی سامانه ملی ثبت' },
+  { id: 'heritage', name: 'Heritage Registry', fa: 'ثبت میراث', desc: 'The core registry interface', faDesc: 'رابط اصلی سامانه ثبت اسب' },
   { id: 'classic-registry', name: 'Classic Registry', fa: 'ثبت کلاسیک', desc: 'Compact bilingual registry', faDesc: 'ثبت دوزبانه و فشرده' },
   { id: 'fei-classic', name: 'Federation Classic', fa: 'فدراسیون کلاسیک', desc: 'FEI-inspired institutional design', faDesc: 'طراحی نهادی الهام‌گرفته از فدراسیون' },
   { id: 'equidata-elite', name: 'EquiData Elite', fa: 'اکوی‌دیتا الیت', desc: 'Intelligence-console styling', faDesc: 'سبک کنسول داده و تحلیل' },
@@ -427,13 +432,14 @@ function InterfaceMenu() {
 }
 
 export function Topbar({ path }: { path: string }) {
+  const {tx}=useI18n();
   return (
     <header className="relative z-30 flex h-12 shrink-0 items-center gap-1.5 bg-canvas/95 px-2.5 sm:gap-2 sm:px-4 lg:bg-canvas/85 lg:backdrop-blur-md">
-      <a href="#/" aria-label="Home" className="grid h-8 w-8 shrink-0 place-items-center lg:hidden"><Emblem size={28} /></a>
+      <a href="#/" aria-label={tx('Home','خانه')} className="grid h-8 w-8 shrink-0 place-items-center lg:hidden"><Emblem size={28} /></a>
       <Breadcrumbs path={path} />
       <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
         <QuickSearch />
-        <a href="#/horses" className="grid h-8 w-8 place-items-center rounded-full text-fg-navy-600 hover:bg-surface-2 md:hidden" aria-label="Search"><Search className="h-4 w-4" /></a>
+        <a href="#/horses" className="grid h-8 w-8 place-items-center rounded-full text-fg-navy-600 hover:bg-surface-2 md:hidden" aria-label={tx('Search','جست‌وجو')}><Search className="h-4 w-4" /></a>
         <RoleMenu />
         <InterfaceMenu />
         <StyleToggle />

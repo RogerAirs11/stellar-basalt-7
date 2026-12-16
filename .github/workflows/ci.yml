@@ -43,6 +43,7 @@ jobs:
         run: |
           npm run typecheck
           npm run typecheck:backend-core
+          (cd src/donor-apps/modern-horse && ./node_modules/.bin/tsc --noEmit)
           npm run typecheck:pedigree
           npm run typecheck:r108-core
 
@@ -79,6 +80,12 @@ jobs:
 
       - name: Build (cloudflare bundle, anti-theft minified)
         run: npm run build
+
+      - name: Modern Horse production browser matrix (synthetic records only)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/modern-browser" --no-save --package-lock=false --no-audit --no-fund playwright@1.57.0
+          "$RUNNER_TEMP/modern-browser/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$RUNNER_TEMP/modern-browser/node_modules" node tools/test-modern-browser.cjs
 
   # B01/TEST-01: automated both-provider parity gate. The quality job covers the
   # SQLite side (vitest + python migration smoke run there and on main deploys);

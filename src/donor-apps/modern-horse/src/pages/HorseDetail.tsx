@@ -6,12 +6,12 @@ import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import {
   AlertTriangle, ArrowRight, BadgeCheck, Baby, BookOpen, Building2, CalendarDays, ChevronRight, Cpu, Dna, FileText, Heart, House, Link2, MapPin, Medal, Palette, Ruler, ShieldCheck, Sparkles, Stethoscope, Tag, Trophy, Users, X,
 } from 'lucide-react';
-import { DISCIPLINE_L, horseById, px, type Horse, ageText, coatLabel, coatSwatch, sexDisplay, shownSex } from '../data';
+import { DISCIPLINE_L, horseById, type Horse, ageText, coatLabel, coatSwatch, sexDisplay, shownSex } from '../data';
 import { aliasesOf, birthEstimated, conflictOf, documentsOf, idsOf, markingsOf, offspringOf, primaryTrust, provenanceOf, resultsOf, statusOf, TRUST_L } from '../records';
 import { useI18n } from '../i18n';
 import { useRole } from '../role';
 import { useHealthAccess } from '../platform-data';
-import { Card, Img, Notice, PanelHeader, Pill, Segmented, TrustBadge, VisPill } from '../components/ui';
+import { Card, Notice, PanelHeader, Pill, Segmented, TrustBadge, VisPill } from '../components/ui';
 import { Pedigree } from '../components/Pedigree';
 import { ResultRow } from '../components/Sport';
 import { Page } from '../components/Shell';
