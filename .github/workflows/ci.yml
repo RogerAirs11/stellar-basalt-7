@@ -19,7 +19,8 @@ concurrency:
 jobs:
   quality:
     name: Typecheck + Tests + Build
-    runs-on: ubuntu-latest
+    # Playwright 1.57 supports Noble, not the moving 26.04 runner image.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Checkout

@@ -177,6 +177,10 @@
 * `python tools/replica_rehearsal.py` is an isolated in-memory test, no remote/fallback path. Versioned seven-field synthetic cards, epoch/revision and per-chunk SHA, ≤96 bound parameters per card INSERT, 16 KiB limit, hidden IDs first, atomic receipt and checkpoint, lost response lookup, sorted digest readback, visible-parent checks, hard 64,000 KiB SQLite cap. 91,883 synthetic rows + 50 tombstones: 7,662 chunk transactions, 6,836,224 SQLite bytes, 11,586,736 serialized payload bytes, 107,260 local row changes. No aliases, media, role links, full text or restore space included. This cannot certify capacity, real rights, withdrawal, D1 write quota, or provider portability. `python -m unittest discover -s tests/python -p test_replica_rehearsal.py` 5 passed. No cross-session durable state or promotion. Discard the fixture for rollback.
 * Rebuilt all assets; repeated the 48-case browser run, confirmed one 24-row preview request, explicit stats/search and two signed pages. V3.9 focused 137 passed, syntax 1234 files, 911 literal SQL checks and 499 dynamic skipped. Remain open: high-degree/compound plans, actual hosted budgets and licensing, independent authority checks, approved durable sync and restore, and full UI/proposal acceptance.
 
+## V3.9 — browser runner compatibility
+
+* GitHub 49707803380 reached the final Modern browser step after the build and tests. Playwright 1.57 refused the moving Ubuntu 26.04 image before starting Chromium. Pin the quality runner to Ubuntu 24.04, as in the existing Atlas job; retain the same checks. Full local Python 399 passed, native 803 passed, and local Chromium production matrix passed. The initial hosted setup failure was not a successful browser run.
+
 ## TODO / resume
 
 1. R01 open: reconcile actual Worker changes, assets, provider schemas and migration hashes, rollback and approved scope; never repurpose 0126 or assume 0128 free.
