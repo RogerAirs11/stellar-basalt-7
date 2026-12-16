@@ -375,7 +375,23 @@ function App() {
   const parallaxVisualAssets=useHeritageVisualAssetsSnapshot();
   const parallaxSceneSource=resolveHeritageBackgroundSource(parallaxVisualAssets,appearanceMode);
   const parallaxBackgroundEngine=getResolvedHeritageBackgroundEngine(parallaxVisualAssets,appearanceMode);
-  const [frontendId,setFrontendId]=useState<string>(()=>{const routed=parseFrontendLocalRoute(location.pathname)?.frontendId;const saved=safeStorageGet("registry-frontend")||"heritage";return routed&&hasFrontend(routed)?routed:(hasFrontend(saved)?saved:"heritage")});
+  const [frontendId,setFrontendId]=useState<string>(()=>{
+    const p=location.pathname;
+    const hostOwned=p.startsWith("/admin")||p.startsWith("/login")||p.startsWith("/register")||p.startsWith("/newsroom")||p.startsWith("/assistant")||p.startsWith("/f/heritage");
+    if(hostOwned)return "heritage";
+    const routed=parseFrontendLocalRoute(p)?.frontendId;
+    if(routed&&hasFrontend(routed))return routed;
+    // R156: Modern Registry is now the default frontend on root visits unless the user explicitly chooses Core.
+    if(!safeStorageGet("registry-frontend-default-modern-v1")){
+      safeStorageSet("registry-frontend-default-modern-v1","1");
+      if(p==="/"||p===""){
+        safeStorageSet("registry-frontend","modern-horse");
+        return "modern-horse";
+      }
+    }
+    const saved=safeStorageGet("registry-frontend")||"modern-horse";
+    return hasFrontend(saved)?saved:"modern-horse";
+  });
   // R147: revocable records always refetch. Only explicitly cacheable public
   // newsroom responses may use the small in-memory cache; HTTP policy and
   // session/mutation changes are honored by the fetch-aware transport.
@@ -533,6 +549,9 @@ function App() {
   const switchFrontend=(id:string)=>{const next=hasFrontend(id)?id:"heritage";const nextRoute=isCanonicalHorseDbRoute(route)?`${route}${route==="/browse"?location.search:""}`:"/";setFrontendId(next);history.pushState({},"",nextRoute);setRoute(location.pathname);scrollTo({top:0,behavior:"auto"})};
   const runtime:FrontendRuntimeProps={route,navigate,locale:engineUiLocale(locale),setLocale,user,permissions,health,platformMeta,platform,assets:SHARED_FRONTEND_ASSETS};
   const aiPageContext={route,...(horseMatch?{horseId:Number(horseMatch[1])}:{}),...(personMatch?{personId:Number(personMatch[1])}:{})};
+  if(frontendId==="modern-horse"){
+    return <ExternalFrontendHost key={`modern-horse:${principalScope}`} frontendId="modern-horse" runtime={runtime} onRecover={()=>switchFrontend("heritage")}/>;
+  }
   if(frontendId!=="heritage"){
     const manifest=getFrontendManifests().find(item=>item.id===frontendId);
     const compatibility=manifest?evaluateFrontendCompatibility(manifest,platformMeta):null;

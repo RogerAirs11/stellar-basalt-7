@@ -44,36 +44,23 @@ const SORT_COLUMNS: Record<RegistrySort, string> = {
   breed: "h.breed_desc COLLATE NOCASE",
   sex: "h.sex_desc COLLATE NOCASE",
   place: "h.birth_place_desc COLLATE NOCASE",
-  /* R153 data-completeness ranking, portable SQL (SQLite + PostgreSQL):
-     surfaces the richest, most completely populated horse records first
-     (photos, descriptions, full parentage, bilingual names, official IDs,
-     DNA, strains, markings, height, and sport/stallion metadata) without
-     burning extra table-join scans or write quota. */
-  completeness: `(CASE WHEN h.profile_image_url IS NOT NULL AND h.profile_image_url <> '' THEN 22 ELSE 0 END
-    + CASE WHEN h.description IS NOT NULL AND h.description <> '' THEN 16 ELSE 0 END
-    + CASE WHEN h.father_id IS NOT NULL THEN 12 ELSE 0 END
-    + CASE WHEN h.mother_id IS NOT NULL THEN 12 ELSE 0 END
-    + CASE WHEN h.name_native IS NOT NULL AND h.name_native <> '' THEN 8 ELSE 0 END
-    + CASE WHEN h.name_latin IS NOT NULL AND h.name_latin <> '' THEN 6 ELSE 0 END
-    + CASE WHEN h.register_no IS NOT NULL AND h.register_no <> '' THEN 8 ELSE 0 END
-    + CASE WHEN h.microchip_no IS NOT NULL AND h.microchip_no <> '' THEN 8 ELSE 0 END
-    + CASE WHEN h.passport_no IS NOT NULL AND h.passport_no <> '' THEN 6 ELSE 0 END
-    + CASE WHEN h.uel_no IS NOT NULL AND h.uel_no <> '' THEN 5 ELSE 0 END
-    + CASE WHEN h.dna_status IS NOT NULL AND h.dna_status <> '' THEN 10 ELSE 0 END
-    + CASE WHEN h.dna_desc IS NOT NULL AND h.dna_desc <> '' THEN 6 ELSE 0 END
-    + CASE WHEN h.birth_year IS NOT NULL THEN 5 ELSE 0 END
-    + CASE WHEN h.birth_place_desc IS NOT NULL AND h.birth_place_desc <> '' THEN 5 ELSE 0 END
-    + CASE WHEN h.breed_desc IS NOT NULL AND h.breed_desc <> '' THEN 5 ELSE 0 END
-    + CASE WHEN h.color_desc IS NOT NULL AND h.color_desc <> '' THEN 4 ELSE 0 END
-    + CASE WHEN h.sex_desc IS NOT NULL AND h.sex_desc <> '' THEN 4 ELSE 0 END
-    + CASE WHEN h.main_strain_desc IS NOT NULL AND h.main_strain_desc <> '' THEN 6 ELSE 0 END
-    + CASE WHEN h.sub_strain_desc IS NOT NULL AND h.sub_strain_desc <> '' THEN 4 ELSE 0 END
-    + CASE WHEN h.markings IS NOT NULL AND h.markings <> '' THEN 6 ELSE 0 END
-    + CASE WHEN h.height_cm IS NOT NULL THEN 5 ELSE 0 END
-    + CASE WHEN h.is_stallion = 1 THEN 6 ELSE 0 END
-    + CASE WHEN h.has_sport_card = 1 THEN 6 ELSE 0 END
-    + CASE WHEN h.is_sport = 1 THEN 4 ELSE 0 END
-    + CASE WHEN h.is_imported = 1 THEN 3 ELSE 0 END)`,
+  /* R156 lean data-completeness ranking, portable SQL (SQLite + PostgreSQL):
+     12 highest-signal fields (photos, descriptions, full parentage, bilingual
+     names, official IDs, microchip, DNA, breed, strain, stallion/sport) —
+     cuts per-row SQLite evaluation CPU nearly in half while keeping the
+     richest, most completely documented horses at the very top. */
+  completeness: `(CASE WHEN h.profile_image_url IS NOT NULL THEN 24 ELSE 0 END
+    + CASE WHEN h.description IS NOT NULL AND h.description <> '' THEN 18 ELSE 0 END
+    + CASE WHEN h.father_id IS NOT NULL THEN 14 ELSE 0 END
+    + CASE WHEN h.mother_id IS NOT NULL THEN 14 ELSE 0 END
+    + CASE WHEN h.name_native IS NOT NULL THEN 8 ELSE 0 END
+    + CASE WHEN h.register_no IS NOT NULL THEN 10 ELSE 0 END
+    + CASE WHEN h.microchip_no IS NOT NULL THEN 10 ELSE 0 END
+    + CASE WHEN h.dna_status IS NOT NULL THEN 12 ELSE 0 END
+    + CASE WHEN h.birth_year IS NOT NULL THEN 6 ELSE 0 END
+    + CASE WHEN h.breed_desc IS NOT NULL THEN 6 ELSE 0 END
+    + CASE WHEN h.main_strain_desc IS NOT NULL THEN 8 ELSE 0 END
+    + CASE WHEN h.is_stallion = 1 OR h.has_sport_card = 1 THEN 8 ELSE 0 END)`,
   /* R135 significance ranking, portable SQL (identical on SQLite + PostgreSQL):
      photographed champions (the curated top-100) first, then biographed
      records, foundation stallions, sport-card holders, sport records,

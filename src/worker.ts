@@ -217,6 +217,8 @@ function edgeCacheTtl(pathname: string): number | null {
   if (/^\/api\/people\/?$/.test(pathname)) return 90;
   if (/^\/api\/registry\/facets\/?$/.test(pathname)) return 180;
   if (/^\/api\/search\/?$/.test(pathname)) return 60;
+  if (/^\/api\/platform\/meta\/?$/.test(pathname)) return 30;
+  if (/^\/api\/health\/?$/.test(pathname)) return 30;
   // searchMeta() returns literal syntax/field definitions, not live facets.
   if (/^\/api\/search\/meta\/?$/.test(pathname)) return 120;
   // R159 note: /api/platform/meta was evaluated for a 60s aggregate cache and
