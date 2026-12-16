@@ -1241,14 +1241,44 @@ html[data-page="home"]:root[data-frontend="heritage"] .registry-metrics :is(stro
   }
 }
 
-/* R153: Keep desktop Core hero splash stage full-height so the emblem renders
-   prominently and centered instead of collapsing to the bottom pager strip. */
+/* R153b: Keep .hero-scene strictly out of grid flow (heritage.system.css >*
+   otherwise sets position:relative on it, pushing .hero-art into an overflowed
+   second row below the hero!). Pin .hero-copy (col 1) and .hero-art (col 2)
+   cleanly side by side on desktop and stacked cleanly on mobile. */
+html[data-page="home"]:root[data-frontend="heritage"] .premium-hero>.hero-scene{
+  position:absolute!important;
+  inset:0!important;
+  z-index:0!important;
+  pointer-events:none!important;
+  border-radius:inherit!important;
+}
 @media(min-width:821px){
-  html[data-page="home"]:root[data-frontend="heritage"] .hero-art{
+  html[data-page="home"]:root[data-frontend="heritage"] .premium-hero{
+    display:grid!important;
+    grid-template-columns:minmax(0,1.08fr) minmax(360px,.92fr)!important;
+    grid-template-rows:1fr!important;
+    align-items:stretch!important;
+    height:auto!important;
+    min-height:520px!important;
+    max-height:none!important;
+    overflow:hidden!important;
+  }
+  html[data-page="home"]:root[data-frontend="heritage"] .premium-hero>.hero-copy{
+    grid-column:1!important;
+    grid-row:1!important;
+    position:relative!important;
+    z-index:3!important;
+  }
+  html[data-page="home"]:root[data-frontend="heritage"] .premium-hero>.hero-art{
+    grid-column:2!important;
+    grid-row:1!important;
+    position:relative!important;
+    z-index:3!important;
     min-height:460px!important;
     height:100%!important;
     align-self:stretch!important;
     container-type:normal!important;
+    overflow:visible!important;
   }
   html[data-page="home"]:root[data-frontend="heritage"] .hero-art>.hero-crest-frame{
     top:16px!important;

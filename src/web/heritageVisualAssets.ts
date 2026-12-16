@@ -265,6 +265,13 @@ function loadSnapshot():HeritageVisualAssetsSnapshot{
   if(typeof localStorage==="undefined")return DEFAULT_VISUAL_ASSETS;
   let raw:Record<string,unknown>={};
   try{const saved=localStorage.getItem(STORAGE_KEY);if(saved)raw=JSON.parse(saved) as Record<string,unknown>;}catch{/* use defaults */}
+  // Upgrade old R150 "none" cached default to the adaptive wallpaper once.
+  try{
+    if(!localStorage.getItem("registry-heritage-bg-v2")){
+      if(raw.backgroundArt==="none")raw.backgroundArt=DEFAULT_VISUAL_ASSETS.backgroundArt;
+      localStorage.setItem("registry-heritage-bg-v2","1");
+    }
+  }catch{/* ignore storage errors */}
   const legacyHero=localStorage.getItem("registry-hero-art");
   const splashFallback:HeritageSplashArt=legacyHero==="q8"?"q8":legacyHero?"heritage":DEFAULT_VISUAL_ASSETS.splashArt;
   const customBackground=typeof raw.customBackground==="string"?raw.customBackground:"";
