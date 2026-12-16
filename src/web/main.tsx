@@ -356,10 +356,9 @@ function App() {
   const csrfRef=useRef<string|null>(null);
   const [permissions, setPermissions] = useState<PlatformPermission[]>([]);
   const principalScope = principalScopeKey(user, permissions);
-  // R158 (owner directive): theme customization is an operator tool — the
-  // Appearance Studio and its entry points render only for admin-level staff
-  // (content.manage is granted to admin/super_admin, never editor/owner/user).
-  const appearanceAdmin = Boolean(user && permissions.includes("content.manage"));
+  // R153 (owner directive): restore the Appearance Studio customization sidebar
+  // button on Core (Heritage) so visitors & operators can customize themes/wallpapers.
+  const appearanceAdmin = true;
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [platformMeta,setPlatformMeta]=useState<PlatformMetaResponse|null>(null);
   const [locale, setLocale] = useState<Locale>(storedLocale);
@@ -856,7 +855,7 @@ function BrowsePage({navigate,health,platform,platformMeta,user,permissions}:{na
   // R135: importance/significance first (champions, foundation sires, sport
   // records), then the reader-friendly orders. Each choice carries its natural
   // direction so the first click is never a surprise empty-feeling tail.
-  const applySortChoice=(next:RegistrySort)=>{if(smartMode)return;setSort(next);setDir(next==="importance"||next==="year"?"desc":"asc");setOffset(0)};
+  const applySortChoice=(next:RegistrySort)=>{if(smartMode)return;setSort(next);setDir(next==="completeness"||next==="importance"||next==="year"?"desc":"asc");setOffset(0)};
   const canLoadMore=!smartMode&&!loading&&Array.isArray(data?.rows)&&(data?.rows.length??0)>0&&data?.nextOffset!=null&&rows.length<(data?.total??Infinity);
   const loadMore=useCallback(()=>{if(!canLoadMore||loading)return;setOffset(data?.nextOffset??offset)},[canLoadMore,loading,data?.nextOffset,offset]);
   useEffect(()=>{loadMoreRef.current=loadMore},[loadMore]);
@@ -876,6 +875,7 @@ function BrowsePage({navigate,health,platform,platformMeta,user,permissions}:{na
         {!smartMode&&<label className="browse-sort-picker" title={uiText(locale,"Order the list by significance, name, year or record number.","ترتیب فهرست بر اساس اهمیت، نام، سال یا شماره رکورد.")}>
           <span className="registry-toolbar-icon" aria-hidden="true">⇅</span>
           <select aria-label={t("browse.sort")} value={sort} onChange={event=>applySortChoice(event.target.value as RegistrySort)}>
+            <option value="completeness">{uiText(locale, "Most complete data", "کامل‌ترین پرونده‌ها")}</option>
             <option value="importance">{t("sort.importance")}</option>
             <option value="name">{t("col.horse")}</option>
             <option value="year">{t("col.year")}</option>

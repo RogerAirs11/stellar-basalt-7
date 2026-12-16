@@ -100,6 +100,25 @@ export interface AdminStudioPageProps {
   navigate: (path: string) => void;
 }
 
+function horseCompletenessPct(h: Partial<HorseRecord & AdminHorseRecord>): number {
+  const checks = [
+    Boolean(h.name_native?.trim()),
+    Boolean(h.name_latin?.trim()),
+    Boolean(h.register_no?.trim()),
+    Boolean(h.microchip_no?.trim()),
+    Boolean(h.birth_year),
+    Boolean(h.birth_place_desc?.trim()),
+    Boolean(h.breed_desc?.trim()),
+    Boolean(h.sex_desc?.trim()),
+    Boolean(h.color_desc?.trim()),
+    Boolean(h.father_id),
+    Boolean(h.mother_id),
+    Boolean(h.main_strain_desc?.trim()),
+  ];
+  const filled = checks.filter(Boolean).length;
+  return Math.round((filled / checks.length) * 100);
+}
+
 export function AdminStudioPage({ user, platform, permissions, navigate }: AdminStudioPageProps) {
   const { locale, n } = useI18n();
   const L = (en: string, fa: string) => uiText(locale, en, fa);
@@ -224,7 +243,7 @@ export function AdminStudioPage({ user, platform, permissions, navigate }: Admin
           const res = await platform.search.horses(qText.trim(), { limit: 24 });
           setHorseList(res.results);
         } else {
-          const res = await platform.registry.browse({ sort: "id", dir: "desc", limit: 24 });
+          const res = await platform.registry.browse({ sort: "completeness", dir: "desc", limit: 24 });
           setHorseList(res.rows);
         }
       } catch (e) {
@@ -899,6 +918,10 @@ export function AdminStudioPage({ user, platform, permissions, navigate }: Admin
                 {horseList.map((h) => {
                   const active = !creatingHorse && selectedHorse?.id === h.id;
                   const title = isFa ? h.name_native || h.name_latin : h.name_latin || h.name_native || `#${h.id}`;
+                  const pct = horseCompletenessPct(h);
+                  const tone = pct >= 80 ? "#047857" : pct >= 55 ? "#b45309" : "#be123c";
+                  const sexLower = (h.sex_desc || "").toLowerCase();
+                  const sexColor = sexLower.includes("mare") || sexLower.includes("filly") || sexLower.includes("مادیان") ? "#be185d" : "#1d4ed8";
                   return (
                     <button
                       type="button"
@@ -906,11 +929,17 @@ export function AdminStudioPage({ user, platform, permissions, navigate }: Admin
                       className={`as-list-item${active ? " is-selected-emerald" : ""}`}
                       onClick={() => void selectHorseForEdit(h.id)}
                     >
-                      <span className="as-item-avatar emerald">♞</span>
+                      <span className="as-item-avatar emerald" style={{ borderInlineStart: `3px solid ${sexColor}` }}>♞</span>
                       <span className="as-item-main">
                         <div className="as-item-title" dir="auto">{title}</div>
                         <div className="as-item-meta">
                           #{n(h.id)} {h.breed_desc ? `· ${h.breed_desc}` : ""} {h.birth_year ? `· ${h.birth_year}` : ""}
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4 }}>
+                          <span style={{ flex: 1, height: 5, borderRadius: 99, background: "rgba(15,23,42,0.09)", overflow: "hidden" }}>
+                            <span style={{ display: "block", width: `${pct}%`, height: "100%", background: tone, borderRadius: 99 }} />
+                          </span>
+                          <small style={{ fontSize: 10.5, fontWeight: 800, color: tone }}>{n(pct)}%</small>
                         </div>
                       </span>
                     </button>

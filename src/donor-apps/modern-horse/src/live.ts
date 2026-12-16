@@ -18,8 +18,8 @@ import type { L } from './i18n';
  * honestly empty — nothing is invented.
  */
 
-export const PAGE_SIZE = 100;
-export const HYDRATE_PAGES = 8;
+export const PAGE_SIZE = 50;
+export const HYDRATE_PAGES = 2;
 
 /* Decorative imagery: the platform records no profile photos yet, so every
  * horse shows one of the donor's own stud photographs as decorative art.
@@ -187,16 +187,16 @@ export async function hydrateRegistry(): Promise<void> {
   hydrateStarted = true;
   setBrowseState('loading');
   try {
-    // One retry with short backoff — mobile networks and free-tier edges flake.
+    // Resilient fetch with backoff — handles slow VPN/mobile edges without saturating D1.
     const fetchFirst = async (): Promise<Response> => {
       let lastErr: unknown = null;
-      for (let attempt = 0; attempt < 2; attempt++) {
+      for (let attempt = 0; attempt < 3; attempt++) {
         try {
-          const res = await fetch(`/api/horses?sort=importance&limit=${PAGE_SIZE}&offset=0`, { signal: AbortSignal.timeout(15000), headers: { accept: 'application/json' } });
+          const res = await fetch(`/api/horses?sort=completeness&dir=desc&limit=${PAGE_SIZE}&offset=0`, { signal: AbortSignal.timeout(25000), headers: { accept: 'application/json' } });
           if (res.ok || (res.status >= 400 && res.status < 500)) return res;
           lastErr = new Error(`browse ${res.status}`);
         } catch (e) { lastErr = e; }
-        if (attempt === 0) await new Promise((r) => setTimeout(r, 1500));
+        if (attempt < 2) await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
       }
       throw lastErr instanceof Error ? lastErr : new Error('browse failed');
     };
@@ -205,13 +205,13 @@ export async function hydrateRegistry(): Promise<void> {
     const head = await first.json() as { rows: RegistryRow[]; total: number };
     const total = typeof head.total === 'number' ? head.total : null;
     if (!Array.isArray(head.rows)) throw new Error('Invalid registry response');
-    // Do not wait for seven optional pages before displaying genuine records.
+    // Render real records immediately on first page arrival.
     applyRows(head.rows,total); markHydrated(); setBrowseState('ready');
     const pages = head.rows.length < PAGE_SIZE ? 1 : Math.min(HYDRATE_PAGES, Math.ceil((total ?? HYDRATE_PAGES * PAGE_SIZE) / PAGE_SIZE));
     const rest = await Promise.all(
       Array.from({ length: Math.max(0,pages - 1) }, (_, k) => k + 1).map(async (page) => {
         try {
-          const res = await fetch(`/api/horses?sort=importance&limit=${PAGE_SIZE}&offset=${page * PAGE_SIZE}`, { headers: { accept: 'application/json' } });
+          const res = await fetch(`/api/horses?sort=completeness&dir=desc&limit=${PAGE_SIZE}&offset=${page * PAGE_SIZE}`, { signal: AbortSignal.timeout(25000), headers: { accept: 'application/json' } });
           if (!res.ok) return [] as RegistryRow[];
           const body = await res.json() as { rows: RegistryRow[] };
           return body.rows ?? [];

@@ -20,7 +20,7 @@ export const statusDot = (h: Horse) => h.registryFacts?'bg-slate-300':trustBar(p
    container widths; everything else is adaptive and yields as space shrinks.
    The first column carries ONLY the horse name (registry number got its own
    column — nothing is crammed underneath the name any more). */
-export type SortKey = 'recent' | 'name' | 'age' | 'height' | 'breed' | 'location' | 'status';
+export type SortKey = 'completeness' | 'recent' | 'name' | 'age' | 'height' | 'breed' | 'location' | 'status';
 interface TableProps { rows: Horse[]; sort: SortKey; dir: 1 | -1; onSort: (k: SortKey) => void; via?: (id: string) => string | undefined; selId?: string; onPick?: (id: string) => void }
 
 export function HorseTable({ rows, sort, dir, onSort, via, selId, onPick }: TableProps) {

@@ -198,7 +198,7 @@ export const LEGACY_R23_VISUAL_ASSETS:HeritageVisualAssetsSnapshot={
  * medallion splash.
  */
 export const DEFAULT_VISUAL_ASSETS:HeritageVisualAssetsSnapshot={
-  backgroundArt:"none",backgroundFocusX:50,backgroundFocusY:50,backgroundBottomFade:true,backgroundFitWidth:true,backgroundParallax:false,backgroundEngine:"flat",background3DStrength:100,background3DZoom:100,background3DAutoMotion:true,background3DBlur:false,favoriteBackgrounds:[],
+  backgroundArt:"adaptive",backgroundFocusX:50,backgroundFocusY:50,backgroundBottomFade:true,backgroundFitWidth:true,backgroundParallax:false,backgroundEngine:"flat",background3DStrength:100,background3DZoom:100,background3DAutoMotion:true,background3DBlur:false,favoriteBackgrounds:[],
   brandArt:EXTRA_LOGO_OPTIONS.some(option=>option.id==="library-logo-antique_gold_crescent_horse_emblem")?"library-logo-antique_gold_crescent_horse_emblem":"registry-neutral",brandScale:100,favoriteBrands:[],
   splashArt:EXTRA_LOGO_OPTIONS.some(option=>option.id==="library-logo-achaemenid_horse_sun_medallion")?"library-logo-achaemenid_horse_sun_medallion":"registry-neutral",splashScale:100,favoriteSplashes:[],
   customBackground:"",customBrand:"",customSplash:""

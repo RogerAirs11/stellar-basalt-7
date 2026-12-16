@@ -2,8 +2,8 @@
 @import "./tokens.generated.css";
 
 @theme {
-  --font-sans: "Inter", "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Source Serif 4", "Noto Naskh Arabic", Georgia, serif;
+  --font-sans: "Vazirmatn", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Vazirmatn", "Source Serif 4", "Noto Naskh Arabic", Georgia, serif;
   /* firmer, more formal corners */
   --radius-lg: 0.4rem;
   --radius-xl: 0.55rem;
@@ -456,3 +456,102 @@ html[data-style="classic"] .stat-tile { color: var(--color-fg-gold-700); }
 
 @media (max-width:1023px){ .bn > :is(a,button){ min-inline-size:0; min-height:44px; } .sb{max-inline-size:calc(100vw - 2.5rem);padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom)} }
 @media(prefers-reduced-motion:reduce){.sb, .bn *, .sb-scrim{transition-duration:0s!important}}
+
+/* ==========================================================================
+   R153 — Semantic Domain Color-Coding & Light Section/Sub-Section Tinting
+   Gives every module unmistakable human-eye visual separation while keeping
+   surfaces airy, legible, and post-modern in both Light and Dark themes.
+   ========================================================================== */
+.mh-page-shell {
+  --mh-accent: #0f766e;
+  --mh-tint: rgba(15, 118, 110, 0.08);
+  --mh-tint-strong: rgba(15, 118, 110, 0.15);
+  --mh-border: rgba(15, 118, 110, 0.28);
+}
+.mh-page-shell[data-phase="registry"] {
+  --mh-accent: #047857;
+  --mh-tint: rgba(4, 120, 87, 0.08);
+  --mh-tint-strong: rgba(4, 120, 87, 0.16);
+  --mh-border: rgba(4, 120, 87, 0.30);
+}
+.mh-page-shell[data-phase="people"] {
+  --mh-accent: #4338ca;
+  --mh-tint: rgba(67, 56, 202, 0.08);
+  --mh-tint-strong: rgba(67, 56, 202, 0.16);
+  --mh-border: rgba(67, 56, 202, 0.30);
+}
+.mh-page-shell[data-phase="breeding"] {
+  --mh-accent: #9333ea;
+  --mh-tint: rgba(147, 51, 234, 0.08);
+  --mh-tint-strong: rgba(147, 51, 234, 0.16);
+  --mh-border: rgba(147, 51, 234, 0.30);
+}
+.mh-page-shell[data-phase="sport"] {
+  --mh-accent: #b45309;
+  --mh-tint: rgba(180, 83, 9, 0.09);
+  --mh-tint-strong: rgba(180, 83, 9, 0.17);
+  --mh-border: rgba(180, 83, 9, 0.32);
+}
+.mh-page-shell[data-phase="services"] {
+  --mh-accent: #0d9488;
+  --mh-tint: rgba(13, 148, 136, 0.08);
+  --mh-tint-strong: rgba(13, 148, 136, 0.16);
+  --mh-border: rgba(13, 148, 136, 0.30);
+}
+.mh-page-shell[data-phase="news"] {
+  --mh-accent: #334155;
+  --mh-tint: rgba(51, 65, 85, 0.08);
+  --mh-tint-strong: rgba(51, 65, 85, 0.15);
+  --mh-border: rgba(51, 65, 85, 0.26);
+}
+.mh-page-shell[data-phase="admin"] {
+  --mh-accent: #6d28d9;
+  --mh-tint: rgba(109, 40, 217, 0.09);
+  --mh-tint-strong: rgba(109, 40, 217, 0.18);
+  --mh-border: rgba(109, 40, 217, 0.34);
+}
+
+.mh-page-head {
+  background: linear-gradient(125deg, var(--mh-tint) 0%, var(--color-surface) 78%);
+  border-color: var(--mh-border);
+}
+
+.mh-title-bar {
+  border-inline-start-color: var(--mh-accent);
+}
+
+.mh-page-head .page-title {
+  color: var(--mh-accent);
+}
+
+html.dark .mh-page-head .page-title {
+  color: var(--color-fg-navy-900);
+}
+
+.mh-tab-active {
+  background: var(--mh-tint-strong);
+  border-color: var(--mh-border);
+  color: var(--mh-accent);
+}
+
+html.dark .mh-tab-active {
+  color: #ffffff;
+}
+
+.mh-tab-active .mh-tab-badge {
+  background: var(--mh-accent);
+  color: #ffffff;
+}
+
+/* Subtle section-tinted panels and facet headers for clear visual separation */
+.mh-page-shell .panel {
+  border-color: color-mix(in oklab, var(--mh-accent) 18%, var(--color-line));
+}
+.mh-page-shell fieldset > legend {
+  color: var(--mh-accent);
+}
+
+html[dir="rtl"] body,
+html[lang="fa"] body {
+  font-family: "Vazirmatn", "Inter", ui-sans-serif, system-ui, sans-serif;
+}

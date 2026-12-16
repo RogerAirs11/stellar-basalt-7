@@ -2,7 +2,7 @@
   "_readme": "Operator startup default for the Heritage appearance (v22 preset). Fresh visitors — before any Appearance Studio change is stored — start from this file. Edit it (or paste an Appearance Studio export here) to re-theme every default surface. Users who tune their own look in the studio keep their personal localStorage settings. R136: this is the owner-supplied v22 export of 2026-10-25, verbatim (material/ambient/shine/color/navigation/presentation); the companion visualAssets projection (flat engine, adaptive art, crescent-horse brand emblem, achaemenid sun-medallion splash) is pinned in heritageVisualAssets.ts.",
   "version": 22,
   "palette": "auto",
-  "mode": "light",
+  "mode": "dark",
   "scene": "full",
   "glassMode": false,
   "tabHierarchy": "contextual",

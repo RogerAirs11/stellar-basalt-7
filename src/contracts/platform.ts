@@ -500,7 +500,7 @@ export interface HorseSearchResponse {
   results: HorseRecord[];
 }
 
-export type RegistrySort = "id" | "name" | "year" | "breed" | "sex" | "place" | "importance";
+export type RegistrySort = "completeness" | "id" | "name" | "year" | "breed" | "sex" | "place" | "importance";
 export type RegistrySortDirection = "asc" | "desc";
 export type RegistryLifecycle = "active" | "inactive" | "deceased";
 

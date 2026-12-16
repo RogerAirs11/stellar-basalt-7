@@ -1240,3 +1240,27 @@ html[data-page="home"]:root[data-frontend="heritage"] .registry-metrics :is(stro
     gap:5px!important;
   }
 }
+
+/* R153: Keep desktop Core hero splash stage full-height so the emblem renders
+   prominently and centered instead of collapsing to the bottom pager strip. */
+@media(min-width:821px){
+  html[data-page="home"]:root[data-frontend="heritage"] .hero-art{
+    min-height:460px!important;
+    height:100%!important;
+    align-self:stretch!important;
+    container-type:normal!important;
+  }
+  html[data-page="home"]:root[data-frontend="heritage"] .hero-art>.hero-crest-frame{
+    top:16px!important;
+    bottom:56px!important;
+    left:16px!important;
+    right:16px!important;
+  }
+  html[data-page="home"]:root[data-frontend="heritage"] .hero-art>.hero-crest-frame>.hero-crest{
+    width:min(360px,82%)!important;
+    height:min(360px,82%)!important;
+    max-width:100%!important;
+    max-height:100%!important;
+    object-fit:contain!important;
+  }
+}

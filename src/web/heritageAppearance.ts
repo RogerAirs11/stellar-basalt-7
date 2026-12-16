@@ -63,7 +63,7 @@ export const DEFAULT_HERITAGE_APPEARANCE_PRESET:HeritageAppearanceSnapshot=resol
     // (light mode, compact density) in case the JSON file itself fails to parse.
     // R157: glassMode now ships OFF — solid material (no backdrop blur) is the
     // default surface look; frost remains opt-in from the Appearance Studio.
-    palette:"auto",mode:"light",scene:"full",ambientMotion:"animated",ambientPattern:"chromatic",ambientScope:"surfaces",ambientLayers:"major",ambientDither:false,glassMode:false,tabHierarchy:"contextual",density:"compact",performanceMode:"auto",tuning:{...DEFAULT_HERITAGE_THEME_TUNING}
+    palette:"auto",mode:"dark",scene:"full",ambientMotion:"animated",ambientPattern:"chromatic",ambientScope:"surfaces",ambientLayers:"major",ambientDither:false,glassMode:false,tabHierarchy:"contextual",density:"compact",performanceMode:"auto",tuning:{...DEFAULT_HERITAGE_THEME_TUNING}
   }
 );
 

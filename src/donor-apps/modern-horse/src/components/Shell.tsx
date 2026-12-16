@@ -519,16 +519,18 @@ export function TabPills({ tabs, phase, className }: { tabs: TabItem[]; phase: P
     (el.querySelector('[aria-selected="true"]') as HTMLElement | null)?.scrollIntoView({ inline: 'center', block: 'nearest' });
   }, [path]);
   return (
-    <div ref={ref} role="tablist" className={cn('hide-scroll fade-x flex shrink-0 gap-0.5 overflow-x-auto border-b border-line', className)}>
+    <div ref={ref} role="tablist" className={cn('mh-tabs hide-scroll fade-x flex shrink-0 gap-1.5 overflow-x-auto pt-1', className)} data-phase={phase}>
       {tabs.map((t) => {
         const on = path === t.to;
         return (
           <a key={t.to} role="tab" aria-selected={on} href={'#' + t.to}
-            className={cn('group relative flex items-center gap-1.5 whitespace-nowrap px-3 py-2 text-[13px] font-semibold transition-colors max-sm:px-2.5 max-sm:py-1.5 max-sm:text-xs', on ? PHASE[phase].text : 'text-fg-navy-500 hover:text-fg-navy-800')}>
-            {t.icon && <span className={cn('[&>svg]:h-3.5 [&>svg]:w-3.5', on ? '' : 'text-fg-navy-400 group-hover:text-fg-navy-600')}>{t.icon}</span>}
+            className={cn(
+              'mh-tab group relative flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-[13px] font-semibold transition-all max-sm:px-2.5 max-sm:py-1.5 max-sm:text-xs',
+              on ? 'mh-tab-active shadow-xs' : 'border-transparent text-fg-navy-600 hover:bg-surface-2/80 hover:text-fg-navy-900',
+            )}>
+            {t.icon && <span className={cn('mh-tab-icon [&>svg]:h-3.5 [&>svg]:w-3.5', on ? '' : 'opacity-75 group-hover:opacity-100')}>{t.icon}</span>}
             {t.label}
-            {t.badge && <span className={cn('rounded-full px-1.5 text-[10px] font-bold leading-4', on ? cn(PHASE[phase].soft, PHASE[phase].text) : 'bg-surface-2 text-fg-navy-500')}>{t.badge}</span>}
-            <span className={cn('absolute inset-x-2 -bottom-px h-0.5 origin-center rounded-full transition-transform duration-300', PHASE[phase].bar, on ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-50')} />
+            {t.badge && <span className={cn('mh-tab-badge rounded-full px-1.5 text-[10px] font-bold leading-4', on ? '' : 'bg-surface-2 text-fg-navy-600')}>{t.badge}</span>}
           </a>
         );
       })}
@@ -541,16 +543,16 @@ export function Page({ phase, title, subtitle, leading, actions, tabs, toolbar, 
 }) {
   const path = useRoute().split('?')[0];
   return (
-    <div className="flex flex-col gap-2.5 px-2.5 pb-3 pt-1 max-sm:gap-2 sm:gap-3 sm:px-4 lg:h-full lg:min-h-0">
+    <div className="mh-page-shell flex flex-col gap-2.5 px-2.5 pb-3 pt-1.5 max-sm:gap-2 sm:gap-3 sm:px-4 lg:h-full lg:min-h-0" data-phase={phase}>
       {title && (
-        <header className="page-head flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 pt-0.5">
+        <header className="mh-page-head page-head flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border px-3.5 py-2.5 sm:px-4 sm:py-3" data-phase={phase}>
           {leading}
-          <div className={cn('min-w-0 flex-1 basis-40', !leading && 'title-bar border-s-[3px] border-od-gold-300 ps-2.5 sm:ps-3')}>
-            <h1 className="page-title font-display text-lg font-semibold leading-tight tracking-tight text-fg-navy-900 sm:text-xl">{title}</h1>
-            {subtitle && leading && <div className="mt-0.5 text-xs text-fg-navy-500">{subtitle}</div>}
+          <div className={cn('min-w-0 flex-1 basis-40', !leading && 'mh-title-bar border-s-[4px] ps-2.5 sm:ps-3')}>
+            <h1 className="page-title font-display text-lg font-bold leading-tight tracking-tight sm:text-xl">{title}</h1>
+            {subtitle && <div className="mt-0.5 text-xs text-fg-navy-600">{subtitle}</div>}
           </div>
           {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
-          {tabs && <TabPills tabs={tabs} phase={phase} className="order-last -mb-px w-full" />}
+          {tabs && <TabPills tabs={tabs} phase={phase} className="order-last w-full" />}
         </header>
       )}
       {toolbar && <div className="relative z-20 shrink-0">{toolbar}</div>}

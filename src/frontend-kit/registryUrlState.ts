@@ -31,22 +31,18 @@ export interface RegistryUrlState {
   offset: number;
 }
 
-export const REGISTRY_URL_SORTS: readonly RegistrySort[] = ["importance", "id", "name", "year", "breed", "sex", "place"];
+export const REGISTRY_URL_SORTS: readonly RegistrySort[] = ["completeness", "importance", "id", "name", "year", "breed", "sex", "place"];
 const REGISTRY_URL_FLAGS: readonly RegistryUrlState["flag"][] = ["", "imported", "sport", "stallion", "sport_card"];
 const REGISTRY_URL_LIFECYCLES: readonly string[] = ["active", "inactive", "deceased"];
 
 /**
- * R135 — the registry opens with the most significant horses first
- * (photographed champions, foundation sires, sport records — see the
- * importance ranking in src/registry/query.ts). R128 had switched the
- * default to alphabetical because raw id order surfaced the import order;
- * significance keeps the opener meaningful while name stays one tap away.
- * The id column remains available as an explicit sort.
+ * R153 — default sort surfaces the most complete, data-rich horse records first
+ * (full parentage, bilingual names, DNA, official IDs, photos, descriptions).
  */
-export const REGISTRY_URL_DEFAULT_SORT: RegistrySort = "importance";
+export const REGISTRY_URL_DEFAULT_SORT: RegistrySort = "completeness";
 /** The natural reading direction of each sort; used when the URL omits `dir`. */
 export const REGISTRY_SORT_NATURAL_DIRECTION: Record<RegistrySort, RegistrySortDirection> = {
-  importance: "desc", year: "desc", id: "asc", name: "asc", breed: "asc", sex: "asc", place: "asc",
+  completeness: "desc", importance: "desc", year: "desc", id: "asc", name: "asc", breed: "asc", sex: "asc", place: "asc",
 };
 
 export function emptyRegistryUrlState(): RegistryUrlState {
