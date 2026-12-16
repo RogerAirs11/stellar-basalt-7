@@ -1,3 +1,4 @@
+import { readJSON } from './utils/publicReadFlight';
 import { parseRegistryDate } from '../../../registry/dates';
 import { parseRetryAfter } from '../../../frontend-kit/transportErrors';
 import { breedEncoding, coatColorEncoding } from '../../../frontend-kit/registryEncoding';
@@ -8,18 +9,16 @@ import type { L } from './i18n';
 /**
  * LIVE DATA WIRING — the only seam between the exact donor app and the Horse DB platform.
  *
- * Design rules (owner directive): the donor app's components/pages/styles stay
- * byte-preserved; this module (plus tiny seams inside data.ts / Registry.tsx /
- * HorseDetail.tsx) replaces the mockup's demo registry with the real national
+ * This module connects the donor app's distinct visual identity to the real
  * registry served by the same backend as the core frontend:
- *   - browse:   GET /api/horses?sort=importance&limit=100&offset=N
+ *   - browse:   GET /api/horses?pageMode=preview-v1&limit=48 (explicit preview only)
  *   - search:   GET /api/search?q=…            (the platform's forgiving search)
  *   - profile:  GET /api/horses/:id
  * Fields the platform does not record (trust tiers, DNA, sales, height) stay
  * honestly empty — nothing is invented.
  */
 
-export const PAGE_SIZE = 100;
+export const PAGE_SIZE = 48;
 
 
 /* Decorative imagery: the platform records no profile photos yet, so every
@@ -143,7 +142,7 @@ export function shellOf(id: string, name: L, birth: string, gender: Horse['gende
 
 /* ---------------- hydration state ---------------- */
 
-let hydrateStarted = false;
+let hydratePending: Promise<void> | undefined;
 let hydrateDone = false;
 const hydratedSubs = new Set<() => void>();
 export const isHydrated = () => hydrateDone;
@@ -155,7 +154,6 @@ export const useBrowseState = () => useSyncExternalStore(subscribeBrowse, () => 
 function setBrowseState(s: typeof browseState) { browseState = s; browseSubs.forEach(fn => fn()); }
 
 function markHydrated() {
-  if (hydrateDone) return;
   hydrateDone = true;
   hydratedSubs.forEach((x) => x());
 }
@@ -187,18 +185,26 @@ function applyRows(rows: RegistryRow[], total: number | null) {
 
 /** Load one bounded preview page. A failed request requires an explicit retry;
  * never fan out further pages or bypass a quota response with automatic retries. */
-export async function hydrateRegistry(): Promise<void> {
-  if (hydrateStarted) return;
-  hydrateStarted = true;
+export function hydrateRegistry(refresh = false): Promise<void> {
+  if (hydratePending) return hydratePending;
+  if (hydrateDone && !refresh) return Promise.resolve();
+  hydrateDone=false;
+  HORSES.length=0;
   setBrowseState('loading');
-  try {
-    const res = await fetch(`/api/horses?sort=importance&limit=${PAGE_SIZE}&offset=0`, { signal: AbortSignal.timeout(15000), headers: { accept: 'application/json' } });
-    if (!res.ok) throw new Error(`browse ${res.status}`);
-    const head = await res.json() as { rows: RegistryRow[]; total?: number };
-    if (!Array.isArray(head.rows) || head.rows.length > PAGE_SIZE) throw new Error('Invalid registry response');
-    const total = typeof head.total === 'number' && Number.isSafeInteger(head.total) && head.total >= head.rows.length ? head.total : null;
-    applyRows(head.rows,total); markHydrated(); setBrowseState('ready');
-  } catch { if (!hydrateDone) { hydrateStarted = false; setBrowseState('failed'); } }
+  const pending = (async()=>{
+    try {
+      const res = await fetch(`/api/horses?pageMode=preview-v1&limit=${PAGE_SIZE}`, { signal: AbortSignal.timeout(15000), cache:'no-store', credentials:'omit', headers: { accept: 'application/json' } });
+      if (!res.ok) throw new Error(`browse ${res.status}`);
+      const head = await res.json() as { pageMode?: string; rows: RegistryRow[]; total?: number|null; totalKind?:string };
+      if (head.pageMode!=='preview-v1'||head.total!==null||head.totalKind!=='unknown'||!Array.isArray(head.rows)||head.rows.length>PAGE_SIZE) throw new Error('Invalid registry response');
+      let previous=0;
+      for(const row of head.rows){const id=Number(row?.id);if(!Number.isSafeInteger(id)||id<=previous||Number(row.is_active)!==1)throw Error('Invalid registry row');previous=id;}
+      applyRows(head.rows,null); markHydrated(); setBrowseState('ready');
+    } catch { setBrowseState('failed'); }
+  })();
+  hydratePending=pending;
+  void pending.finally(()=>{if(hydratePending===pending)hydratePending=undefined});
+  return pending;
 }
 
 /* ---------------- platform meta ---------------- */
@@ -268,7 +274,7 @@ let searchBlockedUntil = 0;
 
 /** Server-backed search for the Explorer. null = no active query (local
  * filtering only); rows = the platform's forgiving-search answers. */
-export function useLiveSearch(q: string): SearchState {
+export function useLiveSearch(q: string, retry = 0): SearchState {
   const trimmed = q.trim();
   const [state, setState] = useState<SearchState & {term:string}>({ term:'', loading: false, rows: null });
   const seq = useRef(0);
@@ -287,8 +293,8 @@ export function useLiveSearch(q: string): SearchState {
         if (seq.current !== id) return;
         if (!res.ok) {
           if (res.status===429) {
-            const seconds = Number(res.headers.get('retry-after'));
-            searchBlockedUntil = Date.now()+1000*(Number.isFinite(seconds)&&seconds>0?Math.min(seconds,3600):60);
+            const seconds = parseRetryAfter(res.headers.get('retry-after')) ?? 60;
+            searchBlockedUntil = Math.max(searchBlockedUntil,Date.now()+1000*Math.min(seconds,86400));
           }
           update({loading:false,failed:true,rows:null,reason:res.status===429?'quota':res.status===400?'input':'unavailable'});
           return;
@@ -296,6 +302,8 @@ export function useLiveSearch(q: string): SearchState {
         const body = await res.json() as { results: RegistryRow[] };
         if (seq.current !== id) return;
         if (controller.signal.aborted || !Array.isArray(body.results) || body.results.length>50) throw Error('Invalid search response');
+        const ids=new Set<number>();
+        for(const row of body.results){const key=Number(row?.id);if(!Number.isSafeInteger(key)||key<1||ids.has(key))throw Error('Invalid search row');ids.add(key);}
         const rows = body.results.map(mapRow);
         for (const h of rows) registerHorse(h); // pickers/stores resolve live ids via horseById
         update({ loading: false, rows });
@@ -304,7 +312,7 @@ export function useLiveSearch(q: string): SearchState {
       } finally { clearTimeout(timeout); }
     }, 300);
     return () => { ++seq.current; controller.abort(); clearTimeout(timer); };
-  }, [trimmed]);
+  }, [trimmed,retry]);
   return state.term===trimmed ? state : {loading:trimmed.length>=2,rows:null};
 }
 
@@ -342,9 +350,9 @@ export function useLineageVersion(): number {
  * Returns true when the tree actually landed; failures are NOT cached, so a
  * later attempt retries instead of poisoning the session with an empty tree. */
 export async function fetchAncestorTree(id: string, depth = 5, onTick?: () => void): Promise<boolean> {
-  if (ancestorTreesFetched.has(id)) return false;
+  if (ancestorTreesFetched.has(`${id}:${depth}`)) return true;
   try {
-    const res = await fetch(`/api/horses/${encodeURIComponent(id)}/pedigree?depth=${depth}`, { headers: { accept: 'application/json' } });
+    const res = await fetch(`/api/horses/${encodeURIComponent(id)}/pedigree?depth=${depth}`, { signal:AbortSignal.timeout(15000),cache:'no-store',headers: { accept: 'application/json' } });
     if (!res.ok) return false;
     const body = await res.json() as { tree?: AncestorNode };
     if (!body.tree) return false;
@@ -359,7 +367,7 @@ export async function fetchAncestorTree(id: string, depth = 5, onTick?: () => vo
       added++;
     };
     walk(body.tree);
-    ancestorTreesFetched.add(id);
+    ancestorTreesFetched.add(`${id}:${depth}`);
     if (added) {
       lineageVersion++;
       lineageSubs.forEach((f) => f());
@@ -380,13 +388,8 @@ export function useLineage(horse: Horse | undefined, depth = 5): number {
     if (!id || !numeric) return;
     let live = true;
     (async () => {
-      // one immediate attempt, then two spaced retries — a transient network
-      // or edge hiccup must not leave the pedigree empty for the whole session
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const ok = await fetchAncestorTree(id, depth, () => { if (live) setTick((t) => t + 1); });
-        if (ok || !live) return;
-        await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
-      }
+      // One bounded request; a later explicit visit can retry.
+      await fetchAncestorTree(id, depth, () => { if (live) setTick((t) => t + 1); });
     })();
     return () => { live = false; };
   }, [id, numeric, depth]);
@@ -444,13 +447,7 @@ export function useLiveHorse(id: string | null): Horse | undefined {
    failure-safe (the demo surfaces remain as fallback, nothing invented).
    ===================================================================== */
 
-async function getJSON<T>(url: string): Promise<T | null> {
-  try {
-    const res = await fetch(url, { headers: { accept: 'application/json' } });
-    if (!res.ok) return null;
-    return (await res.json()) as T;
-  } catch { return null; }
-}
+const getJSON=readJSON;
 
 
 /* ---------------- people directory (live) ---------------- */
@@ -868,19 +865,18 @@ export async function fetchPairingAnalysis(sireId: string, damId: string, depth 
 /** Fetch-once-per-key state helper: (null, false) = loading/not applicable,
  * (data, false) = ready, (null, true) = genuinely empty or failed. */
 export function useLiveFetch<T>(key: string | null, fetcher: (k: string) => Promise<T | null>): { data: T | null; done: boolean } {
-  const [state, setState] = useState<{ data: T | null; done: boolean }>({ data: null, done: false });
+  const [state, setState] = useState<{key:string|null; data:T|null; done:boolean}>({key:null,data:null,done:false});
   useEffect(() => {
-    if (!key) { setState({ data: null, done: false }); return; }
+    if (!key) { setState({key,data:null,done:false}); return; }
     let live = true;
-    setState({ data: null, done: false });
-    (async () => {
-      const data = await fetcher(key);
-      if (live) setState({ data, done: true });
+    setState({key,data:null,done:false});
+    void (async () => {
+      try { const data=await fetcher(key); if(live)setState({key,data,done:true}); }
+      catch { if(live)setState({key,data:null,done:true}); }
     })();
-    return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => { live=false; };
   }, [key]);
-  return state;
+  return state.key===key ? state : {data:null,done:false};
 }
 
 /* ---------------- professional directory (live) ---------------- */

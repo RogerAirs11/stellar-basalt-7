@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n';
-import { go } from '../lib';
 import { mapRow, type RegistryRow } from '../live';
-import { HorseList } from '../components/HorseViews';
+import { PublicRecordList } from './RegistrySearch';
 import { inputCls } from '../components/ui';
 import type { Horse } from '../data';
 import { createFetchPlatformTransport } from '../../../../frontend-kit/platformClient';
@@ -82,12 +81,12 @@ export function RegistryPages() {
   const message = failure==='expired'?tx('The registry changed or this page expired. Start again to see current records.','فهرست تغییر کرده یا این صفحه منقضی شده است. از ابتدا شروع کنید.'):
     failure==='limited'?tx('Request limit reached.','به حد مجاز درخواست رسیدید.'):
     failure==='invalid'?tx('Check the filter and try a shorter value.','مقدار کوتاه‌تری برای فیلتر وارد کنید.'):
-    tx('Live paging is unavailable. You can still use the search view.','مرور زنده در دسترس نیست. می‌توانید از بخش جستجو استفاده کنید.');
+    tx('Live paging is unavailable. You can still use the search view.','فهرست موقتاً در دسترس نیست. از بخش جست‌وجو استفاده کنید.');
   return <div ref={panel} className="thin-scroll min-h-0 space-y-3 lg:flex-1 lg:overflow-y-auto">
     <form className="panel flex flex-wrap items-end gap-2 p-3" onSubmit={e=>{e.preventDefault();if(!busy&&!wait)start({...draft,value:draft.value.trim()})}}>
       <label className="text-sm">{tx('Filter by','فیلتر بر اساس')}
         <select className={inputCls} value={draft.field} onChange={e=>setDraft({...draft,field:e.target.value as Query['field'],value:''})}>
-          <option value="breed">{tx('Breed','نژاد')}</option><option value="sex">{tx('Sex','جنسیت')}</option><option value="color">{tx('Coat color','رنگ پوشش')}</option>
+          <option value="breed">{tx('Breed','نژاد')}</option><option value="sex">{tx('Sex','جنسیت')}</option><option value="color">{tx('Coat color','رنگ اسب')}</option>
         </select>
       </label>
       <label className="min-w-36 flex-1 text-sm">{tx('Exact registry value','مقدار دقیق ثبت‌شده')}
@@ -110,9 +109,10 @@ export function RegistryPages() {
         <button className={control} disabled={!result?.next || changed} onClick={()=>{if(result?.next){setResult(null);setHistory(h=>nextPage(h,result.next!))}}}>{tx('Next','بعدی')}</button>
       </div>
     </div>
+    <p className="text-xs text-fg-navy-500">{tx('Enter the exact value stored in the registry; leave blank for all records. No total is calculated.','مقدار دقیق ثبت‌شده را وارد کنید؛ برای مرور همه اسب‌ها، کادر را خالی بگذارید. تعداد کل محاسبه نمی‌شود.')}</p>
     {changed && <p className="text-sm">{tx('Apply changes to update the results.','برای به‌روزرسانی نتایج، تغییرات را اعمال کنید.')}</p>}
     {failure && <div role="alert" className="panel space-y-2 p-4"><p>{message}</p>
       <button className={control} disabled={wait>0} onClick={()=>failure==='expired'?start(query):retry(x=>x+1)}>{wait>0?tx(`Try again in ${n(wait)}s`,`${n(wait)} ثانیه تا تلاش دوباره`):failure==='expired'?tx('Start again','شروع مجدد'):tx('Try again','تلاش دوباره')}</button></div>}
-    {result && (result.rows.length ? <HorseList rows={result.rows} onPick={id=>go('/horses/'+id)}/> : <p role="status">{tx('No public records match this filter.','هیچ پرونده عمومی با این فیلتر یافت نشد.')}</p>)}
+    {result && (result.rows.length ? <PublicRecordList rows={result.rows}/> : <p role="status">{tx('No public records match this filter.','هیچ پرونده عمومی با این فیلتر یافت نشد.')}</p>)}
   </div>;
 }

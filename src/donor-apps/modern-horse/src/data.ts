@@ -37,13 +37,13 @@ export const COLOUR_HEX: Record<Colour, string> = {
 export const COLOUR_L: Record<Colour, L> = {
   grey: L('Grey', 'خاکستری'),
   bay: L('Bay', 'کهر'),
-  chestnut: L('Chestnut', 'اشقر'),
+  chestnut: L('Chestnut', 'کرنگ'),
   black: L('Black', 'سیاه'),
 };
 export const GENDER_L: Record<Gender, L> = {
-  stallion: L('Stallion', 'اسب نر'),
+  stallion: L('Stallion', 'نریان'),
   mare: L('Mare', 'مادیان'),
-  gelding: L('Gelding', 'اخته'),
+  gelding: L('Gelding', 'اسب اخته'),
 };
 export const BREEDS: L[] = [
   L('Persian Arabian', 'عرب ایرانی'),

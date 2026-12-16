@@ -1,3 +1,4 @@
+import { registryPreview } from '../registry/previewBrowse';
 import { databaseReadMemo, servingCounts, maintainedCounts, measuredCounts } from "../db/servingCounts";
 import { publicBrowseBatchWithLookup } from "../db/publicBrowseBatch";
 import { cursorBrowse, registryCursorConfigured } from '../registry/cursorBrowse';
@@ -993,6 +994,7 @@ export async function routeApi(request: Request, env: Env): Promise<Response> {
   if (adminLifecycleEventMatch && method === "POST") return adminCreateLifecycleEvent(request, env, Number(adminLifecycleEventMatch[1]));
 
   if (path === "/api/horses" && method === "GET") {
+    if (url.searchParams.get("pageMode") === "preview-v1") return registryPreview(env, url);
     if (url.searchParams.has('pageMode') || url.searchParams.has('cursor')) {
       return json(await cursorBrowse(env, url, registryHorseProjectionSql, normalizePublicHorseRecord));
     }

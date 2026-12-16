@@ -3,16 +3,13 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App";
 import { initAppearance } from "./appearance";
-import { hydrateRegistry } from "./live";
+import { HORSES } from "./data";
 
 initAppearance();
 
-// LIVE WIRING: refresh the demo registry with the real national registry
-// before first paint (bounded wait — a slow network still gets the app fast,
-// and the single preview page can finish afterwards).
-const hydration = hydrateRegistry().catch(() => undefined);
-const timeout = new Promise<void>((resolve) => setTimeout(resolve, 1500));
-await Promise.race([hydration, timeout]);
+// Public startup has no registry fetch and no fictional list fallback.
+// The optional advanced preview requests its own bounded page.
+HORSES.length = 0;
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

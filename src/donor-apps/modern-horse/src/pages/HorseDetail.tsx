@@ -1,3 +1,4 @@
+import { HorseThumbnail } from "../components/HorseThumbnail";
 import {SourceNotes} from '../../../../frontend-kit/SourceNotes';
 import {PublicEvidence} from '../components/PublicEvidence';
 import { formatRegistryDate } from '../../../../registry/dates';
@@ -34,11 +35,11 @@ export function HorseDetail({ id, tab }: { id: string; tab: string }) {
   const horse = numeric ? liveState.horse : horseById(id);
   // LIVE WIRING: pull the platform's real ancestor tree (same pedigree endpoint
   // the core frontend uses) so parents and grandparents resolve from the DB.
-  const lineTick = useLineage(horse);
-  const stats = useStats(horse, lineTick);
+  const lineTick = useLineage(tab==='pedigree'?horse:undefined);
+  const stats = useStats(tab==='pedigree'?horse:undefined, lineTick);
   // R161 LIVE PARITY: the platform's own pedigree coefficients (COI +
   // completeness) for live records — same endpoint the core frontend uses.
-  const coeffs = useLiveFetch(horse && /^[0-9]+$/.test(horse.id) ? horse.id : null, fetchCoefficients);
+  const coeffs = useLiveFetch(tab==='pedigree' && horse && /^[0-9]+$/.test(horse.id) ? horse.id : null, fetchCoefficients);
 
   if (!horse) {
     if (liveState.loading) {
@@ -83,20 +84,21 @@ export function HorseDetail({ id, tab }: { id: string; tab: string }) {
     <Page
       phase="registry"
       fill={tab === 'pedigree' || isOverview}
-      leading={<Img src={px(horse.photo, 160, 160)} alt="" pos={horse.pos} className="h-12 w-12 shrink-0 rounded-2xl ring-2 ring-surface sm:h-14 sm:w-14" />}
+      leading={<HorseThumbnail horse={horse} width={160} height={160} alt="" className="h-12 w-12 shrink-0 rounded-2xl ring-2 ring-surface sm:h-14 sm:w-14" />}
       title={<span className="flex flex-wrap items-center gap-x-2 gap-y-1">{tr(horse.name)}{!horse.registryFacts && <TrustBadge level={primaryTrust(horse)} />}{st.s !== 'alive' && <Pill tone={st.s === 'deceased' ? 'slate' : 'red'}>{st.s === 'deceased' ? tx('Deceased', 'فوت‌شده') : tx('Missing', 'مفقود')}</Pill>}{st.s === 'alive' && horse.registryFacts?.deceased && <Pill tone="slate">{tx('Deceased', 'فوت‌شده')}</Pill>}{horse.sale && <Pill tone="gold" icon={<Tag className="h-3 w-3" />}>{tx('For sale', 'فروشی')}</Pill>}</span>}
       subtitle={<span className="flex flex-wrap items-center gap-x-2 gap-y-0.5"><span className="font-mono text-fg-navy-800" dir="ltr">{horse.regId}</span>{sep()}{tr(horse.breed)}{sep('max-sm:hidden')}<span className="max-sm:hidden">{tr(sexDisplay(horse))}</span>{sep('max-sm:hidden')}<span className="max-sm:hidden">{ageText(horse)==='—' ? tx('Age not recorded','سن ثبت نشده') : `${n(ageText(horse))} ${tx('years','ساله')}`} </span>{al.previous[0] && <>{sep('max-sm:hidden')}<span className="max-sm:hidden">{tx('formerly', 'پیشتر')} {tr(al.previous[0])}</span></>}</span>}
       actions={(horse.registryFacts ? horse.registryFacts.breedingSex && horse.registryFacts.deceased===false : horse.gender !== 'gelding') && st.s === 'alive' ? <button onClick={plan} aria-label={tx('Plan a mating', 'برنامه‌ریزی جفت‌گیری')} className="inline-flex items-center gap-2 rounded-xl bg-fuchsia-600 px-3.5 py-2 text-[13px] font-semibold text-white shadow-md shadow-fuchsia-600/20 transition hover:bg-fuchsia-700 max-sm:h-10 max-sm:w-10 max-sm:justify-center max-sm:px-0"><Heart className="h-4 w-4" /><span className="max-sm:hidden">{tx('Plan a mating', 'برنامه‌ریزی جفت‌گیری')}</span></button> : undefined}
       tabs={horseTabs(horse.id, tx)}
     >
+      {!numeric&&<p className="rounded-xl border border-line bg-surface-2 p-3 text-sm" role="note">{tx('Example record for interface preview, not an official registry entry.','پرونده نمونه برای نمایش امکانات؛ رکورد رسمی ثبت اسب نیست.')}</p>}
       {tab === 'pedigree' ? <Pedigree horse={horse} depth={4} controls fill meta={<>
         <MiniStat label={tx('Known · 5 gen', 'شناخته‌شده · ۵ نسل')} value={`${n(stats.known)}/${n(stats.total)}`} />
         <MiniStat label={tx('Complete · 7 gen', 'کامل · ۷ نسل')} value={`${n(stats.c7)}%`} warn={stats.c7 < 60} />
         <MiniStat label={tx('Linebred', 'خط‌پرورشی')} value={n(stats.rep)} gold />
-        {coeffs.data && <MiniStat label={tx('COI · platform', 'ضریب هم‌خونی · پلتفرم')} gold value={coeffs.data.inbreedingPercent != null ? `${n(coeffs.data.inbreedingPercent)}%` : coeffs.data.zeroWithinIncomplete ? tx('0% (incomplete)', '۰٪ (ناقص)') : '—'} warn={coeffs.data.completenessPercent < 60} />}
+        {coeffs.data && <MiniStat label={tx('COI · platform', 'ضریب هم‌خونی (محاسبه سامانه)')} gold value={coeffs.data.inbreedingPercent != null ? `${n(coeffs.data.inbreedingPercent)}%` : coeffs.data.zeroWithinIncomplete ? tx('0% (incomplete)', '۰٪ (ناقص)') : '—'} warn={coeffs.data.completenessPercent < 60} />}
       </>} />
         : tab === 'offspring' ? (isLiveRecord(horse.id) ? <LiveOffspring horse={horse} /> : <OffspringTab horse={horse} />)
-          : tab === 'health' ? (isLiveRecord(horse.id) ? <Empty icon={<Stethoscope />} title={tx('Veterinary history is not shown here','سوابق دامپزشکی اینجا نمایش داده نمی‌شود')} sub={tx('Health entries appear here once the owner or a licensed vet records them. Nothing is invented.', 'سابقه سلامت پس از ثبت توسط مالک یا دامپزشک دارای مجوز اینجا نمایش داده می‌شود؛ چیزی جعل نمی‌شود.')} /> : <HealthTab horse={horse} />)
+          : tab === 'health' ? (isLiveRecord(horse.id) ? <Empty icon={<Stethoscope />} title={tx('Veterinary history is not shown here','سوابق دامپزشکی اینجا نمایش داده نمی‌شود')} sub={tx('Health records require the appropriate access permission.', 'سوابق سلامت فقط با مجوز لازم قابل نمایش است.')} /> : <HealthTab horse={horse} />)
             : tab === 'genetics' ? (isLiveRecord(horse.id) ? <PublicEvidence key={horse.id} id={horse.id} kind="genetics" /> : <GeneticsTab horse={horse} />)
               : tab === 'competitions' ? (isLiveRecord(horse.id) ? <LiveCompetitionsTab horse={horse} /> : <CompetitionsTab horse={horse} />)
                 : tab === 'documents' ? (isLiveRecord(horse.id) ? <Empty icon={<FileText />} title={tx('Documents not displayed here','مدارک اینجا نمایش داده نمی‌شود')} sub={tx('Passport and registration documents will appear here once verified.', 'پاسپورت و اسناد ثبت پس از تأیید اینجا نمایش داده می‌شوند.')} /> : <DocumentsTab horse={horse} />)
@@ -137,7 +139,7 @@ function LiveOffspring({ horse }: { horse: Horse }) {
       </div>
       {kids.map((k) => (
         <a key={k.id} href={`#/horses/${k.id}`} className="flex items-center gap-2.5 px-3 py-2 transition hover:bg-surface-2">
-          <Img src={px(k.photo, 60, 60)} alt="" pos={k.pos} className="h-8 w-8 shrink-0 rounded-lg" />
+          <HorseThumbnail horse={k} width={60} height={60} alt="" className="h-8 w-8 shrink-0 rounded-lg" />
           <span className="min-w-0 flex-1 leading-tight"><b className="block truncate text-[13px] font-semibold text-fg-navy-900">{tr(k.name)}</b><span className="text-[11px] text-fg-navy-500">{k.regId ? <span className="font-mono" dir="ltr">{k.regId}</span> : null}{k.regId ? ' · ' : ''}{tr(k.breed)} · {date(k.birth, 'year')}</span></span>
           <ChevronRight className="h-4 w-4 shrink-0 text-fg-navy-300 rtl:rotate-180" />
         </a>
@@ -246,6 +248,7 @@ function Overview({ horse }: { horse: Horse }) {
   const wide = useMedia('(min-width:768px)');
   const short = useMedia('(max-height:739px)');
   const [sec, setSec] = useState<Sec>('details');
+  useLineage(wide||sec==='pedigree'?horse:undefined,3);
   const [dismissed, setDismissed] = useState(false);
   /* LIVE WIRING: a real registry record shows only what the platform truly
    * holds. Hash-derived sample facts (markings, identifiers, sport results,
@@ -307,7 +310,7 @@ function Overview({ horse }: { horse: Horse }) {
         ? <span className="text-fg-navy-700">{horse.carrier ? <b className="text-fg-red-800">{tx(`Carrier: ${horse.carrier.join(', ')}`, `ناقل: ${horse.carrier.join('، ')}`)}</b> : tx('Vaccinations up to date', 'واکسن به‌روز')} · {date(horse.lastVet)}</span>
         : <span className="text-fg-navy-700">{horse.verified.passport ? tx('Documents reviewed', 'مدارک بررسی شد') : tx('Not reviewed', 'بررسی نشده')} <VisPill vis="private" /></span> },
     { to: 'offspring', tile: 'bg-fuchsia-100 text-fg-fuchsia-700', icon: <Baby />, label: tx('Offspring', 'نتاج'), body: horse.gender === 'gelding' && !live ? <span className="text-fg-navy-500">{tx('Not applicable', 'قابل اعمال نیست')}</span> : live ? <LiveKidCount horseId={horse.id} /> : kids.length ? (
-      <span className="flex items-center gap-1.5"><span className="flex -space-x-2 rtl:space-x-reverse">{kids.slice(0, 3).map((k) => <Img key={k.id} src={px(k.photo, 40, 40)} alt="" pos={k.pos} className="h-5 w-5 rounded-full ring-2 ring-surface" />)}</span><b className="text-fg-navy-800">{n(kids.length)}</b> <span className="text-fg-navy-600">{tx('registered', 'ثبت‌شده')}</span></span>
+      <span className="flex items-center gap-1.5"><span className="flex -space-x-2 rtl:space-x-reverse">{kids.slice(0, 3).map((k) => <HorseThumbnail key={k.id} horse={k} width={40} height={40} alt="" className="h-5 w-5 rounded-full ring-2 ring-surface" />)}</span><b className="text-fg-navy-800">{n(kids.length)}</b> <span className="text-fg-navy-600">{tx('registered', 'ثبت‌شده')}</span></span>
     ) : <span className="text-fg-navy-500">{tx('None registered yet', 'هنوز ثبت نشده')}</span> },
     { to: 'genetics', tile: 'bg-fuchsia-100 text-fg-fuchsia-700', icon: <Dna />, label: tx('Genetics', 'ژنتیک'), body: horse.dna ? <span className="flex items-center gap-1.5"><TrustBadge level="dna" /></span> : <span className="text-fg-navy-500">{tx('View public tests','مشاهده آزمایش‌های عمومی')}</span> },
     { to: 'documents', tile: 'bg-sky-100 text-fg-sky-700', icon: <FileText />, label: tx('Documents', 'مدارک'), body: live ? <span className="text-fg-navy-500">{tx('Not displayed here','اینجا نمایش داده نمی‌شود')}</span> : <span className="text-fg-navy-700"><b>{n(docsHave)}</b> / {n(docs.length)} {tx('on file', 'موجود')}</span> },
@@ -328,7 +331,7 @@ function Overview({ horse }: { horse: Horse }) {
         <div className={cn(card, vis('details'), 'md:row-span-2 xl:col-start-1 xl:row-start-1 xl:min-h-0 xl:overflow-y-auto thin-scroll')}>
           <div className="panel overflow-hidden">
             <div className="relative">
-              <Img src={px(horse.photo, 640, 400)} alt={tr(horse.name)} pos={horse.pos} className={cn('h-36 w-full md:h-auto md:aspect-[16/10]', st.s === 'deceased' && 'grayscale')} />
+              <HorseThumbnail horse={horse} width={640} height={400} alt={tr(horse.name)} className={cn('h-36 w-full md:h-auto md:aspect-[16/10]', st.s === 'deceased' && 'grayscale')} />
               {horse.sale && <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-full bg-gold-500 px-2 py-0.5 text-[10px] font-bold text-white shadow"><Tag className="h-3 w-3" />{n(horse.sale.priceM)} {tx('M', 'م')}</span>}
             </div>
             <div className={cn('h-1', (shownSex(horse)?SEXBAR[horse.gender]:'bg-slate-300'))} />
@@ -384,7 +387,7 @@ function Overview({ horse }: { horse: Horse }) {
         <div className={cn(card, vis('activity'), 'grid content-start gap-3 sm:grid-cols-2 xl:col-start-2 xl:row-start-2 xl:min-h-0 xl:overflow-y-auto thin-scroll')}>
           <Card className="p-3">
             <PanelHeader phase="sport" icon={<Trophy />} title={tx('Competitions', 'مسابقات')} action={<a href={`#/horses/${horse.id}/competitions`} className="text-xs font-semibold text-fg-gold-700 hover:underline">{tx('All', 'همه')} →</a>} />
-            {live ? <LiveCompetitionMini horseId={horse.id} /> : <>
+            {live ? (wide||sec==='activity'?<LiveCompetitionMini horseId={horse.id} />:<p>{tx('Open activity to view results.','برای مشاهده نتایج، بخش سوابق را باز کنید.')}</p>) : <>
               <div className="mb-2 grid grid-cols-3 gap-2 text-center">{stat.map(([v, l]) => <div key={String(l)} className="stat-tile rounded-lg bg-gold-100/70 py-1"><div className="stat-num font-display text-base font-semibold leading-none text-fg-gold-700">{n(v as number)}</div><div className="mt-0.5 text-[10px] font-semibold text-fg-navy-500">{l}</div></div>)}</div>
               {results.length ? <div className="-mx-1">{results.slice(0, 2).map((r) => <ResultRow key={r.id} r={r} compact />)}</div> : <p className="flex items-center gap-2 text-[13px] text-fg-navy-500"><Medal className="h-4 w-4" />{tx('No recorded results yet.', 'هنوز نتیجه‌ای ثبت نشده است.')}</p>}
             </>}

@@ -14,8 +14,8 @@ import { HorseCard } from '../components/HorseCard';
 import { HorseGallery, HorseList, HorsePreviewPane, HorseTable, type SortKey } from '../components/HorseViews';
 import { Page } from '../components/Shell';
 import { RegistryPages } from './RegistryPages';
+import { RegistrySearch } from './RegistrySearch';
 import { getNav } from '../nav';
-import { } from '../data';
 import { go, useMedia } from '../lib';
 import { useLiveSearch, useHydratedTick, useBrowseState, hydrateRegistry } from '../live';
 import { cn } from '../utils/cn';
@@ -62,7 +62,10 @@ function matchVia(h: Horse, q: string, tr: (l: { en: string; fa: string }) => st
 export function Registry({ tab, query }: { tab: 'search' | 'register'; query: URLSearchParams }) {
   const browseState = useBrowseState();
   const paging = tab === 'search' && query.get('browse') === 'pages';
-  useHydratedTick(); // the live total replaces the demo count once hydration lands
+  const preview = tab === 'search' && query.get('browse') === 'preview';
+  const [previewPending,setPreviewPending]=useState(true);
+  useEffect(()=>{let active=true;if(preview){setPreviewPending(true);void hydrateRegistry(true).finally(()=>{if(active)setPreviewPending(false)})}return()=>{active=false}},[preview]);
+  useHydratedTick();
   const { tx, n } = useI18n();
   const leaves = getNav(tx)[0].leaves;
   const tabs = [{ ...leaves[0], badge: browseState === 'ready' && REGISTRY_TOTAL !== null ? n(REGISTRY_TOTAL) : undefined }, { ...leaves[1] }];
@@ -70,16 +73,16 @@ export function Registry({ tab, query }: { tab: 'search' | 'register'; query: UR
     <Page
       phase="registry"
       fill
-      title={tx('Search, Register & Verify', 'جستجو، ثبت و تأیید')}
-      subtitle={tx('Search public records and review the evidence for each claim.', 'پرونده‌های عمومی را جستجو و شواهد هر ادعا را بررسی کنید.')}
+      title={tx('Search, Register & Verify', 'جست‌وجو، ثبت و بررسی مدارک')}
+      subtitle={tx('Search public records and review the evidence for each claim.', 'پرونده‌های عمومی و مدارک موجود را بررسی کنید.')}
       tabs={tabs}
       actions={tab === 'search' && <button type="button" className="btn-gold min-h-11 rounded-xl px-3 text-sm" onClick={()=>go(paging?'/horses':'/horses?browse=pages')}>
         {paging ? tx('Back to search','بازگشت به جستجو') : tx('Browse all records','مرور همه پرونده‌ها')}
       </button>}
     >
-      {paging ? <RegistryPages/> : tab === 'search' ? (browseState === 'ready' ? <Explorer qParam={query.get('q') || ''} /> : (
+      {paging ? <RegistryPages/> : tab === 'search' && !preview ? <RegistrySearch key={query.get('q')||''} initial={query.get('q')||''}/> : tab === 'search' ? (!previewPending && browseState === 'ready' ? <Explorer qParam={query.get('q') || ''} /> : (
         <section className="panel space-y-3 p-4" role="status" aria-busy={browseState === 'loading'}>
-          {browseState === 'loading' ? (
+          {(previewPending || browseState === 'loading') ? (
             <>
               <div className="flex items-center justify-between gap-2 text-xs font-medium text-fg-navy-500">
                 <span>{tx('Loading registry records…', 'در حال بارگذاری پرونده‌ها…')}</span>
@@ -105,7 +108,7 @@ export function Registry({ tab, query }: { tab: 'search' | 'register'; query: UR
             </>
           )}
         </section>
-      )) : <section className="panel p-4"><h2 className="font-display text-xl font-semibold">{tx('Official horse registration','ثبت رسمی اسب')}</h2><p className="my-2 text-sm">{tx('Continue to the registry desk to sign in and submit. No application has been sent from this page.', 'برای ورود و ارسال درخواست به میز ثبت بروید. از این صفحه درخواستی ارسال نشده است.')}</p><a className="btn-gold inline-flex min-h-11 items-center rounded-xl px-4" href="/f/heritage/desk/submit">{tx('Open registry desk','ورود به میز ثبت')}</a></section>}
+      )) : <section className="panel p-4"><h2 className="font-display text-xl font-semibold">{tx('Horse registration request','درخواست ثبت اسب')}</h2><p className="my-2 text-sm">{tx('Continue to the registry desk to sign in and submit. No application has been sent from this page.', 'برای ورود و ارسال درخواست به میز ثبت بروید. از این صفحه درخواستی ارسال نشده است.')}</p><a className="btn-gold inline-flex min-h-11 items-center rounded-xl px-4" href="/f/heritage/desk/submit">{tx('Open registry desk','ورود به میز ثبت')}</a></section>}
 
     </Page>
   );
@@ -165,7 +168,7 @@ function Facets({ f, setF, counts }: { f: F; setF: (fn: (p: F) => F) => void; co
       <Facet title={tx('Breed', 'نژاد')}>
         {BREEDS.map((b) => <Opt key={b.en} on={f.breed.includes(b.en)} onClick={() => tog('breed', b.en)} label={tr(b)} count={counts.breed[b.en] || 0} />)}
       </Facet>
-      <Facet title={tx('Coat colour', 'رنگ پوشش')}>
+      <Facet title={tx('Coat colour', 'رنگ اسب')}>
         {(Object.keys(COLOUR_L) as Colour[]).map((c) => <Opt key={c} on={f.colour.includes(c)} onClick={() => tog('colour', c)} label={tr(COLOUR_L[c])} count={counts.colour[c] || 0} lead={<span className="h-3 w-3 shrink-0 rounded-full ring-1 ring-black/15" style={{ background: COLOUR_HEX[c] }} />} />)}
       </Facet>
       <Facet title={tx('Status & age', 'وضعیت و سن')}>

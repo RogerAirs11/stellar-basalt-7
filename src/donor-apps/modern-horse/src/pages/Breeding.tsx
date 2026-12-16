@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import { Network,ShieldAlert } from 'lucide-react';
-import { HORSES,horseById,eligibleParent,type Horse } from '../data';
+import { horseById,eligibleParent,type Horse } from '../data';
 import { fetchPairingAnalysis,useLiveFetch,useLiveSearch,useHydratedTick } from '../live';
 import {useI18n} from '../i18n';
 import {Card,PanelHeader,Pill} from '../components/ui';
@@ -11,7 +11,7 @@ type Tab='advisor'|'ancestry'|'matches'|'genetics';
 export function Breeding({tab}:{tab:Tab}){
  useHydratedTick();const {tx}=useI18n(),{sId,mId,setS,setM}=useBreeding();const sire=horseById(sId),dam=horseById(mId);
  const leaves=getNav(tx).find(g=>g.key==='breeding')!.leaves;
- return <Page phase="breeding" title={tx('Registry pairing analysis','تحلیل جفت‌گیری ثبت اسب')} subtitle={tx('Compare the recorded pedigrees of two selected horses.','تبار ثبت‌شده دو اسب انتخابی را مقایسه کنید.')} tabs={leaves}>
+ return <Page phase="breeding" title={tx('Registry pairing analysis','تحلیل جفت‌گیری')} subtitle={tx('Compare the recorded pedigrees of two selected horses.','تبار ثبت‌شده دو اسب انتخابی را مقایسه کنید.')} tabs={leaves}>
  {tab==='genetics'?<Card className="p-4">{tx('A pedigree does not establish genotype, carrier status, or foal colour. Those require relevant laboratory evidence.','از تبار به‌تنهایی نمی‌توان ژنوتیپ، وضعیت ناقل یا رنگ کره را تعیین کرد. این موارد نیاز به مدرک آزمایشگاهی دارند.')}</Card>:<>
  <div className="panel mb-3 grid gap-3 p-3 sm:grid-cols-2"><ParentPicker role="stallion" id={sId} onChange={setS}/><ParentPicker role="mare" id={mId} onChange={setM}/></div>
  {tab==='matches'&&<p className="mb-3 text-sm">{tx('No verified match rankings are available. Compare a pair below instead.','رتبه‌بندی تأییدشده جفت‌ها موجود نیست؛ دو اسب را برای مقایسه انتخاب کنید.')}</p>}
@@ -19,10 +19,10 @@ export function Breeding({tab}:{tab:Tab}){
  </Page>;
 }
 function ParentPicker({role,id,onChange}:{role:'stallion'|'mare';id:string;onChange:(id:string)=>void}){
- const {tx,tr}=useI18n(),[open,setOpen]=useState(false),[query,setQuery]=useState('');const result=useLiveSearch(open?query:''),picked=horseById(id),title=role==='mare'?tx('Mare','مادیان'):tx('Stallion','نریان');
- const local=HORSES.filter(h=>[h.name.en,h.name.fa,h.regId].some(s=>s.toLowerCase().includes(query.trim().toLowerCase())));
- const choices=[...new Map([...(result.rows??[]),...local].filter(h=>eligibleParent(h,role)).map(h=>[h.id,h])).values()].slice(0,40);
- return <div className="min-w-0"><button className="w-full rounded-xl border border-line px-3 py-2 text-start" aria-expanded={open} onClick={()=>setOpen(!open)}>{title} · {picked&&eligibleParent(picked,role)?tr(picked.name):tx('Select','انتخاب کنید')}</button>{open&&<div className="mt-2 rounded-xl border border-line p-2"><input autoFocus aria-label={title} className="w-full rounded-lg border border-line p-2" value={query} placeholder={tx('Search registry','جستجوی ثبت اسب')} onChange={e=>setQuery(e.target.value)}/><ul className="max-h-52 overflow-auto">{choices.map(h=><li key={h.id}><button className="w-full rounded px-2 py-2 text-start" onClick={()=>{onChange(h.id);setOpen(false);setQuery('')}}>{tr(h.name)} · {h.regId||h.id}</button></li>)}</ul><span role="status">{result.loading?tx('Searching…','در حال جستجو…'):result.failed?tx('Registry search unavailable','جستجوی ثبت در دسترس نیست'):!choices.length?tx('No eligible records found','رکورد واجد شرایط یافت نشد'):null}</span></div>}</div>;
+ const {tx,tr}=useI18n(),[open,setOpen]=useState(false),[query,setQuery]=useState(''),[term,setTerm]=useState(''),[retry,setRetry]=useState(0);
+ const result=useLiveSearch(open?term:'',retry),picked=horseById(id),title=role==='mare'?tx('Mare','مادیان'):tx('Stallion','نریان');
+ const choices=(result.rows??[]).filter(h=>eligibleParent(h,role)).slice(0,40);
+ return <div className="min-w-0"><button className="w-full min-h-11 rounded-xl border border-line px-3 py-2 text-start" aria-expanded={open} onClick={()=>{setOpen(!open);setTerm('');setQuery('')}}>{title} · {picked&&eligibleParent(picked,role)?tr(picked.name):tx('Select','انتخاب کنید')}</button>{open&&<div className="mt-2 rounded-xl border border-line p-2"><form className="flex flex-wrap gap-2" onSubmit={e=>{e.preventDefault();if(query.trim()===term){if(result.failed)setRetry(v=>v+1)}else setTerm(query.trim())}}><input autoFocus aria-label={title} className="min-h-11 min-w-0 flex-1 rounded-lg border border-line p-2" maxLength={300} value={query} placeholder={tx('Name or registration number','نام اسب یا شماره ثبت')} onChange={e=>setQuery(e.target.value)}/><button type="submit" className="mh-secondary" disabled={query.trim().length<2||result.loading}>{tx('Search','جست‌وجو')}</button></form><ul className="max-h-52 overflow-auto">{choices.map(h=><li key={h.id}><button className="w-full min-h-11 rounded px-2 py-2 text-start" onClick={()=>{onChange(h.id);setOpen(false);setQuery('');setTerm('')}}>{tr(h.name)} · {h.regId||h.id}</button></li>)}</ul><span role="status">{result.loading?tx('Searching…','در حال جست‌وجو…'):result.failed?tx('Registry search unavailable','جست‌وجو موقتاً در دسترس نیست'):!term?tx('Enter at least two characters, then search.','دست‌کم دو نویسه وارد کنید و جست‌وجو را بزنید.'):result.rows!==null&&!choices.length?tx('No eligible records in the returned results.','در نتایج نمایش‌داده‌شده اسب مناسبی پیدا نشد.'):null}</span></div>}</div>;
 }
 function LivePairingCard({ stallion, mare }: { stallion: Horse; mare: Horse }) {
   const { tx, tr, n } = useI18n();
@@ -41,15 +41,15 @@ function LivePairingCard({ stallion, mare }: { stallion: Horse; mare: Horse }) {
   );
   return (
     <Card className="p-3">
-      <PanelHeader phase="breeding" icon={<Network />} title={tx('Platform pairing analysis', 'تحلیل جفت‌گیری پلتفرم')}
-        sub={tx('Computed by the registry from the full recorded pedigree', 'محاسبه‌شده توسط ثبت از شجره کامل ثبت‌شده')} />
+      <PanelHeader phase="breeding" icon={<Network />} title={tx('Platform pairing analysis', 'تحلیل جفت‌گیری بر اساس شجره‌نامه')}
+        sub={tx('Computed from available recorded ancestry', 'محاسبه بر اساس اطلاعات موجود در شجره‌نامه')} />
       <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
         {v.classificationLabel && <Pill tone={clsTone[v.classification ?? 'unknown'] ?? 'slate'}>{v.classificationLabel}</Pill>}
         {v.closeMatingWarning && <Pill tone="red" icon={<ShieldAlert className="h-3 w-3" />}>{tx('Close mating warning', 'هشدار جفت‌گیری خویشاوندی')}</Pill>}
       </div>
       {v.closeMatingWarning && v.closeMatingWarningText && <p className="mb-2.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[12px] leading-snug text-fg-red-900">{v.closeMatingWarningText}</p>}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {stat(tx('Projected foal COI', 'هم‌خونی کره پیش‌بینی‌شده'), v.projectedCoiPercent != null ? `${n(v.projectedCoiPercent)}%` : '—')}
+        {stat(tx('Projected foal COI', 'ضریب هم‌خونی کره احتمالی'), v.projectedCoiPercent != null ? `${n(v.projectedCoiPercent)}%` : '—')}
         {stat(tx('Parent relationship', 'خویشاوندی والدین'), v.relationshipPercent != null ? `${n(v.relationshipPercent)}%` : '—')}
         {stat(tx('Sire COI', 'هم‌خونی پدر'), v.sireCoiPercent != null ? `${n(v.sireCoiPercent)}%` : '—')}
         {stat(tx('Dam COI', 'هم‌خونی مادر'), v.damCoiPercent != null ? `${n(v.damCoiPercent)}%` : '—')}
@@ -57,7 +57,7 @@ function LivePairingCard({ stallion, mare }: { stallion: Horse; mare: Horse }) {
       <p className="mt-2 text-[11px] text-fg-navy-500">{tx('Pedigree completeness', 'کامل بودن شجره')}: {tx('sire', 'پدر')} {v.sireCompleteness==null?'—':`${n(v.sireCompleteness)}%`} · {tx('dam', 'مادر')} {v.damCompleteness==null?'—':`${n(v.damCompleteness)}%`}{v.foalAvkPercent != null ? ` · ${tx('AVK (projected foal)', 'AVK (کره پیش‌بینی‌شده)')} ${n(v.foalAvkPercent)}%` : ''}</p>
       {v.commonAncestors.length > 0 && (
         <div className="mt-2.5">
-          <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Common ancestors', 'نیاکان مشترک')}</div>
+          <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Common ancestors', 'اجداد مشترک')}</div>
           <ul className="grid gap-1 sm:grid-cols-2">
             {v.commonAncestors.slice(0, 6).map((c) => (
               <li key={c.id}>

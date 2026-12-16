@@ -232,15 +232,15 @@ test('D05: aged Modern numbers disappear on an open page without automatic traff
     now+=60000;expires();assert.equal(value,null);assert.equal(calls,1);
   } finally{cleanup?.();global.fetch=original;Date.now=clock;global.setTimeout=timer;}
 });
-test('F04: exactly one startup page, no repeated hydration; quota failure requires explicit retry',async()=>{
+test('F04: explicit count-free preview is coalesced; quota failure requires explicit retry',async()=>{
   const original=global.fetch;const calls=[];const {live,horses,totals}=makeLive();
   try{
-    global.fetch=async url=>{calls.push(url);return new Response(JSON.stringify({rows:[{id:7,name_latin:'Horse',birth_year:2015}],total:91883}));};
+    global.fetch=async url=>{calls.push(url);return new Response(JSON.stringify({pageMode:'preview-v1',rows:[{id:7,name_latin:'Horse',birth_year:2015,is_active:1}],total:null,totalKind:'unknown'}));};
     await Promise.all([live.hydrateRegistry(),live.hydrateRegistry()]);await live.hydrateRegistry();
-    assert.deepEqual(calls,['/api/horses?sort=importance&limit=100&offset=0']);assert.equal(horses.length,1);assert.deepEqual(totals,[91883]);
+    assert.deepEqual(calls,['/api/horses?pageMode=preview-v1&limit=48']);assert.equal(horses.length,1);assert.deepEqual(totals,[]);
     const failed=makeLive();calls.length=0;global.fetch=async url=>{calls.push(url);return new Response('',{status:429,headers:{'retry-after':'60'}})};
     await failed.live.hydrateRegistry();assert.equal(calls.length,1);assert.equal(failed.live.isHydrated(),false);
-    global.fetch=async url=>{calls.push(url);return new Response(JSON.stringify({rows:[],total:0}));};await failed.live.hydrateRegistry();assert.equal(calls.length,2);assert.equal(failed.live.isHydrated(),true);assert.deepEqual(failed.totals,[0]);
+    global.fetch=async url=>{calls.push(url);return new Response(JSON.stringify({pageMode:'preview-v1',rows:[],total:null,totalKind:'unknown'}));};await failed.live.hydrateRegistry();assert.equal(calls.length,2);assert.equal(failed.live.isHydrated(),true);assert.deepEqual(failed.totals,[]);
   } finally{global.fetch=original;}
 });
 

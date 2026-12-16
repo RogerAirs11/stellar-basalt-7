@@ -17,7 +17,7 @@ export function getNav(tx: Tx): NavGroup[] {
     {
       key: 'registry', tag: tx('Phase 1', 'فاز ۱'), label: tx('Registry', 'ثبت و استعلام'), icon: ic(FileCheck2), to: '/horses',
       leaves: [
-        { to: '/horses', label: tx('Explore horses', 'کاوش اسب‌ها'), icon: ic(Search) },
+        { to: '/horses', label: tx('Explore horses', 'جست‌وجوی اسب‌ها'), icon: ic(Search) },
         { to: '/horses/register', label: tx('Register a horse', 'ثبت اسب جدید'), icon: ic(ClipboardPlus) },
       ],
     },
@@ -34,7 +34,7 @@ export function getNav(tx: Tx): NavGroup[] {
       leaves: [
         { to: '/breeding', label: tx('Mating advisor', 'مشاور جفت‌گیری'), icon: ic(HeartHandshake) },
         { to: '/breeding/ancestry', label: tx('Shared ancestry', 'نیاکان مشترک'), icon: ic(Network) },
-        { to: '/breeding/matches', label: tx('Best matches', 'بهترین جفت‌ها'), icon: ic(Sparkles) },
+        { to: '/breeding/matches', label: tx('Compare mating options', 'مقایسه گزینه‌های جفت‌گیری'), icon: ic(Sparkles) },
         { to: '/breeding/genetics', label: tx('Genetic tests', 'آزمایش‌های ژنتیکی'), icon: ic(FlaskConical) },
       ],
     },
@@ -52,8 +52,8 @@ export function getNav(tx: Tx): NavGroup[] {
       leaves: [
         { to: '/services', label: tx('Directory', 'فهرست خدمات'), icon: ic(LayoutGrid) },
         { to: '/services/market', label: tx('Marketplace', 'بازار'), icon: ic(Store) },
-        { to: '/services/farm', label: tx('Farm tools', 'ابزار مزرعه'), icon: ic(Tractor) },
-        { to: '/services/process', label: tx('Trust & process', 'اعتماد و روند'), icon: ic(Workflow) },
+        { to: '/services/farm', label: tx('Farm tools', 'مدیریت مرکز پرورش'), icon: ic(Tractor) },
+        { to: '/services/process', label: tx('Records & verification guide', 'راهنمای ثبت و اعتبارسنجی'), icon: ic(Workflow) },
       ],
     },
     {
@@ -66,11 +66,11 @@ export function getNav(tx: Tx): NavGroup[] {
         { to: '/admin', label: tx('Overview', 'نمای کلی'), icon: ic(LayoutDashboard), need: 'reports' },
         { to: '/admin/queue', label: tx('Review queue', 'صف بررسی'), icon: ic(ListChecks), need: 'verify' },
         { to: '/admin/quality', label: tx('Quality queue', 'صف کیفیت داده'), icon: ic(ShieldAlert), need: 'verify' },
-        { to: '/admin/rules', label: tx('Rules engine', 'موتور قوانین'), icon: ic(Scale), need: 'admin' },
+        { to: '/admin/rules', label: tx('Rules engine', 'قواعد اعتبارسنجی'), icon: ic(Scale), need: 'admin' },
         { to: '/admin/users', label: tx('Users & roles', 'کاربران و نقش‌ها'), icon: ic(Users), need: 'admin' },
         { to: '/admin/catalogue', label: tx('Breeds & metadata', 'نژادها و فراداده'), icon: ic(Layers), need: 'admin' },
         { to: '/admin/import', label: tx('Import & API', 'ورود داده و API'), icon: ic(FileUp), need: 'import' },
-        { to: '/admin/audit', label: tx('Audit log', 'لاگ ممیزی'), icon: ic(ScrollText), need: 'admin' },
+        { to: '/admin/audit', label: tx('Audit log', 'سوابق تغییرات'), icon: ic(ScrollText), need: 'admin' },
         { to: '/admin/reports', label: tx('National reports', 'گزارش‌های ملی'), icon: ic(ChartColumn), need: 'reports' },
       ],
     },

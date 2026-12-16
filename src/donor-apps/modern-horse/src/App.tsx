@@ -4,7 +4,7 @@ import { BreedingProvider } from './store';
 import { useMedia, useRoute } from './lib';
 import { BottomNav, Sidebar, Topbar } from './components/Shell';
 import { Welcome } from './pages/Welcome';
-import { Registry } from './pages/Registry';
+const Registry = lazy(() => import('./pages/Registry').then(m => ({default:m.Registry})));
 import { AppearanceProvider } from './appearance';
 import { RoleProvider } from './role';
 
@@ -30,7 +30,7 @@ function Shell() {
   const [path, qs] = full.split('?');
   const query = new URLSearchParams(qs || '');
   const parts = path.split('/').filter(Boolean);
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('rail') === '1');
+  const [collapsed, setCollapsed] = useState(() => {try{return localStorage.getItem('rail') === '1'}catch{return false}});
   const [drawer, setDrawer] = useState(false);
   const wide = useMedia('(min-width:1024px)');
   useEffect(() => { if(wide)setDrawer(false); }, [wide]);
@@ -40,12 +40,12 @@ function Shell() {
     setDrawer(false);
     main.current?.scrollTo({ top: 0 });
   }, [path]);
-  useEffect(() => localStorage.setItem('rail', collapsed ? '1' : '0'), [collapsed]);
+  useEffect(() => {try{localStorage.setItem('rail', collapsed ? '1' : '0')}catch{/* storage unavailable */}}, [collapsed]);
 
   let page;
   switch (parts[0]) {
     case 'horses':
-      if (!parts[1]) page = <Registry tab="search" query={query} />;
+      if (!parts[1]) page = <Registry key={query.get('browse')??'search'} tab="search" query={query} />;
       else if (parts[1] === 'register') page = <Registry tab="register" query={query} />;
       else page = <HorseDetail id={parts[1]} tab={parts[2] || 'overview'} />;
       break;

@@ -171,7 +171,7 @@ export const decide = {
 };
 
 /* ================================================================== EVIDENCE SUMMARY + SEARCH FACETS */
-export const hasPublicPhoto = (h: Horse) => hash(h.id + 'photo') % 10 !== 0;
+export const hasPublicPhoto = (h: Horse) => !h.registryFacts && hash(h.id + 'photo') % 10 !== 0;
 /** platform-verified DOCUMENTS only — a verified photo can never satisfy this */
 export const hasVerifiedDoc = (h: Horse) => documentsOf(h).some((d) => d.id !== 'photos' && (d.level === 'reviewed' || d.level === 'official' || d.level === 'dna'));
 export const parentageKnown = (h: Horse) => !!((h.sireId || h.sire) && (h.damId || h.dam));

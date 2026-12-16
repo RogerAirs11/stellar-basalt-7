@@ -48,6 +48,9 @@ export function publicMultiFailoverReadEligible(request: Request, intent: string
     if (["token", "signature", "access_token"].some((key) => url.searchParams.has(key)))
         return false;
     const p = url.pathname;
+    // Preview-v1 is a D1-authoritative contract, not a qualified replica surface.
+    if (p === "/api/horses" && url.searchParams.getAll("pageMode").includes("preview-v1"))
+        return false;
     if (MULTI_FAILOVER_PUBLIC_PATHS.has(p))
         return true;
     return /^\/api\/horses\/[1-9]\d*(?:\/(?:pedigree|pedigree\/(?:metrics|descendant-metrics|coefficients|paths)|descendants|racing|competitions|genetics|attestations|source-details))?$/.test(p)

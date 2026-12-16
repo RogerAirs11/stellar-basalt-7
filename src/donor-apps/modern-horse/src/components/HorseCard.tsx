@@ -1,3 +1,4 @@
+import { HorseThumbnail } from "./HorseThumbnail";
 import { MapPin, Search, Tag } from 'lucide-react';
 import { shownSex, px, type Horse, ageText, coatLabel, coatSwatch, sexDisplay } from '../data';
 import { primaryTrust } from '../records';
@@ -14,7 +15,7 @@ export function HorseCard({ horse, index = 0, via }: { horse: Horse; index?: num
       <a href={`#/horses/${horse.id}`} className="group block outline-none" style={{ animation: `enter .5s cubic-bezier(.22,1,.36,1) ${Math.min(index, 10) * 45}ms both` }}>
         <div className="relative aspect-[4/5] border border-line bg-surface p-1.5 transition-colors duration-300 group-hover:border-od-gold-400 group-focus-visible:border-od-gold-400">
           <div className="relative h-full w-full overflow-hidden">
-            <Img src={px(horse.photo, 560, 700)} alt={tr(horse.name)} pos={horse.pos} className="absolute inset-0 h-full w-full transition-transform duration-[900ms] group-hover:scale-[1.035]" />
+            <HorseThumbnail horse={horse} width={560} height={700} alt={tr(horse.name)} className="absolute inset-0 h-full w-full transition-transform duration-[900ms] group-hover:scale-[1.035]" />
           </div>
           {horse.sale && <span className="absolute start-3 top-3 bg-surface/95 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-fg-gold-700">{tx('For sale', 'فروشی')}</span>}
         </div>
@@ -36,7 +37,7 @@ export function HorseCard({ horse, index = 0, via }: { horse: Horse; index?: num
       style={{ animation: `enter .45s cubic-bezier(.22,1,.36,1) ${Math.min(index, 10) * 40}ms both` }}
     >
       <div className="relative aspect-[16/9] overflow-hidden sm:aspect-[4/3]">
-        <Img src={px(horse.photo, 560, 420)} alt={tr(horse.name)} pos={horse.pos} className="absolute inset-0 h-full w-full transition-transform duration-700 group-hover:scale-105" />
+        <HorseThumbnail horse={horse} width={560} height={420} alt={tr(horse.name)} className="absolute inset-0 h-full w-full transition-transform duration-700 group-hover:scale-105" />
         <div className="absolute inset-0 bg-gradient-to-t from-navy-950/75 via-navy-950/5 to-transparent" />
         {horse.sale && <span className="absolute start-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-gold-500 px-2 py-0.5 text-[10px] font-bold text-white shadow"><Tag className="h-3 w-3" />{tx('For sale', 'فروشی')}</span>}
         <div className="absolute inset-x-3 bottom-2.5 font-display text-lg font-semibold leading-tight text-white drop-shadow">{tr(horse.name)}</div>

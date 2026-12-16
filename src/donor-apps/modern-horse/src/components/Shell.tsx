@@ -1,3 +1,4 @@
+import { HorseThumbnail } from "./HorseThumbnail";
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Dna as DnaIcon, FileCheck2 as RegIcon, Trophy as CupIcon, Feather, LayoutGrid, Layers as LayersIcon } from 'lucide-react';
 import {
@@ -103,7 +104,7 @@ export function Sidebar({ path, collapsed, onCollapse, open, onClose }: { path: 
                     {isExplore && horse && horseRec && (
                       <ul className="relative ms-2.5 mt-0.5 animate-enter space-y-0.5 border-s sb-bd ps-2.5">
                         <li className="flex items-start gap-2 px-1.5 py-1">
-                          <Img src={px(horseRec.photo, 60, 60)} alt="" pos={horseRec.pos} className="mt-0.5 h-5 w-5 shrink-0 rounded-md" />
+                          <HorseThumbnail horse={horseRec} width={60} height={60} alt="" className="mt-0.5 h-5 w-5 shrink-0 rounded-md" />
                           <span className="text-xs font-bold leading-tight sb-accent">{tr(horseRec.name)}</span>
                         </li>
                         {horseTabs(horse.id, tx).map((t) => (
@@ -217,66 +218,31 @@ function Breadcrumbs({ path }: { path: string }) {
 }
 
 function QuickSearch() {
-  const { tx, tr, n } = useI18n();
-  const [q, setQ] = useState('');
-  const [focus, setFocus] = useState(false);
-  const ref = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => {
-      if (e.key === '/' && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement) && !(e.target instanceof HTMLSelectElement)) { e.preventDefault(); ref.current?.focus(); }
-      if (e.key === 'Escape') ref.current?.blur();
-    };
-    window.addEventListener('keydown', h);
-    return () => window.removeEventListener('keydown', h);
-  }, []);
-  const s = q.trim().toLowerCase();
-  const m = (l: { en: string; fa: string }) => l.en.toLowerCase().includes(s) || l.fa.includes(s);
-  const horses = s ? HORSES.filter((h) => m(h.name) || h.regId.toLowerCase().includes(s) || idsOf(h).chip.includes(s) || idsOf(h).passport.toLowerCase().includes(s) || aliasesOf(h).previous.some(m)) : [];
-  const riders = s ? ALL_RIDERS.filter((r) => m(r.name)) : [];
-  const breeders = s ? BREEDERS.filter((b) => m(b.name)) : [];
-  const news = s ? NEWS.filter((x) => m(x.title)) : [];
-  const total = horses.length + riders.length + breeders.length + news.length;
-  const Row = ({ href, icon, title, sub, tint }: { href: string; icon: ReactNode; title: string; sub: string; tint: string }) => (
-    <a href={href} className="flex items-center gap-2.5 rounded-lg p-1.5 transition hover:bg-surface-2">{icon}<div className="min-w-0 flex-1"><div className="text-[13px] font-semibold leading-tight">{title}</div><div className="text-[11px] leading-tight text-fg-navy-500">{sub}</div></div><span className={cn('h-1.5 w-1.5 rounded-full', tint)} /></a>
-  );
-  const Head = ({ l, c, tint }: { l: string; c: number; tint: string }) => c ? <div className="flex items-center gap-1.5 px-1.5 pb-0.5 pt-2 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500"><span className={cn('h-1.5 w-1.5 rounded-full', tint)} />{l}<span className="ms-auto font-semibold">{n(c)}</span></div> : null;
-  return (
-    <div className="relative hidden md:block">
-      <form onSubmit={(e) => { e.preventDefault(); go('/horses' + (q ? `?q=${encodeURIComponent(q)}` : '')); setFocus(false); ref.current?.blur(); }}>
-        <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-400" />
-        <input ref={ref} value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 160)}
-          placeholder={tx('Search horses, people, news…', 'جستجوی اسب، افراد، اخبار…')}
-          className="w-52 rounded-full border border-line bg-surface py-1.5 pe-8 ps-9 text-[13px] outline-none transition-all duration-300 placeholder:text-navy-400 focus:w-80 focus:border-gold-400 focus:ring-4 focus:ring-gold-400/15 xl:w-72 xl:focus:w-96" />
-        <kbd className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 rounded border border-line px-1.5 text-[10px] text-navy-400">/</kbd>
-      </form>
-      {focus && s && (
-        <div className="thin-scroll absolute end-0 top-full z-50 mt-2 max-h-[70vh] w-96 animate-enter overflow-y-auto rounded-2xl border border-line bg-surface p-1.5 shadow-2xl shadow-navy-900/25">
-          {!total && <div className="p-4 text-center text-sm text-fg-navy-500">{tx('No results', 'نتیجه‌ای یافت نشد')}</div>}
-          <Head l={tx('Horses', 'اسب‌ها')} c={horses.length} tint="bg-sky-500" />
-          {horses.slice(0, 4).map((h) => <Row key={h.id} href={`#/horses/${h.id}`} tint="bg-sky-500" icon={<Img src={px(h.photo, 60, 60)} alt="" pos={h.pos} className="h-8 w-8 shrink-0 rounded-lg" />} title={tr(h.name)} sub={`${h.regId} · ${tr(h.breed)}`} />)}
-          <Head l={tx('Riders', 'سوارکاران')} c={riders.length} tint="bg-indigo-500" />
-          {riders.slice(0, 3).map((r) => <Row key={r.id} href={`#/people?r=${r.id}`} tint="bg-indigo-500" icon={<Avatar src={r.photo ? px(r.photo, 60, 60) : undefined} name={r.name.en} size={32} />} title={tr(r.name)} sub={`${tr(r.from)} · ${n(r.pts)} ${tx('pts', 'امتیاز')}`} />)}
-          <Head l={tx('Breeders & studs', 'پرورش‌دهندگان')} c={breeders.length} tint="bg-indigo-500" />
-          {breeders.slice(0, 3).map((b) => <Row key={b.id} href={`#/people/breeders?b=${b.id}`} tint="bg-indigo-500" icon={<span className="grid h-8 w-8 place-items-center rounded-lg bg-indigo-100 text-fg-indigo-700"><Building2 className="h-4 w-4" /></span>} title={tr(b.name)} sub={`${tr(b.location)} · ${n(b.horses)} ${tx('horses', 'اسب')}`} />)}
-          <Head l={tx('News', 'اخبار')} c={news.length} tint="bg-slate-500" />
-          {news.slice(0, 3).map((x) => <Row key={x.id} href={`#/news?n=${x.id}`} tint="bg-slate-500" icon={<span className="grid h-8 w-8 place-items-center rounded-lg bg-slate-200 text-fg-slate-700"><Newspaper className="h-4 w-4" /></span>} title={tr(x.title)} sub={tr(x.author)} />)}
-        </div>
-      )}
-    </div>
-  );
+  const { tx } = useI18n();
+  const [q,setQ]=useState('');
+  const ref=useRef<HTMLInputElement>(null);
+  useEffect(()=>{
+    const h=(e:KeyboardEvent)=>{if(e.key==='/'&&!(e.target instanceof HTMLElement && (e.target.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)))){e.preventDefault();ref.current?.focus();}if(e.key==='Escape')ref.current?.blur();};
+    window.addEventListener('keydown',h);return ()=>window.removeEventListener('keydown',h);
+  },[]);
+  return <form className="relative hidden md:block" onSubmit={e=>{e.preventDefault();go('/horses'+(q.trim()?`?q=${encodeURIComponent(q.trim())}`:''));ref.current?.blur();}}>
+    <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-400" aria-hidden="true"/>
+    <input ref={ref} value={q} dir="auto" maxLength={300} onChange={e=>setQ(e.target.value)} aria-label={tx('Search horse records','جست‌وجوی اسب')} placeholder={tx('Horse name or number','نام اسب یا شماره ثبت')} className="min-h-11 w-44 rounded-xl border border-line bg-surface pe-8 ps-9 text-sm focus-visible:outline-2 xl:w-64"/>
+    <kbd className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-[10px]">/</kbd>
+  </form>;
 }
 
 function KeyContent() {
   const { tx, tr } = useI18n();
   const mods: [PhaseKey, string][] = [['registry', tx('Registry · identity & records', 'ثبت · هویت و سوابق')], ['people', tx('People & studs', 'افراد و اصطبل‌ها')], ['breeding', tx('Breeding & genetics', 'پرورش و ژنتیک')], ['sport', tx('Competitions · accent colour', 'مسابقات · رنگ تأکید')], ['services', tx('Services & market', 'خدمات و بازار')], ['news', tx('News & editorial', 'اخبار و تحریریه')], ['admin', tx('Administration', 'مدیریت')]];
-  const status: [string, string][] = [['bg-emerald-500', tx('Verified · safe · healthy', 'تأیید شده · امن · سالم')], ['bg-amber-500', tx('Pending · caution · review', 'در انتظار · احتیاط · بررسی')], ['bg-red-500', tx('Risk · carrier · critical', 'خطر · ناقل · بحرانی')], ['bg-blue-500', tx('Information', 'اطلاعات')]];
+  const status: [string, string][] = [['bg-emerald-500', tx('Verified within evidence scope', 'تأییدشده در محدوده مدرک')], ['bg-amber-500', tx('Pending · caution · review', 'در انتظار · احتیاط · بررسی')], ['bg-red-500', tx('Risk · conflict · needs review', 'خطر · تعارض · نیاز به بررسی')], ['bg-blue-500', tx('Information', 'اطلاعات')]];
   const h = 'mb-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500';
   return (
     <div className="space-y-3 text-xs font-medium">
       <div><div className={h}>{tx('Areas', 'بخش‌ها')}</div><ul className="grid grid-cols-2 gap-x-3 gap-y-1">{mods.map(([k, l]) => <li key={k} className="flex items-center gap-2"><span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', PHASE[k].dot)} />{l}</li>)}</ul></div>
       <div><div className={h}>{tx('Trust level of a record', 'سطح اعتبار رکورد')}</div><ul className="space-y-1">{TRUST_ORDER.map((l) => <li key={l} className="flex items-center gap-2"><TrustBadge level={l} compact /><span>{tr(TRUST_L[l].l)}</span></li>)}</ul></div>
       <div><div className={h}>{tx('Status', 'وضعیت')}</div><ul className="grid grid-cols-2 gap-x-3 gap-y-1">{status.map(([c, l]) => <li key={l} className="flex items-center gap-2"><span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', c)} />{l}</li>)}</ul></div>
-      <div><div className={h}>{tx('Sex & bloodline', 'جنس و خط خونی')}</div><ul className="space-y-1"><li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: SEX.stallion.hex }} />{tx('Stallion · sire line', 'اسب نر · خط پدری')}</li><li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: SEX.mare.hex }} />{tx('Mare · dam line', 'مادیان · خط مادری')}</li></ul></div>
+      <div><div className={h}>{tx('Sex & bloodline', 'جنس و خط خونی')}</div><ul className="space-y-1"><li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: SEX.stallion.hex }} />{tx('Stallion · sire line', 'نریان · تبار پدری')}</li><li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: SEX.mare.hex }} />{tx('Mare · dam line', 'مادیان · تبار مادری')}</li></ul></div>
     </div>
   );
 }
@@ -491,17 +457,17 @@ export function BottomNav({ path, open, onMore }: { path: string; open:boolean; 
     { to: '/sport', on: g === 'sport', label: tx('Compete', 'مسابقات'), icon: <CupIcon className="h-5 w-5" />, phase: 'sport' },
   ];
   const moreOn = ['people', 'services', 'news', 'admin'].includes(g) || path === '/roadmap' || path === '/platform';
-  const cell = 'flex flex-1 flex-col items-center gap-0.5 px-1 pb-1 pt-1.5 text-[10px] font-semibold transition-colors';
-  const pill = (on: boolean, p: PhaseKey) => cn('grid h-7 w-14 place-items-center rounded-full transition-all duration-300', on ? cn(PHASE[p].soft, PHASE[p].text) : 'text-fg-navy-500');
+  const cell = 'flex min-h-11 min-w-0 flex-1 flex-col items-center gap-0.5 px-1 pb-1 pt-1.5 text-[11px] font-semibold transition-colors';
+  const pill = (on: boolean, p: PhaseKey) => cn('grid h-7 w-full max-w-14 place-items-center rounded-full transition-all duration-300', on ? cn(PHASE[p].soft, PHASE[p].text) : 'text-fg-navy-500');
   return (
-    <nav aria-label={tx('Primary navigation','پیمایش اصلی')} className="bn safe-b relative z-30 flex shrink-0 border-t border-line bg-surface/98 shadow-[0_-4px_16px_rgb(0_0_0/0.04)] lg:hidden">
+    <nav aria-label={tx('Primary navigation','منوی اصلی')} className="bn safe-b relative z-30 flex shrink-0 border-t border-line bg-surface/98 shadow-[0_-4px_16px_rgb(0_0_0/0.04)] lg:hidden">
       {items.map((i) => (
         <a key={i.to} href={'#' + i.to} aria-current={i.on ? 'page' : undefined} className={cn(cell, i.on ? 'text-fg-navy-900' : 'text-fg-navy-500')}>
           <span className={pill(i.on, i.phase)}>{i.icon}</span><span className="bn-label">{i.label}</span>
         </a>
       ))}
       <button id="modern-more" aria-expanded={open} aria-controls="modern-navigation" aria-haspopup="dialog" onClick={onMore} className={cn(cell, moreOn ? 'text-fg-navy-900' : 'text-fg-navy-500')}>
-        <span className={pill(moreOn, 'people')}><Menu className="h-5 w-5" /></span><span className="bn-label">{tx('More', 'بیشتر')}</span>
+        <span className={pill(moreOn, 'people')}><Menu className="h-5 w-5" /></span><span className="bn-label">{tx('Menu', 'منو')}</span>
       </button>
     </nav>
   );
@@ -550,7 +516,7 @@ export function Page({ phase, title, subtitle, leading, actions, tabs, toolbar, 
           {leading}
           <div className={cn('min-w-0 flex-1 basis-40', !leading && 'title-bar border-s-[3px] border-od-gold-300 ps-2.5 sm:ps-3')}>
             <h1 className="page-title font-display text-lg font-semibold leading-tight tracking-tight text-fg-navy-900 sm:text-xl">{title}</h1>
-            {subtitle && leading && <div className="mt-0.5 text-xs text-fg-navy-500">{subtitle}</div>}
+            {subtitle && <div className="mt-0.5 text-xs text-fg-navy-500">{subtitle}</div>}
           </div>
           {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
           {tabs && <TabPills tabs={tabs} phase={phase} className="order-last -mb-px w-full" />}
