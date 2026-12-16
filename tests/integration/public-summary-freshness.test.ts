@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { openRealDatabase } from '../helpers/realDatabase';
 import { routeApi } from '../../src/api/routes';
 
@@ -41,6 +41,20 @@ describe('public quality and metadata do not trust legacy global freshness', () 
   it('withdrawals immediately remove issue categories and counts', async () => {
     const db = await fixture();await db.exec('UPDATE horses SET is_active=0 WHERE id=18901');
     const body = await get(db, '/api/quality/summary');expect(body.openIssues).toBe(0);expect(body.topIssueCodes).toEqual([]);
+  });
+  it('cold metadata without optional tables folds horse totals into the existing attribute scan', async () => {
+    const db = await fixture(1);
+    const prepare = vi.spyOn(db,'prepare');
+    const body = await get(db,'/api/platform/meta');
+    expect(body.stats.horses).toBe(1);
+    const queries = prepare.mock.calls.map(([sql])=>sql);
+    expect(queries.filter(sql=>sql.includes('AS active_total'))).toHaveLength(1);
+    expect(queries.filter(sql=>sql.includes('FROM horse_search_source s JOIN horses'))).toHaveLength(1);
+    expect(queries.filter(sql=>/SELECT COUNT\(\*\) AS count FROM horses WHERE deleted_at/i.test(sql))).toHaveLength(0);
+    await db.exec('UPDATE horses SET is_active=0 WHERE id=18901');
+    const after=await get(db,'/api/platform/meta');
+    expect(after.stats.horses).toBe(0);
+    expect(after.health.horses).toBe(0);
   });
   it('metadata does not leak legacy summary aggregates even when counts match', async () => {
     const db = await fixture(1), body = await get(db, '/api/platform/meta');

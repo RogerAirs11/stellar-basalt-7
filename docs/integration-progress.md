@@ -158,6 +158,13 @@
 
 * Full Python discovery found one stale efficiency assertion still requiring the retired analytics join. Platform validator likewise expected inline SQL instead of the extracted projection. Replaced both checks with assertions for the materialized page boundary, current nondeleted people and generated bilingual importer/passport-receiver fields. Existing SQLite regressions retain actual SQL/plan coverage. No production code or thresholds were relaxed. `test_efficiency_guards.py` 3/3 passed, `npm run validate:platform` passed and now runs in CI. Full rerun required on candidate.
 
+## V3.8 — D05/D09 direct comparison and duplicate scan removal after ce47a6e
+
+* Prior CI 49676810433 passed. Operator read-only comparison confirmed the replica's historical runtime count can represent all nondeleted rows, not the active public cohort. The replica has a strict subset of D1 active IDs; the PostgreSQL active ID set matched, but evidence coverage differs. No live rows or provider names/credentials exported to Git. Private review package contains aggregate counts and sanitized schema inventory only. No external writes, account changes, activation or repair by speculative DDL. Preserve D1 authority and deny stale failover.
+* Require an independently observed public member count and matching active-ID set digest per provider in the generation checker. Same stamped counts alone cannot qualify. Test missing/equal-size-different membership and malformed proof rejection. No additional scan on routine status checks.
+* `platformMeta` now probes maintained counters without eagerly running two redundant fallback scans. When neither maintained counts nor public meta are usable, count eligible horses in the existing attribute pass; only one search count remains. This removes three standalone aggregate statements on a cold miss and one on subsequent misses, not all fallback work. No query added on the maintained/snapshot path. Verify current and withdrawn cohort in real SQLite.
+* Checked local locked Node 24 full typecheck and 20 Vitest cases (public summary, serving counts, provider boundaries), 153 focused Node cases and SQL validator. SQL validator skips dynamic expressions. Hosted costs and full provider parity not inferred. Roll back the metadata optimization independently; keep proof checks and restore controls.
+
 ## TODO / resume
 
 1. R01 open: reconcile actual Worker changes, assets, provider schemas and migration hashes, rollback and approved scope; never repurpose 0126 or assume 0128 free.

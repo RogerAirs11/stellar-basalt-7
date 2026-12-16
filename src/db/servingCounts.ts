@@ -34,7 +34,7 @@ const missingAcceleratorUntil = new WeakMap<D1Database, number>();
  * and is never TTL-cached. Other providers/missing installations use exact
  * queries with a per-database five-minute, coalesced fallback (not old analytics).
  * Count parity alone does not prove full analytics-content freshness. */
-export async function servingCounts(db: D1Database): Promise<ServingCounts> {
+export async function maintainedCounts(db: D1Database): Promise<ServingCounts | null> {
   if ((missingAcceleratorUntil.get(db) ?? 0) <= Date.now()) {
     try {
       const row = await db.prepare("SELECT horses,search_rows FROM registry_serving_counts WHERE id=1").first<{ horses: unknown; search_rows: unknown }>();
@@ -47,6 +47,16 @@ export async function servingCounts(db: D1Database): Promise<ServingCounts> {
     }
     missingAcceleratorUntil.set(db, Date.now() + 5 * 60 * 1000);
   }
+  return null;
+}
+
+/** Health alone may coalesce measured counters. Metadata without a published
+ * snapshot needs fresh totals in its own batch, never a second pair of scans. */
+export async function servingCounts(db: D1Database): Promise<ServingCounts> {
+  return (await maintainedCounts(db)) ?? measuredCounts(db);
+}
+
+export function measuredCounts(db: D1Database): Promise<ServingCounts> {
   return fallbackMemo(db, async () => {
     const [horsesResult, searchResult] = checkedReadBatch(await db.batch([
       db.prepare("SELECT COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1"),

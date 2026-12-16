@@ -202,7 +202,7 @@ test('D09: approved generation comparison requires complete current evidence fro
   const candidate={...proof,version:'registry-generation-v1',status:'published',authority:'d1',generation,providers:targets,publishedAt:'2026-12-15T00:30:00Z',expiresAt:'2026-12-15T02:00:00Z'};
   const bytes=Buffer.from(JSON.stringify(candidate));const m=checkedManifest(bytes,hash(bytes),now);
   assert.throws(()=>checkedManifest(bytes,hash('wrong'),now));assert.throws(()=>checkedManifest(bytes,hash(bytes),now+3600000));
-  const valid=Object.fromEntries(providers.map(k=>[k,{identitySha256:targets[k].identitySha256,stamp:generation,proof:{...proof,...targets[k],provider:k,evidenceSha256:hash('evidence'+k)}}]));
+  const valid=Object.fromEntries(providers.map(k=>[k,{identitySha256:targets[k].identitySha256,stamp:generation,proof:{...proof,...targets[k],provider:k,evidenceSha256:hash('evidence'+k),activePublicCount:20,activePublicIdsSha256:hash('fixture membership')}}]));
   const report={version:'registry-observations-v1',observedAt:new Date(now).toISOString(),manifestSha256:hash(bytes),providers:Object.fromEntries(providers.map(k=>[k,valid[k].proof]))};
   const raw=Buffer.from(JSON.stringify(report));
   assert.deepEqual(checkedProofs(raw,hash(raw),hash(bytes),m,now),report.providers);
@@ -213,6 +213,11 @@ test('D09: approved generation comparison requires complete current evidence fro
   assert.equal(stampRow({source_sha256:'sha256:'+hash('fixture')}).sourceSha256,hash('fixture'));
   assert.equal(compareGenerations(valid,m,now).generationVerified,true);
   assert.equal(compareGenerations(valid,m,now).promotionAllowed,false);
+  for (const change of [{activePublicCount:19},{activePublicCount:undefined},{activePublicIdsSha256:hash('other IDs, same count')},{activePublicIdsSha256:null}]) {
+    const drift={...valid,turso:{...valid.turso,proof:{...valid.turso.proof,...change}}};
+    assert.equal(compareGenerations(drift,m,now).generationVerified,false);
+    assert.equal(compareGenerations(drift,m,now).providers.find(p=>p.name==='turso').state,'public_cohort_mismatch');
+  }
   assert.equal(compareGenerations(valid,undefined,now).generationVerified,false);
   assert.equal(compareGenerations({},m,now).generationVerified,false);
   for(const name of providers)for(const bad of [null,{unreachable:true},{stamp:stampRow({})},{...valid[name],proof:null},

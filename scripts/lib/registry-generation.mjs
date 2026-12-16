@@ -39,6 +39,7 @@ export function checkedProofs(bytes,approval,manifestHash,manifest,now=Date.now(
   for(const name of providers) {
     const observation=report.providers[name];
     if(!observation || observation.identitySha256!==manifest.providers[name].identitySha256 || observation.provider!==name ||
+       !integer(observation.activePublicCount) || !digest(observation.activePublicIdsSha256) ||
        !digest(observation.evidenceSha256))throw Error('unbound_observation');
   }
   return report.providers;
@@ -71,6 +72,11 @@ export function compareGenerations(observed, manifest, now=Date.now()) {
     // projection verification must supply these; ordinary probes do not.
     if(!r.proof)return status('proof_missing');
     if(r.proof.provider!==name || r.proof.identitySha256!==r.identitySha256 || !digest(r.proof.evidenceSha256))return status('proof_mismatch');
+    // A legacy active_horse_count can include inactive records. Matching
+    // stamped totals are not proof that the same public IDs were selected.
+    if(!integer(r.proof.activePublicCount) || r.proof.activePublicCount!==manifest.generation.horses ||
+       !digest(r.proof.activePublicIdsSha256) || r.proof.activePublicIdsSha256!==observed.d1?.proof?.activePublicIdsSha256)
+      return status('public_cohort_mismatch');
     for(const k of ['schemaSha256','opsSha256'])if(r.proof[k]!==target[k])return status('incompatible');
     for(const k of ['audience','epoch','publicRevision','watermark','projectionSha256','tombstoneSha256','algorithmSha256']){
       if(r.proof[k]!==manifest[k])return status('proof_mismatch');
