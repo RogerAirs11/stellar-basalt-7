@@ -34,7 +34,7 @@ html:root[data-frontend="heritage"][data-visual-architecture="2"][data-perf="lit
 html:root[data-frontend="heritage"][data-visual-architecture="2"] [data-h-material-role="major"]{
   --h-material-role:major;
   --h-material-opacity:var(--h-v2-major-opacity);
-  --h-material-blur:calc(var(--h-v2-major-blur) * var(--h-v2-frost-runtime-scale,1));
+  --h-material-blur:min(18px,calc(var(--h-v2-major-blur) * var(--h-v2-frost-runtime-scale,1)));
   --h-material-darken:var(--h-user-major-darken,0%);
   --h-material-brighten:var(--h-user-major-brighten,0%);
   --h-material-tone-scale:var(--h-user-major-tone-scale,1);
@@ -43,7 +43,7 @@ html:root[data-frontend="heritage"][data-visual-architecture="2"] [data-h-materi
 html:root[data-frontend="heritage"][data-visual-architecture="2"] [data-h-material-role="panel"]{
   --h-material-role:panel;
   --h-material-opacity:var(--h-v2-panel-opacity);
-  --h-material-blur:calc(var(--h-v2-panel-blur) * var(--h-v2-frost-runtime-scale,1));
+  --h-material-blur:min(16px,calc(var(--h-v2-panel-blur) * var(--h-v2-frost-runtime-scale,1)));
   --h-material-darken:var(--h-user-panel-darken,0%);
   --h-material-brighten:var(--h-user-panel-brighten,0%);
   --h-material-tone-scale:var(--h-user-panel-tone-scale,1);
@@ -52,7 +52,7 @@ html:root[data-frontend="heritage"][data-visual-architecture="2"] [data-h-materi
 html:root[data-frontend="heritage"][data-visual-architecture="2"] [data-h-material-role="card"]{
   --h-material-role:card;
   --h-material-opacity:var(--h-v2-card-opacity);
-  --h-material-blur:calc(var(--h-v2-card-blur) * var(--h-v2-frost-runtime-scale,1));
+  --h-material-blur:min(12px,calc(var(--h-v2-card-blur) * var(--h-v2-frost-runtime-scale,1)));
   --h-material-darken:var(--h-user-card-darken,0%);
   --h-material-brighten:var(--h-user-card-brighten,0%);
   --h-material-tone-scale:var(--h-user-card-tone-scale,1);
@@ -61,7 +61,7 @@ html:root[data-frontend="heritage"][data-visual-architecture="2"] [data-h-materi
 html:root[data-frontend="heritage"][data-visual-architecture="2"] [data-h-material-role="control"]{
   --h-material-role:control;
   --h-material-opacity:var(--h-v2-control-opacity);
-  --h-material-blur:calc(var(--h-v2-control-blur) * var(--h-v2-frost-runtime-scale,1));
+  --h-material-blur:min(10px,calc(var(--h-v2-control-blur) * var(--h-v2-frost-runtime-scale,1)));
   --h-material-darken:var(--h-user-control-darken,0%);
   --h-material-brighten:var(--h-user-control-brighten,0%);
   --h-material-tone-scale:var(--h-user-control-tone-scale,1);
@@ -136,9 +136,8 @@ html:root[data-frontend="heritage"][data-visual-architecture="2"] :is(
  * skip redundant stacked backdrop-filter passes so GPU work stays single-pass
  * and buttery smooth even on older / low-power phones and laptops. */
 html:root[data-frontend="heritage"][data-visual-architecture="2"][data-glass="1"][data-palette][data-mode][data-scene] [data-h-material-role]{
-  --h-material-blur-capped:min(18px,var(--h-material-blur));
-  -webkit-backdrop-filter:blur(var(--h-material-blur-capped))!important;
-  backdrop-filter:blur(var(--h-material-blur-capped))!important;
+  -webkit-backdrop-filter:blur(var(--h-material-blur))!important;
+  backdrop-filter:blur(var(--h-material-blur))!important;
   contain:layout style;
 }
 html:root[data-frontend="heritage"][data-visual-architecture="2"][data-glass="1"][data-palette][data-mode][data-scene] [data-h-material-role] [data-h-material-role]{
@@ -146,8 +145,8 @@ html:root[data-frontend="heritage"][data-visual-architecture="2"][data-glass="1"
   backdrop-filter:none!important;
 }
 @media(prefers-reduced-motion:reduce){
-  html:root[data-frontend="heritage"][data-visual-architecture="2"][data-glass="1"][data-palette][data-mode][data-scene] [data-h-material-role]{
-    --h-material-blur-capped:min(8px,var(--h-material-blur));
+  html:root[data-frontend="heritage"][data-visual-architecture="2"][data-glass="1"] [data-h-material-role]{
+    --h-material-blur:8px;
   }
 }
 
