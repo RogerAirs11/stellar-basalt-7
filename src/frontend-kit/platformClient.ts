@@ -719,6 +719,45 @@ export function createPlatformClient(options: PlatformClientOptions): PlatformCl
           return get<MergeHistoryResponse>(`/api/admin/horse-merges?${queryString(query)}`, request);
         },
       },
+      rbac: {
+        bootstrap(request) {
+          return get<import("../contracts/platform").AdminRbacBootstrapResponse>("/api/admin/rbac/bootstrap", request);
+        },
+        createRole(input, request) {
+          return write("/api/admin/roles", "POST", input, request);
+        },
+        updateRole(id, input, request) {
+          return write(`/api/admin/roles/${encodeURIComponent(id)}`, "PATCH", input, request);
+        },
+        deleteRole(id, request) {
+          return write(`/api/admin/roles/${encodeURIComponent(id)}`, "DELETE", undefined, request);
+        },
+        createUser(input, request) {
+          return write("/api/admin/users", "POST", input, request);
+        },
+        updateUser(id, input, request) {
+          return write(`/api/admin/users/${encodeURIComponent(id)}`, "PATCH", input, request);
+        },
+      },
+      humans: {
+        list(params = {}, request) {
+          const query: Record<string, unknown> = {};
+          if (params.q) query.q = params.q;
+          if (params.limit != null) query.limit = params.limit;
+          if (params.offset != null) query.offset = params.offset;
+          if (params.includeArchived) query.include_archived = "1";
+          return get<import("../contracts/platform").AdminHumansListResponse>(`/api/admin/humans?${queryString(query)}`, request);
+        },
+        create(input, request) {
+          return write("/api/admin/humans", "POST", input, request);
+        },
+        update(id, input, request) {
+          return write(`/api/admin/humans/${positiveId(id)}`, "PATCH", input, request);
+        },
+        archive(id, restore = false, request) {
+          return write(`/api/admin/humans/${positiveId(id)}/archive`, "POST", { restore }, request);
+        },
+      },
     },
     modules: {
       competitions: {

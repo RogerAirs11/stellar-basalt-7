@@ -1,6 +1,6 @@
 import { HttpError } from "../api/http";
 import { getAuth, type AuthContext } from "./session";
-import { capabilitiesForRole } from "./capabilities";
+import { resolveUserPermissions } from "./rbac";
 import type { PlatformPermission } from "../contracts/platform";
 import type { UserRole } from "../db/types";
 import { requireMfaAssurance } from "./mfaGuard";
@@ -23,18 +23,39 @@ export async function requireAuth(db: D1Database, request: Request, cookieName: 
   return auth;
 }
 
+const PRIVILEGED_MFA_PERMISSIONS = new Set<PlatformPermission>([
+  "horse.create",
+  "horse.edit",
+  "horse.archive",
+  "person.create",
+  "person.edit",
+  "person.verify",
+  "person.archive",
+  "pedigree.edit",
+  "relationship.edit",
+  "registry.export",
+  "claim.review",
+  "change.review",
+  "quality.read",
+  "audit.read",
+  "maintenance.run",
+  "content.manage",
+  "user.manage",
+  "role.manage",
+]);
+
 /**
- * Semantic permission guard (D17): authorizes on a shared PlatformPermission capability
- * instead of a hard-coded minimum role. The role->permission mapping in capabilities.ts
- * remains the single authorization authority shared with frontend visibility.
+ * Semantic permission guard (D17 + R152): authorizes on resolved PlatformPermission
+ * capabilities (BaseRole / CustomRole + Per-User Allow - Deny overrides).
  */
 export async function requirePermission(db: D1Database, request: Request, cookieName: string, permission: PlatformPermission): Promise<AuthContext> {
   const auth = await getAuth(db, request, cookieName);
   if (!auth) throw new HttpError(401, "authentication_required", "Sign in is required");
-  if (!capabilitiesForRole(auth.user.role).includes(permission)) {
+  const effective = await resolveUserPermissions(db, auth.user);
+  if (!effective.includes(permission)) {
     throw new HttpError(403, "forbidden", "Your account does not have permission for this action");
   }
-  if (["horse.create", "horse.edit", "horse.archive", "registry.export", "claim.review", "change.review", "quality.read", "audit.read", "maintenance.run", "content.manage"].includes(permission)) await requireMfaAssurance(db, auth);
+  if (PRIVILEGED_MFA_PERMISSIONS.has(permission)) await requireMfaAssurance(db, auth);
   return auth;
 }
 

@@ -215,8 +215,14 @@ export const PLATFORM_PERMISSION_KEYS = [
   "horse.edit",
   "horse.archive",
   "person.read",
+  "person.create",
+  "person.edit",
+  "person.verify",
+  "person.archive",
   "pedigree.read",
+  "pedigree.edit",
   "relationship.read",
+  "relationship.edit",
   "registry.export",
   "claim.create",
   "claim.read_own",
@@ -228,6 +234,9 @@ export const PLATFORM_PERMISSION_KEYS = [
   "audit.read",
   "maintenance.run",
   "content.manage",
+  "user.read",
+  "user.manage",
+  "role.manage",
 ] as const;
 export type PlatformPermission = typeof PLATFORM_PERMISSION_KEYS[number];
 
@@ -241,6 +250,105 @@ export interface PlatformUser {
 export interface PlatformAuthState {
   user: PlatformUser | null;
   permissions: PlatformPermission[];
+}
+
+export interface AdminRbacRole {
+  id: string;
+  name_fa: string;
+  name_en: string;
+  description_fa: string;
+  description_en: string;
+  permissions: PlatformPermission[];
+  base_role: "user" | "owner" | "editor" | "admin" | "super_admin";
+  is_system: boolean;
+  tone: string;
+}
+
+export interface AdminStaffUser {
+  id: string;
+  email: string;
+  display_name: string;
+  role: "user" | "owner" | "editor" | "admin" | "super_admin";
+  is_active: boolean;
+  custom_role_id: string | null;
+  title_fa: string;
+  title_en: string;
+  allow_permissions: PlatformPermission[];
+  deny_permissions: PlatformPermission[];
+  effective_permissions: PlatformPermission[];
+  created_at: string | null;
+  last_login_at: string | null;
+}
+
+export interface AdminRbacBootstrapResponse {
+  currentUser: PlatformUser;
+  permissions: PlatformPermission[];
+  roles: AdminRbacRole[];
+  users: AdminStaffUser[];
+}
+
+export interface AdminRoleCreateInput {
+  id?: string;
+  name_fa: string;
+  name_en: string;
+  description_fa?: string;
+  description_en?: string;
+  base_role?: "user" | "owner" | "editor" | "admin" | "super_admin";
+  tone?: "emerald" | "indigo" | "amber" | "violet" | "slate" | "rose";
+  permissions: PlatformPermission[];
+}
+
+export interface AdminRolePatchInput {
+  name_fa?: string;
+  name_en?: string;
+  description_fa?: string;
+  description_en?: string;
+  base_role?: "user" | "owner" | "editor" | "admin" | "super_admin";
+  tone?: "emerald" | "indigo" | "amber" | "violet" | "slate" | "rose";
+  permissions?: PlatformPermission[];
+}
+
+export interface AdminStaffCreateInput {
+  email: string;
+  display_name: string;
+  password: string;
+  role?: "user" | "owner" | "editor" | "admin" | "super_admin";
+  custom_role_id?: string | null;
+  title_fa?: string;
+  title_en?: string;
+  allow_permissions?: PlatformPermission[];
+  deny_permissions?: PlatformPermission[];
+}
+
+export interface AdminStaffPatchInput {
+  display_name?: string;
+  role?: "user" | "owner" | "editor" | "admin" | "super_admin";
+  is_active?: boolean;
+  custom_role_id?: string | null;
+  title_fa?: string;
+  title_en?: string;
+  allow_permissions?: PlatformPermission[];
+  deny_permissions?: PlatformPermission[];
+  password?: string;
+}
+
+export interface AdminHumanRecord {
+  id: number;
+  name_native: string | null;
+  name_latin: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  deleted_at: string | null;
+  owner_count?: number;
+  breeder_count?: number;
+  horse_count?: number;
+}
+
+export interface AdminHumansListResponse {
+  humans: AdminHumanRecord[];
+  limit: number;
+  offset: number;
+  nextOffset: number | null;
 }
 
 export interface PlatformLoginInput {
@@ -2375,6 +2483,21 @@ export interface PlatformClient {
       merge(keptHorseId: number, input: { merge_horse_id: number; reason: string; operation_id: string; expected_manifest_digest: string }, options?: PlatformRequestOptions): Promise<MergeCommandResponse>;
       unmerge(mergeId: number, input: { reason: string; operation_id: string }, options?: PlatformRequestOptions): Promise<UnmergeCommandResponse>;
       mergeHistory(params?: { limit?: number; includeResolved?: boolean }, options?: PlatformRequestOptions): Promise<MergeHistoryResponse>;
+    };
+    /** R152: Granular Multi-Admin RBAC, Custom Roles, Per-User Overrides & Humans Directory CRUD. */
+    rbac?: {
+      bootstrap(options?: PlatformRequestOptions): Promise<AdminRbacBootstrapResponse>;
+      createRole(input: AdminRoleCreateInput, options?: PlatformRequestOptions): Promise<{ role: AdminRbacRole; roles: AdminRbacRole[] }>;
+      updateRole(id: string, input: AdminRolePatchInput, options?: PlatformRequestOptions): Promise<{ role: AdminRbacRole; roles: AdminRbacRole[] }>;
+      deleteRole(id: string, options?: PlatformRequestOptions): Promise<{ ok: true; roles: AdminRbacRole[] }>;
+      createUser(input: AdminStaffCreateInput, options?: PlatformRequestOptions): Promise<{ user: AdminStaffUser; users: AdminStaffUser[] }>;
+      updateUser(id: string, input: AdminStaffPatchInput, options?: PlatformRequestOptions): Promise<{ user: AdminStaffUser; users: AdminStaffUser[] }>;
+    };
+    humans?: {
+      list(params?: { q?: string; limit?: number; offset?: number; includeArchived?: boolean }, options?: PlatformRequestOptions): Promise<AdminHumansListResponse>;
+      create(input: { name_native?: string; name_latin?: string }, options?: PlatformRequestOptions): Promise<{ human: AdminHumanRecord }>;
+      update(id: number, input: { name_native?: string; name_latin?: string }, options?: PlatformRequestOptions): Promise<{ human: AdminHumanRecord }>;
+      archive(id: number, restore?: boolean, options?: PlatformRequestOptions): Promise<{ human: AdminHumanRecord }>;
     };
   };
   /** R47b federation feature modules. */

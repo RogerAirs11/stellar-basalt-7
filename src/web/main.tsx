@@ -121,6 +121,7 @@ const HorseSubmissionPage = React.lazy(() => import("./heritage/HorseSubmissionP
 const HeritageNewsroomPage = React.lazy(() => import("./heritage/NewsroomPage").then(module => ({ default: module.HeritageNewsroomPage })));
 const HeritageEditorialStudioPage = React.lazy(() => import("./heritage/EditorialStudioPage").then(module => ({ default: module.HeritageEditorialStudioPage })));
 const HeritageAdminAiSettings = React.lazy(() => import("./heritage/AdminAiSettings").then(m => ({ default: m.HeritageAdminAiSettings })));
+const HeritageAdminStudioPage = React.lazy(() => import("./heritage/AdminStudioPage").then(m => ({ default: m.AdminStudioPage })));
 // R141: the duplicate-resolution workbench — candidate miner + versioned
 // merge/preview/unmerge, admin surface over the R117-19 commands.
 const HeritageDuplicateWorkbench = React.lazy(() => import("./heritage/DuplicateWorkbench").then(m => ({ default: m.HeritageDuplicateWorkbench })));
@@ -1656,8 +1657,14 @@ function PedigreeCard({item,navigate,interactionClass="",onHover,onLeave}:{item:
 
 function AdminPage({user,health,navigate,platform,permissions,guestMode,setGuestMode,demoAdminAvailable}:{user:AuthUser|null;health:HealthResponse|null;navigate:(p:string)=>void;platform:PlatformClient;permissions:PlatformPermission[];guestMode:boolean;setGuestMode:(value:boolean)=>void;demoAdminAvailable:boolean}){
   const {locale}=useI18n();
-  const staffAccess=permissions.some(permission=>permission==="horse.create"||permission==="horse.edit"||permission==="quality.read"||permission==="audit.read"||permission==="claim.review"||permission==="change.review"||permission==="maintenance.run");
-  const content=user&&staffAccess?<AdminDashboard user={user} platform={platform} permissions={permissions} navigate={navigate}/>:guestMode?<GuestAdminDashboard platform={platform} health={health} navigate={navigate} onExit={()=>setGuestMode(false)}/>:user?<AdminAccessRestricted user={user} navigate={navigate} onGuest={()=>setGuestMode(true)} platform={platform} demoAdminAvailable={demoAdminAvailable}/>:<Login platform={platform} health={health} onGuest={()=>setGuestMode(true)} demoAdminAvailable={demoAdminAvailable}/>;
+  const staffAccess=permissions.some(permission=>
+    permission==="horse.create"||permission==="horse.edit"||
+    permission==="person.create"||permission==="person.edit"||permission==="person.verify"||
+    permission==="quality.read"||permission==="audit.read"||
+    permission==="claim.review"||permission==="change.review"||
+    permission==="maintenance.run"||permission==="user.read"||permission==="user.manage"||permission==="role.manage"
+  );
+  const content=user&&staffAccess?<React.Suspense fallback={<main className="admin-page"><section className="panel" aria-busy="true">{uiText(locale, "Loading Visual Admin Studio…", "در حال بارگذاری استودیو مدیریت…")}</section></main>}><HeritageAdminStudioPage user={user} platform={platform} permissions={permissions} navigate={navigate}/></React.Suspense>:guestMode?<GuestAdminDashboard platform={platform} health={health} navigate={navigate} onExit={()=>setGuestMode(false)}/>:user?<AdminAccessRestricted user={user} navigate={navigate} onGuest={()=>setGuestMode(true)} platform={platform} demoAdminAvailable={demoAdminAvailable}/>:<Login platform={platform} health={health} onGuest={()=>setGuestMode(true)} demoAdminAvailable={demoAdminAvailable}/>;
   return <><React.Suspense fallback={null}><AccountSecuritySessionNotice platform={platform} locale={locale}/></React.Suspense>{content}</>;
 }
 function AdminAccessRestricted({user,navigate,onGuest,platform,demoAdminAvailable}:{user:AuthUser;navigate:(p:string)=>void;onGuest:()=>void;platform:PlatformClient;demoAdminAvailable:boolean}){

@@ -36,7 +36,9 @@ import { normalizePublicHorseRecord } from "../db/publicProjection";
 import { isSupabaseD1Database, isSupabaseFullModeDatabase } from "../db/supabaseCompat";
 import { compileRegistryQuery, d1ContainsLikePattern, parseBoundedIntegerParam } from "../registry/query";
 import { capabilitiesForRole } from "../auth/capabilities";
+import { resolveUserPermissions } from "../auth/rbac";
 import { requirePermission } from "../auth/guards";
+import { routeAdminRbac } from "./modules/adminRbac";
 import { assertJsonEvidenceComplexity } from "../security/jsonComplexity";
 import { listPublicContent, getPublicContent, listPublicComments, createPublicComment, listAdminComments, moderateAdminComment, listAdminContent, createAdminContent, updateAdminContent, generateAdminContent, previewAdminContent, publishAdminContent, retractAdminContent, listAdminContentRevisions } from "../content/api";
 import { CHANGE_REQUEST_ITEMS_MAX, PLATFORM_APPLICATION_VERSION, PLATFORM_CONTRACT_VERSION, REGISTRY_EXPORT_ROWS_MAX, buildPlatformFeatureCatalog, type PlatformCapabilities } from "../contracts/platform";
@@ -984,6 +986,17 @@ export async function routeApi(request: Request, env: Env): Promise<Response> {
   if (path === "/api/horses" && method === "POST") return createHorse(request, env);
   if (path === "/api/admin/dashboard" && method === "GET") return adminDashboard(request, env);
   if (path === "/api/admin/audit" && method === "GET") return auditFeed(request, env);
+
+  // R152: Granular Multi-Admin RBAC, Custom Roles, Staff Overrides & Humans Directory CRUD
+  if (
+    path.startsWith("/api/admin/rbac/") ||
+    path === "/api/admin/roles" || path.startsWith("/api/admin/roles/") ||
+    path === "/api/admin/users" || path.startsWith("/api/admin/users/") ||
+    path === "/api/admin/humans" || path.startsWith("/api/admin/humans/")
+  ) {
+    const rbacResp = await routeAdminRbac(request, env, url);
+    if (rbacResp) return rbacResp;
+  }
   // R145-E04: the usable data-quality queue (list/counts, detail+history,
   // assign, resolve, reopen, note, low-risk-only bulk resolve, idempotent scan).
   if (path === "/api/admin/quality" && method === "GET") return adminQualityQueue(request, env);
@@ -1639,7 +1652,8 @@ async function login(request: Request, env: Env): Promise<Response> {
   }
   const session = await createSession(env.DB, user.id, request);
   await env.DB.prepare("UPDATE users SET last_login_at=CURRENT_TIMESTAMP WHERE id=?").bind(user.id).run();
-  const response = json({ user: publicUser(user), csrfToken: session.csrfToken, permissions: capabilitiesForRole(user.role) });
+  const permissions = await resolveUserPermissions(env.DB, user);
+  const response = json({ user: publicUser(user), csrfToken: session.csrfToken, permissions });
   response.headers.append("set-cookie", sessionCookie(env.SESSION_COOKIE_NAME, session.token, session.expiresAt, isSecureRequest(request)));
   return response;
 }
@@ -1658,7 +1672,8 @@ async function logout(request: Request, env: Env): Promise<Response> {
 async function me(request: Request, env: Env): Promise<Response> {
   const auth = await getAuth(env.DB, request, env.SESSION_COOKIE_NAME);
   if (!auth) return json({ user: null, csrfToken: null, permissions: [] });
-  return json({ user: auth.user, csrfToken: auth.csrfToken, permissions: capabilitiesForRole(auth.user.role) });
+  const permissions = await resolveUserPermissions(env.DB, auth.user);
+  return json({ user: auth.user, csrfToken: auth.csrfToken, permissions });
 }
 
 async function getHorse(db: D1Database, id: number): Promise<Response> {
@@ -2319,6 +2334,19 @@ async function adminDashboard(request: Request, env: Env): Promise<Response> {
       horses: runtime.summary.stats.horses,
       people: runtime.summary.stats.people,
       openIssues: runtime.summary.stats.openQualityIssues,
+      changesLast7Days: count(live[0]),
+      reindexJobs: count(live[1]),
+      pendingMutations: count(live[2]),
+      snapshotStale: runtime.stale,
+      mutationObservability: observability,
+    });
+  }
+  const publicMeta = await readPublicMeta(env.DB);
+  if (publicMeta?.stats) {
+    return json({
+      horses: publicMeta.stats.horses,
+      people: publicMeta.stats.people,
+      openIssues: publicMeta.stats.openQualityIssues,
       changesLast7Days: count(live[0]),
       reindexJobs: count(live[1]),
       pendingMutations: count(live[2]),
