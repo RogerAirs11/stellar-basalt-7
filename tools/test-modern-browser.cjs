@@ -83,7 +83,7 @@ c.commit(); c.close()`,file],{cwd:root});
     await page.goto(modern);await page.locator('.mh-foot button').click();await page.waitForSelector('.mh-stats dl');
     assert.deepEqual(calls.splice(0).map(u=>u.pathname),['/api/registry/public-stats']);
     await page.goto(modern+'#/horses?browse=preview');await page.waitForFunction(()=>document.body.innerText.includes('DEMO'));
-    assert.deepEqual(calls.splice(0).map(u=>u.searchParams.get('pageMode')),['preview-v1']);
+    assert.deepEqual(calls.splice(0).map(u=>[u.searchParams.get('pageMode'),u.searchParams.get('limit')]),[['preview-v1','24']]);
     await page.goto(modern+'#/horses?browse=pages');await page.getByRole('button',{name:'Next',exact:true}).click();
     await page.waitForFunction(()=>document.body.innerText.includes('Last page'));
     assert.equal(calls.length,2);assert.ok(calls[1].searchParams.has('cursor'));assert.deepEqual(errors,[]);

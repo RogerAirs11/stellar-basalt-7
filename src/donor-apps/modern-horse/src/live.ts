@@ -11,14 +11,15 @@ import type { L } from './i18n';
  *
  * This module connects the donor app's distinct visual identity to the real
  * registry served by the same backend as the core frontend:
- *   - browse:   GET /api/horses?pageMode=preview-v1&limit=48 (explicit preview only)
+ *   - browse:   GET /api/horses?pageMode=preview-v1&limit=24 (explicit preview only)
  *   - search:   GET /api/search?q=…            (the platform's forgiving search)
  *   - profile:  GET /api/horses/:id
  * Fields the platform does not record (trust tiers, DNA, sales, height) stay
  * honestly empty — nothing is invented.
  */
 
-export const PAGE_SIZE = 48;
+// One preview window; the separate signed browser retains full navigation.
+export const PAGE_SIZE = 24;
 
 
 /* Decorative imagery: the platform records no profile photos yet, so every

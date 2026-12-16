@@ -237,7 +237,7 @@ test('F04: explicit count-free preview is coalesced; quota failure requires expl
   try{
     global.fetch=async url=>{calls.push(url);return new Response(JSON.stringify({pageMode:'preview-v1',rows:[{id:7,name_latin:'Horse',birth_year:2015,is_active:1}],total:null,totalKind:'unknown'}));};
     await Promise.all([live.hydrateRegistry(),live.hydrateRegistry()]);await live.hydrateRegistry();
-    assert.deepEqual(calls,['/api/horses?pageMode=preview-v1&limit=48']);assert.equal(horses.length,1);assert.deepEqual(totals,[]);
+    assert.deepEqual(calls,['/api/horses?pageMode=preview-v1&limit=24']);assert.equal(horses.length,1);assert.deepEqual(totals,[]);
     const failed=makeLive();calls.length=0;global.fetch=async url=>{calls.push(url);return new Response('',{status:429,headers:{'retry-after':'60'}})};
     await failed.live.hydrateRegistry();assert.equal(calls.length,1);assert.equal(failed.live.isHydrated(),false);
     global.fetch=async url=>{calls.push(url);return new Response(JSON.stringify({pageMode:'preview-v1',rows:[],total:null,totalKind:'unknown'}));};await failed.live.hydrateRegistry();assert.equal(calls.length,2);assert.equal(failed.live.isHydrated(),true);assert.deepEqual(failed.totals,[]);
