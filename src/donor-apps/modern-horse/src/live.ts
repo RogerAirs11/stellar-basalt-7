@@ -831,7 +831,7 @@ export type LivePairing = {
   damCoiPercent: number | null;
   sireCompleteness: number|null;
   damCompleteness: number|null;
-  commonAncestors: Array<{ id: number; name: L; occurrences: number; generation: number | null }>;
+  commonAncestors: Array<{ id: number; name: L; fromDepth:number;toDepth:number }>;
   classification: string | null;
   classificationLabel: string | null;
   closeMatingWarning: boolean;
@@ -839,23 +839,10 @@ export type LivePairing = {
   foalAvkPercent: number | null;
 };
 
-type CommonAncestorRow = { horse?: { id?: number; name_latin?: string | null; name_native?: string | null }; occurrences?: number; nearestGeneration?: number | null };
-
-export async function fetchPairingAnalysis(sireId: string, damId: string, depth = 4): Promise<LivePairing | null> {
-  if (!/^[0-9]+$/.test(sireId) || !/^[0-9]+$/.test(damId) || sireId === damId) return null;
-  const body = await getJSON<{
-    projectedOffspringInbreedingPercent?: number | null;
-    parentalRelationshipPercent?: number | null;
-    parentalKinshipPercent?: number | null;
-    sireInbreedingPercent?: number | null;
-    damInbreedingPercent?: number | null;
-    sirePedigreeCompletenessPercent?: number;
-    damPedigreeCompletenessPercent?: number;
-    commonAncestors?: CommonAncestorRow[];
-    verdict?: { classification?: string; classificationLabel?: string; closeMatingWarning?: boolean; closeMatingWarningText?: string | null };
-    ancestorLoss?: { projectedFoalAvkPercent?: number | null };
-  }>(`/api/breeding/pairing-analysis?sire=${encodeURIComponent(sireId)}&dam=${encodeURIComponent(damId)}&depth=${depth}`);
-  if (!body) return null;
+export async function fetchPairingAnalysis(sireId:string,damId:string,depth=7):Promise<LivePairing|null>{
+  if(!/^[1-9]\d*$/.test(sireId)||!/^[1-9]\d*$/.test(damId)||sireId===damId)return null;
+  const body=await getJSON<import('../../../contracts/platform').BreedingPairingAnalysisResponse>(`/api/breeding/pairing-analysis?sire=${sireId}&dam=${damId}&depth=${depth}`);
+  if(!body||String(body.sireId)!==sireId||String(body.damId)!==damId||body.depth!==depth||body.status!=='ok'||body.integrity?.cycleDetected||body.integrity?.truncated)return null;
   return {
     projectedCoiPercent: body.projectedOffspringInbreedingPercent ?? null,
     relationshipPercent: body.parentalRelationshipPercent ?? null,
@@ -864,11 +851,10 @@ export async function fetchPairingAnalysis(sireId: string, damId: string, depth 
     damCoiPercent: body.damInbreedingPercent ?? null,
     sireCompleteness: body.sirePedigreeCompletenessPercent ?? null,
     damCompleteness: body.damPedigreeCompletenessPercent ?? null,
-    commonAncestors: (body.commonAncestors ?? []).map((c) => ({
+    commonAncestors: (body.commonAncestors ?? []).filter(c=>c.horse?.id>0 && Number.isInteger(c.fromDepth) && Number.isInteger(c.toDepth)).map((c) => ({
       id: c.horse?.id ?? 0,
       name: l(c.horse?.name_latin, c.horse?.name_native),
-      occurrences: c.occurrences ?? 0,
-      generation: c.nearestGeneration ?? null,
+      fromDepth:c.fromDepth, toDepth:c.toDepth,
     })),
     classification: body.verdict?.classification ?? null,
     classificationLabel: body.verdict?.classificationLabel ?? null,
