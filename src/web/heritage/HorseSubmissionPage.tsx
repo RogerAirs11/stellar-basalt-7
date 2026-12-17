@@ -1,3 +1,4 @@
+import { WorkbenchLink } from "../shared/WorkbenchLink";
 import { uiText } from "../../shared/uiLocale";
 import { toAsciiDigits } from "../../shared/numerals";
 export { toAsciiDigits } from "../../shared/numerals";
@@ -892,7 +893,7 @@ function ParentHorseLookup({ platform, locale, n, L, navigate, label, pick, setP
       <label className="submission-native-toggle">{L("Or enter the registry number directly", "یا شماره ثبت را مستقیم وارد کنید")}</label>
       <input inputMode="numeric" dir="ltr" aria-label={label === "father" ? L("Sire internal horse ID", "شناسه داخلی پدر") : L("Dam internal horse ID", "شناسه داخلی مادر")} placeholder={L("Internal horse ID", "شناسه داخلی اسب")} value={manualId} onChange={event => setManualId(digitsOnly(event.target.value))} />
       <button type="button" disabled={!Number.isSafeInteger(Number(manualId)) || Number(manualId) <= 0} onClick={() => { setPick({ ...pick, horse_id: manualId }); setManualId(""); }}>{L("Use this ID", "انتخاب این شناسه")}</button>
-      <a href="/browse" onClick={(event) => { event.preventDefault(); navigate("/browse"); }}>{L("Explore the registry", "مشاهده فهرست اسب‌ها")}</a>
+      <WorkbenchLink href="/browse" onClick={(event) => { event.preventDefault(); navigate("/browse"); }}>{L("Explore the registry", "مشاهده فهرست اسب‌ها")}</WorkbenchLink>
     </>}
   </div>;
 }

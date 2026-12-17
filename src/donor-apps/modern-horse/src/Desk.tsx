@@ -1,3 +1,4 @@
+import {WorkbenchHref} from '../../../web/shared/WorkbenchLink';
 import {lazy,useEffect,useMemo,useRef,useState} from 'react';
 import {useI18n} from './i18n';
 import {go} from './lib';
@@ -26,10 +27,12 @@ function local(path:string){
   if(path.startsWith('/newsroom'))return '/news';
   return '/dashboard'+path.replace('/f/heritage/desk','/requests');
 }
+const href=(path:string)=>'#'+local(path);
 const navigate=(path:string)=>go(local(path));
 export default function Desk({path}:{path:string}){
   const {lang,tx}=useI18n();
   const [session,setSession]=useState<PlatformAuthState|null>(null);
+  const [metaFailed,setMetaFailed]=useState(false);
   const [meta,setMeta]=useState<PlatformMetaResponse|null>(null);
   const [notice,setNotice]=useState<HeritageAuthNotice>(null);
   const [failed,fail]=useState(false);
@@ -48,7 +51,10 @@ export default function Desk({path}:{path:string}){
       platform.auth.me().catch(e=>{if(alive&&ticket===revision&&e?.status!==409){setSession(null);fail(true)}});
     };
     refresh();
-    platform.meta().then(m=>{if(alive)setMeta(m)}).catch(()=>{});
+    platform.meta().then(m=>{
+      if(!m?.capabilities)throw new Error('Missing platform capabilities');
+      if(alive){setMeta(m);setMetaFailed(false)}
+    }).catch(()=>{if(alive)setMetaFailed(true)});
     document.addEventListener('visibilitychange',refresh);
     return ()=>{alive=false;document.removeEventListener('visibilitychange',refresh)};
   },[platform]);
@@ -61,6 +67,8 @@ export default function Desk({path}:{path:string}){
   const staff=hasStudioAccess(permissions);
   const person=route.match(/^\/directory\/(\d+)$/);
   const content=!user?<HeritageAuthPage {...shared} authNotice={notice} setAuthNotice={setNotice}/>:
+    !meta&&(route==='/requests'||route==='/requests/submit'||route==='/admin/catalogue')?
+      metaFailed?<button onClick={()=>location.reload()}>{tx('Could not check registry availability. Retry','وضعیت سامانه ثبت در دسترس نیست. تلاش دوباره')}</button>:<p role="status">{tx('Checking registry availability…','بررسی وضعیت سامانه ثبت…')}</p>:
     route==='/workspaces'?<HeritageWorkspacesPage {...shared}/>:
     route==='/directory/claims'?<HeritageProfileWorkbench personId={null} platform={platform}/>:
     person?<HeritageDirectoryPersonPage {...shared} personId={Number(person[1])}/>:
@@ -71,13 +79,10 @@ export default function Desk({path}:{path:string}){
     route==='/admin/editor'&&permissions.includes('content.manage')?<HeritageEditorialStudioPage {...shared}/>:
     route.startsWith('/admin')?staff?<AdminStudioPage {...shared} user={user} key={zone} initialZone={zone} onZoneChange={z=>go('/admin/'+z)}/>:<p role="alert">{tx('Staff permission required.','مجوز مدیریت لازم است.')}</p>:
     <HeritageAuthPage {...shared} authNotice={notice} setAuthNotice={setNotice}/>;
-  return <I18nProvider locale={lang}><div className="mh-desk thin-scroll h-full overflow-auto p-3" key={JSON.stringify([user?.id,permissions])} onClickCapture={e=>{
-    const href=(e.target as Element).closest('a')?.getAttribute('href');
-    if(href&&/^\/(horse|directory|services|login)(\/|$)/.test(href)){e.preventDefault();navigate(href)}
-  }}>
+  return <I18nProvider locale={lang}><WorkbenchHref.Provider value={href}><div className="mh-desk thin-scroll h-full overflow-auto p-3" key={JSON.stringify([user?.id,permissions])}>
     <nav className="flex flex-wrap gap-2 pb-3" aria-label={tx('Account','حساب کاربری')}>
       <a href="#/dashboard">{user?.display_name||tx('Sign in','ورود')}</a>
-      {user&&<><a href="#/dashboard/workspaces">{tx('Workspaces','فضاهای کاری')}</a><a href="#/dashboard/requests">{tx('Registry requests','درخواست‌های ثبت')}</a><a href="#/dashboard/services">{tx('Services','خدمات')}</a><a href="#/dashboard/directory/claims">{tx('Claims','ادعاها')}</a>{staff&&<a href="#/admin">{tx('Administration','مدیریت')}</a>}</>}
+      {user&&<><a href="#/dashboard/workspaces">{tx('Workspaces','فضاهای کاری')}</a><a href="#/dashboard/requests">{tx('Registry requests','درخواست‌های ثبت')}</a>{permissions.includes('change.create')&&<a href="#/horses/register">{tx('Register a horse','ثبت اسب')}</a>}<a href="#/dashboard/services">{tx('Services','خدمات')}</a><a href="#/dashboard/directory/claims">{tx('Claims','ادعاها')}</a>{staff&&<a href="#/admin">{tx('Administration','مدیریت')}</a>}</>}
     </nav>{content}
-  </div></I18nProvider>;
+  </div></WorkbenchHref.Provider></I18nProvider>;
 }

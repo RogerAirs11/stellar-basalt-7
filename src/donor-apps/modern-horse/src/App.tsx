@@ -45,7 +45,7 @@ function Shell() {
   switch (parts[0]) {
     case 'horses':
       if (!parts[1]) page = <Registry tab="search" query={query} />;
-      else if (parts[1] === 'register') page = <Registry tab="register" query={query} />;
+      else if (parts[1] === 'register') page = <Desk path="/dashboard/requests/submit" />;
       else page = <HorseDetail id={parts[1]} tab={parts[2] || 'overview'} />;
       break;
     case 'breeding':

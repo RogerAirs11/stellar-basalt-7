@@ -126,7 +126,7 @@ export function Registry({ tab, query }: { tab: 'search' | 'register'; query: UR
             </>
           )}
         </section>
-      )) : <section className="panel p-4"><h2 className="font-display text-xl font-semibold">{tx('Official horse registration','ثبت رسمی اسب')}</h2><p className="my-2 text-sm">{tx('Continue to the registry desk to sign in and submit. No application has been sent from this page.', 'برای ورود و ارسال درخواست به میز ثبت بروید. از این صفحه درخواستی ارسال نشده است.')}</p><a className="btn-gold inline-flex min-h-11 items-center rounded-xl px-4" href="/f/heritage/desk/submit">{tx('Open registry desk','ورود به میز ثبت')}</a></section>}
+      )) : <section className="panel p-4"><h2 className="font-display text-xl font-semibold">{tx('Official horse registration','ثبت رسمی اسب')}</h2><p className="my-2 text-sm">{tx('Continue to the registry desk to sign in and submit. No application has been sent from this page.', 'برای ورود و ارسال درخواست به میز ثبت بروید. از این صفحه درخواستی ارسال نشده است.')}</p><a className="btn-gold inline-flex min-h-11 items-center rounded-xl px-4" href="#/dashboard/requests/submit">{tx('Open registry desk','ورود به میز ثبت')}</a></section>}
 
     </Page>
   );

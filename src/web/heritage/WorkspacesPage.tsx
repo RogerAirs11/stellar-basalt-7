@@ -1,3 +1,4 @@
+import { WorkbenchLink } from "../shared/WorkbenchLink";
 import { uiText, type UiLocale } from "../../shared/uiLocale";
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { PlatformClient, PlatformUser, WorkspaceSummary, WorkspaceTaskRecord } from "../../contracts/platform";
@@ -163,7 +164,7 @@ function WorkspaceDashboardView({ platform, workspaceId, dashboard, locale, L, r
       {dashboard.horses.length ? <ul className="h-workspace-herd">{dashboard.horses.map((horse, index) => {
         const id = Number(horse.horse_id ?? horse.id);
         const name = String((locale === "fa" ? horse.name_native || horse.name_latin : horse.name_latin || horse.name_native) || (Number.isSafeInteger(id) ? `#${id}` : L("Horse record", "رکورد اسب")));
-        return <li key={Number.isSafeInteger(id) ? id : index}>{Number.isSafeInteger(id) && id > 0 ? <a href={`/horse/${id}`} dir="auto">{name}</a> : <span dir="auto">{name}</span>}</li>;
+        return <li key={Number.isSafeInteger(id) ? id : index}>{Number.isSafeInteger(id) && id > 0 ? <WorkbenchLink href={`/horse/${id}`} dir="auto">{name}</WorkbenchLink> : <span dir="auto">{name}</span>}</li>;
       })}</ul> : <p>{L("No horses have been added to this working set.", "هنوز اسبی به این مجموعه کاری اضافه نشده است.")}</p>}
     </>)}
     {panel("team", <>
