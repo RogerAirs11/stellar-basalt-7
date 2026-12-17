@@ -3,14 +3,14 @@ import { Dna as DnaIcon, FileCheck2 as RegIcon, Trophy as CupIcon, Feather, Layo
 import {
   ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Home as HomeIcon, LayoutDashboard, Menu, SwatchBook, Sun, Moon, Monitor, House, Search, X, Newspaper, Building2, Map as MapIcon, CalendarDays, Check,
 } from 'lucide-react';
-import { HORSES, horseById, px } from '../data';
+import { horseById, px } from '../data';
 import { SCHEMES, swatch, useAppearance, type Mode, type Style } from '../appearance';
-import { ALL_RIDERS, BREEDERS, NEWS } from '../people';
+import { useLiveSearch } from '../live';
 import { L, useI18n } from '../i18n';
 import { getNav, groupOfPath, horseFromPath, horseTabs, type NavGroup } from '../nav';
 import { PHASE, SEX, type PhaseKey } from '../theme';
 import { ROLES, useRole } from '../role';
-import { TRUST_L, TRUST_ORDER, aliasesOf, idsOf } from '../records';
+import { TRUST_L, TRUST_ORDER } from '../records';
 import { TrustBadge } from './ui';
 import { go, useMedia, useRoute } from '../lib';
 import { Avatar, Emblem, Img, Logo } from './ui';
@@ -51,7 +51,7 @@ export function Sidebar({ path, collapsed, onCollapse, open, onClose }: { path: 
   const groups = getNav(tx).map((g) => ({ ...g, leaves: g.key === 'admin' ? g.leaves.slice(0,2) : g.leaves.filter((l) => !l.need || can(l.need)) }));
   const active = groupOfPath(path);
   const horse = horseFromPath(path);
-  const horseRec = horse ? horseById(horse.id) : null;
+  const horseRec = horse && !/^\d+$/.test(horse.id) ? horseById(horse.id) : null;
   const [openG, setOpenG] = useState<Record<string, boolean>>({ [active]: true });
   useEffect(() => setOpenG({ [active]: true }), [active]);
 
@@ -101,11 +101,11 @@ export function Sidebar({ path, collapsed, onCollapse, open, onClose }: { path: 
                   <li key={l.to} className="relative" data-sb-phase={g.key}>
                     <Connector />
                     <Leaf to={l.to} label={l.label} icon={l.icon} active={here || (isExplore && !!horse)} phase={g.key} exact={here} />
-                    {isExplore && horse && horseRec && (
+                    {isExplore && horse && (horseRec || /^\d+$/.test(horse.id)) && (
                       <ul className="sb-phase-tree relative ms-2.5 mt-0.5 animate-enter space-y-0.5 border-s ps-2.5" data-sb-phase="registry">
                         <li className="flex items-start gap-2 px-1.5 py-1">
-                          <Img src={px(horseRec.photo, 60, 60)} alt="" pos={horseRec.pos} className="mt-0.5 h-5 w-5 shrink-0 rounded-md" />
-                          <span className="text-xs font-bold leading-tight sb-accent">{tr(horseRec.name)}</span>
+                          <RegIcon className="h-5 w-5"/>
+                          <span className="text-xs font-bold leading-tight sb-accent">{horseRec?tr(horseRec.name):`#${horse.id}`}</span>
                         </li>
                         {horseTabs(horse.id, tx).map((t) => (
                           <li key={t.to} className="relative" data-sb-phase="registry"><Connector /><Leaf to={t.to} label={t.label} icon={t.icon} active={path === t.to} phase="registry" exact={path === t.to} small /></li>
@@ -188,7 +188,7 @@ function Breadcrumbs({ path }: { path: string }) {
     items.push({ label: grp.label, to: grp.to, phase: g });
     const horse = horseFromPath(path);
     if (horse) {
-      const h = horseById(horse.id);
+      const h = /^\d+$/.test(horse.id)?undefined:horseById(horse.id);
       const tab = horseTabs(horse.id, tx).find((t) => t.to === path);
       items.push({ label: tx('Horses', 'اسب‌ها'), to: '/horses' });
       items.push({ label: h ? tr(h.name) : horse.id, to: tab && horse.tab !== 'overview' ? `/horses/${horse.id}` : undefined });
@@ -235,12 +235,8 @@ function QuickSearch() {
     return () => window.removeEventListener('keydown', h);
   }, []);
   const s = q.trim().toLowerCase();
-  const m = (l: { en: string; fa: string }) => l.en.toLowerCase().includes(s) || l.fa.includes(s);
-  const horses = s ? HORSES.filter((h) => m(h.name) || h.regId.toLowerCase().includes(s) || idsOf(h).chip.includes(s) || idsOf(h).passport.toLowerCase().includes(s) || aliasesOf(h).previous.some(m)) : [];
-  const riders = s ? ALL_RIDERS.filter((r) => m(r.name)) : [];
-  const breeders = s ? BREEDERS.filter((b) => m(b.name)) : [];
-  const news = s ? NEWS.filter((x) => m(x.title)) : [];
-  const total = horses.length + riders.length + breeders.length + news.length;
+  const result=useLiveSearch(focus?q:'');
+  const horses=result.rows??[];
   const Row = ({ href, icon, title, sub, tint }: { href: string; icon: ReactNode; title: string; sub: string; tint: string }) => (
     <a href={href} className="flex items-center gap-2.5 rounded-lg p-1.5 transition hover:bg-surface-2">{icon}<div className="min-w-0 flex-1"><div className="text-[13px] font-semibold leading-tight">{title}</div><div className="text-[11px] leading-tight text-fg-navy-500">{sub}</div></div><span className={cn('h-1.5 w-1.5 rounded-full', tint)} /></a>
   );
@@ -250,21 +246,16 @@ function QuickSearch() {
       <form onSubmit={(e) => { e.preventDefault(); go('/horses' + (q ? `?q=${encodeURIComponent(q)}` : '')); setFocus(false); ref.current?.blur(); }}>
         <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-400" />
         <input ref={ref} value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 160)}
-          placeholder={tx('Search horses, people, news…', 'جستجوی اسب، افراد، اخبار…')}
+          placeholder={tx('Search public horses…', 'جستجوی عمومی اسب‌ها…')}
           className="w-52 rounded-full border border-line bg-surface py-1.5 pe-8 ps-9 text-[13px] outline-none transition-all duration-300 placeholder:text-navy-400 focus:w-80 focus:border-gold-400 focus:ring-4 focus:ring-gold-400/15 xl:w-72 xl:focus:w-96" />
         <kbd className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 rounded border border-line px-1.5 text-[10px] text-navy-400">/</kbd>
       </form>
       {focus && s && (
         <div className="thin-scroll absolute end-0 top-full z-50 mt-2 max-h-[70vh] w-96 animate-enter overflow-y-auto rounded-2xl border border-line bg-surface p-1.5 shadow-2xl shadow-navy-900/25">
-          {!total && <div className="p-4 text-center text-sm text-fg-navy-500">{tx('No results', 'نتیجه‌ای یافت نشد')}</div>}
+          {s.length<2?<p className="p-3">{tx('Enter at least two characters','حداقل دو حرف وارد کنید')}</p>:result.loading?<p role="status" className="p-3">{tx('Searching…','در حال جستجو…')}</p>:result.failed?<p role="alert" className="p-3">{tx('Search unavailable','جستجو در دسترس نیست')}</p>:!horses.length && <div className="p-4 text-center text-sm text-fg-navy-500">{tx('No results', 'نتیجه‌ای یافت نشد')}</div>}
           <Head l={tx('Horses', 'اسب‌ها')} c={horses.length} tint="bg-sky-500" />
           {horses.slice(0, 4).map((h) => <Row key={h.id} href={`#/horses/${h.id}`} tint="bg-sky-500" icon={<Img src={px(h.photo, 60, 60)} alt="" pos={h.pos} className="h-8 w-8 shrink-0 rounded-lg" />} title={tr(h.name)} sub={`${h.regId} · ${tr(h.breed)}`} />)}
-          <Head l={tx('Riders', 'سوارکاران')} c={riders.length} tint="bg-indigo-500" />
-          {riders.slice(0, 3).map((r) => <Row key={r.id} href={`#/people?r=${r.id}`} tint="bg-indigo-500" icon={<Avatar src={r.photo ? px(r.photo, 60, 60) : undefined} name={r.name.en} size={32} />} title={tr(r.name)} sub={`${tr(r.from)} · ${n(r.pts)} ${tx('pts', 'امتیاز')}`} />)}
-          <Head l={tx('Breeders & studs', 'پرورش‌دهندگان')} c={breeders.length} tint="bg-indigo-500" />
-          {breeders.slice(0, 3).map((b) => <Row key={b.id} href={`#/people/breeders?b=${b.id}`} tint="bg-indigo-500" icon={<span className="grid h-8 w-8 place-items-center rounded-lg bg-indigo-100 text-fg-indigo-700"><Building2 className="h-4 w-4" /></span>} title={tr(b.name)} sub={`${tr(b.location)} · ${n(b.horses)} ${tx('horses', 'اسب')}`} />)}
-          <Head l={tx('News', 'اخبار')} c={news.length} tint="bg-slate-500" />
-          {news.slice(0, 3).map((x) => <Row key={x.id} href={`#/news?n=${x.id}`} tint="bg-slate-500" icon={<span className="grid h-8 w-8 place-items-center rounded-lg bg-slate-200 text-fg-slate-700"><Newspaper className="h-4 w-4" /></span>} title={tr(x.title)} sub={tr(x.author)} />)}
+          <a className="block p-3 underline" href="#/horses/advanced">{tx('Advanced search','جستجوی پیشرفته')}</a>
         </div>
       )}
     </div>

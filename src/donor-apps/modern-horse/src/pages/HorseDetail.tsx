@@ -32,14 +32,14 @@ export function HorseDetail({ id, tab }: { id: string; tab: string }) {
   // missing from (or unregistered inside) the live map fetches its profile.
   const liveState = useLiveHorseState(/^[0-9]+$/.test(id) ? id : null);
   const live = liveState.horse;
-  const horse = live?.id===id ? live : known;
+  const horse = /^[0-9]+$/.test(id) ? live : known;
   // LIVE WIRING: pull the platform's real ancestor tree (same pedigree endpoint
   // the core frontend uses) so parents and grandparents resolve from the DB.
-  const lineTick = useLineage(horse);
+  const lineTick = useLineage(horse,tab==='pedigree'?7:5);
   const stats = useStats(horse, lineTick);
   // R161 LIVE PARITY: the platform's own pedigree coefficients (COI +
   // completeness) for live records — same endpoint the core frontend uses.
-  const coeffs = useLiveFetch(horse && /^[0-9]+$/.test(horse.id) ? horse.id : null, fetchCoefficients);
+  const coeffs = useLiveFetch(tab==='pedigree' && horse && /^[0-9]+$/.test(horse.id) ? horse.id : null, id=>fetchCoefficients(id,7));
 
   if (!horse) {
     if (liveState.loading) {
@@ -67,6 +67,7 @@ export function HorseDetail({ id, tab }: { id: string; tab: string }) {
         <div className="panel grid min-h-[45vh] place-items-center p-8 text-center">
           <div>
             <div className="font-display text-2xl">{liveState.failed ? tx('Unable to load horse record', 'خطا در دریافت پرونده اسب') : tx('Horse not found', 'اسب یافت نشد')}</div>
+            {liveState.failed&&<button className="p-3" onClick={()=>location.reload()}>{tx('Retry','تلاش مجدد')}</button>}
             <a href="#/horses" className="mt-3 inline-block font-semibold text-fg-sky-700 underline">{tx('Back to registry', 'بازگشت به ثبت اسب‌ها')}</a>
           </div>
         </div>
@@ -90,10 +91,14 @@ export function HorseDetail({ id, tab }: { id: string; tab: string }) {
       tabs={horseTabs(horse.id, tx)}
     >
       {tab === 'pedigree' ? <Pedigree horse={horse} depth={4} controls fill meta={<>
-        <MiniStat label={tx('Known · 5 gen', 'شناخته‌شده · ۵ نسل')} value={`${n(stats.known)}/${n(stats.total)}`} />
-        <MiniStat label={tx('Complete · 7 gen', 'کامل · ۷ نسل')} value={`${n(stats.c7)}%`} warn={stats.c7 < 60} />
-        <MiniStat label={tx('Linebred', 'تکرار نیا')} value={n(stats.rep)} gold />
-        {coeffs.data && <MiniStat label={tx('COI · platform', 'ضریب هم‌خونی · پلتفرم')} gold value={coeffs.data.inbreedingPercent != null ? `${n(coeffs.data.inbreedingPercent)}%` : coeffs.data.zeroWithinIncomplete ? tx('0% (incomplete)', '۰٪ (ناقص)') : '—'} warn={coeffs.data.completenessPercent < 60} />}
+        {horse.registryFacts ? <>
+          <MiniStat label={tx('Complete · 7 gen','کامل · ۷ نسل')} value={coeffs.data?`${n(coeffs.data.completenessPercent)}%`:coeffs.done?'—':'…'} warn={!coeffs.data||coeffs.data.completenessPercent<60}/>
+          <MiniStat label={tx('COI · 7 gen','هم‌خونی · ۷ نسل')} value={!coeffs.data||coeffs.data.status!=='ok'||coeffs.data.inbreedingPercent==null?'—':coeffs.data.zeroWithinIncomplete?tx('0% (incomplete)','۰٪ (ناقص)'):`${n(coeffs.data.inbreedingPercent)}%`} warn={!coeffs.data||coeffs.data.status!=='ok'||coeffs.data.completenessPercent<100}/>
+          {coeffs.done&&(!coeffs.data||coeffs.data.status!=='ok')&&<small role="status">{tx('Estimate unavailable. Check pedigree integrity.','برآورد در دسترس نیست. صحت تبارنامه را بررسی کنید.')}</small>}
+        </> : <>
+          <MiniStat label={tx('Known · 5 gen','شناخته‌شده · ۵ نسل')} value={`${n(stats.known)}/${n(stats.total)}`}/>
+          <MiniStat label={tx('Repeated ancestors','تکرار نیا')} value={n(stats.rep)} gold/>
+        </>}
       </>} />
         : tab === 'offspring' ? (isLiveRecord(horse.id) ? <LiveOffspring horse={horse} /> : <OffspringTab horse={horse} />)
           : tab === 'health' ? (isLiveRecord(horse.id) ? <section className="panel space-y-3 p-4"><p>{tx('Private health and reproduction records require authorization for this horse.','سوابق سلامت و تولیدمثل این اسب نیازمند مجوز دسترسی است.')}</p><a className="btn-gold inline-flex min-h-11 items-center rounded-xl px-4" href={`#/dashboard/care/${horse.id}`}>{tx('Check care access','بررسی دسترسی مراقبت')}</a></section> : <HealthTab horse={horse} />)
@@ -290,7 +295,7 @@ function Overview({ horse }: { horse: Horse }) {
     ] },
   ];
   const idRows: [string, string][] = live
-    ? [[tx('Registration No.', 'شماره ثبت'), horse.regId || '—'], ...(liveExtraOf(horse.id)?.microchip ? ([[tx('Microchip', 'میکروچیپ'), liveExtraOf(horse.id)!.microchip!]] as [string, string][]) : [])]
+    ? [[tx('Registration No.', 'شماره ثبت'), horse.regId || '—']]
     : [[tx('Microchip', 'میکروچیپ'), ids!.chip], [tx('Passport', 'پاسپورت'), ids!.passport], [tx('Studbook', 'تبارنامه'), ids!.studbook], ['UELN', ids!.ueln], ...(ids!.fei ? ([['FEI', ids!.fei]] as [string, string][]) : [])];
   const stat = [[results.length, tx('Starts', 'شرکت')], [results.filter((r) => r.place <= 3).length, tx('Podiums', 'سکو')], [results.filter((r) => r.place === 1).length, tx('Wins', 'قهرمانی')]];
   const docsHave = docs.filter((d) => d.level !== 'missing').length;

@@ -121,13 +121,13 @@ export function buildBreedingPairingAnalysis(
  */
 export { buildBreedingMatingVerdict } from "./interpretation";
 
-/** COI convergence trend: kinship recomputed at standard depths (3/5/8/10) so
+/** COI convergence trend: kinship recomputed at standard depths (3/5/7/8/10) so
  *  editors can see whether the estimate is still growing with depth (a shallow
  *  pedigree can fake a low COI) — each point pairs COI with the completeness
  *  of the evidence behind it (ANCCE publishes COI next to a completeness index
  *  for exactly this reason). */
 export function buildCoiByDepth(sireGraph: LoadedAncestorGraph, damGraph: LoadedAncestorGraph, maxDepth: number): BreedingDepthPoint[] {
-  const targets = [3, 5, 8, 10].filter(d => d <= maxDepth);
+  const targets = [3, 5, 7, 8, 10].filter(d => d <= maxDepth);
   const points: BreedingDepthPoint[] = [];
   for (const depth of targets) {
     const slicedSire = sliceAncestorGraph(sireGraph, depth);

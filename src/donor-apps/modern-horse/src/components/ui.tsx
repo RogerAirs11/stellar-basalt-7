@@ -178,6 +178,9 @@ export function Avatar({ src, name, size = 48, className }: { src?: string; name
 export function Img({ src, alt, className, pos }: { src: string; alt: string; className?: string; pos?: string }) {
   const [loaded, setLoaded] = useState(false);
   useEffect(() => setLoaded(false), [src]);
+  const {tx}=useI18n();
+  if(src==='/f/modern-horse/img/0.jpg')return <div data-photo-placeholder role="img" aria-label={tx('No photo in this view','در این نما عکسی ارائه نشده است')} className={cn('grid place-items-center bg-gradient-to-br from-navy-100 to-navy-50 text-fg-navy-500',className)}>
+    <svg aria-hidden="true" viewBox="0 0 48 48" width="45%" height="45%" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><rect x="7" y="9" width="34" height="30" rx="5"/><circle cx="18" cy="19" r="4"/><path d="m8 34 10-8 6 5 9-12 8 10"/></svg></div>;
   return (
     <div className={cn('relative overflow-hidden bg-gradient-to-br from-navy-100 to-navy-50', className)}>
       <img
