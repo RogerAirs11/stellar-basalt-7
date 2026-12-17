@@ -11,15 +11,14 @@ import type { L } from './i18n';
  * byte-preserved; this module (plus tiny seams inside data.ts / Registry.tsx /
  * HorseDetail.tsx) replaces the mockup's demo registry with the real national
  * registry served by the same backend as the core frontend:
- *   - browse:   GET /api/horses?sort=importance&limit=100&offset=N
+ *   - browse:   GET /api/horses?sort=id&dir=desc&limit=100&offset=0
  *   - search:   GET /api/search?q=…            (the platform's forgiving search)
  *   - profile:  GET /api/horses/:id
  * Fields the platform does not record (trust tiers, DNA, sales, height) stay
  * honestly empty — nothing is invented.
  */
 
-export const PAGE_SIZE = 50;
-export const HYDRATE_PAGES = 2;
+export const PAGE_SIZE = 100;
 
 // Zero is a neutral placeholder, never a sample horse portrait.
 const l = (en: string | null | undefined, fa: string | null | undefined): L =>
@@ -168,9 +167,7 @@ function applyRows(rows: RegistryRow[], total: number | null) {
   }
 }
 
-/** Fetch the significance-ranked slice of the real registry. Runs once at
- * boot; the app renders the donor's demo set until this resolves (or fails
- * silently — the demo app stays fully usable either way). */
+/** One PK-ordered preview on demand. Full search is server-backed. */
 export async function hydrateRegistry(): Promise<void> {
   if (hydrateStarted) return;
   hydrateStarted = true;
@@ -181,7 +178,7 @@ export async function hydrateRegistry(): Promise<void> {
       let lastErr: unknown = null;
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
-          const res = await fetch(`/api/horses?sort=completeness&dir=desc&limit=${PAGE_SIZE}&offset=0`, { signal: AbortSignal.timeout(25000), headers: { accept: 'application/json' } });
+          const res = await fetch(`/api/horses?sort=id&dir=desc&limit=${PAGE_SIZE}&offset=0`, {credentials:'omit',cache:'no-store',signal: AbortSignal.timeout(25000), headers: { accept: 'application/json' } });
           if (res.ok || (res.status >= 400 && res.status < 500)) return res;
           lastErr = new Error(`browse ${res.status}`);
         } catch (e) { lastErr = e; }
@@ -196,18 +193,6 @@ export async function hydrateRegistry(): Promise<void> {
     if (!Array.isArray(head.rows)) throw new Error('Invalid registry response');
     // Render real records immediately on first page arrival.
     applyRows(head.rows,total); markHydrated(); setBrowseState('ready');
-    const pages = head.rows.length < PAGE_SIZE ? 1 : Math.min(HYDRATE_PAGES, Math.ceil((total ?? HYDRATE_PAGES * PAGE_SIZE) / PAGE_SIZE));
-    const rest = await Promise.all(
-      Array.from({ length: Math.max(0,pages - 1) }, (_, k) => k + 1).map(async (page) => {
-        try {
-          const res = await fetch(`/api/horses?sort=completeness&dir=desc&limit=${PAGE_SIZE}&offset=${page * PAGE_SIZE}`, { signal: AbortSignal.timeout(25000), headers: { accept: 'application/json' } });
-          if (!res.ok) return [] as RegistryRow[];
-          const body = await res.json() as { rows: RegistryRow[] };
-          return body.rows ?? [];
-        } catch { return [] as RegistryRow[]; }
-      }),
-    );
-    if (rest.some(page => page.length)) { applyRows([...head.rows, ...rest.flat()], total); hydratedSubs.forEach(fn => fn()); }
   } catch { if (!hydrateDone) { hydrateStarted = false; setBrowseState('failed'); } }
 }
 
@@ -234,7 +219,7 @@ async function hydrateMeta(): Promise<void> {
     };
     if (platformMeta.horses > 0) setRegistryTotal(platformMeta.horses);
     metaSubs.forEach((fn) => fn());
-  } catch { /* offline: demo numbers stay */ }
+  } catch { /* Leave the public count unavailable. */ }
 }
 export function usePlatformMeta(): PlatformMeta | null {
   const [v, setV] = useState<PlatformMeta | null>(platformMeta);

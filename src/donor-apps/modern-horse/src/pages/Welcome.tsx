@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { ArrowRight, FileCheck2, GitBranch, HeartHandshake, Search, Trophy } from 'lucide-react';
-import { HORSES, horseById, px , REGISTRY_TOTAL} from '../data';
+import { horseById, px } from '../data';
 import { primaryTrust } from '../records';
 import { useI18n } from '../i18n';
 import { CountUp, Ornament, TrustBadge } from '../components/ui';
 import { useAppearance } from '../appearance';
 import { Page } from '../components/Shell';
 import { go } from '../lib';
-import { isHydrated, useHydratedTick, usePlatformMeta } from '../live';
+import { usePlatformMeta } from '../live';
 import { cn } from '../utils/cn';
 
 /** A quiet eight-point star lattice — the geometry of Persian tilework, drawn as hairlines */
@@ -31,10 +31,9 @@ function GeoPattern() {
 function WelcomeModern() {
   const { tx, tr, lang, n, rtl } = useI18n();
   const [q, setQ] = useState('');
-  useHydratedTick(); // once live data lands, the hero features the registry's leading horse
   const meta = usePlatformMeta();
-  const totalHorses = meta?.horses && meta.horses > 0 ? meta.horses : REGISTRY_TOTAL;
-  const hero = (isHydrated() && HORSES[0]) || horseById('nika')!;
+  const totalHorses = meta?.horses ?? 0;
+  const hero = horseById('nika')!;
   const search = (v: string) => go('/horses' + (v ? `?q=${encodeURIComponent(v)}` : ''));
   const nast = lang === 'fa' ? 'font-nastaliq' : '';
   // the photo sits on the end side and melts toward the text side
@@ -45,7 +44,7 @@ function WelcomeModern() {
     { to: '/horses', icon: <FileCheck2 />, verb: tx('Register', 'ثبت'), line: tx('One national identity for every horse, with each fact marked by how far it can be trusted.', 'یک شناسه ملی برای هر اسب و هر اطلاعات با سطح اعتبار مشخص.') },
     { to: '/breeding', icon: <HeartHandshake />, verb: tx('Breed', 'پرورش'), line: tx('Compare pedigrees, see shared ancestors and plan matings with clear limits.', 'شجره‌ها را مقایسه کنید، نیاکان مشترک را ببینید و جفت‌گیری را برنامه‌ریزی کنید.') },
     { to: '/sport', icon: <Trophy />, verb: tx('Compete', 'رقابت'), line: tx('Results linked to the horse’s ID, with the source of every placing shown.', 'نتایج متصل به شناسه اسب، با نمایش منبع هر رتبه.') },
-    { to: '/horses/persian-star/pedigree', icon: <GitBranch />, verb: tx('Preserve', 'حفظ'), line: tx('Lineages and records kept safe — and open to inspection for future generations.', 'تبارها و سوابق ایمن و قابل بررسی برای نسل‌های آینده.') },
+    { to: '/horses/advanced', icon: <GitBranch />, verb: tx('Preserve', 'حفظ'), line: tx('Lineages and records kept safe — and open to inspection for future generations.', 'تبارها و سوابق ایمن و قابل بررسی برای نسل‌های آینده.') },
   ];
   const quickBreeds = [
     { q: 'Arabian', label: tx('Arabian', 'عرب') },
@@ -66,13 +65,7 @@ function WelcomeModern() {
           <div className="pointer-events-none absolute inset-y-0 end-0 hidden w-[46%] md:block lg:w-[44%]" aria-hidden>
             <img src={px(hero.photo, 1000, 1000)} alt="" className="h-full w-full object-cover" style={{ objectPosition: 'center 28%', WebkitMaskImage: fade, maskImage: fade }} />
           </div>
-          <a href={`#/horses/${hero.id}`} className="absolute bottom-4 end-4 hidden items-center gap-3 rounded-lg border border-line bg-surface/95 py-2 pe-3.5 ps-2.5 shadow-md shadow-black/10 backdrop-blur transition hover:border-od-gold-300 md:flex">
-            <span className="h-9 w-[3px] rounded-full bg-od-gold-400" />
-            <span className="leading-tight">
-              <span className="block text-[13px] font-bold text-fg-navy-900">{tr(hero.name)}</span>
-              <span className="mt-0.5 block text-[11px] text-fg-navy-500">{tr(hero.breed)}{hero.regId ? <> · <span className="font-mono" dir="ltr">{hero.regId}</span></> : null}</span>
-            </span>
-          </a>
+          <a href="#/horses/advanced" className="absolute bottom-4 end-4 hidden rounded-lg bg-surface/95 px-4 py-2 shadow md:block">{tx('National search','جستجوی سراسری')}</a>
 
           <div className="relative px-4 py-4 sm:px-10 sm:py-9 md:pe-[47%] lg:pe-[45%]">
             <div className="min-w-0">
@@ -83,9 +76,9 @@ function WelcomeModern() {
                     <span className="h-px w-6 shrink-0 bg-od-gold-400 sm:w-8" /><span className="truncate">{tx('National Equine Registry', 'ثبت ملی اسب')}</span>
                   </div>
                 </div>
-                <a href={`#/horses/${hero.id}`} className="flex shrink-0 items-center gap-2 rounded-full border border-line bg-surface-2/80 py-1 pe-2.5 ps-1 text-[11px] font-semibold text-fg-navy-800 md:hidden">
+                <a href="#/horses/advanced" className="flex shrink-0 items-center gap-2 rounded-full border border-line bg-surface-2/80 py-1 pe-2.5 ps-1 text-[11px] font-semibold text-fg-navy-800 md:hidden">
                   <img src={px(hero.photo, 160, 160)} alt="" className="h-6 w-6 rounded-full object-cover" />
-                  <span className="max-w-[96px] truncate">{tr(hero.name)}</span>
+                  <span className="max-w-[96px] truncate">{tx('Search','جستجو')}</span>
                 </a>
               </div>
               <h1 className="mt-3 text-balance font-display text-[1.8rem] font-semibold leading-[1.12] text-fg-navy-900 sm:mt-3.5 sm:text-[2.2rem] lg:text-[2.6rem] xl:text-[2.9rem]">
@@ -109,7 +102,7 @@ function WelcomeModern() {
               <dl className="mt-4 grid max-w-xl grid-cols-3 gap-3 border-t border-line pt-3 sm:mt-6 sm:gap-4 sm:pt-4" aria-label={tx('The registry in numbers', 'ثبت ملی در یک نگاه')}>
                 {stats.map(([v, l], i) => (
                   <div key={l} className={cn('min-w-0', i > 0 && 'border-s border-line ps-3 sm:ps-4')}>
-                    <dd className="font-display text-xl font-semibold leading-none text-fg-navy-900 sm:text-[1.65rem]"><CountUp value={v} /></dd>
+                    <dd className="font-display text-xl font-semibold leading-none text-fg-navy-900 sm:text-[1.65rem]">{i===0&&!meta?'—':<CountUp value={v} />}</dd>
                     <dt className="mt-1 text-[10.5px] font-medium leading-tight text-fg-navy-500 sm:mt-1.5 sm:text-[11px]">{l}</dt>
                   </div>
                 ))}
@@ -153,7 +146,7 @@ function WelcomeClassic() {
   const { tx, tr, lang, n } = useI18n();
   const [q, setQ] = useState('');
   const meta = usePlatformMeta();
-  const totalHorses = meta?.horses && meta.horses > 0 ? meta.horses : REGISTRY_TOTAL;
+  const totalHorses = meta?.horses ?? 0;
   const fa = lang === 'fa';
   const hero = horseById('nika')!;
   const search = (v: string) => go('/horses' + (v ? `?q=${encodeURIComponent(v)}` : ''));
@@ -164,7 +157,7 @@ function WelcomeClassic() {
     { to: '/horses', verb: tx('Register', 'ثبت'), line: tx('One national identity for every horse, with each fact marked by how far it can be trusted.', 'یک شناسه ملی برای هر اسب و هر اطلاعات با سطح اعتبار مشخص.') },
     { to: '/breeding', verb: tx('Breed', 'پرورش'), line: tx('Compare pedigrees, see shared ancestors and plan matings with clear limits.', 'شجره‌ها را مقایسه کنید، نیاکان مشترک را ببینید و جفت‌گیری را برنامه‌ریزی کنید.') },
     { to: '/sport', verb: tx('Compete', 'رقابت'), line: tx('Results linked to the horse’s ID, with the source of every placing shown.', 'نتایج متصل به شناسه اسب، با نمایش منبع هر رتبه.') },
-    { to: '/horses/persian-star/pedigree', verb: tx('Preserve', 'حفظ'), line: tx('Lineages, DNA and records kept safe — and open to inspection for future generations.', 'تبارها، DNA و سوابق ایمن و قابل بررسی برای نسل‌های آینده.') },
+    { to: '/horses/advanced', verb: tx('Preserve', 'حفظ'), line: tx('Lineages, DNA and records kept safe — and open to inspection for future generations.', 'تبارها، DNA و سوابق ایمن و قابل بررسی برای نسل‌های آینده.') },
   ];
   const stats: [number, string][] = [[totalHorses, tx('registered horses', 'اسب ثبت‌شده')], [7, tx('generations of pedigree', 'نسل شجره')], [2, tx('languages · RTL ready', 'زبان · چیدمان راست‌به‌چپ')]];
 
@@ -195,20 +188,15 @@ function WelcomeClassic() {
         <figure className="mx-2 mt-9 sm:mx-6">
           <div className="plate">
             <div className="relative aspect-[4/3] overflow-hidden sm:aspect-[16/8]">
-              <img src={px(hero.photo, 1600, 900)} alt={tr(hero.name)} className="h-full w-full object-cover" style={{ objectPosition: 'center 6%' }} />
+              <img src={px(hero.photo, 1600, 900)} alt="" className="h-full w-full object-cover" style={{ objectPosition: 'center 6%' }} />
             </div>
           </div>
-          <figcaption className="mt-5 text-center">
-            <div className="font-display text-[1.05rem] italic text-fg-navy-600">
-              {tx('Plate I', 'تصویر ۱')} — <a href={`#/horses/${hero.id}`} className="not-italic font-semibold text-fg-navy-900 underline decoration-od-gold-400/70 underline-offset-4 hover:text-fg-gold-700">{tr(hero.name)}</a>, {tr(hero.breed)}
-            </div>
-            <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-fg-navy-500"><span className="font-mono" dir="ltr">{hero.regId}</span><TrustBadge level={primaryTrust(hero)} long /></div>
-          </figcaption>
+          <figcaption className="mt-5 text-center"><a href="#/horses/advanced">{tx('Explore the registry','کاوش در سامانه ثبت')}</a></figcaption>
         </figure>
 
         {/* ---- the registry in a sentence ---- */}
         <p className="mx-auto mt-9 max-w-2xl px-2 text-center font-display text-[1.15rem] italic leading-relaxed text-fg-navy-600">
-          {stats.map(([v, l], i) => <span key={l}>{i > 0 && <span className="mx-2 text-fg-gold-500" aria-hidden>◆</span>}<b className="stat-num not-italic font-semibold text-fg-navy-900"><CountUp value={v} /></b> {l}</span>)}
+          {stats.map(([v, l], i) => <span key={l}>{i > 0 && <span className="mx-2 text-fg-gold-500" aria-hidden>◆</span>}<b className="stat-num not-italic font-semibold text-fg-navy-900">{i===0&&!meta?'—':<CountUp value={v} />}</b> {l}</span>)}
         </p>
 
         {/* ---- four columns ---- */}

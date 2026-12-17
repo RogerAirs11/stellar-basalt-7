@@ -25,6 +25,7 @@
   ],
   "vars": {
     "APP_ENV": "production",
+    "CACHE_WARM_DISABLED": "1",
     "SESSION_COOKIE_NAME": "horse_registry_session",
     "DB_PROVIDER_MODE": "d1_primary_with_read_failover",
     "DB_HEALTH_CACHE_MS": "15000",

@@ -1426,13 +1426,25 @@ async function registryFacets(db: D1Database): Promise<Response> {
 async function publicQualitySummary(db: D1Database): Promise<Response> {
   // Quality inputs change independently of horse counts. Never label an old
   // broad runtime summary fresh based on its legacy global stale bit.
-  const [total, severities, codes] = await db.batch([
-    db.prepare("SELECT COUNT(*) AS count FROM data_quality_issues WHERE resolved_at IS NULL AND (horse_id IS NULL OR EXISTS(SELECT 1 FROM horses qh WHERE qh.id=data_quality_issues.horse_id AND qh.deleted_at IS NULL AND qh.is_active=1))"),
-    db.prepare("SELECT severity AS value,COUNT(*) AS count FROM data_quality_issues WHERE resolved_at IS NULL AND (horse_id IS NULL OR EXISTS(SELECT 1 FROM horses qh WHERE qh.id=data_quality_issues.horse_id AND qh.deleted_at IS NULL AND qh.is_active=1)) GROUP BY severity ORDER BY count DESC"),
-    db.prepare("SELECT issue_code AS value,COUNT(*) AS count FROM data_quality_issues WHERE resolved_at IS NULL AND (horse_id IS NULL OR EXISTS(SELECT 1 FROM horses qh WHERE qh.id=data_quality_issues.horse_id AND qh.deleted_at IS NULL AND qh.is_active=1)) GROUP BY issue_code ORDER BY count DESC LIMIT 12"),
-  ]);
-  const count = Number((total.results?.[0] as { count?: number } | undefined)?.count ?? 0);
-  return json({ openIssues: count, severities: severities.results, topIssueCodes: codes.results, summarySource: "live-public-sql" });
+  // Materialize only grouped counts. Check horse visibility once per issue,
+  // then derive both distributions from that same statement (SQLite and PG).
+  const {results} = await db.prepare(`WITH grouped AS MATERIALIZED (
+    SELECT severity,issue_code,COUNT(*) AS n FROM data_quality_issues q
+    WHERE q.resolved_at IS NULL AND (q.horse_id IS NULL OR EXISTS(
+      SELECT 1 FROM horses h WHERE h.id=q.horse_id AND h.deleted_at IS NULL AND h.is_active=1
+    )) GROUP BY severity,issue_code
+  ), top_codes AS (
+    SELECT issue_code AS value,SUM(n) AS amount FROM grouped GROUP BY issue_code
+    ORDER BY amount DESC,issue_code LIMIT 12
+  )
+  SELECT 'severity' AS kind,severity AS value,SUM(n) AS amount FROM grouped GROUP BY severity
+  UNION ALL SELECT 'code' AS kind,value,amount FROM top_codes
+  ORDER BY amount DESC,value`).all<{kind:string;value:string;amount:number|string}>();
+  const distribution = (kind:string) => results.filter(row=>row.kind===kind)
+    .map(row=>({value:row.value,count:Number(row.amount)}));
+  const severities=distribution('severity');
+  const openIssues=severities.reduce((sum,row)=>sum+row.count,0);
+  return json({ openIssues, severities, topIssueCodes:distribution('code'), summarySource: "live-public-sql" });
 }
 
 async function listPeople(db: D1Database, url: URL): Promise<Response> {

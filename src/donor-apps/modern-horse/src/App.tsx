@@ -1,3 +1,4 @@
+import { hydrateRegistry } from './live';
 import { Component, lazy, Suspense, type ReactNode, useEffect, useRef, useState } from 'react';
 import { I18nProvider, useI18n } from './i18n';
 import { BreedingProvider } from './store';
@@ -36,6 +37,7 @@ function Shell() {
   const main = useRef<HTMLElement>(null);
 
   useEffect(() => {
+    if(path==='/horses'||path==='/breeding'||path.startsWith('/breeding/'))void hydrateRegistry();
     setDrawer(false);
     main.current?.scrollTo({ top: 0 });
   }, [path]);

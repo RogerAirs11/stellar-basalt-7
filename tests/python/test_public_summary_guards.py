@@ -7,7 +7,7 @@ import unittest
 ROOT=Path(__file__).resolve().parents[2]
 SOURCE=(ROOT/'src/api/routes.ts').read_text()
 QUALITY=SOURCE.split('async function publicQualitySummary',1)[1].split('async function listPeople',1)[0]
-SQL=re.findall(r'db.prepare\("([^"\n]+)"\)',QUALITY)
+SQL=re.findall(r'db.prepare\(`([^`]+)`\)',QUALITY)
 
 
 class PublicSummaryGuardTests(unittest.TestCase):
@@ -20,17 +20,25 @@ class PublicSummaryGuardTests(unittest.TestCase):
           (1,'PUBLIC','warning',NULL),(2,'PRIVATE','error',NULL),(3,'DELETED','error',NULL),
           (NULL,'GLOBAL','warning',NULL),(1,'RESOLVED','warning','done');''')
 
-    def test_uses_three_real_public_sql_statements(self):
-        self.assertEqual(len(SQL),3)
-        self.assertEqual(self.db.execute(SQL[0]).fetchone()[0],2)
-        self.assertEqual(self.db.execute(SQL[1]).fetchall(),[('warning',2)])
-        self.assertEqual({r[0] for r in self.db.execute(SQL[2])},{'PUBLIC','GLOBAL'})
+    def distribution(self,kind):
+        return {label:n for category,label,n in self.db.execute(SQL[0]) if category==kind}
+
+    def test_single_statement_public_projection(self):
+        self.assertEqual(len(SQL),1)
+        self.assertEqual(self.distribution('severity'),{'warning':2})
+        self.assertEqual(self.distribution('code'),{'PUBLIC':1,'GLOBAL':1})
+
+    def test_top_codes_do_not_truncate_total_or_split_severities(self):
+        self.db.executemany("INSERT INTO data_quality_issues VALUES(1,?,'error',NULL)",[(str(i),) for i in range(20)]+[('PUBLIC',)])
+        self.assertEqual(self.distribution('severity'),{'warning':2,'error':21})
+        self.assertEqual(len(self.distribution('code')),12)
+        self.assertEqual(self.distribution('code')['PUBLIC'],2)
 
     def test_withdrawal_and_quality_only_changes_are_observed(self):
         self.db.execute("INSERT INTO data_quality_issues VALUES(1,'NEW','warning',NULL)")
-        self.assertEqual(self.db.execute(SQL[0]).fetchone()[0],3)
+        self.assertEqual(sum(self.distribution('severity').values()),3)
         self.db.execute('UPDATE horses SET is_active=0 WHERE id=1')
-        self.assertEqual(self.db.execute(SQL[0]).fetchone()[0],1)
+        self.assertEqual(sum(self.distribution('severity').values()),1)
 
     def test_no_legacy_summary_shortcut_or_false_fresh_flag(self):
         self.assertNotIn('loadRuntimeSnapshot',QUALITY);self.assertNotIn('runtime.summary',QUALITY)

@@ -96,8 +96,6 @@ function typedDatePrecisionNote(date: RegistryDate | null | undefined, locale: U
   return uiText(locale, "recorded precision only", "فقط تا دقت ثبت‌شده");
 }
 import { createFetchAiStreamTransport, createPlatformClient } from "./platformClient";
-// R133: prefetch route mapping lives in frontend-kit (raw-API audit rule)
-import { dataUrlsForRoute } from "../frontend-kit/cachingTransport";
 import { createCachedFetchTransport } from "../frontend-kit/cachingTransport";
 import { formatRegistryDate, type RegistryDate } from "../registry/dates";
 import { AssistantLauncher } from "../frontend-kit/ai/AssistantLauncher";
@@ -315,13 +313,7 @@ function safeStorageSet(key:string,value:string):void { try { localStorage.setIt
 // pre-paint bootstrap below applies the resolved lang/dir before React mounts.
 function storedLocale():Locale { return parseUiLocale(safeStorageGet("registry-locale")); }
 
-// R134 PERFORMANCE: route CHUNK prefetch map. The R132 hover layer already
-// warms the DATA of the destination page, but the page's JS chunk was still
-// downloaded only at click time (React.lazy), so the first visit to every
-// page paid a click -> chunk download -> render waterfall on top of the API
-// latency. The module registry makes import() idempotent, so firing it from
-// hover/focus/pointerdown is free and the later React.lazy call resolves
-// instantly. Best-effort: failures are swallowed.
+// Warm static chunks on intent, not the data behind them.
 function routeChunkForRoute(pathname: string): Promise<unknown> | null {
   if (pathname.startsWith("/stats")) return import("./heritage/RegistryStatsPage");
   if (pathname.startsWith("/newsroom/studio")) return import("./heritage/EditorialStudioPage");
@@ -447,41 +439,8 @@ function App() {
     return ()=>{live=false;if(timer)clearTimeout(timer);current?.abort();};
   }, [platform, metaBootToken]);
   useEffect(() => {
-    // R42 hyper-optimization: once the shell is interactive and the browser is
-    // idle, prefetch the two most-visited async route chunks (stats, newsroom).
-    // First paint stays light; the first navigation to them is then instant
-    // because the module is already in the HTTP cache. Connections that stay
-    // slow/idle-starved simply skip this — no behavior depends on it.
-    // R132: the same idle slot now also warms the DATA for the most likely
-    // first navigations (newsroom list + first browse page) through the
-    // caching transport, so the first click lands on a warm cache too.
-    const w = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number; cancelIdleCallback?: (handle: number) => void };
-    const schedule = w.requestIdleCallback ?? ((cb: () => void, opts?: { timeout: number }) => setTimeout(cb, opts?.timeout ?? 1600) as unknown as number);
-    const cancel = w.cancelIdleCallback ?? ((handle: number) => clearTimeout(handle as unknown as ReturnType<typeof setTimeout>));
-    const handle = schedule(() => {
-      void import("./heritage/RegistryStatsPage"); void import("./heritage/NewsroomPage");
-      // R134: the horse profile is the most-visited destination type (every
-      // browse/search result click lands on it) — warm its chunk and the
-      // competitions/directory chunks too, unless the visitor asked the
-      // browser to save data.
-      const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-      if (!connection?.saveData) {
-        void import("./heritage/ProfileWorkbench");
-        void import("./heritage/CompetitionsPage");
-        void import("./heritage/DirectoryPage");
-      }
-      for (const url of dataUrlsForRoute("/newsroom", locale)) cachingTransport.prefetch(url);
-      for (const url of dataUrlsForRoute("/browse", locale)) cachingTransport.prefetch(url);
-    }, { timeout: 2500 });
-    return () => cancel(handle);
-  }, [platform, locale, cachingTransport]);
-  useEffect(() => {
-    // R132 PERFORMANCE: hover/focus prefetch. When the pointer rests on an
-    // internal link (or a row that navigates via data-href), the data for
-    // that destination starts loading immediately — the ~150-400ms of hover
-    // intent is enough to finish the request before the click. Prefetch is
-    // best-effort: the caching transport already skips cached/in-flight URLs,
-    // and failures are swallowed.
+    // Intent warms only fingerprinted assets. Never spend a Worker request
+    // or D1 reads on a hover, keyboard traversal or idle speculation.
     const prefetchTarget = (target: EventTarget | null): string | null => {
       if (!(target instanceof Element)) return null;
       const anchor = target.closest("a[href]") as HTMLAnchorElement | null;
@@ -501,7 +460,6 @@ function App() {
       if (!href) return;
       const pathname = href.split("?", 1)[0] ?? href;
       prefetchRouteChunk(pathname);
-      for (const url of dataUrlsForRoute(pathname, locale)) cachingTransport.prefetch(url);
     };
     const onOver = (event: PointerEvent) => prefetchFor(event.target);
     const onDown = (event: PointerEvent) => prefetchFor(event.target);
@@ -514,7 +472,7 @@ function App() {
       document.removeEventListener("pointerdown", onDown);
       document.removeEventListener("focusin", onFocus);
     };
-  }, [locale, cachingTransport]);
+  }, []);
   useEffect(() => {
     const onPop = () => { const nextRoute=location.pathname;setRoute(nextRoute);const routed=parseFrontendLocalRoute(nextRoute)?.frontendId;if(routed&&hasFrontend(routed))setFrontendId(routed); };
     addEventListener("popstate", onPop); return () => removeEventListener("popstate", onPop);
