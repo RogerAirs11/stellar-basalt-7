@@ -214,6 +214,10 @@ describe("Public views do not expose private presence", () => {
     vi.stubGlobal("caches", { default: { match } });
     try {
       expect((await call(db, "/api/horses/7003")).status).toBe(404);
+      const health = await call(db, "/api/health");
+      expect(health.status).toBe(200);
+      expect(health.headers.get("cache-control")).toContain("no-store");
+      expect(await health.text()).not.toContain("OLD-CACHE");
       for (const path of ["/api/horses/7003/genetics", "/api/horses", "/api/search?q=Restricted", "/api/registry/facets", "/api/analytics/registry", "/api/directory/persons", "/api/platform/meta", "/api/competitions"]) {
         const response = await call(db, path);
         expect(response.status, path).toBeLessThan(500);

@@ -208,7 +208,7 @@ function edgeCacheTtl(pathname: string): number | null {
   if (/^\/api\/content\/comments\/?$/.test(pathname)) return 20;
   // Anonymous model availability contains no horse or private user data.
   if (/^\/api\/ai\/status\/?$/.test(pathname)) return 60;
-  if (/^\/api\/health\/?$/.test(pathname)) return 30;
+  // Health identifies the exact running release and database routing. Never reuse a prior build’s fingerprint.
   // searchMeta() returns literal syntax/field definitions, not live facets.
   if (/^\/api\/search\/meta\/?$/.test(pathname)) return 120;
   // R159 note: /api/platform/meta was evaluated for a 60s aggregate cache and
