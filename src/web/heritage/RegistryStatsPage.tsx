@@ -1,3 +1,4 @@
+import { CoverageReport } from "./AggregateReport";
 import { uiNumberTag } from "../../shared/uiLocale";
 import { ContextNavigation } from "./Navigation";
 import { type UiLocale, uiText, isUiRtl } from "../../shared/uiLocale";
@@ -192,6 +193,7 @@ export function RegistryStatsPage({ platform, navigate }: Props) {
   };
 
   return <main className="stats-page">
+    {activeSection==='overview'&&<CoverageReport data={analytics}/>}
     <RegistryStatsDock sectionDefs={sectionDefs} subtabDefs={subtabDefs} activeSection={activeSection} activeSubtab={activeSubtab} chooseSection={chooseSection} chooseSubtab={chooseSubtab} ariaLabel={t("stats.sections")} />
     <section className="stats-hero" data-h-surface-role="major">
       <div className="stats-hero-copy"><span className="section-kicker">{t("stats.eyebrow")}</span><h1>{t("stats.title")}</h1></div>

@@ -19,6 +19,7 @@ export function getNav(tx: Tx): NavGroup[] {
       leaves: [
         { to: '/horses', label: tx('Explore horses', 'کاوش اسب‌ها'), icon: ic(Search) },
         { to: '/horses/register', label: tx('Register a horse', 'ثبت اسب جدید'), icon: ic(ClipboardPlus) },
+        { to:'/horses/coverage',label:tx('Registry coverage','پوشش سامانه'),icon:ic(FileCheck2) },
         { to: '/horses/advanced', label: tx('National search', 'جستجوی سراسری'), icon: ic(Search) },
       ],
     },
@@ -104,6 +105,6 @@ export function groupOfPath(path: string): GroupKey | 'home' {
 
 export function horseFromPath(path: string): { id: string; tab: string } | null {
   const m = path.match(/^\/horses\/([^/]+)(?:\/([^/]+))?$/);
-  if (!m || m[1] === 'register') return null;
+  if (!m || ['register','advanced','coverage'].includes(m[1])) return null;
   return { id: m[1], tab: m[2] || 'overview' };
 }
