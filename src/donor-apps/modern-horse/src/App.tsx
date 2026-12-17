@@ -12,7 +12,6 @@ const NationalSearch = lazy(()=>import('./pages/NationalSearch'));
 const Desk = lazy(() => import('./Desk'));
 const HorseDetail = lazy(() => import('./pages/HorseDetail').then(m => ({default:m.HorseDetail})));
 const Breeding = lazy(() => import('./pages/Breeding').then(m => ({default:m.Breeding})));
-const SportPage = lazy(() => import('./pages/SportPage').then(m => ({default:m.SportPage})));
 const Services = lazy(() => import('./pages/Services').then(m => ({default:m.Services})));
 const Roadmap = lazy(() => import('./pages/Roadmap').then(m => ({default:m.Roadmap})));
 const Platform = lazy(() => import('./pages/Platform').then(m => ({default:m.Platform})));
@@ -60,10 +59,10 @@ function Shell() {
       page = <NewsPage sel={query.get('n')} />;
       break;
     case 'sport':
-      page = <SportPage tab={parts[1] === 'rankings' ? 'rankings' : parts[1] === 'events' ? 'events' : parts[1] === 'sources' ? 'sources' : 'results'} />;
+      page = <Desk path={path} />;
       break;
     case 'services':
-      page = <Services tab={parts[1] === 'market' ? 'market' : parts[1] === 'farm' ? 'farm' : parts[1] === 'process' ? 'process' : 'directory'} />;
+      page = parts[1]==='process'?<Services tab="process"/>:<Desk path={parts[1]==='farm'?'/dashboard/workspaces':parts[1]==='market'?'/market':'/directory'} />;
       break;
     case 'admin':
     case 'workspaces':

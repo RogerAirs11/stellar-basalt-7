@@ -1,3 +1,4 @@
+import { WorkbenchLink } from "../shared/WorkbenchLink";
 import { HERITAGE_DECORATION } from "../assetCatalog";
 import { type UiLocale, uiText } from "../../shared/uiLocale";
 import { horseSexLabel } from "../../frontend-kit/horseDisplay";
@@ -413,7 +414,7 @@ function HeritageListingDetail({ listing, detail, navigate, platform, user, onCl
             <button disabled={!detail.pedigree.sire} onClick={() => detail.pedigree.sire && navigate(`/horse/${detail.pedigree.sire.id}`)}><small>{L("Sire", "پدر")}</small><b dir="auto">{detail.pedigree.sire?.name_latin ?? "—"}</b></button>
             <button disabled={!detail.pedigree.dam} onClick={() => detail.pedigree.dam && navigate(`/horse/${detail.pedigree.dam.id}`)}><small>{L("Dam", "مادر")}</small><b dir="auto">{detail.pedigree.dam?.name_latin ?? "—"}</b></button>
           </div>
-          <a className="h-mod-action ghost" href={`#/horse/${listing.horse_id}`} onClick={(e) => { e.preventDefault(); navigate(`/horse/${listing.horse_id}`); }}>{L("Open full profile →", "پروفایل کامل →")}</a>
+          <WorkbenchLink className="h-mod-action ghost" href={`/horse/${listing.horse_id}`} onClick={(e) => { e.preventDefault(); navigate(`/horse/${listing.horse_id}`); }}>{L("Open full profile →", "پروفایل کامل →")}</WorkbenchLink>
         </section>
         <section className="h-mod-sheet-block">
           <h3>{L("Competition highlights", "برترین‌های مسابقات")}</h3>

@@ -28,6 +28,9 @@ function local(path:string){
   return '/dashboard'+path.replace('/f/heritage/desk','/requests');
 }
 const href=(path:string)=>'#'+local(path);
+const Competitions=lazy(()=>import('../../../web/heritage/CompetitionsPage').then(m=>({default:m.HeritageCompetitionsPage})));
+const Market=lazy(()=>import('../../../web/heritage/MarketplacePage').then(m=>({default:m.HeritageMarketplacePage})));
+const Archive=lazy(()=>import('./RaceArchive'));
 const HorseDesk=lazy(()=>import('./HorseDesk'));
 const navigate=(path:string)=>go(local(path));
 export default function Desk({path}:{path:string}){
@@ -68,14 +71,20 @@ export default function Desk({path}:{path:string}){
   const staff=hasStudioAccess(permissions);
   const person=route.match(/^\/directory\/(\d+)$/);
   const horseRoute=route.match(/^\/(claim|pairing)\/([1-9]\d{0,14})$/);
-  const content=!user?<HeritageAuthPage {...shared} authNotice={notice} setAuthNotice={setNotice}/>:
+  const sport=route.startsWith('/sport');
+  const eventId=route.match(/^\/sport\/events\/([1-9]\d*)$/)?.[1];
+  const content=route==='/market'?<Market {...shared}/>:
+    route.startsWith('/sport/sources')?<Archive platform={platform} raceId={route.split('/')[3]} key={route}/>:
+    sport?<>{route==='/sport/rankings'&&<p className="panel p-3">{tx('Choose an event for recorded placings. No cross-discipline or official season ranking is inferred.','برای مشاهده مقام‌های ثبت‌شده رویداد را انتخاب کنید. رتبه رسمی فصل یا بین رشته‌ها محاسبه نشده است.')}</p>}<Competitions {...shared} initialId={eventId?Number(eventId):undefined} onSelect={id=>go(id?`/sport/events/${id}`:'/sport/events')}/></>:
+    person?<HeritageDirectoryPersonPage {...shared} key={person[1]} personId={Number(person[1])}/>:
+    route==='/directory'?<HeritageDirectoryPage {...shared}/>:
+    !user?<HeritageAuthPage {...shared} authNotice={notice} setAuthNotice={setNotice}/>:
     !meta&&(horseRoute||route==='/requests'||route==='/requests/submit'||route==='/admin/catalogue')?
       metaFailed?<button onClick={()=>location.reload()}>{tx('Could not check registry availability. Retry','وضعیت سامانه ثبت در دسترس نیست. تلاش دوباره')}</button>:<p role="status">{tx('Checking registry availability…','بررسی وضعیت سامانه ثبت…')}</p>:
     horseRoute?<HorseDesk {...shared} id={Number(horseRoute[2])} pairing={horseRoute[1]==='pairing'} key={route}/>:
     route==='/workspaces'?<HeritageWorkspacesPage {...shared}/>:
     route==='/directory/claims'?<HeritageProfileWorkbench personId={null} platform={platform}/>:
-    person?<HeritageDirectoryPersonPage {...shared} personId={Number(person[1])}/>:
-    route==='/directory'?<HeritageDirectoryPage {...shared}/>:
+
     route.startsWith('/services')?<HeritageServiceRequestsPage {...shared} route={route}/>:
     route==='/requests/submit'?<HorseSubmissionPage {...shared}/>:
     route==='/requests'||(staff&&route==='/admin/catalogue')?<RegistryDeskPage {...shared}/>:
@@ -86,6 +95,9 @@ export default function Desk({path}:{path:string}){
     <nav className="flex flex-wrap gap-2 pb-3" aria-label={tx('Account','حساب کاربری')}>
       <a href="#/dashboard">{user?.display_name||tx('Sign in','ورود')}</a>
       {user&&<><a href="#/dashboard/workspaces">{tx('Workspaces','فضاهای کاری')}</a><a href="#/dashboard/requests">{tx('Registry requests','درخواست‌های ثبت')}</a>{permissions.includes('change.create')&&<a href="#/horses/register">{tx('Register a horse','ثبت اسب')}</a>}<a href="#/dashboard/services">{tx('Services','خدمات')}</a><a href="#/dashboard/directory/claims">{tx('Claims','ادعاها')}</a>{staff&&<a href="#/admin">{tx('Administration','مدیریت')}</a>}</>}
-    </nav>{content}
+    </nav>
+    {sport&&<nav className="flex flex-wrap gap-2 pb-3"><a href="#/sport/events">{tx('Events and results','رویدادها و نتایج')}</a><a href="#/sport/sources">{tx('Racing archive','آرشیو اسب‌دوانی')}</a></nav>}
+    {(route==='/market'||route.startsWith('/directory')||route==='/workspaces')&&<nav className="flex flex-wrap gap-2 pb-3"><a href="#/services">{tx('Directory','فهرست خدمات')}</a><a href="#/services/market">{tx('Marketplace','بازار')}</a><a href="#/services/farm">{tx('Farm','مزرعه')}</a><a href="#/services/process">{tx('Trust and process','اعتماد و روند')}</a></nav>}
+    {content}
   </div></WorkbenchHref.Provider></I18nProvider>;
 }

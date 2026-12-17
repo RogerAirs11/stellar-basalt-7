@@ -9,3 +9,13 @@
 .mh-desk .as-mobile-dock{display:none}
 .mh-desk .as-tabs-desktop{display:flex;flex-wrap:wrap;max-width:100%;gap:4px}
 .mh-desk .as-tab-btn{min-height:44px;white-space:normal}
+.mh-desk :where(.h-mod-events,.h-mod-event-inner,.h-mod-market-panel,.h-mod-panel){display:grid;gap:.8rem;min-width:0}
+.mh-desk :where(.h-mod-event-inner,.h-mod-market-panel,.h-mod-panel){padding:.7rem}
+.mh-desk .h-mod-event{text-align:start;width:100%}
+.mh-desk .h-mod-event.selected{border-color:var(--accent)}
+.mh-desk :where(.h-mod-event-tags,.h-mod-pager,.h-mod-filter-body,.h-mod-page-head){display:flex;flex-wrap:wrap;align-items:center;gap:.7rem}
+.mh-desk :where(.h-mod-event-photo,.page-head-ornament){max-height:6rem;object-fit:contain}
+.mh-desk .h-mod-table-wrap{overflow:auto}
+.mh-desk :where(td,th){padding:.65rem;text-align:start;border-bottom:1px solid var(--line)}
+.mh-desk .h-mod-table{width:100%}
+@media(min-width:800px){.mh-desk .h-mod-event-inner{grid-template-columns:auto 1fr auto;align-items:center}.mh-desk .h-mod-events{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}}
