@@ -133,23 +133,52 @@ export function HorseMediaPanel({ horseId, platform, user, permissions, locale, 
       setMessage(L("This temporary link is revoked.", "این پیوند موقت لغو شد."));
     } catch (error) { failure(error); } finally { end(); }
   };
-  const upload = async (file: File) => {
-    if (!canUpload || !begin("upload")) return;
-    try {
-      const allowed = uploadKind === "photo" ? ["image/jpeg", "image/png", "image/gif", "image/webp"] : ["application/pdf", "image/jpeg", "image/png"];
-      if (!allowed.includes(file.type)) { setMessage(L("Choose a supported file. Convert AVIF to JPEG, PNG or WebP first.", "یک فایل پشتیبانی‌شده انتخاب کنید. ابتدا AVIF را به JPEG، PNG یا WebP تبدیل کنید.")); return; }
-      if (file.size > 3 * 1024 * 1024 || file.size === 0) { setMessage(L("Choose a non-empty file up to 3 MB.", "یک فایل غیرخالی با حجم حداکثر ۳ مگابایت انتخاب کنید.")); return; }
-      const dataBase64 = await new Promise<string>((resolve, reject) => {
+  const optimizePhotoToWebp = async (file: File): Promise<{ name: string; mime: string; base64: string }> => {
+    const rawFallback = async () => {
+      const base64 = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
         reader.onerror = () => reject(reader.error);
         reader.readAsDataURL(file);
       });
+      return { name: file.name.slice(0, 200), mime: file.type, base64 };
+    };
+    if (uploadKind !== "photo" || file.type === "image/gif" || typeof document === "undefined") return rawFallback();
+    try {
+      const url = URL.createObjectURL(file);
+      try {
+        const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = () => reject(new Error("decode_failed"));
+          el.src = url;
+        });
+        const scale = Math.min(1, 1400 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+        canvas.height = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return rawFallback();
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL("image/webp", 0.42);
+        if (!dataUrl.startsWith("data:image/webp;base64,")) return rawFallback();
+        const stem = file.name.replace(/\.[^.]+$/, "").slice(0, 190) || "photo";
+        return { name: `${stem}.webp`, mime: "image/webp", base64: dataUrl.slice("data:image/webp;base64,".length) };
+      } finally { URL.revokeObjectURL(url); }
+    } catch { return rawFallback(); }
+  };
+  const upload = async (file: File) => {
+    if (!canUpload || !begin("upload")) return;
+    try {
+      const allowed = uploadKind === "photo" ? ["image/jpeg", "image/png", "image/gif", "image/webp"] : ["application/pdf", "image/jpeg", "image/png", "image/webp"];
+      if (!allowed.includes(file.type)) { setMessage(L("Choose a supported file. Convert AVIF to JPEG, PNG or WebP first.", "یک فایل پشتیبانی‌شده انتخاب کنید. ابتدا AVIF را به JPEG، PNG یا WebP تبدیل کنید.")); return; }
+      if (file.size > 8 * 1024 * 1024 || file.size === 0) { setMessage(L("Choose a non-empty file up to 8 MB.", "یک فایل غیرخالی با حجم حداکثر ۸ مگابایت انتخاب کنید.")); return; }
+      const optimized = await optimizePhotoToWebp(file);
       if (!isCurrent()) return;
       await platform.modules.media.upload(horseId, { media_type: uploadKind, role: uploadKind === "photo" ? "gallery" : "other",
-        file_name: file.name.slice(0, 200), mime_type: file.type, data_base64: dataBase64 }, { signal: lifetime.controller.signal });
+        file_name: optimized.name, mime_type: optimized.mime, data_base64: optimized.base64 }, { signal: lifetime.controller.signal });
       if (!isCurrent()) return;
-      setMessage(L("Uploaded privately. A photo needs staff review and your explicit publication before visitors can see it.", "فایل به‌صورت خصوصی بارگذاری شد. نمایش عمومی عکس به بررسی کارشناسان و سپس انتخاب شما برای انتشار نیاز دارد."));
+      setMessage(L("Optimized to WebP and uploaded privately. A photo needs staff review and your explicit publication before visitors can see it.", "عکس به فرمت بهینه WebP تبدیل و به‌صورت خصوصی بارگذاری شد. نمایش عمومی به بررسی کارشناسان و انتشار شما نیاز دارد."));
       await refresh();
     } catch (error) { failure(error); } finally { end(); }
   };

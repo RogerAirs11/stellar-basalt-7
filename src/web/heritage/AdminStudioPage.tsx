@@ -14,6 +14,9 @@ import type {
   AdminStaffUser,
   AuditEventSummary,
   ChangeRequestRecord,
+  ContentComment,
+  ContentCommentStatus,
+  ContentPost,
   HorseRecord,
   PlatformClient,
   PlatformPermission,
@@ -38,7 +41,7 @@ const HeritagePrivacyRedactionPanel = React.lazy(() =>
   import("./PrivacyRedactionPanel").then((m) => ({ default: m.HeritagePrivacyRedactionPanel })),
 );
 
-type StudioZone = "overview" | "horses" | "humans" | "queue" | "access" | "tools";
+type StudioZone = "overview" | "horses" | "humans" | "queue" | "content" | "access" | "tools";
 
 interface PermCatalogItem {
   key: PlatformPermission;
@@ -124,7 +127,11 @@ export function AdminStudioPage({ user, platform, permissions, navigate }: Admin
   const L = (en: string, fa: string) => uiText(locale, en, fa);
   const isFa = locale === "fa";
 
-  const [zone, setZone] = useState<StudioZone>("overview");
+  const [zone, setZone] = useState<StudioZone>(() => {
+    if (typeof window === "undefined") return "overview";
+    const z = new URLSearchParams(window.location.search).get("zone");
+    return z === "horses" || z === "humans" || z === "queue" || z === "content" || z === "access" || z === "tools" ? z : "overview";
+  });
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
   const notify = useCallback((text: string, ok = true) => {
     setToast({ text, ok });
@@ -205,29 +212,81 @@ export function AdminStudioPage({ user, platform, permissions, navigate }: Admin
     permissions: ["horse.read", "horse.create", "person.read", "person.create"] as PlatformPermission[],
   });
 
+  // News, Articles & Comments Moderation (Rose) state
+  const [contentSubTab, setContentSubTab] = useState<"comments" | "posts">("comments");
+  const [contentPosts, setContentPosts] = useState<ContentPost[]>([]);
+  const [contentPostsTotal, setContentPostsTotal] = useState<number>(0);
+  const [contentComments, setContentComments] = useState<ContentComment[]>([]);
+  const [commentFilter, setCommentFilter] = useState<ContentCommentStatus | "all">("pending");
+  const [contentLoading, setContentLoading] = useState(false);
+  const [contentBusyId, setContentBusyId] = useState<string>("");
+  const [dbHealth, setDbHealth] = useState<{ active?: string; mode?: string; horses?: number } | null>(null);
+
   // Audit & Advanced Tools state
   const [audits, setAudits] = useState<AuditEventSummary[]>([]);
   const [toolsLoaded, setToolsLoaded] = useState(false);
 
-  // Load lightweight overview stats + RBAC bootstrap (tiny metadata reads only)
+  const loadContentModeration = useCallback(async () => {
+    setContentLoading(true);
+    try {
+      const [postsRes, commentsRes] = await Promise.allSettled([
+        platform.admin.content.list({ limit: 40, offset: 0 }),
+        platform.admin.content.comments(commentFilter === "all" ? { limit: 100 } : { status: commentFilter, limit: 100 }),
+      ]);
+      if (postsRes.status === "fulfilled") {
+        setContentPosts(postsRes.value.posts);
+        setContentPostsTotal(postsRes.value.total);
+      }
+      if (commentsRes.status === "fulfilled") setContentComments(commentsRes.value.comments);
+    } finally { setContentLoading(false); }
+  }, [platform, commentFilter]);
+
+  useEffect(() => { if (zone === "content") void loadContentModeration(); }, [zone, loadContentModeration]);
+
+  const handleModerateComment = async (commentId: string, action: "approve" | "hide" | "delete") => {
+    setContentBusyId(commentId);
+    try {
+      await platform.admin.content.moderateComment(commentId, action);
+      notify(action === "approve" ? L("Comment approved and published.", "دیدگاه تأیید و منتشر شد.") : action === "hide" ? L("Comment hidden.", "دیدگاه مخفی شد.") : L("Comment deleted.", "دیدگاه حذف شد."));
+      await loadContentModeration();
+    } catch (e) { notify((e as Error).message, false); } finally { setContentBusyId(""); }
+  };
+
+  const handleTogglePostStatus = async (post: ContentPost) => {
+    setContentBusyId(post.id);
+    try {
+      if (post.status === "published") {
+        await platform.admin.content.retract(post.id, post.row_version);
+        notify(L("Article archived.", "مقاله بایگانی شد."));
+      } else {
+        await platform.admin.content.publish(post.id, post.row_version);
+        notify(L("Article published.", "مقاله منتشر شد."));
+      }
+      await loadContentModeration();
+    } catch (e) { notify((e as Error).message, false); } finally { setContentBusyId(""); }
+  };
+
   const loadOverviewAndRbac = useCallback(async () => {
     setLoadingStats(true);
     try {
-      const [dashRes, rbacRes] = await Promise.allSettled([
+      const [dashRes, rbacRes, healthRes, postsMetaRes] = await Promise.allSettled([
         platform.admin.dashboard(),
         platform.admin.rbac?.bootstrap(),
+        fetch("/api/health").then((r) => (r.ok ? r.json() : null)),
+        platform.content.list({ limit: 1, offset: 0 }),
       ]);
       if (dashRes.status === "fulfilled") setStats(dashRes.value);
       if (rbacRes.status === "fulfilled" && rbacRes.value) {
         setRoles(rbacRes.value.roles);
         setStaffUsers(rbacRes.value.users);
-        if (!selectedStaffId && rbacRes.value.users.length) {
-          setSelectedStaffId(rbacRes.value.users[0]!.id);
-        }
+        if (!selectedStaffId && rbacRes.value.users.length) setSelectedStaffId(rbacRes.value.users[0]!.id);
       }
-    } finally {
-      setLoadingStats(false);
-    }
+      if (healthRes.status === "fulfilled" && healthRes.value) {
+        const h = healthRes.value as { database?: { active?: string; mode?: string }; horses?: number };
+        setDbHealth({ active: h.database?.active, mode: h.database?.mode, horses: h.horses });
+      }
+      if (postsMetaRes.status === "fulfilled") setContentPostsTotal(postsMetaRes.value.total);
+    } finally { setLoadingStats(false); }
   }, [platform, selectedStaffId]);
 
   useEffect(() => {
@@ -619,6 +678,11 @@ export function AdminStudioPage({ user, platform, permissions, navigate }: Admin
       title: L("Humans & Directory Studio", "استودیو افراد و مالکان"),
       sub: L("Indigo Zone · Add, edit, and organize owners, breeders, and handlers", "بخش نیلی · ثبت، ویرایش و ساماندهی مالکان و پرورش‌دهندگان"),
     },
+    content: {
+      icon: "✦",
+      title: L("News, Articles & Comments", "اخبار، مقالات و دیدگاه‌ها"),
+      sub: L("Publish newsroom content & moderate reader comments", "انتشار اخبار و مدیریت دیدگاه خوانندگان"),
+    },
     queue: {
       icon: "✓",
       title: L("Review Queue & Data Quality", "صف بررسی و سلامت داده"),
@@ -711,6 +775,10 @@ export function AdminStudioPage({ user, platform, permissions, navigate }: Admin
           <span className="as-tab-dot" /> {L("Review & Quality", "بررسی و کیفیت")}
           {stats?.openIssues != null && <span className="as-tab-count">{n(stats.openIssues)}</span>}
         </button>
+        <button type="button" className={`as-tab-btn${zone === "content" ? " is-active" : ""}`} data-zone="content" onClick={() => setZone("content")}>
+          <span className="as-tab-dot" /> {L("News & Comments", "اخبار و دیدگاه‌ها")}
+          {contentPostsTotal > 0 && <span className="as-tab-count">{n(contentPostsTotal)}</span>}
+        </button>
         <button type="button" className={`as-tab-btn${zone === "access" ? " is-active" : ""}`} data-zone="access" onClick={() => setZone("access")}>
           <span className="as-tab-dot" /> {L("Admins & RBAC", "ادمین‌ها و دسترسی")}
           {staffUsers.length > 0 && <span className="as-tab-count">{n(staffUsers.length)}</span>}
@@ -772,6 +840,17 @@ export function AdminStudioPage({ user, platform, permissions, navigate }: Admin
                 <span className="as-domain-card-meta">
                   {L("Quality alerts, claims & edits", "هشدار کیفیت، ادعاها و اصلاحات")}
                 </span>
+              </div>
+            </button>
+
+            <button type="button" className="as-domain-card" data-zone="content" onClick={() => setZone("content")}>
+              <div className="as-domain-card-head">
+                <span>{L("News & Comments", "اخبار و دیدگاه‌ها")}</span>
+                <span>✦</span>
+              </div>
+              <div className="as-domain-card-body">
+                <strong className="as-domain-card-num">{contentPostsTotal > 0 ? n(contentPostsTotal) : "…"}</strong>
+                <span className="as-domain-card-meta">{L("Publish articles · Moderate comments", "انتشار خبر · مدیریت دیدگاه‌ها")}</span>
               </div>
             </button>
 
@@ -1663,10 +1742,96 @@ export function AdminStudioPage({ user, platform, permissions, navigate }: Admin
       )}
 
       {/* ==================================================================== */}
+      {/* ZONE 4B: NEWS, ARTICLES & READER COMMENTS MODERATION (ROSE)          */}
+      {/* ==================================================================== */}
+      {zone === "content" && (
+        <section className="as-zone-panel" data-zone="content">
+          <div className="as-zone-header">
+            <div>
+              <h2>✦ {L("News, Articles & Reader Comments Studio", "استودیو اخبار، مقالات و مدیریت دیدگاه‌ها")}</h2>
+              <p>{L("Publish or archive newsroom reports and approve, hide, or delete community comments.", "انتشار یا بایگانی اخبار و مقالات خبرخانه و تأیید، مخفی‌سازی یا حذف دیدگاه خوانندگان.")}</p>
+            </div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button type="button" className="as-btn rose" onClick={() => navigate("/newsroom/studio")}>✎ {L("Open Editorial Composer", "باز کردن ویرایشگر خبرخانه")}</button>
+              <button type="button" className="as-btn" onClick={() => void loadContentModeration()} disabled={contentLoading}>{contentLoading ? "…" : L("Refresh", "تازه‌سازی")}</button>
+            </div>
+          </div>
+          <div style={{ padding: 14, display: "grid", gap: 14 }}>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button type="button" className={`as-btn${contentSubTab === "comments" ? " rose" : ""}`} onClick={() => setContentSubTab("comments")}>{L("Reader Comments Queue", "صف مدیریت دیدگاه‌ها")} ({n(contentComments.length)})</button>
+              <button type="button" className={`as-btn${contentSubTab === "posts" ? " rose" : ""}`} onClick={() => setContentSubTab("posts")}>{L("News & Articles Library", "آرشیو اخبار و مقالات")} ({n(contentPostsTotal || contentPosts.length)})</button>
+            </div>
+            {contentSubTab === "comments" ? (
+              <div className="as-subsection" data-tint="rose">
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                  <strong>{L("Community Comment Moderation", "بررسی و انتشار دیدگاه‌های خوانندگان")}</strong>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    {(["pending", "published", "hidden", "all"] as const).map((st) => (
+                      <button key={st} type="button" className={`as-btn${commentFilter === st ? " rose" : ""}`} style={{ minHeight: 32, padding: "4px 10px", fontSize: 12 }} onClick={() => setCommentFilter(st)}>
+                        {st === "pending" ? L("Pending", "در انتظار تأیید") : st === "published" ? L("Published", "منتشرشده") : st === "hidden" ? L("Hidden", "مخفی") : L("All", "همه")}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {contentLoading ? <div style={{ padding: 12, fontSize: 13 }}>{L("Loading comments…", "در حال بارگذاری دیدگاه‌ها…")}</div>
+                  : contentComments.length === 0 ? <div style={{ padding: 12, fontSize: 13, color: "var(--as-muted)" }}>{L("No comments in this filter.", "دیدگاهی در این وضعیت وجود ندارد.")}</div>
+                  : <div style={{ display: "grid", gap: 8, maxHeight: 460, overflowY: "auto" }}>
+                    {contentComments.map((c) => (
+                      <article key={c.id} className="as-list-item" style={{ cursor: "default", alignItems: "flex-start", flexWrap: "wrap" }}>
+                        <div style={{ flex: "1 1 260px", minWidth: 0 }}>
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontSize: 12 }}><strong>{c.author_name}</strong><span style={{ color: "var(--as-muted)" }}>· {c.post_id} · {c.status} · {c.created_at?.slice(0, 10)}</span></div>
+                          <p dir="auto" style={{ margin: "6px 0 0", fontSize: 13, lineHeight: 1.5 }}>{c.body}</p>
+                        </div>
+                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                          {c.status !== "published" && <button type="button" className="as-btn emerald" style={{ minHeight: 32, padding: "4px 10px", fontSize: 12 }} disabled={contentBusyId === c.id} onClick={() => void handleModerateComment(c.id, "approve")}>✓ {L("Approve", "تأیید")}</button>}
+                          {c.status !== "hidden" && <button type="button" className="as-btn" style={{ minHeight: 32, padding: "4px 10px", fontSize: 12 }} disabled={contentBusyId === c.id} onClick={() => void handleModerateComment(c.id, "hide")}>{L("Hide", "مخفی")}</button>}
+                          <button type="button" className="as-btn danger" style={{ minHeight: 32, padding: "4px 10px", fontSize: 12 }} disabled={contentBusyId === c.id} onClick={() => void handleModerateComment(c.id, "delete")}>{L("Delete", "حذف")}</button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>}
+              </div>
+            ) : (
+              <div className="as-subsection" data-tint="rose">
+                <strong>{L("Latest Newsroom Articles & News", "آخرین اخبار و مقالات خبرخانه")}</strong>
+                {contentLoading ? <div style={{ padding: 12, fontSize: 13 }}>{L("Loading posts…", "در حال بارگذاری مقالات…")}</div>
+                  : <div style={{ display: "grid", gap: 8, maxHeight: 480, overflowY: "auto" }}>
+                    {contentPosts.map((post) => (
+                      <article key={post.id} className="as-list-item" style={{ cursor: "default", flexWrap: "wrap" }}>
+                        <div style={{ flex: "1 1 280px", minWidth: 0 }}>
+                          <strong dir="auto" style={{ display: "block", fontSize: 13 }}>{isFa ? (post.title_fa || post.title_en) : (post.title_en || post.title_fa)}</strong>
+                          <small style={{ color: "var(--as-muted)" }}>{post.kind} · {post.status} · {(post.published_at || post.created_at || "").slice(0, 10)} · {post.cover_image_url ? "WebP ✓" : L("No cover", "بدون تصویر")}</small>
+                        </div>
+                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                          <button type="button" className="as-btn" style={{ minHeight: 32, padding: "4px 10px", fontSize: 12 }} onClick={() => navigate(`/newsroom/${post.slug}`)}>{L("Read", "مشاهده")}</button>
+                          <button type="button" className={`as-btn${post.status === "published" ? "" : " emerald"}`} style={{ minHeight: 32, padding: "4px 10px", fontSize: 12 }} disabled={contentBusyId === post.id} onClick={() => void handleTogglePostStatus(post)}>{post.status === "published" ? L("Archive", "بایگانی") : L("Publish", "انتشار")}</button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
       {/* ZONE 6: AUDIT TIMELINE & EXISTING ADVANCED WORKBENCHES               */}
       {/* ==================================================================== */}
       {zone === "tools" && (
         <div style={{ display: "grid", gap: 14 }}>
+          <section className="as-zone-panel" data-zone="tools">
+            <div className="as-zone-header">
+              <div>
+                <h2>◈ {L("Database Health & Parity Status", "وضعیت سلامت و همگام‌سازی پایگاه داده")}</h2>
+                <p>{L("Live canonical authority and multi-frontend synchronization overview.", "مرجع فعال پایگاه داده و وضعیت همگام‌سازی تمام رابط‌ها.")}</p>
+              </div>
+            </div>
+            <div style={{ padding: 14, display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
+              <div className="as-subsection" data-tint="teal"><small style={{ color: "var(--as-muted)" }}>{L("Active Authority", "مرجع فعال")}</small><strong style={{ fontSize: 15 }}>{dbHealth?.active || "supabase"} ({dbHealth?.mode || "supabase_full"})</strong></div>
+              <div className="as-subsection" data-tint="emerald"><small style={{ color: "var(--as-muted)" }}>{L("Active Horses", "اسب‌های فعال")}</small><strong style={{ fontSize: 15 }}>{dbHealth?.horses != null ? n(dbHealth.horses) : "…"}</strong></div>
+              <div className="as-subsection" data-tint="rose"><small style={{ color: "var(--as-muted)" }}>{L("Published News & Articles", "اخبار و مقالات")}</small><strong style={{ fontSize: 15 }}>{contentPostsTotal > 0 ? n(contentPostsTotal) : "…"}</strong></div>
+            </div>
+          </section>
           {can("audit.read") && (
             <section className="as-zone-panel">
               <div className="as-zone-header">

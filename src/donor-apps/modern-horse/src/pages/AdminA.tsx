@@ -1,5 +1,5 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { AlertTriangle, ArrowRight, Check, CircleCheck, Clock, Copy, Database, FileText, GitMerge, History, Plus, Search, ShieldCheck, UserCheck, UserX, Users, FileUp, Scale } from 'lucide-react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AlertTriangle, ArrowRight, Check, CircleCheck, Clock, Copy, Database, ExternalLink, FileText, GitMerge, History, MessageSquare, Newspaper, Plus, Search, ShieldCheck, UserCheck, UserX, Users, FileUp, Scale } from 'lucide-react';
 import { GENDER_L, HORSES, horseById, px, type Horse } from '../data';
 import { QKIND, QUEUE, USERS, type QItem, type QKind, type UserRow } from '../admin-data';
 import { BREEDS } from '../data';
@@ -17,6 +17,22 @@ const kc = (k: QKind) => ({ sky: 'bg-sky-100 text-fg-sky-800', indigo: 'bg-indig
 export function AdminOverview() {
   const { tx, tr, n } = useI18n();
   const rules = useRules();
+  const [liveMeta, setLiveMeta] = useState<{ horses?: number; people?: number; posts?: number; db?: string } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    Promise.allSettled([
+      fetch('/api/platform/meta').then((r) => (r.ok ? r.json() : null)),
+      fetch('/api/health').then((r) => (r.ok ? r.json() : null)),
+      fetch('/api/content/posts?limit=1').then((r) => (r.ok ? r.json() : null)),
+    ]).then(([metaR, healthR, postsR]) => {
+      if (!alive) return;
+      const m = metaR.status === 'fulfilled' ? (metaR.value as { stats?: { horses?: number; people?: number } } | null) : null;
+      const h = healthR.status === 'fulfilled' ? (healthR.value as { horses?: number; database?: { active?: string; mode?: string } } | null) : null;
+      const p = postsR.status === 'fulfilled' ? (postsR.value as { total?: number } | null) : null;
+      setLiveMeta({ horses: m?.stats?.horses ?? h?.horses, people: m?.stats?.people, posts: p?.total, db: h?.database?.active ? `${h.database.active} (${h.database.mode ?? 'live'})` : undefined });
+    });
+    return () => { alive = false; };
+  }, []);
   const trust = useMemo(() => { const c: Record<string, number> = {}; HORSES.forEach((h) => { const t = primaryTrust(h); c[t] = (c[t] || 0) + 1; }); return c; }, []);
   const tcol: Record<string, string> = { self: '#969fac', uploaded: '#daa566', reviewed: '#5c9fc8', official: '#61ac89', conflict: '#ca665f' };
   const byKind = (Object.keys(QKIND) as QKind[]).map((k) => ({ k, c: QUEUE.filter((q) => q.kind === k).length })).filter((x) => x.c);
@@ -32,8 +48,43 @@ export function AdminOverview() {
     { i: <Check />, l: tx('Results linked to ID', 'نتایج متصل به شناسه'), v: `${n(86.1, 1)}%`, h: tx('86% by microchip / passport', '۸۶٪ با میکروچیپ / پاسپورت'), s: [70, 74, 78, 81, 83, 85, 86.1], c: '#a78b61' },
     { i: <Users />, l: tx('Active users', 'کاربران فعال'), v: n(3412), h: tx('by role →', 'بر اساس نقش ←'), s: [2400, 2600, 2800, 3000, 3150, 3300, 3412], c: '#5157b3' },
   ];
+  const zones = [
+    { key: 'horses', href: '/admin?zone=horses', title: tx('Horses & Pedigree', 'اسب‌ها و شجره'), val: liveMeta?.horses != null ? n(liveMeta.horses) : '…', sub: tx('Live CRUD · Pedigree · Archive', 'ثبت، ویرایش، شجره و بایگانی زنده'), icon: <Database className="h-4 w-4" />, tint: 'border-emerald-300/70 bg-emerald-50/55 dark:border-emerald-800/60 dark:bg-emerald-950/25', head: 'text-emerald-800 dark:text-emerald-300', badge: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200' },
+    { key: 'humans', href: '/admin?zone=humans', title: tx('Humans & Directory', 'افراد، مالکان و تولیدکنندگان'), val: liveMeta?.people != null ? n(liveMeta.people) : '…', sub: tx('Owners · Breeders · Handlers', 'مدیریت کامل مالکان و تولیدکنندگان'), icon: <Users className="h-4 w-4" />, tint: 'border-indigo-300/70 bg-indigo-50/55 dark:border-indigo-800/60 dark:bg-indigo-950/25', head: 'text-indigo-800 dark:text-indigo-300', badge: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/60 dark:text-indigo-200' },
+    { key: 'queue', href: '/admin?zone=queue', title: tx('Review & Quality', 'صف بررسی و کیفیت'), val: n(QUEUE.length), sub: tx('Quality alerts · Claims · Edits', 'هشدار کیفیت، ادعاها و اصلاحات'), icon: <ShieldCheck className="h-4 w-4" />, tint: 'border-amber-300/70 bg-amber-50/55 dark:border-amber-800/60 dark:bg-amber-950/25', head: 'text-amber-800 dark:text-amber-300', badge: 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200' },
+    { key: 'content', href: '/admin?zone=content', title: tx('News & Comments', 'اخبار، مقالات و دیدگاه‌ها'), val: liveMeta?.posts != null ? n(liveMeta.posts) : '…', sub: tx('Publish articles · Moderate comments', 'انتشار خبر و مدیریت دیدگاه خوانندگان'), icon: <MessageSquare className="h-4 w-4" />, tint: 'border-rose-300/70 bg-rose-50/55 dark:border-rose-800/60 dark:bg-rose-950/25', head: 'text-rose-800 dark:text-rose-300', badge: 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200' },
+    { key: 'access', href: '/admin?zone=access', title: tx('Multi-Admin RBAC', 'ادمین‌ها و دسترسی ۲۷گانه'), val: n(27), sub: tx('Custom roles · Per-user overrides', 'نقش‌های سفارشی، +مجاز / −ممنوع فردی'), icon: <UserCheck className="h-4 w-4" />, tint: 'border-violet-300/70 bg-violet-50/55 dark:border-violet-800/60 dark:bg-violet-950/25', head: 'text-violet-800 dark:text-violet-300', badge: 'bg-violet-100 text-violet-800 dark:bg-violet-900/60 dark:text-violet-200' },
+    { key: 'tools', href: '/admin?zone=tools', title: tx('Audit, AI & DB Parity', 'ممیزی، هوش مصنوعی و پایگاه داده'), val: liveMeta?.db ? 'LIVE' : '…', sub: liveMeta?.db || tx('Audit log · AI keys · DB health', 'لاگ ممیزی، کلیدهای AI و سلامت داده'), icon: <Scale className="h-4 w-4" />, tint: 'border-teal-300/70 bg-teal-50/55 dark:border-teal-800/60 dark:bg-teal-950/25', head: 'text-teal-800 dark:text-teal-300', badge: 'bg-teal-100 text-teal-800 dark:bg-teal-900/60 dark:text-teal-200' },
+  ];
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
+      <section className="rounded-2xl border border-line bg-surface p-3.5 shadow-sm">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-extrabold text-fg-navy-900">{tx('Unified Color-Coded Platform Admin Zones (Full Parity with Core Studio)', 'بخش‌های یکپارچه و رنگ‌بندی‌شده مدیریت سامانه (هم‌تراز با استودیو اصلی)')}</h2>
+            <p className="text-xs text-fg-navy-500">{tx('Subtly tinted domain zones linking directly to the live authenticated Admin Studio.', 'هر حوزه با رنگ ملایم اختصاصی تفکیک شده و مستقیماً در استودیو مدیریت زنده باز می‌شود.')}</p>
+          </div>
+          <a href="/admin" className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-violet-700">
+            <Newspaper className="h-3.5 w-3.5" />
+            {tx('Open Full Core Admin Studio', 'باز کردن استودیو کامل مدیریت')}
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        </div>
+        <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+          {zones.map((z) => (
+            <a key={z.key} href={z.href} className={cn('group flex flex-col justify-between rounded-xl border p-3 transition hover:-translate-y-0.5 hover:shadow-md', z.tint)}>
+              <div className="flex items-center justify-between gap-2">
+                <span className={cn('inline-flex items-center gap-1.5 text-xs font-extrabold', z.head)}>{z.icon}{z.title}</span>
+                <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-extrabold tabular-nums', z.badge)}>{z.val}</span>
+              </div>
+              <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-fg-navy-600">
+                <span>{z.sub}</span>
+                <ExternalLink className="h-3 w-3 shrink-0 opacity-60 transition group-hover:opacity-100" />
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {kp.map((k, i) => (
           <div key={k.l} className="panel overflow-hidden p-3" style={{ animation: `enter .4s ${i * 45}ms both` }}>

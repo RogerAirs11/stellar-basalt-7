@@ -719,17 +719,30 @@ export type LivePost = {
   summary: L;
   body: L;
   tags: string[];
+  sources: Array<{ title: string; url: string }>;
   cover: string | null;
+  coverCredit: string | null;
   publishedAt: string | null;
   author: string | null;
 };
 
-export async function fetchContentPosts(limit = 12, offset = 0): Promise<{ posts: LivePost[]; total: number } | null> {
+export type LiveComment = {
+  id: string;
+  post_id: string;
+  author_name: string;
+  body: string;
+  locale: string;
+  likes: number;
+  created_at: string;
+};
+
+export async function fetchContentPosts(limit = 40, offset = 0): Promise<{ posts: LivePost[]; total: number } | null> {
   const body = await getJSON<{
     posts?: Array<{
       id?: string; slug?: string; kind?: string;
       title_en?: string; title_fa?: string; summary_en?: string; summary_fa?: string; body_en?: string; body_fa?: string;
-      tags?: string[]; cover_image_url?: string | null; published_at?: string | null; author_label?: string | null;
+      tags?: string[]; sources?: Array<{ title?: string; url?: string }>;
+      cover_image_url?: string | null; cover_image_credit?: string | null; published_at?: string | null; author_label?: string | null;
     }>;
     total?: number;
   }>(`/api/content/posts?limit=${limit}&offset=${offset}`);
@@ -742,12 +755,37 @@ export async function fetchContentPosts(limit = 12, offset = 0): Promise<{ posts
       summary: l(p.summary_en, p.summary_fa),
       body: l(p.body_en, p.body_fa),
       tags: p.tags ?? [],
+      sources: (p.sources ?? []).filter((s): s is { title: string; url: string } => Boolean(s?.url)).map((s) => ({ title: s.title || s.url, url: s.url })),
       cover: p.cover_image_url ?? null,
+      coverCredit: p.cover_image_credit ?? null,
       publishedAt: p.published_at ?? null,
       author: p.author_label ?? null,
     })),
     total: body.total ?? body.posts.length,
   };
+}
+
+export async function fetchContentComments(postId: string): Promise<LiveComment[]> {
+  const body = await getJSON<{ comments?: LiveComment[] }>(`/api/content/posts/${encodeURIComponent(postId)}/comments?limit=100`);
+  return Array.isArray(body?.comments) ? body.comments : [];
+}
+
+export async function submitContentComment(postId: string, input: { author_name: string; body: string; locale: 'fa' | 'en' }): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch(`/api/content/posts/${encodeURIComponent(postId)}/comments`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(input),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => null) as { message?: string } | null;
+      return { ok: false, error: err?.message || `HTTP ${res.status}` };
+    }
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
 }
 
 /* ---------------- marketplace listings (live) ---------------- */
