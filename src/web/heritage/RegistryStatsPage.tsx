@@ -1,4 +1,4 @@
-import { CoverageReport } from "./AggregateReport";
+import { CoverageReport, PublicCounters } from "./AggregateReport";
 import { uiNumberTag } from "../../shared/uiLocale";
 import { ContextNavigation } from "./Navigation";
 import { type UiLocale, uiText, isUiRtl } from "../../shared/uiLocale";
@@ -110,7 +110,7 @@ export function RegistryStatsPage({ platform, navigate }: Props) {
 
 
 
-  if (error) return <main className="stats-page"><div className="stats-load-card is-error"><strong>{t("stats.unavailable")}</strong><p>{t("stats.loadError", "Statistics could not be loaded. Your selection has been kept.")}</p><p dir="auto" className="stats-load-reason">{locale === "fa" ? (ANALYTICS_ERROR_FA[error] ?? error) : error}</p><button type="button" onClick={() => setRetry(value => value + 1)}>{t("common.retry", "Try again")}</button></div></main>;
+  if (error) return <main className="stats-page"><PublicCounters platform={platform}/><div className="stats-load-card is-error"><strong>{t("stats.unavailable")}</strong><p>{t("stats.loadError", "Statistics could not be loaded. Your selection has been kept.")}</p><p dir="auto" className="stats-load-reason">{locale === "fa" ? (ANALYTICS_ERROR_FA[error] ?? error) : error}</p><button type="button" onClick={() => setRetry(value => value + 1)}>{t("common.retry", "Try again")}</button></div></main>;
   if (!analytics) return <main className="stats-page"><div className="stats-load-card"><i/><div><strong>{t("stats.loading")}</strong><span>{t("stats.loadingBody")}</span></div></div></main>;
 
   const parentage = analytics.parentage;
