@@ -100,6 +100,9 @@ export async function createChangeRequest(request: Request, env: Env): Promise<R
   } else if (auth.user.role === "user" && !payload.submission) {
     throw new HttpError(403, "horse_access_required", "An approved ownership claim or an explicit grant is required to propose changes");
   }
+  if (payload.request_type === "ownership" && (!payload.horse_id || !payload.summary)) {
+    throw new HttpError(400,"ownership_details_required","Specify the horse and describe the proposed ownership change");
+  }
   if (payload.evidence) assertJsonEvidenceComplexity(payload.evidence, "change-request evidence");
   for (const item of payload.items ?? []) {
     assertJsonEvidenceComplexity(item.proposed_value, "change-request proposed value");
@@ -393,6 +396,9 @@ export async function reviewChangeRequest(request: Request, env: Env, changeId: 
   const before = await loadChangeRequest(env.DB, changeId);
   if (!before) return error(404, "not_found", "Change request not found");
   if (!["pending", "draft"].includes(before.status)) throw new HttpError(409, "change_request_closed", "This change request has already been decided");
+  if (before.request_type === "ownership" && before.submitted_by_user_id === auth.user.id) {
+    throw new HttpError(403,"independent_review_required","Another administrator must review this ownership request");
+  }
   const mutationId = crypto.randomUUID();
   const reqId = requestId(request);
   // R59: approving an update_horse change request applies whitelisted field
@@ -677,7 +683,7 @@ export async function reviewChangeRequest(request: Request, env: Env, changeId: 
     ...(submissionApproval && canonicalHorseId != null ? { canonical_horse_id: canonicalHorseId, horse: createdHorse } : {}),
     // T11: the ownership request type is labeled instead of silently approved
     // review-only — title transfers go through the claim + grant workflow.
-    ...(before.request_type === "ownership" ? { ownership_note: "ownership_via_claims_workflow — title transfers use the claim + grant workflow, never a review-only approval" } : {}),
+    ...(before.request_type === "ownership" ? { ownership_note: "ownership_via_claims_workflow — review only; neither a request nor a grant transfers legal ownership" } : {}),
     appliedFields,
     skippedFields,
     staleFields,
