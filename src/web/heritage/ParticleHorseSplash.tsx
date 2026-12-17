@@ -1,11 +1,29 @@
+import {engineState} from './particleState'
+import {measure} from './contact'
+import {simulation} from './gpu'
 import { type UiLocale, uiText, isUiRtl } from "../../shared/uiLocale";
+import { getHeritageVisualAssets, subscribeHeritageVisualAssets } from "../heritageVisualAssets"
+import { PARTICLE_HORSE_MODEL_URL } from "../assetCatalog"
+import {buildSurface,type ParticleSurface} from './surface'
+function prepare(base:Float32Array,indices:Uint32Array,count:number,groups:number,signal:AbortSignal):Promise<ParticleSurface>{
+ const local=()=>buildSurface(base,indices,count,groups)
+ if(!globalThis.Worker||navigator.hardwareConcurrency<3||count<6000)return Promise.resolve(local())
+ return new Promise<ParticleSurface>((resolve,reject)=>{
+   const worker=new Worker(new URL('./surface.worker.ts',import.meta.url),{type:'module'})
+   const stop=()=>{worker.terminate();clearTimeout(timeout);signal.removeEventListener('abort',cancel)}
+   const cancel=()=>{stop();reject(new DOMException('Stopped','AbortError'))}
+   const timeout=setTimeout(()=>{stop();reject(new Error('Worker startup timeout'))},4000)
+   signal.addEventListener('abort',cancel,{once:true})
+   worker.onerror=e=>{e.preventDefault();stop();reject(new Error('Worker unavailable'))}
+   worker.onmessage=e=>{engineState.workerDone=true;stop();resolve(e.data)}
+   worker.postMessage({base,indices,count,groups})
+ }).catch(error=>{if(signal.aborted)throw error;return local()})
+}
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { getHeritageVisualAssets, subscribeHeritageVisualAssets } from "../heritageVisualAssets"
 // Original optional self-hosted three.js Horse.glb (mrdoob/three.js r180).
 // Its source archive omission disables this splash until the approved model
 // and its provenance are restored. No third-party fallback fetch is attempted.
-import { PARTICLE_HORSE_MODEL_URL } from "../assetCatalog"
 
 type Locale=UiLocale
 type Vec3={x:number;y:number;z:number}
@@ -19,11 +37,6 @@ type GlbAnimation={samplers:GlbAnimationSampler[];channels:GlbAnimationChannel[]
 type GlbJson={accessors:GlbAccessor[];bufferViews:GlbBufferView[];meshes:GlbMesh[];animations?:GlbAnimation[];nodes?:Array<{mesh?:number;weights?:number[]}>}
 type HorseModel={base:Float32Array;morphs:Float32Array[];indices:Uint32Array;weightsDefault:Float32Array;animation:MorphAnimation|null;vertexCount:number}
 type MorphAnimation={times:Float32Array;values:Float32Array;interpolation:"LINEAR"|"STEP"|"CUBICSPLINE";morphCount:number;duration:number}
-type ParticleSurface={
-  triA:Uint32Array;triB:Uint32Array;triC:Uint32Array;ba:Float32Array;bb:Float32Array;bc:Float32Array;
-  triA2:Uint32Array;triB2:Uint32Array;triC2:Uint32Array;ba2:Float32Array;bb2:Float32Array;bc2:Float32Array;
-  seed:Float32Array;scale:Float32Array;orbitBase:Float32Array;link:Uint32Array;group:Uint16Array;count:number;groupCount:number
-}
 type Shockwave={origin:Vec3;started:number;strength:number}
 type Vortex={origin:Vec3;started:number;duration:number;spin:number}
 type ParticleHorseTuning={
@@ -458,52 +471,6 @@ function buildTransforms(model:HorseModel){
   return {base:transformedBase,morphs:transformedMorphs}
 }
 
-function buildSurface(base:Float32Array,indices:Uint32Array,count:number,groupCount:number):ParticleSurface{
-  const triangleCount=Math.floor(indices.length/3)
-  if(!triangleCount)throw new Error("Horse mesh has no triangles")
-  const cumulative=new Float64Array(triangleCount)
-  let total=0
-  for(let t=0;t<triangleCount;t++){
-    const ia=indices[t*3]*3,ib=indices[t*3+1]*3,ic=indices[t*3+2]*3
-    const abx=base[ib]-base[ia],aby=base[ib+1]-base[ia+1],abz=base[ib+2]-base[ia+2]
-    const acx=base[ic]-base[ia],acy=base[ic+1]-base[ia+1],acz=base[ic+2]-base[ia+2]
-    const cx=aby*acz-abz*acy,cy=abz*acx-abx*acz,cz=abx*acy-aby*acx
-    total+=Math.max(1e-8,.5*Math.hypot(cx,cy,cz))
-    cumulative[t]=total
-  }
-  const triA=new Uint32Array(count),triB=new Uint32Array(count),triC=new Uint32Array(count),ba=new Float32Array(count),bb=new Float32Array(count),bc=new Float32Array(count)
-  const triA2=new Uint32Array(count),triB2=new Uint32Array(count),triC2=new Uint32Array(count),ba2=new Float32Array(count),bb2=new Float32Array(count),bc2=new Float32Array(count)
-  const seed=new Float32Array(count),scale=new Float32Array(count),orbitBase=new Float32Array(count*3),link=new Uint32Array(count),group=new Uint16Array(count)
-  const random=xorshift(0x48525345)
-  const findTriangle=(value:number)=>{let lo=0,hi=triangleCount-1;while(lo<hi){const mid=(lo+hi)>>>1;if(cumulative[mid]<value)lo=mid+1;else hi=mid}return lo}
-  const sampleOne=(index:number,alt=false)=>{
-    const tri=findTriangle(random()*total)
-    const r1=Math.sqrt(random())
-    const r2=random()
-    const a=indices[tri*3],b=indices[tri*3+1],c=indices[tri*3+2]
-    const wa=1-r1,wb=r1*(1-r2),wc=r1*r2
-    if(alt){triA2[index]=a;triB2[index]=b;triC2[index]=c;ba2[index]=wa;bb2[index]=wb;bc2[index]=wc}
-    else{triA[index]=a;triB[index]=b;triC[index]=c;ba[index]=wa;bb[index]=wb;bc[index]=wc}
-  }
-  for(let i=0;i<count;i++){
-    sampleOne(i,false)
-    sampleOne(i,true)
-    seed[i]=random()
-    scale[i]=0.48+Math.pow(random(),1.08)*.84
-    const z=random()*2-1
-    const a=random()*TAU
-    const radius=1.58+random()*.58
-    const s=Math.sqrt(Math.max(0,1-z*z))
-    const o=i*3
-    orbitBase[o]=Math.cos(a)*s*radius
-    orbitBase[o+1]=z*(.88+random()*.38)
-    orbitBase[o+2]=Math.sin(a)*s*radius
-    link[i]=Math.floor(random()*count)
-    group[i]=Math.floor(random()*groupCount)
-  }
-  return {triA,triB,triC,ba,bb,bc,triA2,triB2,triC2,ba2,bb2,bc2,seed,scale,orbitBase,link,group,count,groupCount}
-}
-
 function sampleWeights(animation:MorphAnimation|null,defaults:Float32Array,time:number,out:Float32Array){
   out.set(defaults)
   if(!animation||animation.duration<=0||animation.times.length===0)return
@@ -910,7 +877,7 @@ function createParticleHorseAudioEngine():AudioEngine{
 
   const ensure=()=>{
     if(ctx)return
-    ctx=new AudioCtor()
+    ctx=new AudioCtor();engineState.audioCtx=ctx
 
     compressor=ctx.createDynamicsCompressor()
     compressor.threshold.value=-20
@@ -918,7 +885,7 @@ function createParticleHorseAudioEngine():AudioEngine{
     compressor.ratio.value=3.6
     compressor.attack.value=.012
     compressor.release.value=.56
-    compressor.connect(ctx.destination)
+    engineState.masterOut=ctx.createGain();compressor.connect(engineState.masterOut);engineState.masterOut.connect(ctx.destination)
 
     master=ctx.createGain()
     master.gain.value=.0001
@@ -1088,20 +1055,26 @@ function createParticleHorseAudioEngine():AudioEngine{
     return midi
   }
 
+  let sweepCache:{harmony:HarmonyStep;minOct:number;maxOct:number;focus:number;notes:number[]}|undefined
   const orderedSweepMidi=(harmony:HarmonyStep,position:number,octaveBias:number,spanOctaves:number)=>{
     const minOct=Math.round(clamp(tuning.chimeMinOctave,2,5))
     const maxOct=Math.round(clamp(tuning.chimeMaxOctave,Math.max(5,minOct+1),8))
-    const chordDegrees=chordDegreesFor(harmony)
-    const colorDegrees=harmony.scale.filter(degree=>!chordDegrees.includes(degree))
-    const colorCount=Math.floor((1-clamp(tuning.chimeChordFocus,0,1))*colorDegrees.length+1e-6)
-    const sweepDegrees=[...chordDegrees,...colorDegrees.slice(0,colorCount)].sort((a,b)=>a-b)
-    const notes:number[]=[]
-    for(let octave=minOct;octave<=maxOct;octave++){
-      for(const degree of sweepDegrees){
-        const midi=(octave+1)*12+harmony.rootPc+degree
-        if(midi>=24&&midi<=116)notes.push(midi)
+    const focus=tuning.chimeChordFocus
+    if(!sweepCache||sweepCache.harmony!==harmony||sweepCache.minOct!==minOct||sweepCache.maxOct!==maxOct||sweepCache.focus!==focus){
+      const chordDegrees=chordDegreesFor(harmony)
+      const colorDegrees=harmony.scale.filter(degree=>!chordDegrees.includes(degree))
+      const colorCount=Math.floor((1-clamp(tuning.chimeChordFocus,0,1))*colorDegrees.length+1e-6)
+      const sweepDegrees=[...chordDegrees,...colorDegrees.slice(0,colorCount)].sort((a,b)=>a-b)
+      const notes:number[]=[]
+      for(let octave=minOct;octave<=maxOct;octave++){
+        for(const degree of sweepDegrees){
+          const midi=(octave+1)*12+harmony.rootPc+degree
+          if(midi>=24&&midi<=116)notes.push(midi)
+        }
       }
+      sweepCache={harmony,minOct,maxOct,focus,notes}
     }
+    const notes=sweepCache.notes
     if(!notes.length)return 72
     const wanted=Math.max(4,Math.round(clamp(spanOctaves,.75,4.5)*Math.max(4,harmony.scale.length)))
     const centerNorm=clamp(.5+clamp(octaveBias,-2,2)*.30,0,1)
@@ -1121,23 +1094,62 @@ function createParticleHorseAudioEngine():AudioEngine{
     // spacing budget (or vice versa). The sweep keeps only a tiny safety separation;
     // its musical spacing is authored by the sweep traversal itself.
     const attacks=scheduler==="sweep"?scheduledSweepAttacks:scheduledBellAttacks
-    const filtered=attacks.filter(time=>time>now-.08&&time<now+.92)
-    if(scheduler==="sweep")scheduledSweepAttacks=filtered
-    else scheduledBellAttacks=filtered
+    // Keep independent sorted queues; compact without allocating per note.
+    let kept=0
+    for(let i=0;i<attacks.length;i++){
+      const at=attacks[i]
+      if(at>now-.08&&at<now+.92)attacks[kept++]=at
+    }
+    attacks.length=kept
     const minGap=scheduler==="sweep"?.004:clamp(tuning.chimeMinDelay,0,.35)
     let candidate=Math.max(requested,now+.002)
-    const occupied=[...filtered].sort((a,b)=>a-b)
+    let cursor=0
     for(let pass=0;pass<14;pass++){
-      const conflict=occupied.find(time=>Math.abs(time-candidate)<minGap)
-      if(conflict===undefined)break
-      candidate=conflict+minGap
+      while(cursor<kept&&attacks[cursor]<=candidate&&Math.abs(attacks[cursor]-candidate)>=minGap)cursor++
+      if(cursor===kept||Math.abs(attacks[cursor]-candidate)>=minGap)break
+      candidate=attacks[cursor]+minGap
     }
     if(candidate-now>.42||candidate-requested>.38)return null
-    if(scheduler==="sweep")scheduledSweepAttacks.push(candidate)
-    else scheduledBellAttacks.push(candidate)
+    let insert=kept
+    while(insert>0&&attacks[insert-1]>candidate){attacks[insert]=attacks[insert-1];insert--}
+    attacks[insert]=candidate
     return candidate
   }
 
+  const baseline=new Float64Array(3),prior=new Float64Array(3),last=new Float64Array(3).fill(-10)
+  const outlets:AudioNode[]=[],colors:PeriodicWave[]=[]
+  let previousStrike=-1,lastAir=-1,ring=0,flow=0
+  function resonate(now:number,dt:number,motion:number){
+    if(!ctx||!master)return
+    if(!outlets.length){
+      for(const side of [-.77,0,.77]){const node=ctx.createStereoPanner();node.pan.value=side;node.connect(master);if(reverbInput)node.connect(reverbInput);outlets.push(node)}
+      for(const brightness of [.09,.28,.48])colors.push(ctx.createPeriodicWave(new Float32Array(7),Float32Array.of(0,1,brightness,.17*brightness,.44*brightness,0,.11*brightness)))
+    }
+    let strongest=0,zone=1,hit=0
+    for(let i=0;i<3;i++){
+      const raw=1-Math.exp(-engineState.zones[i]*25),impact=1-Math.exp(-engineState.zones[i+3]*450)
+      const rise=Math.max(0,raw-prior[i]),excess=Math.max(0,raw-baseline[i]);prior[i]=raw
+      baseline[i]+=(raw-baseline[i])*(1-Math.exp(-dt/.25))
+      const energy=Math.min(1,rise*.85+excess*.65+impact*.64+raw*.29)
+      if(now-last[i]>.11&&energy>strongest){strongest=energy;zone=i;hit=impact}
+    }
+    flow+=dt*(.16+motion*.94+strongest*4)
+    const transient=strongest>.095&&now-previousStrike>.072
+    if(!transient&&flow<1)return
+    if(now-previousStrike<.065||ring>=12)return
+    if(!transient&&strongest<.012){zone=prior.indexOf(Math.max(...prior));if(motion<.025)return}
+    flow=0;previousStrike=last[zone]=now
+    const energy=clamp(strongest+.14*motion,.035,1),start=now+.005
+    const chord=bellHarmony(start),index=clamp(.23+zone*.18+energy*.24+.06*Math.sin(now*2.1),0,1)
+    const midi=orderedSweepMidi(chord,index,hit>.12?.32:-.18,2.65)
+    const o=ctx.createOscillator(),env=ctx.createGain(),duration=.42+energy*.74+(1-hit)*.25
+    o.setPeriodicWave(colors[hit>.2||energy>.68?2:energy>.22?1:0]);const hz=midiHz(midi)
+    o.frequency.setValueAtTime(hz*(1+.007*energy),start);o.frequency.exponentialRampToValueAtTime(hz,start+.055)
+    env.gain.setValueAtTime(.00001,start);env.gain.exponentialRampToValueAtTime(Math.max(.00002,(.014+.115*energy)*tuning.chimeVolume),start+.004+.014*(1-energy))
+    env.gain.exponentialRampToValueAtTime(.00001,start+duration)
+    o.connect(env);env.connect(outlets[zone]);ring++;engineState.voices++;engineState.notes++
+    o.onended=()=>{ring--;engineState.voices--;o.disconnect();env.disconnect()};o.start(start);o.stop(start+duration+.01)
+  }
   const emitBell=(noteSeed:number,intensity:number,pan:number,preferHigh=false,delay=0,forceLow=false,avoidMidi:number|null=null,gainScale=1,octaveBias=0,forcedMidi:number|((harmony:HarmonyStep)=>number)|null=null,scheduler:"physics"|"sweep"="physics")=>{
     if(!ctx||!master)return null
     const energy=clamp(intensity,0,1)
@@ -1194,6 +1206,7 @@ function createParticleHorseAudioEngine():AudioEngine{
       if(reverbInput)gain.connect(reverbInput)
     }
 
+    engineState.voices++;engineState.notes++;osc.onended=()=>{engineState.voices--}
     osc.start(start)
     harmonic.start(start)
     shimmer.start(start)
@@ -1204,6 +1217,32 @@ function createParticleHorseAudioEngine():AudioEngine{
     return midi
   }
 
+  let lastCloud=0,white:AudioBufferSourceNode,hiss:GainNode,tone:BiquadFilterNode,stereo:StereoPannerNode,seen:typeof engineState.contact,credit=0,beat=-10
+  function strikeCloud(now:number){
+    if(!ctx||!master)return
+    if(!white){
+      const buffer=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),d=buffer.getChannelData(0)
+      for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1
+      white=ctx.createBufferSource();white.buffer=buffer;white.loop=true
+      tone=ctx.createBiquadFilter();tone.type='lowpass';tone.Q.value=.45
+      stereo=ctx.createStereoPanner();hiss=ctx.createGain();hiss.gain.value=0
+      white.connect(tone);tone.connect(hiss);hiss.connect(stereo);stereo.connect(master);white.start()
+    }
+    const c=engineState.contact;if(!c||seen===c)return;seen=c
+    const span=clamp(now-lastCloud,.008,.14),density=c.hits/c.dt,flux=c.power/c.dt;lastCloud=now
+    const hard=Math.sqrt(c.power/Math.max(1,c.hits)),body=1-Math.exp(-Math.sqrt(flux)*.026),mass=1-Math.exp(-density/2400)
+    const brilliance=1-Math.exp(-hard*.85),strength=body*.7+mass*.3
+    const level=.16*body*(.38+.62*mass)
+    tone.frequency.setTargetAtTime(650+7700*brilliance,now,.012);stereo.pan.setTargetAtTime(c.pan,now,.023)
+    hiss.gain.cancelScheduledValues(now);hiss.gain.setTargetAtTime(level,now,.005);hiss.gain.setTargetAtTime(0,now+span*.65,.032)
+    if(!c.hits){credit*=.72;return}
+    credit=Math.min(2,credit+span*(mass*3+body*body*17+brilliance*3))
+    if(c.peak>3.5&&now-beat>.1)credit=Math.max(1,credit)
+    if(credit<1||now-beat<.044||engineState.voices>=28)return
+    const pitch=clamp(.14+.54*brilliance+.14*mass+.12*c.pan+.08*Math.sin(c.hits*3.1),0,1)
+    const midi=orderedSweepMidi(bellHarmony(now),pitch,.05,3.1)
+    if(emitBell(c.hits,.09+.85*strength,c.pan,hard>.8,0,false,null,.68+.62*strength,0,midi)!==null){credit--;beat=now}
+  }
   const emitGestureSweep=(kind:"wave"|"vortex",x:number,intensity:number)=>{
     if(!ctx||tuning.sweepChimeEnabled<.5||tuning.sweepChimeVolume<=.001)return
     gestureSweepCounter++
@@ -1230,7 +1269,7 @@ function createParticleHorseAudioEngine():AudioEngine{
   }
 
   return {
-    arm:()=>{ensure();void ctx?.resume()},
+    arm:()=>{if(engineState.muted)return;ensure();void ctx?.resume()},
     step:(motionActivity,userInteraction,orbit,collisionSignature,collisionMultiplicity,pointerContact,pointerPosition,pointerSpeed)=>{
       if(!ctx||ctx.state!=="running"||!master||!humGain||!humFilter||!motionGain||!motionFilter||padVoices.length===0)return
       const now=ctx.currentTime
@@ -1281,6 +1320,7 @@ function createParticleHorseAudioEngine():AudioEngine{
       const cutoffDrive=clamp(activeGate*activeAirDrive,0,1)
       const cutoff=mix(passiveCutoff,tuning.noiseActiveCutoff,Math.pow(cutoffDrive,.72))
 
+      if(!engineState.resonance||now-lastAir>=.015){lastAir=now
       master.gain.setTargetAtTime(.23+turbulence*.13,now,.26)
       humGain.gain.setTargetAtTime((.032+orbit*.018+breathe*.008+turbulence*.006)*tuning.padVolume,now,.8)
       if(bassGain)bassGain.gain.setTargetAtTime((.025+orbit*.006+turbulence*.003)*tuning.bassVolume,now,.74)
@@ -1291,6 +1331,12 @@ function createParticleHorseAudioEngine():AudioEngine{
       motionFilter.frequency.setTargetAtTime(cutoff,now,airOpening?.045:Math.max(.035,tuning.noiseRelease*.55))
       motionFilter.Q.setTargetAtTime(.46+cutoffDrive*.20,now,.20)
 
+      }
+      if(engineState.grain){
+        motionGain.gain.setTargetAtTime(0,now,.01);strikeCloud(now);return
+      }
+      if(hiss)hiss.gain.setTargetAtTime(0,now,.01)
+      if(engineState.resonance){resonate(now,dt,motion);previousCollisionSignature=collisionSignature;lastSweepLane=null;return}
       const physicalDrive=clamp(motionAir*.46+activeChaos*.82,0,1)
       const physicalRise=Math.max(0,physicalDrive-previousPhysicalDrive)
       previousPhysicalDrive=physicalDrive
@@ -1370,7 +1416,7 @@ function createParticleHorseAudioEngine():AudioEngine{
       if(now-lastChime>3.4)lastPhysicalMidi=null
       previousCollisionSignature=collisionSignature
     },
-    trigger:(kind,x,intensity)=>{
+    trigger:(kind,x,intensity)=>{if(engineState.muted)return;
       ensure()
       void ctx?.resume()
       void x
@@ -1378,7 +1424,7 @@ function createParticleHorseAudioEngine():AudioEngine{
       // so clicks/waves cannot bypass the user's layer controls.
       const lift=kind==="wave"?1:kind==="vortex"?.90:.28
       gestureExcitation=Math.max(gestureExcitation,clamp(intensity*lift,0,1))
-      if(kind==="wave"||kind==="vortex")emitGestureSweep(kind,x,intensity)
+      if(!engineState.resonance&&(kind==="wave"||kind==="vortex"))emitGestureSweep(kind,x,intensity)
     },
     idle:()=>{
       if(!ctx||ctx.state!=="running"||!master||!humGain||!motionGain||!motionFilter)return
@@ -1539,7 +1585,7 @@ function AvailableParticleHorseSplash({locale,cameraOrbit=0}:Props){
     const audio=getPersistentParticleHorseAudioEngine()
     audioRef.current=audio
     audio.configure(tuningRef.current)
-    let disposed=false,frame=0,visible=true,pageVisible=!document.hidden,modelReady=false,lastFrame=performance.now(),slowFrames=0,fastFrames=0,drawRatio=1,bloomAllowed=true
+    let disposed=false,frame=0,visible=true,pageVisible=!document.hidden,modelReady=false,lastFrame=performance.now(),drawRatio=1,bloomAllowed=true
     // R135 idle economy: with no pointer nearby and a settled scene the horse
     // drifts slowly — 30fps is indistinguishable from 60 there, and halves the
     // whole CPU morph/physics + GPU draw cost exactly when nothing is looking.
@@ -1565,7 +1611,7 @@ function AvailableParticleHorseSplash({locale,cameraOrbit=0}:Props){
     // Points do not benefit from MSAA; disabling it removes a full-viewport
     // multisample resolve per frame — one of the biggest wins on weak GPUs.
     const contextOptions:WebGLContextAttributes={alpha:true,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:false,powerPreference:"high-performance"}
-    const gl=(canvas.getContext("webgl",contextOptions)||canvas.getContext("webgl")) as WebGLRenderingContext|null
+    let sim:ReturnType<typeof simulation>|null=null;const gl=((engineState.useGPU&&canvas.getContext("webgl2",contextOptions))||canvas.getContext("webgl",contextOptions)||canvas.getContext("webgl")) as WebGLRenderingContext|null
     if(!gl){
       console.error("[ParticleHorse] WebGL context creation failed")
       setFailureKind("webgl")
@@ -1773,10 +1819,13 @@ function AvailableParticleHorseSplash({locale,cameraOrbit=0}:Props){
     const visibility=()=>{pageVisible=!document.hidden;if(pageVisible&&visible&&!frame)frame=requestAnimationFrame(render)}
     document.addEventListener("visibilitychange",visibility)
 
-    const bind=(buffer:WebGLBuffer,attribute:number,size:number)=>{gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(attribute);gl.vertexAttribPointer(attribute,size,gl.FLOAT,false,0,0)}
+    const bind=(buffer:WebGLBuffer,attribute:number,size:number)=>{gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(attribute);gl.vertexAttribPointer(attribute,size,gl.FLOAT,false,sim&&(buffer===sim.current||buffer===sim.previous)?16:0,0)}
 
+    let wobble:Float64Array
     const sampleTargets=(time:number)=>{
       if(!surface)return
+      if(!wobble){wobble=new Float64Array(surface.count*3);for(let i=0;i<surface.count;i++){const phase=surface.seed[i]*TAU;wobble[3*i]=Math.sin(phase);wobble[3*i+1]=Math.sin(phase*2);wobble[3*i+2]=Math.cos(phase*2)}}
+      const st=Math.sin(time*.0016),ct=Math.cos(time*.0016)
       const orbitAngle=time*.00019
       const ca=Math.cos(orbitAngle),sa=Math.sin(orbitAngle)
       const horseScale=tuningRef.current.horseScale
@@ -1787,25 +1836,33 @@ function AvailableParticleHorseSplash({locale,cameraOrbit=0}:Props){
         const p1x=(morphed[surface.triA[i]*3]*surface.ba[i])+(morphed[surface.triB[i]*3]*surface.bb[i])+(morphed[surface.triC[i]*3]*surface.bc[i])
         const p1y=(morphed[surface.triA[i]*3+1]*surface.ba[i])+(morphed[surface.triB[i]*3+1]*surface.bb[i])+(morphed[surface.triC[i]*3+1]*surface.bc[i])
         const p1z=(morphed[surface.triA[i]*3+2]*surface.ba[i])+(morphed[surface.triB[i]*3+2]*surface.bb[i])+(morphed[surface.triC[i]*3+2]*surface.bc[i])
-        const p2x=(morphed[surface.triA2[i]*3]*surface.ba2[i])+(morphed[surface.triB2[i]*3]*surface.bb2[i])+(morphed[surface.triC2[i]*3]*surface.bc2[i])
-        const p2y=(morphed[surface.triA2[i]*3+1]*surface.ba2[i])+(morphed[surface.triB2[i]*3+1]*surface.bb2[i])+(morphed[surface.triC2[i]*3+1]*surface.bc2[i])
-        const p2z=(morphed[surface.triA2[i]*3+2]*surface.ba2[i])+(morphed[surface.triB2[i]*3+2]*surface.bb2[i])+(morphed[surface.triC2[i]*3+2]*surface.bc2[i])
         const seed=surface.seed[i]
-        const swapPhase=.5+.5*Math.sin(time*.00063*(.75+seed*.65)+seed*11.7)
-        const swapBlend=smoothstep(.76,1,swapPhase)*(seed > .18 ? .34 : 0)
-        let tx=mix(p1x,p2x,swapBlend)
-        let ty=mix(p1y,p2y,swapBlend)
-        let tz=mix(p1z,p2z,swapBlend)
-        const orbitLift=smoothstep(.76,1,.5+.5*Math.sin(time*.00021*(.75+seed*.55)+seed*19.4))*smoothstep(.58,1,seed)*.94
-        const ox=surface.orbitBase[o],oy=surface.orbitBase[o+1],oz=surface.orbitBase[o+2]
-        const rotX=ox*ca+oz*sa,rotZ=-ox*sa+oz*ca
-        tx=mix(tx,rotX,orbitLift)
-        ty=mix(ty,oy+.04*Math.sin(time*.0009+seed*TAU),orbitLift)
-        tz=mix(tz,rotZ,orbitLift)
-        const flutter=(.5+.5*Math.sin(time*.0016+seed*TAU*2)-.5)*.020
+        let tx=p1x,ty=p1y,tz=p1z
+        // Both envelopes have exact zero regions. Skip only zero contributions.
+        if(seed>.18){
+          const swapPhase=.5+.5*Math.sin(time*.00063*(.75+seed*.65)+seed*11.7)
+          if(swapPhase>.76){
+            const swapBlend=smoothstep(.76,1,swapPhase)*.34
+            const p2x=(morphed[surface.triA2[i]*3]*surface.ba2[i])+(morphed[surface.triB2[i]*3]*surface.bb2[i])+(morphed[surface.triC2[i]*3]*surface.bc2[i])
+            const p2y=(morphed[surface.triA2[i]*3+1]*surface.ba2[i])+(morphed[surface.triB2[i]*3+1]*surface.bb2[i])+(morphed[surface.triC2[i]*3+1]*surface.bc2[i])
+            const p2z=(morphed[surface.triA2[i]*3+2]*surface.ba2[i])+(morphed[surface.triB2[i]*3+2]*surface.bb2[i])+(morphed[surface.triC2[i]*3+2]*surface.bc2[i])
+            tx=mix(tx,p2x,swapBlend);ty=mix(ty,p2y,swapBlend);tz=mix(tz,p2z,swapBlend)
+          }
+        }
+        if(seed>.58){
+          const orbitLift=smoothstep(.76,1,.5+.5*Math.sin(time*.00021*(.75+seed*.55)+seed*19.4))*smoothstep(.58,1,seed)*.94
+          if(orbitLift>0){
+            const ox=surface.orbitBase[o],oy=surface.orbitBase[o+1],oz=surface.orbitBase[o+2]
+            const rotX=ox*ca+oz*sa,rotZ=-ox*sa+oz*ca
+            tx=mix(tx,rotX,orbitLift)
+            ty=mix(ty,oy+.04*Math.sin(time*.0009+seed*TAU),orbitLift)
+            tz=mix(tz,rotZ,orbitLift)
+          }
+        }
+        const flutter=(st*wobble[o+2]+ct*wobble[o+1])*.01
         tx+=flutter*(seed-.5)
         ty+=flutter*(.65-seed)
-        tz+=flutter*Math.sin(seed*TAU)
+        tz+=flutter*wobble[o]
         // Scale the complete horse formation around the model's authored pivot.
         // Doing this in simulation space (rather than only in the shader) keeps
         // attraction, pointer interaction, shockwaves, bloom and trails aligned.
@@ -1831,18 +1888,18 @@ function AvailableParticleHorseSplash({locale,cameraOrbit=0}:Props){
         ay+=Math.cos(time*.0014+seed*17.0)*(.42+wander*.56)
         az+=Math.sin(time*.00125+seed*23.0)*(.72+wander*.95)
         if(pointerHot){
-          const dx=px-pointer.x,dy=py-pointer.y,dz=pz-pointer.z,dist=Math.hypot(dx,dy,dz),range=1.08*t.pointerRadius
+          const dx=px-pointer.x,dy=py-pointer.y,dz=pz-pointer.z,dist=Math.sqrt(dx*dx+dy*dy+dz*dz),range=1.08*t.pointerRadius
           if(dist<range&&dist>.0001){const f=Math.pow(1-dist/range,1.7),inv=1/dist,wind=clamp(Math.hypot(pointer.vx,pointer.vy)*.075,0,2.3);ax+=(dx*inv*(10+energy*3.5)*f+pointer.vx*(2.0+wind*4.6)*f)*t.pointerForce;ay+=(dy*inv*(10+energy*3.5)*f+pointer.vy*(2.0+wind*4.6)*f)*t.pointerForce;az+=(dz*inv*(8+energy*3.0)*f+(pointer.vx*.55-pointer.vy*.22)*(1.5+wind*3.0)*f)*t.pointerForce}
         }
         for(const wave of waves){
-          const age=(time-wave.started)/1000,r=.045+age*5.05*t.waveRadius,dx=px-wave.origin.x,dy=py-wave.origin.y,dz=pz-wave.origin.z,dist=Math.hypot(dx,dy,dz)||.001,shell=Math.abs(dist-r)
+          const age=(time-wave.started)/1000,r=.045+age*5.05*t.waveRadius,dx=px-wave.origin.x,dy=py-wave.origin.y,dz=pz-wave.origin.z,dist=Math.sqrt(dx*dx+dy*dy+dz*dz)||.001,shell=Math.abs(dist-r)
           if(shell<.105){const edge=1-shell/.105,envelope=Math.exp(-age*2.15),f=edge*edge*envelope*wave.strength*27,inv=1/dist;ax+=dx*inv*f;ay+=dy*inv*f;az+=dz*inv*f}
         }
         for(const vortex of vortices){
           const age=(time-vortex.started)/vortex.duration
           if(age>=1)continue
-          const dx=px-vortex.origin.x,dy=py-vortex.origin.y,dz=pz-vortex.origin.z,dist=Math.hypot(dx,dy,dz)
-          if(dist<1.52&&dist>.02){const life=Math.pow(Math.max(0,1-age),.58),fall=Math.pow(1-dist/1.52,1.28)*life,planar=Math.hypot(dx,dy)||.001,spin=vortex.spin*fall*24;ax+=(-dy/planar)*spin-dx*fall*9.2;ay+=(dx/planar)*spin-dy*fall*9.2;az+=-dz*fall*6.8}
+          const dx=px-vortex.origin.x,dy=py-vortex.origin.y,dz=pz-vortex.origin.z,dist=Math.sqrt(dx*dx+dy*dy+dz*dz)
+          if(dist<1.52&&dist>.02){const life=Math.pow(Math.max(0,1-age),.58),fall=Math.pow(1-dist/1.52,1.28)*life,planar=Math.sqrt(dx*dx+dy*dy)||.001,spin=vortex.spin*fall*24;ax+=(-dy/planar)*spin-dx*fall*9.2;ay+=(dx/planar)*spin-dy*fall*9.2;az+=-dz*fall*6.8}
         }
         if(px>bound&&vx>0)vx*=-bounce;else if(px<-bound&&vx<0)vx*=-bounce
         if(py>bound&&vy>0)vy*=-bounce;else if(py<-bound&&vy<0)vy*=-bounce
@@ -1857,6 +1914,12 @@ function AvailableParticleHorseSplash({locale,cameraOrbit=0}:Props){
       }
     }
 
+    // Cache time-independent sin/cos phases for the CPU integrator only.
+    let phases:Float64Array
+    const frequencies=[23.7,7.1,15.2,5.3,12.4,8.7]
+    const radius=new Float64Array(4),decay=new Float64Array(4)
+    let contactClock=0,contactLast=0
+    const vortexLife:number[]=[]
     const updatePhysics=(time:number,dt:number)=>{
       if(!surface)return 0
       const t=tuningRef.current
@@ -1870,6 +1933,15 @@ function AvailableParticleHorseSplash({locale,cameraOrbit=0}:Props){
       const pointerHot=pointer.active&&time-pointer.last<220
       const damping=Math.exp(-(reduced.matches?2.0:2.45)*t.damping*dt)
       const magnet=(reduced.matches?9.8:8.6)*t.attraction
+      const wind=pointerHot?clamp(Math.hypot(pointer.vx,pointer.vy)*.06,0,1.9):0
+      // Evaluate vortex decay once per active vortex, not once per neighbor.
+      for(let k=0;k<vortices.length;k++){
+        const v=vortices[k]
+        vortexLife[k]=Math.pow(Math.max(0,1-(time-v.started)/v.duration),.56)
+      }
+      for(let k=0;k<waves.length;k++){const age=(time-waves[k].started)*.001;radius[k]=.045+age*4.35*t.waveRadius;decay[k]=Math.exp(-age*1.95)}
+      const vortexRange=1.42*clamp(.82+t.vortexStrength*.18,.75,1.35)
+      const bound=2.18+t.spill*3.2,wall=24
       let summedSpeed=0
       let displaced=0
       let directContactAccum=0
@@ -1878,14 +1950,28 @@ function AvailableParticleHorseSplash({locale,cameraOrbit=0}:Props){
       let neighbourImpactAccum=0
       let signatureAccum=0
       let signatureWeight=0
+      const zones=engineState.resonance&&!engineState.grain&&!engineState.kinetic&&!engineState.muted&&!sim?engineState.zones:null;if(zones)zones.fill(0)
       let multiplicityAccum=0
-      for(let i=0;i<surface.count;i++){
+      if(sim){
+        const metrics=sim.step(morphed,time,dt,magnet,damping,t,pointer,pointerHot,wind,waves,vortices,vortexRange,bound)
+        ;[summedSpeed,displaced,directContactAccum,pointerContactAccum,reconvergenceAccum,neighbourImpactAccum,signatureAccum,signatureWeight]=metrics
+        multiplicityAccum=signatureWeight
+      }else {
+        const s0=Math.sin(time*.0018),c0=Math.cos(time*.0018)
+        const s1=Math.sin(time*.0032),c1=Math.cos(time*.0032)
+        const s2=Math.sin(time*.00155),c2=Math.cos(time*.00155)
+        const s3=Math.sin(time*.0026),c3=Math.cos(time*.0026)
+        const s4=Math.sin(time*.0021),c4=Math.cos(time*.0021)
+        const s5=Math.sin(time*.0035),c5=Math.cos(time*.0035)
+        for(let i=0;i<surface.count;i++){
+        const h=i*12
         const o=i*3
+        const beforeContact=zones?directContactAccum:0,beforeHit=zones?neighbourImpactAccum:0
         let px=positions[o],py=positions[o+1],pz=positions[o+2],vx=velocities[o],vy=velocities[o+1],vz=velocities[o+2]
         const seed=surface.seed[i]
         const tx=targets[o],ty=targets[o+1],tz=targets[o+2]
         const dx=tx-px,dy=ty-py,dz=tz-pz
-        const dist=Math.hypot(dx,dy,dz)||.0001
+        const dist=Math.sqrt(dx*dx+dy*dy+dz*dz)||.0001
         const inv=1/dist
         displaced+=smoothstep(.12,1.25,dist)
 
@@ -1897,14 +1983,14 @@ function AvailableParticleHorseSplash({locale,cameraOrbit=0}:Props){
         // Thermal / magnetic micro-motion around the surface; particles never look welded to it.
         const near=1-smoothstep(.03,.32,dist)
         const jitter=(.44+near*.96)*t.jitter
-        ax+=(Math.sin(time*.0018+seed*23.7)+Math.sin(time*.0032+seed*7.1)*.43)*jitter
-        ay+=(Math.cos(time*.00155+seed*15.2)+Math.sin(time*.0026+seed*5.3)*.38)*jitter*.58
-        az+=(Math.sin(time*.0021+seed*12.4)+Math.cos(time*.0035+seed*8.7)*.40)*jitter*.80
+        ax+=((s0*phases[h+1]+c0*phases[h+0])+(s1*phases[h+3]+c1*phases[h+2])*.43)*jitter
+        ay+=((c2*phases[h+5]-s2*phases[h+4])+(s3*phases[h+7]+c3*phases[h+6])*.38)*jitter*.58
+        az+=((s4*phases[h+9]+c4*phases[h+8])+(c5*phases[h+11]-s5*phases[h+10])*.40)*jitter*.80
 
         // Very weak only-when-near neighbour response: cohesion at range, repulsion when crowded.
         const li=surface.link[i]%surface.count
         if(li!==i){
-          const lo=li*3,lx=positions[lo]-px,ly=positions[lo+1]-py,lz=positions[lo+2]-pz,ld=Math.hypot(lx,ly,lz)||.001
+          const lo=li*3,lx=positions[lo]-px,ly=positions[lo+1]-py,lz=positions[lo+2]-pz,ld=Math.sqrt(lx*lx+ly*ly+lz*lz)||.001
           if(ld<.16){
             const rest=.055+seed*.035
             const nf=clamp((ld-rest)*1.5,-.12,.12)
@@ -1921,10 +2007,9 @@ function AvailableParticleHorseSplash({locale,cameraOrbit=0}:Props){
 
         // Pointer is a moving physical probe: momentum and radial pressure are transferred locally.
         if(pointerHot){
-          const qx=px-pointer.x,qy=py-pointer.y,qz=pz-pointer.z,qd=Math.hypot(qx,qy,qz),range=.94*t.pointerRadius
+          const qx=px-pointer.x,qy=py-pointer.y,qz=pz-pointer.z,qd=Math.sqrt(qx*qx+qy*qy+qz*qz),range=.94*t.pointerRadius
           if(qd<range&&qd>.0001){
             const f=Math.pow(1-qd/range,1.85),qinv=1/qd
-            const wind=clamp(Math.hypot(pointer.vx,pointer.vy)*.06,0,1.9)
             ax+=(qx*qinv*19*f+pointer.vx*2.1*f+pointer.vx*7.5*f*wind)*t.pointerForce
             ay+=(qy*qinv*19*f+pointer.vy*2.1*f+pointer.vy*7.5*f*wind)*t.pointerForce
             az+=(qz*qinv*13*f+(pointer.vx*.65-pointer.vy*.22)*3.2*f*wind)*t.pointerForce
@@ -1935,20 +2020,17 @@ function AvailableParticleHorseSplash({locale,cameraOrbit=0}:Props){
             signatureAccum+=sig*contactWeight;signatureWeight+=contactWeight;multiplicityAccum+=f*(.20+wind*.70)
           }
         }
-        for(const wave of waves){
-          const age=(time-wave.started)/1000,r=.045+age*4.35*t.waveRadius,qx=px-wave.origin.x,qy=py-wave.origin.y,qz=pz-wave.origin.z,qd=Math.hypot(qx,qy,qz)||.001,shell=Math.abs(qd-r)
-          if(shell<.12){const edge=1-shell/.12,envelope=Math.exp(-age*1.95),f=edge*edge*envelope*wave.strength*24,qinv=1/qd;ax+=qx*qinv*f;ay+=qy*qinv*f;az+=qz*qinv*f;const contactWeight=edge*envelope*wave.strength*.82;directContactAccum+=contactWeight;const sig=fract(seed*17.11+surface.group[i]*.053+wave.origin.x*.13);signatureAccum+=sig*contactWeight;signatureWeight+=contactWeight;multiplicityAccum+=edge*envelope*.62}
+        for(let k=0;k<waves.length;k++){
+          const wave=waves[k],r=radius[k],qx=px-wave.origin.x,qy=py-wave.origin.y,qz=pz-wave.origin.z,qd=Math.sqrt(qx*qx+qy*qy+qz*qz)||.001,shell=Math.abs(qd-r)
+          if(shell<.12){const edge=1-shell/.12,envelope=decay[k],f=edge*edge*envelope*wave.strength*24,qinv=1/qd;ax+=qx*qinv*f;ay+=qy*qinv*f;az+=qz*qinv*f;const contactWeight=edge*envelope*wave.strength*.82;directContactAccum+=contactWeight;const sig=fract(seed*17.11+surface.group[i]*.053+wave.origin.x*.13);signatureAccum+=sig*contactWeight;signatureWeight+=contactWeight;multiplicityAccum+=edge*envelope*.62}
         }
-        for(const vortex of vortices){
-          const age=(time-vortex.started)/vortex.duration
-          if(age>=1)continue
-          const qx=px-vortex.origin.x,qy=py-vortex.origin.y,qz=pz-vortex.origin.z,qd=Math.hypot(qx,qy,qz)
-          const vortexRange=1.42*clamp(.82+t.vortexStrength*.18,.75,1.35)
-          if(qd<vortexRange&&qd>.012){const life=Math.pow(Math.max(0,1-age),.56),fall=Math.pow(1-qd/vortexRange,1.28)*life,planar=Math.hypot(qx,qy)||.001,spin=vortex.spin*fall*31;ax+=(-qy/planar)*spin-qx*fall*12*t.vortexStrength;ay+=(qx/planar)*spin-qy*fall*12*t.vortexStrength;az+=-qz*fall*8.5*t.vortexStrength;const contactWeight=fall*.72;directContactAccum+=contactWeight;const sig=fract(seed*19.91+surface.group[i]*.043+vortex.origin.y*.17);signatureAccum+=sig*contactWeight;signatureWeight+=contactWeight;multiplicityAccum+=fall*.54}
+        for(let k=0;k<vortices.length;k++){
+          const vortex=vortices[k]
+          const qx=px-vortex.origin.x,qy=py-vortex.origin.y,qz=pz-vortex.origin.z,qd=Math.sqrt(qx*qx+qy*qy+qz*qz)
+          if(qd<vortexRange&&qd>.012){const life=vortexLife[k],fall=Math.pow(1-qd/vortexRange,1.28)*life,planar=Math.sqrt(qx*qx+qy*qy)||.001,spin=vortex.spin*fall*31;ax+=(-qy/planar)*spin-qx*fall*12*t.vortexStrength;ay+=(qx/planar)*spin-qy*fall*12*t.vortexStrength;az+=-qz*fall*8.5*t.vortexStrength;const contactWeight=fall*.72;directContactAccum+=contactWeight;const sig=fract(seed*19.91+surface.group[i]*.043+vortex.origin.y*.17);signatureAccum+=sig*contactWeight;signatureWeight+=contactWeight;multiplicityAccum+=fall*.54}
         }
 
         // Soft cube walls: bound the simulation without any force toward the horse's center.
-        const bound=2.18+t.spill*3.2,wall=24
         if(px>bound)ax-=(px-bound)*wall;else if(px<-bound)ax-=(px+bound)*wall
         if(py>bound)ay-=(py-bound)*wall;else if(py<-bound)ay-=(py+bound)*wall
         if(pz>bound)az-=(pz-bound)*wall;else if(pz<-bound)az-=(pz+bound)*wall
@@ -1959,13 +2041,18 @@ function AvailableParticleHorseSplash({locale,cameraOrbit=0}:Props){
         const returnSpeed=Math.max(0,(vx*dx+vy*dy+vz*dz)*inv-.16)
         const returnGate=smoothstep(.065,.62,dist)
         const returnWeight=clamp(returnSpeed*returnGate*.14,0,1)
+        if(zones){const side=px<-.36?0:px>.36?2:1,hit=neighbourImpactAccum-beforeHit
+          zones[side]+=(directContactAccum-beforeContact+returnWeight*.55+hit*8)/surface.count
+          zones[3+side]+=hit/surface.count}
         reconvergenceAccum+=returnWeight
         if(returnWeight>.0001){const sig=fract(seed*23.47+surface.group[i]*.061+dist*.17);signatureAccum+=sig*returnWeight;signatureWeight+=returnWeight;multiplicityAccum+=returnWeight*1.45}
         px+=vx*dt;py+=vy*dt;pz+=vz*dt
         positions[o]=px;positions[o+1]=py;positions[o+2]=pz
         velocities[o]=vx;velocities[o+1]=vy;velocities[o+2]=vz
-        summedSpeed+=Math.hypot(vx,vy,vz)
+        summedSpeed+=Math.sqrt(vx*vx+vy*vy+vz*vz)
       }
+      }
+      if(!sim&&engineState.grain&&!engineState.muted&&engineState.audioCtx){contactClock+=dt;if(contactClock-contactLast>=.025){measure(positions,3,contactClock);contactLast=contactClock}}
       const normalizedKinetic=surface.count?summedSpeed/surface.count:0
       const displacement=surface.count?displaced/surface.count:0
       const directContact=surface.count?clamp((directContactAccum/surface.count)*18,0,1):0
@@ -1973,6 +2060,14 @@ function AvailableParticleHorseSplash({locale,cameraOrbit=0}:Props){
       const reconvergence=surface.count?clamp((reconvergenceAccum/surface.count)*24,0,1):0
       const neighbourImpact=surface.count?clamp((neighbourImpactAccum/surface.count)*68,0,1):0
       // Keep a visual/general turbulence meter, but expose separate acoustic meters below.
+      if(engineState.kinetic){
+        const w=waves[waves.length-1],v=vortices[vortices.length-1],age=v?clamp((time-v.started)/v.duration,0,1):1
+        const wa=w?Math.max(0,(time-w.started)/1000):10
+        const wave=w?Math.exp(-wa*3.8)*(.4+.6*directContact)*Math.min(1,w.strength/4):0
+        const spin=v?Math.pow(1-age,.56)*(.37+.63*directContact)*Math.min(1,Math.abs(v.spin)/1.42):0
+        const origin=wave>spin?w?.origin:v?.origin
+        engineState.field={wave,spin,rotation:v?v.spin*(time-v.started)*.009*(1-age*.37):0,center:clamp((origin?.x??pointer.x)*.67,-1,1),returning:reconvergence,hit:neighbourImpact,touch:pointerContact,speed:Math.min(1,normalizedKinetic)}
+      }
       const measuredContact=clamp(directContact*.58+reconvergence*.88+neighbourImpact*1.10,0,1)
       contactTurbulence+=(measuredContact-contactTurbulence)*(measuredContact>contactTurbulence?.30:.042)
       // Motion meter deliberately includes ordinary animated travel instead of subtracting a
@@ -2069,7 +2164,7 @@ function AvailableParticleHorseSplash({locale,cameraOrbit=0}:Props){
       // particle frame until this frame uploads its new positions. Reuse that GPU data
       // directly instead of allocating a history texture or running a full-screen blur.
       if(hasPreviousParticleFrame&&!reduced.matches&&!liteRender&&t.motionBlurStrength>.004&&effectCount>0){
-        bind(positionBuffer,posLoc,3)
+        bind(sim?.previous??positionBuffer,posLoc,3)
         const motionEnergy=clamp(.42+kineticEnergy*.30+contactTurbulence*.55,.35,1)
         gl.uniform1f(uniforms.renderMode,2)
         gl.uniform1f(uniforms.opacity,t.motionBlurStrength*(dark?.46:.34)*motionEnergy)
@@ -2077,9 +2172,8 @@ function AvailableParticleHorseSplash({locale,cameraOrbit=0}:Props){
         gl.drawArrays(gl.POINTS,0,effectCount)
       }
 
-      gl.bindBuffer(gl.ARRAY_BUFFER,positionBuffer)
-      gl.bufferData(gl.ARRAY_BUFFER,positions,gl.DYNAMIC_DRAW)
-      bind(positionBuffer,posLoc,3)
+      if(!sim){gl.bindBuffer(gl.ARRAY_BUFFER,positionBuffer);gl.bufferData(gl.ARRAY_BUFFER,positions,gl.DYNAMIC_DRAW)}
+      bind(sim?.current??positionBuffer,posLoc,3)
       hasPreviousParticleFrame=true
 
       // Optical bloom is a real separate image-space layer: extract only emissive
@@ -2094,7 +2188,7 @@ function AvailableParticleHorseSplash({locale,cameraOrbit=0}:Props){
         gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE)
         gl.clear(gl.COLOR_BUFFER_BIT)
         gl.useProgram(program)
-        bind(positionBuffer,posLoc,3);bind(seedBuffer,seedLoc,1);bind(scaleBuffer,scaleLoc,1)
+        bind(sim?.current??positionBuffer,posLoc,3);bind(seedBuffer,seedLoc,1);bind(scaleBuffer,scaleLoc,1)
         gl.uniform1f(uniforms.renderMode,1)
         gl.uniform1f(uniforms.opacity,1)
         const bloomSourcePoint=Math.max(1.35,(dark?4.25:4.70)*dpr*particleScale*t.coreSize*bloomScale)
@@ -2104,7 +2198,7 @@ function AvailableParticleHorseSplash({locale,cameraOrbit=0}:Props){
         gl.disable(gl.BLEND)
         gl.useProgram(bloomProgram)
         gl.bindBuffer(gl.ARRAY_BUFFER,bloomQuadBuffer);gl.enableVertexAttribArray(bloomPosLoc);gl.vertexAttribPointer(bloomPosLoc,2,gl.FLOAT,false,0,0)
-        gl.activeTexture(gl.TEXTURE0);gl.uniform1i(bloomUniforms.texture,0);gl.uniform1f(bloomUniforms.composite,0);gl.uniform1f(bloomUniforms.intensity,1)
+        gl.activeTexture(gl.TEXTURE0);gl.uniform1i(bloomUniforms.texture,0);gl.uniform1f(bloomUniforms.composite,0)
         const blurRadius=.48+t.fineBloomRadius*.76
         gl.bindFramebuffer(gl.FRAMEBUFFER,bloomFramebufferB);gl.bindTexture(gl.TEXTURE_2D,bloomTextureA);gl.uniform2f(bloomUniforms.direction,blurRadius/Math.max(1,bloomWidth),0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
         gl.bindFramebuffer(gl.FRAMEBUFFER,bloomFramebufferA);gl.bindTexture(gl.TEXTURE_2D,bloomTextureB);gl.uniform2f(bloomUniforms.direction,0,blurRadius/Math.max(1,bloomHeight));gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
@@ -2112,7 +2206,7 @@ function AvailableParticleHorseSplash({locale,cameraOrbit=0}:Props){
 
         gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height)
         gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,dark?gl.ONE:gl.ONE_MINUS_SRC_ALPHA)
-        bind(positionBuffer,posLoc,3);bind(seedBuffer,seedLoc,1);bind(scaleBuffer,scaleLoc,1)
+        bind(sim?.current??positionBuffer,posLoc,3);bind(seedBuffer,seedLoc,1);bind(scaleBuffer,scaleLoc,1)
       }
 
       gl.uniform1f(uniforms.renderMode,0)
@@ -2143,35 +2237,60 @@ function AvailableParticleHorseSplash({locale,cameraOrbit=0}:Props){
         gl.useProgram(bloomProgram)
         gl.bindBuffer(gl.ARRAY_BUFFER,bloomQuadBuffer);gl.enableVertexAttribArray(bloomPosLoc);gl.vertexAttribPointer(bloomPosLoc,2,gl.FLOAT,false,0,0)
         gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,bloomTextureA)
-        gl.uniform1i(bloomUniforms.texture,0);gl.uniform2f(bloomUniforms.direction,0,0);gl.uniform1f(bloomUniforms.composite,1)
+        gl.uniform1f(bloomUniforms.composite,1)
         gl.uniform1f(bloomUniforms.intensity,t.fineBloomStrength*(dark?.56:.44))
         gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
 
         const wideRadius=1.10+t.fineBloomRadius*1.28
-        gl.disable(gl.BLEND);gl.uniform1f(bloomUniforms.composite,0);gl.uniform1f(bloomUniforms.intensity,1)
+        gl.disable(gl.BLEND);gl.uniform1f(bloomUniforms.composite,0)
         gl.bindFramebuffer(gl.FRAMEBUFFER,bloomFramebufferB);gl.viewport(0,0,bloomWidth,bloomHeight);gl.bindTexture(gl.TEXTURE_2D,bloomTextureA);gl.uniform2f(bloomUniforms.direction,wideRadius/Math.max(1,bloomWidth),0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
         gl.bindFramebuffer(gl.FRAMEBUFFER,bloomFramebufferA);gl.bindTexture(gl.TEXTURE_2D,bloomTextureB);gl.uniform2f(bloomUniforms.direction,0,wideRadius/Math.max(1,bloomHeight));gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
 
         gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE)
-        gl.bindTexture(gl.TEXTURE_2D,bloomTextureA);gl.uniform2f(bloomUniforms.direction,0,0);gl.uniform1f(bloomUniforms.composite,1)
+        gl.bindTexture(gl.TEXTURE_2D,bloomTextureA);gl.uniform1f(bloomUniforms.composite,1)
         gl.uniform1f(bloomUniforms.intensity,t.fineBloomStrength*(dark?.34:.27))
         gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
       }
     }
 
+    // Compare real frame intervals, not GL command submission. Warm up each path.
+    let testing=!!engineState.autoMode&&'createVertexArray' in gl, warmup=12,previous=0,cpuScore=0
+    const periods:number[]=[]
+    const enableGPU=()=>{
+      if(!surface||!('createVertexArray' in gl))return false
+      try{
+        sim=simulation(gl,positions,surface,morphed,velocities)
+        engineState.backend='GPU hybrid';hasPreviousParticleFrame=false;return true
+      }catch{engineState.failure='GPU unavailable · CPU fallback';return false}
+    }
+    const calibrate=(now:number)=>{
+      const interval=now-previous;previous=now
+      if(warmup>0){warmup--;return}
+      if(interval<=0)return
+      periods.push(Math.min(interval,300));if(periods.length<24)return
+      periods.sort((a,b)=>a-b);const score=periods[12]*.7+periods[21]*.3
+      periods.length=0;warmup=10
+      if(!sim){cpuScore=score;testing=enableGPU();engineState.backend=testing?'Testing GPU':'CPU';return}
+      testing=false
+      if(score>cpuScore*1.12){
+        sim.restore(positions,velocities);sim.dispose();sim=null;hasPreviousParticleFrame=false;engineState.backend='Auto · CPU'
+      }else {engineState.backend='Auto · GPU';phases=new Float64Array(0)}
+      engineState.trial=[cpuScore,score]
+    }
     const render=(now:number)=>{
       frame=0
       if(disposed||!visible||!pageVisible)return
       const dt=Math.min(.033,Math.max(.001,(now-lastFrame)/1000))
-      lastFrame=now
       if(modelReady&&surface){
+        if(testing)calibrate(now)
         const pointerStale=now-pointer.last>2500
         const idle=pointerStale&&!pointer.active
         if(idle&&drawRatio>=1){
           idleCapFrames=Math.min(idleCapFrames+1,600)
         } else idleCapFrames=0
         // 33.4ms floor while idle (≈30fps); full rate the moment anything moves.
-        if(idleCapFrames>12&&now-lastDrawTime<33.4){frame=requestAnimationFrame(render);return}
+        if(!testing&&idleCapFrames>12&&now-lastDrawTime<1000/30-1){frame=requestAnimationFrame(render);return}
+        lastFrame=now
         const animationTime=reduced.matches?0.37:(now*.001)
         // Morph cache: weights only move with animationTime. Sub-5ms steps are
         // invisible even at 60fps, and reduced-motion is a single evaluation.
@@ -2180,7 +2299,7 @@ function AvailableParticleHorseSplash({locale,cameraOrbit=0}:Props){
           morphVertices(base,morphs,weights,morphed)
           lastMorphTime=animationTime
         }
-        sampleTargets(now)
+        if(!sim)sampleTargets(now)
         kineticEnergy=updatePhysics(now,dt)
         const manualYaw=cameraOrbitRef.current*1.15
         const autoYaw=reduced.matches?0:(Math.sin(now*.00018)*.05)
@@ -2193,19 +2312,13 @@ function AvailableParticleHorseSplash({locale,cameraOrbit=0}:Props){
         const orbitLevel=clamp(kineticEnergy*.22+contactTurbulence*.18+vortices.length*.18,0,1)
         lastDrawTime=now
         draw(now,dt)
-        audio.step(clamp(particleMotionActivity,0,1),clamp(userInteractionActivity,0,1),clamp(orbitLevel,0,1),contactSignature,contactMultiplicity,clamp(pointerContactActivity,0,1),pointerPosition,pointerSpeed)
-        if(dt>.026)slowFrames++
-        else {slowFrames=Math.max(0,slowFrames-2);fastFrames++}
-        // R32 hysteresis ladder: degrade fast under sustained pressure, then
-        // recover gradually so a single stall never permanently halves quality.
-        if(slowFrames>40&&drawRatio>.72){drawRatio=.70;slowFrames=0;fastFrames=0}
-        else if(slowFrames>90&&drawRatio>.55){drawRatio=.55;bloomAllowed=false;slowFrames=0;fastFrames=0}
-        if(drawRatio<1&&fastFrames>600){drawRatio=Math.min(1,drawRatio+.15);bloomAllowed=qualityTier!=="lite";fastFrames=0}
+        const ta=performance.now();if(!engineState.muted)audio.step(clamp(particleMotionActivity,0,1),clamp(userInteractionActivity,0,1),clamp(orbitLevel,0,1),contactSignature,contactMultiplicity,clamp(pointerContactActivity,0,1),pointerPosition,pointerSpeed)
+        engineState.audioTime+=(performance.now()-ta-engineState.audioTime)*.08
       }
       frame=requestAnimationFrame(render)
     }
 
-    void fetchHorseModel(abort.signal).then(model=>{
+    void fetchHorseModel(abort.signal).then(async model=>{
       if(disposed)return
       const transformed=buildTransforms(model)
       base=transformed.base
@@ -2214,7 +2327,8 @@ function AvailableParticleHorseSplash({locale,cameraOrbit=0}:Props){
       weights=new Float32Array(model.morphs.length)
       animation=model.animation
       defaults=model.weightsDefault
-      surface=buildSurface(base,model.indices,particleCount,groupCount)
+      surface=await prepare(base,model.indices,particleCount,groupCount,abort.signal)
+      if(disposed)return
       morphed.set(base)
       sampleTargets(performance.now())
       for(let i=0;i<surface.count;i++){
@@ -2228,6 +2342,13 @@ function AvailableParticleHorseSplash({locale,cameraOrbit=0}:Props){
       gl.bufferData(gl.ARRAY_BUFFER,surface.seed,gl.STATIC_DRAW)
       gl.bindBuffer(gl.ARRAY_BUFFER,scaleBuffer)
       gl.bufferData(gl.ARRAY_BUFFER,surface.scale,gl.STATIC_DRAW)
+      if(testing)engineState.backend='Testing CPU'
+      else if(engineState.useGPU)enableGPU()
+      if(!sim){phases=new Float64Array(particleCount*12)
+        for(let i=0;i<particleCount;i++)for(let k=0;k<6;k++){
+          const a=surface.seed[i]*frequencies[k],o=12*i+2*k
+          phases[o]=Math.sin(a);phases[o+1]=Math.cos(a)
+        }}
       modelReady=true
       setStatus("ready")
       if(!frame&&visible&&pageVisible){lastFrame=performance.now();frame=requestAnimationFrame(render)}
@@ -2254,7 +2375,7 @@ function AvailableParticleHorseSplash({locale,cameraOrbit=0}:Props){
       eventSurface.removeEventListener("pointerleave",leave)
       eventSurface.removeEventListener("contextmenu",context)
       if(audioRef.current===audio)audioRef.current=null
-      gl.deleteBuffer(positionBuffer)
+      sim?.dispose();gl.deleteBuffer(positionBuffer)
       gl.deleteBuffer(seedBuffer)
       gl.deleteBuffer(scaleBuffer)
       gl.deleteBuffer(dustPositionBuffer)
