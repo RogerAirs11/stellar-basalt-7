@@ -64,13 +64,13 @@ function Directory() {
         ))}
       </div>
       <Card className="p-3">
-        <PanelHeader phase="services" icon={<Heart />} title={tx('Stallions at stud', 'نریان‌های آماده جفت‌گیری')} sub={tx('Only passport-reviewed stallions with no open conflict', 'فقط نریان‌های با پاسپورت بررسی‌شده و بدون تعارض')} />
+        <PanelHeader phase="services" icon={<Heart />} title={tx('Stallions at stud', 'سیلمی‌های آماده کشش')} sub={tx('Only passport-reviewed stallions with no open conflict', 'فقط سیلمی‌های با پاسپورت بررسی‌شده و بدون تعارض')} />
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {studs.map((h) => (
             <div key={h.id} className="flex items-center gap-2.5 rounded-xl border border-line bg-surface-2/50 p-2">
               <Img src={px(h.photo, 100, 100)} alt="" pos={h.pos} className="h-12 w-12 shrink-0 rounded-xl" />
               <div className="min-w-0 flex-1 leading-tight"><a href={`#/horses/${h.id}`} className="block truncate text-[13px] font-bold hover:text-fg-sky-700">{tr(h.name)}</a><div className="truncate text-[11px] text-fg-navy-500">{tr(h.breed)} · {tr(COLOUR_L[h.colour])}</div><div className="mt-0.5 flex items-center gap-1.5"><TrustBadge level={primaryTrust(h)} compact />{h.dna && <TrustBadge level="dna" compact />}<span className="text-[11px] font-bold text-fg-teal-700">{n(20 + (hash(h.id) % 60))}M</span></div></div>
-              <button onClick={() => { setS(h.id); go('/breeding'); }} title={tx('Check a mating', 'بررسی جفت‌گیری')} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-fuchsia-100 text-fg-fuchsia-700 transition hover:bg-fuchsia-600 hover:text-white"><Heart className="h-4 w-4" /></button>
+              <button onClick={() => { setS(h.id); go('/breeding'); }} title={tx('Check a mating', 'بررسی کشش')} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-fuchsia-100 text-fg-fuchsia-700 transition hover:bg-fuchsia-600 hover:text-white"><Heart className="h-4 w-4" /></button>
             </div>
           ))}
         </div>
@@ -125,7 +125,7 @@ function LiveMarket() {
                     <span className="text-[13px] text-fg-navy-500">{tx('Price on request', 'قیمت با تماس')}</span>
                   )}
                 </div></div>
-                <div className="text-end text-[11px] text-fg-navy-500">{l.city && <div className="flex items-center gap-1"><MapPin className="h-3 w-3" />{l.city}</div>}{l.starts != null && l.starts > 0 && <div>{n(l.starts)} {tx('competition starts', 'شروع مسابقه')}</div>}{l.listedAt && <div>{date(l.listedAt, 'short')}</div>}</div>
+                <div className="text-end text-[11px] text-fg-navy-500">{l.city && <div className="flex items-center gap-1"><MapPin className="h-3 w-3" />{l.city}</div>}{l.starts != null && l.starts > 0 && <div>{n(l.starts)} {tx('competition starts', 'استارت مسابقه')}</div>}{l.listedAt && <div>{date(l.listedAt, 'short')}</div>}</div>
               </div>
             </a>
           ))}

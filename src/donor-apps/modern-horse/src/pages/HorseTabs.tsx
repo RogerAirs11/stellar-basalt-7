@@ -41,7 +41,7 @@ export function OffspringTab({ horse }: { horse: Horse }) {
   const reps = useMemo(() => reproductionOf(horse), [horse]);
   const twins = reps.filter((r) => r.outcome === 'twins').length;
   const ets = reps.filter((r) => r.method === 'et').length;
-  const MET = { natural: tx('Natural cover', 'جفت‌گیری طبیعی'), ai: tx('Artificial insemination', 'تلقیح مصنوعی'), et: tx('Embryo transfer', 'انتقال جنین') };
+  const MET = { natural: tx('Natural cover', 'کشش طبیعی'), ai: tx('Artificial insemination', 'تلقیح مصنوعی'), et: tx('Embryo transfer', 'انتقال جنین') };
   const OUT = { live: ['green', tx('Live foal', 'کره زنده')], twins: ['amber', tx('Twins', 'دوقلو')], pregnant: ['sky', tx('In foal', 'آبستن')], open: ['slate', tx('Not in foal', 'غیر آبستن')] } as const;
 
   if (horse.gender === 'gelding') return <Empty icon={<Baby />} title={tx('No breeding records', 'سابقه تولیدمثل وجود ندارد')} sub={tx('Geldings cannot be used for breeding, so no reproduction records are kept.', 'اسب‌های اخته برای تولیدمثل استفاده نمی‌شوند و سابقه‌ای ثبت نمی‌شود.')} />;
@@ -49,18 +49,18 @@ export function OffspringTab({ horse }: { horse: Horse }) {
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Kpi phase="breeding" icon={<Baby />} label={tx('Registered offspring', 'نتاج ثبت‌شده')} value={n(kids.length)} />
-        <Kpi phase="breeding" icon={<Dna />} label={horse.gender === 'mare' ? tx('Foalings', 'زایش‌ها') : tx('Coverings', 'جفت‌گیری‌ها')} value={n(reps.length)} />
+        <Kpi phase="breeding" icon={<Dna />} label={horse.gender === 'mare' ? tx('Foalings', 'زایش‌ها') : tx('Coverings', 'کشش‌ها')} value={n(reps.length)} />
         <Kpi phase="breeding" icon={<FlaskConical />} label={tx('Embryo transfers', 'انتقال جنین')} value={n(ets)} />
         <Kpi phase="breeding" icon={<AlertTriangle />} label={tx('Twin births flagged', 'دوقلوزایی علامت‌دار')} value={n(twins)} hint={tx('Reviewed per breed rules', 'مطابق قوانین نژاد')} />
       </div>
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <Card className="min-w-0 p-3">
-          <PanelHeader phase="breeding" icon={<Dna />} title={tx('Reproduction records', 'سوابق تولیدمثل')} sub={horse.gender === 'mare' ? tx('Mare: covering → foaling', 'مادیان: جفت‌گیری ← زایش') : tx('Stallion: coverings and resulting foals', 'نریان: جفت‌گیری‌ها و کره‌ها')}
+          <PanelHeader phase="breeding" icon={<Dna />} title={tx('Reproduction records', 'سوابق تولیدمثل')} sub={horse.gender === 'mare' ? tx('Mare: covering → foaling', 'مادیان: کشش ← زایش') : tx('Stallion: coverings and resulting foals', 'سیلمی: کشش‌ها و کره‌ها')}
             action={can('register') && <button onClick={() => setAdding((a) => !a)} className="inline-flex items-center gap-1 rounded-lg bg-fuchsia-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-fuchsia-700"><Plus className="h-3.5 w-3.5" />{tx('Add record', 'افزودن سابقه')}</button>} />
           {adding && (
             <div className="mb-3 grid animate-enter gap-3 rounded-xl bg-surface-2 p-2.5 sm:grid-cols-4">
-              <input type="date" className={inputCls} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} aria-label={tx('Covering date', 'تاریخ جفت‌گیری')} />
-              <input className={inputCls} placeholder={horse.gender === 'mare' ? tx('Stallion', 'نریان') : tx('Mare', 'مادیان')} value={f.partner} onChange={(e) => setF({ ...f, partner: e.target.value })} />
+              <input type="date" className={inputCls} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} aria-label={tx('Covering date', 'تاریخ کشش')} />
+              <input className={inputCls} placeholder={horse.gender === 'mare' ? tx('Stallion', 'سیلمی') : tx('Mare', 'مادیان')} value={f.partner} onChange={(e) => setF({ ...f, partner: e.target.value })} />
               <Select label="method" value={f.method} onChange={(v) => setF({ ...f, method: v })} options={[{ v: 'natural', l: MET.natural }, { v: 'ai', l: MET.ai }, { v: 'et', l: MET.et }]} />
               <button onClick={() => { if (f.date) { setExtra((e) => [{ ...f }, ...e]); setAdding(false); setF({ date: '', partner: '', method: 'natural' }); say(tx('Record added — pending review', 'سابقه افزوده شد — در انتظار بررسی')); } }} className="rounded-xl bg-fuchsia-600 text-sm font-semibold text-white hover:bg-fuchsia-700">{tx('Save', 'ذخیره')}</button>
             </div>
@@ -68,7 +68,7 @@ export function OffspringTab({ horse }: { horse: Horse }) {
           {reps.length + extra.length ? (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-[13px]">
-                <thead><tr className="text-[10px] uppercase tracking-wider text-fg-navy-500"><th className="pb-2 text-start font-semibold">{tx('Covered', 'جفت‌گیری')}</th><th className="pb-2 text-start font-semibold">{horse.gender === 'mare' ? tx('Stallion', 'نریان') : tx('Mare', 'مادیان')}</th><th className="pb-2 text-start font-semibold">{tx('Method', 'روش')}</th><th className="pb-2 text-start font-semibold">{tx('Foaling', 'زایش')}</th><th className="pb-2 text-end font-semibold">{tx('Outcome', 'نتیجه')}</th></tr></thead>
+                <thead><tr className="text-[10px] uppercase tracking-wider text-fg-navy-500"><th className="pb-2 text-start font-semibold">{tx('Covered', 'تاریخ کشش')}</th><th className="pb-2 text-start font-semibold">{horse.gender === 'mare' ? tx('Stallion', 'سیلمی') : tx('Mare', 'مادیان')}</th><th className="pb-2 text-start font-semibold">{tx('Method', 'روش')}</th><th className="pb-2 text-start font-semibold">{tx('Foaling', 'زایش')}</th><th className="pb-2 text-end font-semibold">{tx('Outcome', 'نتیجه')}</th></tr></thead>
                 <tbody>
                   {extra.map((r, i) => <tr key={'x' + i} className="border-t border-line bg-amber-50/60"><td className="py-2">{date(r.date)}</td><td>{r.partner || '—'}</td><td>{MET[r.method as 'natural']}</td><td>—</td><td className="text-end"><Pill tone="amber">{tx('Pending review', 'در انتظار بررسی')}</Pill></td></tr>)}
                   {reps.map((r, i) => (
@@ -409,7 +409,7 @@ export function HistoryTab({ horse }: { horse: Horse }) {
             <dl className="space-y-1.5 text-[13px]">
               {([[tx('National ID', 'شناسه ملی'), horse.regId], [tx('Microchip', 'میکروچیپ'), ids.chip], [tx('Passport', 'پاسپورت'), ids.passport], [tx('Studbook', 'تبارنامه'), ids.studbook], [tx('UELN', 'UELN'), ids.ueln], ...(ids.fei ? [[tx('FEI', 'FEI'), ids.fei]] : [])] as [string, string][]).map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-fg-navy-500">{k}</dt><dd className="font-mono text-xs font-semibold" dir="ltr">{v}</dd></div>)}
             </dl>
-            <p className="mt-2 text-[11px] text-fg-navy-500">{tx('Identifiers are stored separately and linked to one horse — never assumed to be the same thing.', 'شناسه‌ها جداگانه ذخیره و به یک اسب پیوند می‌شوند؛ هرگز یکسان فرض نمی‌شوند.')} {st.s !== 'alive' && <b className="text-fg-red-600">{st.s === 'deceased' ? tx('Record marked deceased.', 'رکورد فوت‌شده.') : tx('Record marked missing.', 'رکورد مفقود.')}</b>}</p>
+            <p className="mt-2 text-[11px] text-fg-navy-500">{tx('Identifiers are stored separately and linked to one horse — never assumed to be the same thing.', 'شناسه‌ها جداگانه ذخیره و به یک اسب پیوند می‌شوند؛ هرگز یکسان فرض نمی‌شوند.')} {st.s !== 'alive' && <b className="text-fg-red-600">{st.s === 'deceased' ? tx('Record marked deceased.', 'رکورد تلف‌شده.') : tx('Record marked missing.', 'رکورد مفقود.')}</b>}</p>
           </Card>
           <Card className="p-3">
             <PanelHeader phase="registry" icon={<UsersRound />} title={tx('Data sources', 'منابع داده')} sub={tx('Raw values from every source are retained', 'مقادیر خام هر منبع نگهداری می‌شود')} />

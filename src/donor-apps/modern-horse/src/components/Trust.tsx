@@ -221,7 +221,7 @@ export function ExactLookup() {
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
           <div className="absolute end-0 top-full z-40 mt-2 w-[min(360px,92vw)] animate-enter rounded-2xl border border-line bg-surface p-3 shadow-2xl shadow-black/25 max-sm:fixed max-sm:start-2 max-sm:end-2 max-sm:top-2 max-sm:z-50 max-sm:mt-0 max-sm:w-auto max-sm:max-h-[80dvh] max-sm:overflow-y-auto">
             <div className="text-[13px] font-bold">{tx('Which horse owns this identifier?', 'این شناسه به کدام اسب تعلق دارد؟')}</div>
-            <p className="mt-0.5 text-[11px] leading-snug text-fg-navy-500">{tx('Chip, passport, life, UELN or register number. Exact match only — Persian and Arabic digits are normalised.', 'میکروچیپ، پاسپورت، شماره عمر، UELN یا شماره ثبت. فقط تطبیق دقیق — ارقام فارسی و عربی یکسان‌سازی می‌شود.')}</p>
+            <p className="mt-0.5 text-[11px] leading-snug text-fg-navy-500">{tx('Chip, passport, life, UELN or register number. Exact match only — Persian and Arabic digits are normalised.', 'میکروچیپ، پاسپورت، شماره شناسایی مادام‌العمر، UELN یا شماره ثبت. فقط تطبیق دقیق — ارقام فارسی و عربی یکسان‌سازی می‌شود.')}</p>
             <form onSubmit={(e) => { e.preventDefault(); run(); }} className="mt-2 flex gap-1.5">
               <input autoFocus dir="ltr" value={q} onChange={(e) => setQ(e.target.value)} className={cn(inputCls, 'font-mono')} placeholder="981020000123456" aria-label={tx('Identifier', 'شناسه')} />
               <button className="rounded-xl bg-sky-600 px-3 text-sm font-semibold text-white hover:bg-sky-700">{tx('Look up', 'جستجو')}</button>

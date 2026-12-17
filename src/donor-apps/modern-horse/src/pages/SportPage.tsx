@@ -237,7 +237,7 @@ function EntryChecker({ ev }: { ev: CalEvent }) {
   const checks: [boolean, string][] = [
     [h.verified.federation, tx('Registered with the federation', 'ثبت‌شده در فدراسیون')], [h.verified.passport, tx('Passport reviewed', 'پاسپورت بررسی شده')],
     [days <= 180, tx(`Vaccination valid on event day (${n(days)} days since last)`, `واکسن در روز مسابقه معتبر (${n(days)} روز از آخرین)`)], [ageOf(h) >= ev.minAge, tx(`Horse age ${n(ageText(h))} ≥ minimum ${n(ev.minAge)}`, `سن اسب ${n(ageText(h))} ≥ حداقل ${n(ev.minAge)}`)],
-    [statusOf(h).s === 'alive', tx('Horse record is active (not deceased / missing)', 'رکورد اسب فعال است (نه فوت‌شده / مفقود)')], [!conflictOf(h), tx('No open conflict or duplicate flag', 'پرچم تعارض یا تکراری باز وجود ندارد')],
+    [statusOf(h).s === 'alive', tx('Horse record is active (not deceased / missing)', 'رکورد اسب فعال است (نه تلف‌شده / مفقود)')], [!conflictOf(h), tx('No open conflict or duplicate flag', 'پرچم تعارض یا تکراری باز وجود ندارد')],
     [!(ev.level === 'international' && rider.level.en.startsWith('Junior')), tx('Rider licence level is sufficient', 'سطح مجوز سوارکار کافی است')],
   ];
   const ok = checks.every((c) => c[0]);

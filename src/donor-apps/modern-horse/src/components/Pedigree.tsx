@@ -169,7 +169,7 @@ export function Pedigree({ horse, depth: d0 = 4, compact = false, controls = fal
               <Meta k={tx('Foaled', 'متولد')} v={n(String(selNode.year ?? ''))} />
               <Meta k={tx('Colour', 'رنگ')} v={selNode.colour ? tr(COLOUR_L[selNode.colour]) : '—'} dot={selNode.colour ? COLOUR_HEX[selNode.colour] : undefined} />
               <Meta k={tx('Generation', 'نسل')} v={n(selNode.gen)} />
-              {repeats.get(selNode.key) ? <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-100 px-2.5 py-1 font-semibold text-fg-gold-700 ring-1 ring-gold-300"><Link2 className="h-3 w-3" />{tx(`Linebred · ${repeats.get(selNode.key)}×`, `خط‌پرورشی · ${n(repeats.get(selNode.key)!)} بار`)}</span> : null}
+              {repeats.get(selNode.key) ? <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-100 px-2.5 py-1 font-semibold text-fg-gold-700 ring-1 ring-gold-300"><Link2 className="h-3 w-3" />{tx(`Linebred · ${repeats.get(selNode.key)}×`, `تکرار نیا · ${n(repeats.get(selNode.key)!)} بار`)}</span> : null}
             </>
           ) : (
             <span className="flex items-center gap-2 text-fg-navy-500"><Sparkles className="h-3.5 w-3.5 text-fg-gold-500" />{tx('Hover to trace a bloodline · click an ancestor for details', 'برای ردیابی خط خونی نشانگر ببرید · برای جزئیات کلیک کنید')}</span>
@@ -177,13 +177,13 @@ export function Pedigree({ horse, depth: d0 = 4, compact = false, controls = fal
           <span className="ms-auto flex flex-wrap items-center gap-3.5 text-fg-navy-600">
             {mode === 'line' ? (
               <>
-                <Leg c={MALE} l={tx('Sire / male', 'پدر / نر')} />
-                <Leg c={FEMALE} l={tx('Dam / female', 'مادر / ماده')} />
+                <Leg c={MALE} l={tx('Sire / male', 'پدر (سیلمی)')} />
+                <Leg c={FEMALE} l={tx('Dam / female', 'مادر (مادیان)')} />
               </>
             ) : (
               (['grey', 'bay', 'chestnut', 'black'] as Colour[]).map((c) => <Leg key={c} c={COLOUR_HEX[c]} l={tr(COLOUR_L[c])} />)
             )}
-            <span className="flex items-center gap-1.5 font-semibold text-fg-gold-700"><span className="grid h-4 w-4 place-items-center rounded-full bg-gold-500 text-white"><Link2 className="h-2.5 w-2.5" /></span>{tx(`Linebred in view (${repeats.size})`, `خط‌پرورشی در نما (${n(repeats.size)})`)}</span>
+            <span className="flex items-center gap-1.5 font-semibold text-fg-gold-700"><span className="grid h-4 w-4 place-items-center rounded-full bg-gold-500 text-white"><Link2 className="h-2.5 w-2.5" /></span>{tx(`Linebred in view (${repeats.size})`, `تکرار نیا در نما (${n(repeats.size)})`)}</span>
           </span>
         </div>
       )}
@@ -570,7 +570,7 @@ function MiniTree({ horse, orient = 'h', maxDepth = 3 }: { horse: Horse; orient?
               >
                 <span className={cn('block break-words', weight)}>{labels[k]}</span>
                 {sub && !unknown && nd.year != null && <span className="block text-fg-navy-500" style={{ fontSize: Math.max(8, f - 1.5) }}>{n(String(nd.year))}</span>}
-                {rep && <span className="absolute end-1 top-1 h-1.5 w-1.5 rounded-full bg-od-gold-400" title={tx('Linebred ancestor', 'نیای خط‌پرورشی')} />}
+                {rep && <span className="absolute end-1 top-1 h-1.5 w-1.5 rounded-full bg-od-gold-400" title={tx('Linebred ancestor', 'نیای تکراری (هم‌تباری)')} />}
               </button>
             );
           })}
@@ -663,7 +663,7 @@ function StairPedigree({ horse, maxDepth = 3 }: { horse: Horse; maxDepth?: numbe
               <>
                 <span className="min-w-0 flex-1 break-words font-semibold leading-[1.12]">{label}</span>
                 {!unknown && nd.year != null && <span className={cn('shrink-0 tabular-nums', nd.isRoot ? 'text-od-gold-200' : 'text-fg-navy-500')} style={{ fontSize: Math.max(8.5, f - 1.5) }}>{n(String(nd.year))}</span>}
-                {rep && <span className="absolute end-1 top-1 h-1.5 w-1.5 rounded-full bg-od-gold-400" title={tx('Linebred ancestor', 'نیای خط‌پرورشی')} />}
+                {rep && <span className="absolute end-1 top-1 h-1.5 w-1.5 rounded-full bg-od-gold-400" title={tx('Linebred ancestor', 'نیای تکراری (هم‌تباری)')} />}
               </>
             );
             if (nd.isRoot)

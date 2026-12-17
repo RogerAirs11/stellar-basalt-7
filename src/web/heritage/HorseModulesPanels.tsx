@@ -92,10 +92,10 @@ export function HorseCompetitionPanel({ horseId, navigate, platform }: { horseId
       <div>
         <span className="h-mod-kicker">{L("COMPETITION RECORD", "سوابق مسابقات")}</span>
         <h2>{L("Competition history", "تاریخچه مسابقات")}</h2>
-        <p>{L("Registered starts, placements and riders for this horse.", "شروع‌های ثبت‌شده، مقام‌ها و سوارکاران این اسب.")}</p>
+        <p>{L("Registered starts, placements and riders for this horse.", "استارت‌های ثبت‌شده، مقام‌ها و سوارکاران این اسب.")}</p>
       </div>
       <div className="h-mod-stats">
-        <span><b>{localizedDigits(data.summary.starts, locale)}</b><small>{L("starts", "شروع")}</small></span>
+        <span><b>{localizedDigits(data.summary.starts, locale)}</b><small>{L("starts", "استارت")}</small></span>
         <span className="tone-gold"><b>{localizedDigits(data.summary.wins, locale)}</b><small>{L("wins", "پیروزی")}</small></span>
         <span><b>{localizedDigits(data.summary.podium, locale)}</b><small>{L("podium", "سکو")}</small></span>
         <span><b>{localizedDigits(data.summary.eliminations, locale)}</b><small>{L("elim.", "حذف")}</small></span>
@@ -160,13 +160,13 @@ export function HorseRacingPanel({ horseId, platform }: { horseId: number; platf
       <div>
         <span className="h-mod-kicker">{L("RACING RECORD", "سوابق اسب‌دوانی")}</span>
         <h2>{L("Racing history", "تاریخچه اسب‌دوانی")}</h2>
-        <p>{L("Starts, placings and riders from the federation's official racing system.", "شروع‌ها، مقام‌ها و سوارکاران از سامانه رسمی اسب‌دوانی فدراسیون.")}</p>
+        <p>{L("Starts, placings and riders from the federation's official racing system.", "تعداد استارت‌ها، مقام‌ها و چابک‌سواران از سامانه رسمی اسب‌دوانی فدراسیون.")}</p>
       </div>
       <div className="h-mod-stats">
-        <span><b>{localizedDigits(data.summary.starts, locale)}</b><small>{L("starts", "شروع")}</small></span>
-        <span className="tone-gold"><b>{localizedDigits(data.summary.wins, locale)}</b><small>{L("wins", "پیروزی")}</small></span>
-        <span><b>{localizedDigits(data.summary.second_places, locale)}</b><small>{L("second", "دوم")}</small></span>
-        <span><b>{localizedDigits(data.summary.third_places, locale)}</b><small>{L("third", "سوم")}</small></span>
+        <span><b>{localizedDigits(data.summary.starts, locale)}</b><small>{L("starts", "تعداد استارت")}</small></span>
+        <span className="tone-gold"><b>{localizedDigits(data.summary.wins, locale)}</b><small>{L("wins", "مقام اول")}</small></span>
+        <span><b>{localizedDigits(data.summary.second_places, locale)}</b><small>{L("second", "مقام دوم")}</small></span>
+        <span><b>{localizedDigits(data.summary.third_places, locale)}</b><small>{L("third", "مقام سوم")}</small></span>
       </div>
     </header>
     <p className="h-mod-provenance">
@@ -175,7 +175,7 @@ export function HorseRacingPanel({ horseId, platform }: { horseId: number; platf
     {data.results.length === 0
       ? <div className="h-mod-empty">{L("No racing record is linked to this registry horse yet. Linking grows as the federation identity crosswalk is extended.", "هنوز سابقه اسب‌دوانی به این اسب ثبت‌شده پیوند نخورده است. با گسترش تطبیق هویت فدراسیون، این پیوند بیشتر می‌شود.")}</div>
       : <div className="h-mod-table-wrap"><table className="h-mod-table">
-          <thead><tr><th>{L("Date", "تاریخ")}</th><th>{L("Race", "مسابقه")}</th><th>{L("Distance", "مسافت")}</th><th>{L("Rank", "رتبه")}</th><th>{L("Rider", "سوارکار")}</th><th>{L("Weight", "وزن")}</th><th>{L("Rating", "امتیاز")}</th></tr></thead>
+          <thead><tr><th>{L("Date", "تاریخ")}</th><th>{L("Race", "مسابقه")}</th><th>{L("Distance", "مسافت")}</th><th>{L("Rank", "مقام")}</th><th>{L("Jockey", "چابک‌سوار")}</th><th>{L("Weight", "وزن")}</th><th>{L("Rating", "ریتینگ")}</th></tr></thead>
           <tbody>{data.results.map((row) => <tr key={row.racehorse_id}>
             <td className="h-mod-date" dir="auto">{raceDate(row.week_date)}</td>
             <td dir="auto"><span>{row.plan_name || row.race_id}</span><small>{row.location ?? "—"}{row.round_no != null ? ` · ${L("round", "دور")} ${localizedDigits(row.round_no, locale)}` : ""}</small></td>

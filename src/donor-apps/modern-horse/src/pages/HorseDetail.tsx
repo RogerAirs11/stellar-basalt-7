@@ -86,15 +86,15 @@ export function HorseDetail({ id, tab }: { id: string; tab: string }) {
       phase="registry"
       fill={tab === 'pedigree' || isOverview}
       leading={<Img src={px(horse.photo, 160, 160)} alt="" pos={horse.pos} className="h-12 w-12 shrink-0 rounded-2xl ring-2 ring-surface sm:h-14 sm:w-14" />}
-      title={<span className="flex flex-wrap items-center gap-x-2 gap-y-1">{tr(horse.name)}{!horse.registryFacts && <TrustBadge level={primaryTrust(horse)} />}{st.s !== 'alive' && <Pill tone={st.s === 'deceased' ? 'slate' : 'red'}>{st.s === 'deceased' ? tx('Deceased', 'فوت‌شده') : tx('Missing', 'مفقود')}</Pill>}{st.s === 'alive' && liveExtraOf(horse.id)?.deceased && <Pill tone="slate">{tx('Deceased', 'فوت‌شده')}</Pill>}{horse.sale && <Pill tone="gold" icon={<Tag className="h-3 w-3" />}>{tx('For sale', 'فروشی')}</Pill>}</span>}
+      title={<span className="flex flex-wrap items-center gap-x-2 gap-y-1">{tr(horse.name)}{!horse.registryFacts && <TrustBadge level={primaryTrust(horse)} />}{st.s !== 'alive' && <Pill tone={st.s === 'deceased' ? 'slate' : 'red'}>{st.s === 'deceased' ? tx('Deceased', 'تلف‌شده') : tx('Missing', 'مفقود')}</Pill>}{st.s === 'alive' && liveExtraOf(horse.id)?.deceased && <Pill tone="slate">{tx('Deceased', 'تلف‌شده')}</Pill>}{horse.sale && <Pill tone="gold" icon={<Tag className="h-3 w-3" />}>{tx('For sale', 'فروشی')}</Pill>}</span>}
       subtitle={<span className="flex flex-wrap items-center gap-x-2 gap-y-0.5"><span className="font-mono text-fg-navy-800" dir="ltr">{horse.regId}</span>{sep()}{tr(horse.breed)}{sep('max-sm:hidden')}<span className="max-sm:hidden">{tr(sexDisplay(horse))}</span>{sep('max-sm:hidden')}<span className="max-sm:hidden">{ageText(horse)==='—' ? tx('Age not recorded','سن ثبت نشده') : `${n(ageText(horse))} ${tx('years','ساله')}`} </span>{al.previous[0] && <>{sep('max-sm:hidden')}<span className="max-sm:hidden">{tx('formerly', 'پیشتر')} {tr(al.previous[0])}</span></>}</span>}
-      actions={(horse.registryFacts ? horse.registryFacts.breedingSex && !liveExtraOf(horse.id)?.deceased : horse.gender !== 'gelding') && st.s === 'alive' ? <button onClick={plan} aria-label={tx('Plan a mating', 'برنامه‌ریزی جفت‌گیری')} className="inline-flex items-center gap-2 rounded-xl bg-fuchsia-600 px-3.5 py-2 text-[13px] font-semibold text-white shadow-md shadow-fuchsia-600/20 transition hover:bg-fuchsia-700 max-sm:h-10 max-sm:w-10 max-sm:justify-center max-sm:px-0"><Heart className="h-4 w-4" /><span className="max-sm:hidden">{tx('Plan a mating', 'برنامه‌ریزی جفت‌گیری')}</span></button> : undefined}
+      actions={(horse.registryFacts ? horse.registryFacts.breedingSex && !liveExtraOf(horse.id)?.deceased : horse.gender !== 'gelding') && st.s === 'alive' ? <button onClick={plan} aria-label={tx('Plan a mating', 'برنامه‌ریزی کشش')} className="inline-flex items-center gap-2 rounded-xl bg-fuchsia-600 px-3.5 py-2 text-[13px] font-semibold text-white shadow-md shadow-fuchsia-600/20 transition hover:bg-fuchsia-700 max-sm:h-10 max-sm:w-10 max-sm:justify-center max-sm:px-0"><Heart className="h-4 w-4" /><span className="max-sm:hidden">{tx('Plan a mating', 'برنامه‌ریزی کشش')}</span></button> : undefined}
       tabs={horseTabs(horse.id, tx)}
     >
       {tab === 'pedigree' ? <Pedigree horse={horse} depth={4} controls fill meta={<>
         <MiniStat label={tx('Known · 5 gen', 'شناخته‌شده · ۵ نسل')} value={`${n(stats.known)}/${n(stats.total)}`} />
         <MiniStat label={tx('Complete · 7 gen', 'کامل · ۷ نسل')} value={`${n(stats.c7)}%`} warn={stats.c7 < 60} />
-        <MiniStat label={tx('Linebred', 'خط‌پرورشی')} value={n(stats.rep)} gold />
+        <MiniStat label={tx('Linebred', 'تکرار نیا')} value={n(stats.rep)} gold />
         {coeffs.data && <MiniStat label={tx('COI · platform', 'ضریب هم‌خونی · پلتفرم')} gold value={coeffs.data.inbreedingPercent != null ? `${n(coeffs.data.inbreedingPercent)}%` : coeffs.data.zeroWithinIncomplete ? tx('0% (incomplete)', '۰٪ (ناقص)') : '—'} warn={coeffs.data.completenessPercent < 60} />}
       </>} />
         : tab === 'offspring' ? (isLiveRecord(horse.id) ? <LiveOffspring horse={horse} /> : <OffspringTab horse={horse} />)
@@ -194,7 +194,7 @@ function LiveCompetitionsTab({ horse }: { horse: Horse }) {
       {c && (
         <div className="panel p-3">
           <h3 className="mb-2 flex items-center gap-1.5 text-[13px] font-bold text-fg-navy-900"><Trophy className="h-4 w-4 text-fg-gold-600" />{tx('Competition record', 'رکورد مسابقات')}</h3>
-          <div className="mb-3 grid grid-cols-4 gap-2 text-center">{[chip(c.starts, tx('Starts', 'شرکت')), chip(c.wins, tx('Wins', 'قهرمانی')), chip(c.podium, tx('Podiums', 'سکو')), chip(c.eliminations, tx('Eliminated', 'حذف'))].map((x, i) => <Fragment key={i}>{x}</Fragment>)}</div>
+          <div className="mb-3 grid grid-cols-4 gap-2 text-center">{[chip(c.starts, tx('Starts', 'استارت')), chip(c.wins, tx('Wins', 'قهرمانی')), chip(c.podium, tx('Podiums', 'سکو')), chip(c.eliminations, tx('Eliminated', 'حذف'))].map((x, i) => <Fragment key={i}>{x}</Fragment>)}</div>
           {c.results.length ? (
             <div className="divide-y divide-line">
               {c.results.slice(0, 25).map((res, i) => (
@@ -211,9 +211,9 @@ function LiveCompetitionsTab({ horse }: { horse: Horse }) {
       )}
       {r && (
         <div className="panel p-3">
-          <h3 className="mb-1 flex items-center gap-1.5 text-[13px] font-bold text-fg-navy-900"><Medal className="h-4 w-4 text-fg-gold-600" />{tx('Federation racing record', 'رکورد مسابقات سرویس فدراسیون')}</h3>
-          <p className="mb-2 text-[11px] text-fg-navy-500">{tx('Source: asbdavani racing archive — imported, unverified tier.', 'منبع: آرشیو مسابقات اسب‌دوانی — سطح وارداتی/تأییدنشده.')}</p>
-          <div className="mb-3 grid grid-cols-4 gap-2 text-center">{[chip(r.starts, tx('Starts', 'شرکت')), chip(r.wins, tx('Wins', 'اول')), chip(r.seconds, tx('Second', 'دوم')), chip(r.thirds, tx('Third', 'سوم'))].map((x, i) => <Fragment key={i}>{x}</Fragment>)}</div>
+          <h3 className="mb-1 flex items-center gap-1.5 text-[13px] font-bold text-fg-navy-900"><Medal className="h-4 w-4 text-fg-gold-600" />{tx('Federation racing record', 'سوابق اسب‌دوانی فدراسیون')}</h3>
+          <p className="mb-2 text-[11px] text-fg-navy-500">{tx('Source: asbdavani racing archive — imported, unverified tier.', 'منبع: آرشیو اسب‌دوانی فدراسیون — سطح وارداتی و در انتظار تأیید.')}</p>
+          <div className="mb-3 grid grid-cols-4 gap-2 text-center">{[chip(r.starts, tx('Starts', 'تعداد استارت')), chip(r.wins, tx('Wins', 'مقام اول')), chip(r.seconds, tx('Second', 'مقام دوم')), chip(r.thirds, tx('Third', 'مقام سوم'))].map((x, i) => <Fragment key={i}>{x}</Fragment>)}</div>
           {r.results.length ? (
             <div className="divide-y divide-line">
               {r.results.slice(0, 25).map((res, i) => (
@@ -361,7 +361,7 @@ function Overview({ horse }: { horse: Horse }) {
 
         {/* B — lineage */}
         <div className={cn(card, vis('pedigree'), 'space-y-3 xl:col-start-2 xl:row-start-1')}>
-          {st.s !== 'alive' && <Notice tone={st.s === 'deceased' ? 'slate' : 'red'} icon={<AlertTriangle />} title={st.s === 'deceased' ? tx(`Deceased on ${date(st.date!)}`, `فوت‌شده در ${date(st.date!)}`) : tx(`Reported missing on ${date(st.date!)}`, `مفقود شده در ${date(st.date!)}`)}>{tx('Future events are blocked until the status is officially corrected.', 'رویدادهای آینده تا اصلاح رسمی وضعیت مسدود است.')}</Notice>}
+          {st.s !== 'alive' && <Notice tone={st.s === 'deceased' ? 'slate' : 'red'} icon={<AlertTriangle />} title={st.s === 'deceased' ? tx(`Deceased on ${date(st.date!)}`, `تلف‌شده در ${date(st.date!)}`) : tx(`Reported missing on ${date(st.date!)}`, `مفقود شده در ${date(st.date!)}`)}>{tx('Future events are blocked until the status is officially corrected.', 'رویدادهای آینده تا اصلاح رسمی وضعیت مسدود است.')}</Notice>}
           {conflict && !dismissed && (
             <div className="flex items-center gap-2.5 rounded-xl border border-red-300 bg-red-100/60 px-3 py-2 text-fg-red-900">
               <AlertTriangle className="h-4 w-4 shrink-0 text-red-600" />

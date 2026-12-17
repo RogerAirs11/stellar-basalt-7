@@ -34,8 +34,8 @@ export function restoreFormState(root, fields) {
 
 /** Display values only; persisted/API vocabulary is never translated. */
 const DOMAIN_WORDS_FA = {
-  arabian: 'عرب', 'purebred arabian': 'عرب خالص', thoroughbred: 'تروبرد', warmblood: 'خون‌گرم', 'part-bred arabian': 'دورگ عرب',
-  bay: 'کهر', chestnut: 'کرنگ', grey: 'خاکستری', gray: 'خاکستری', black: 'سیاه', white: 'سفید', palomino: 'طلایی', brown: 'قهوه‌ای',
+  arabian: 'عرب', 'purebred arabian': 'عرب خالص', thoroughbred: 'تروبرد', warmblood: 'خون‌گرم', 'part-bred arabian': 'دوخون عرب',
+  bay: 'کهر', 'dark bay': 'قره‌کهر', chestnut: 'کرنگ', grey: 'نیله', gray: 'نیله', black: 'مشکی', white: 'سفید', palomino: 'سمند طلایی', brown: 'قره‌کهر',
   pending: 'در انتظار بررسی', approved: 'تأییدشده', rejected: 'ردشده', active: 'فعال', inactive: 'غیرفعال', expired: 'منقضی‌شده',
 };
 const DOMAIN_WORDS_AR = {

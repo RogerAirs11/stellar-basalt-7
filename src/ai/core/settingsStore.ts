@@ -50,7 +50,7 @@ export function effectiveDefaultChatModel(override: string | null, config: { gem
   // R56: otherwise the mature 2.5-flash is the system default — the 3.5 family's
   // free-tier queue is chronically congested (40–55s turns), 2.5-flash is sub-second.
   if (config.offlineEnabled === true) return OFFLINE_SANDBOX;
-  return GEMINI_25_FLASH;
+  return GEMINI_FLASH_LITE;
 }
 
 export async function readAdminAiSettings(db: D1Database): Promise<AdminAiSettings> {

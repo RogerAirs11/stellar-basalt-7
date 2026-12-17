@@ -93,7 +93,7 @@ const birthOf = (row:RegistryRow) => {
 export function mapRow(row: RegistryRow): Horse {
   const id = String(row.id);
   const birth=birthOf(row), raw=row.color_desc?.trim(), sex=row.sex_desc?.trim(), en=coatColorEncoding(raw,'en'), fa=coatColorEncoding(raw,'fa');
-  const sexFa:Record<string,string>={stallion:'نریان',mare:'مادیان',filly:'کره ماده',colt:'کره نر',gelding:'اخته',male:'نر',female:'ماده'};
+  const sexFa:Record<string,string>={stallion:'نریان',mare:'مادیان',filly:'کره مادیان',colt:'کره نریان',gelding:'اخته',male:'نریان',female:'مادیان'};
   noteExtras(row); // microchip + deceased flag for the live identity/status surfaces
   const strain = [row.main_strain_desc, row.sub_strain_desc].filter(Boolean).join(' · ');
   return {

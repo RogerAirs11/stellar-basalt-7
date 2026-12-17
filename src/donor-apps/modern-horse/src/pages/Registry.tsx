@@ -190,7 +190,7 @@ function Facets({ f, setF, counts }: { f: F; setF: (fn: (p: F) => F) => void; co
         {(Object.keys(COLOUR_L) as Colour[]).map((c) => <Opt key={c} on={f.colour.includes(c)} onClick={() => tog('colour', c)} label={tr(COLOUR_L[c])} count={counts.colour[c] || 0} lead={<span className="h-3 w-3 shrink-0 rounded-full ring-1 ring-black/15" style={{ background: COLOUR_HEX[c] }} />} />)}
       </Facet>
       <Facet title={tx('Status & age', 'وضعیت و سن')}>
-        {([['alive', tx('Alive', 'زنده')], ['deceased', tx('Deceased', 'فوت‌شده')], ['missing', tx('Missing', 'مفقود')]] as const).map(([k, l]) => <Opt key={k} on={f.life.includes(k)} onClick={() => tog('life', k)} label={l} count={counts.life[k] || 0} />)}
+        {([['alive', tx('Alive', 'زنده')], ['deceased', tx('Deceased', 'تلف‌شده')], ['missing', tx('Missing', 'مفقود')]] as const).map(([k, l]) => <Opt key={k} on={f.life.includes(k)} onClick={() => tog('life', k)} label={l} count={counts.life[k] || 0} />)}
         {([['young', tx('Up to 3 yrs', 'تا ۳ سال')], ['mid', tx('4 – 7 yrs', '۴ تا ۷ سال')], ['senior', tx('8+ yrs', '۸ سال و بالاتر')]] as const).map(([k, l]) => <Opt key={k} on={f.age.includes(k)} onClick={() => tog('age', k)} label={l} count={counts.age[k] || 0} />)}
       </Facet>
       <Facet title={tx('Discipline', 'رشته')}>
@@ -310,7 +310,7 @@ function Explorer({ qParam }: { qParam: string }) {
   const arr = (k: ArrKey, label: (v: string) => string) => f[k].forEach((v) => chips.push({ k: k + v, l: label(v), clear: () => setF((p) => ({ ...p, [k]: p[k].filter((x) => x !== v) })) }));
   arr('trust', (v) => tr(TRUST_L[v as TrustLevel].short)); arr('rec', (v) => ({ dnaPar: 'DNA ✓', photo: tx('Photo', 'عکس'), vdoc: tx('Verified doc', 'مدرک تأییدشده'), pknown: tx('Parents known', 'والدین معلوم'), results: tx('Results', 'نتایج'), ped7: tx('7 gen.', '۷ نسل'), gen: tx('Genetic report', 'گزارش ژنتیک'), health: tx('Health docs', 'مدارک سلامت'), kids: tx('Offspring', 'نتاج'), sale: tx('For sale', 'فروشی') } as Record<string, string>)[v]);
   arr('breed', (v) => tr(BREEDS.find((x) => x.en === v)!)); arr('sex', (v) => tr(GENDER_L[v as Gender])); arr('colour', (v) => tr(COLOUR_L[v as Colour]));
-  arr('life', (v) => ({ alive: tx('Alive', 'زنده'), deceased: tx('Deceased', 'فوت‌شده'), missing: tx('Missing', 'مفقود') } as Record<string, string>)[v]); arr('disc', (v) => tr(DISCIPLINE_L[v as Discipline]));
+  arr('life', (v) => ({ alive: tx('Alive', 'زنده'), deceased: tx('Deceased', 'تلف‌شده'), missing: tx('Missing', 'مفقود') } as Record<string, string>)[v]); arr('disc', (v) => tr(DISCIPLINE_L[v as Discipline]));
   arr('age', (v) => ({ young: tx('≤3 yrs', '≤۳ سال'), mid: tx('4–7 yrs', '۴–۷ سال'), senior: tx('8+ yrs', '۸+ سال') } as Record<string, string>)[v]);
   (['owner', 'breeder', 'sire', 'dam'] as const).forEach((k) => f[k] && chips.push({ k, l: `${({ owner: tx('Owner', 'مالک'), breeder: tx('Breeder', 'پرورش‌دهنده'), sire: tx('Sire', 'پدر'), dam: tx('Dam', 'مادر') })[k]}: ${f[k]}`, clear: () => setF((p) => ({ ...p, [k]: '' })) }));
 

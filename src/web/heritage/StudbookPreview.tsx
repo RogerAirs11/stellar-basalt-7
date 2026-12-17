@@ -23,14 +23,14 @@ const FA_BREED: Record<string, string> = {
 
 const FA_COLOR: Record<string, string> = {
   bay: "کهر",
-  "dark bay": "کهر تیره",
+  "dark bay": "قره‌کهر",
   chestnut: "کرنگ",
-  gray: "خاکستری",
-  grey: "خاکستری",
-  black: "سیاه",
+  gray: "نیله",
+  grey: "نیله",
+  black: "مشکی",
   white: "سفید",
   roan: "ابرش",
-  palomino: "طلایی",
+  palomino: "سمند طلایی",
 };
 
 function sexClass(value?: string | null): "male" | "female" | "neutral" {

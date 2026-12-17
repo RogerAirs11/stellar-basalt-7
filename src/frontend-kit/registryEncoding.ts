@@ -90,23 +90,23 @@ export interface CoatColorEncoding {
 type CoatLocaleLabels = { en: string; fa: string; ar: string; fr: string };
 
 const COAT_ENCODINGS: ReadonlyArray<{ match: RegExp; labels: CoatLocaleLabels; className: string; swatch: string; swatchAlt?: string }> = Object.freeze([
-  { match: /^dark\s*bay$|^dk\/?\s*bay$/, labels: { en: "Dark bay", fa: "کهر تیره", ar: "كهر داكن", fr: "Bai foncé" }, className: "coat-darkbay", swatch: "#4a2c12" },
+  { match: /^dark\s*bay$|^dk\/?\s*bay$/, labels: { en: "Dark bay", fa: "قره‌کهر", ar: "كهر داكن", fr: "Bai foncé" }, className: "coat-darkbay", swatch: "#4a2c12" },
   { match: /^bay$/, labels: { en: "Bay", fa: "کهر", ar: "كهر", fr: "Bai" }, className: "coat-bay", swatch: "#7a4a21" },
   { match: /^dk\/?\s*ch$|^dark\s*chestnut$/, labels: { en: "Dark chestnut", fa: "کرنگ تیره", ar: "كستنائي داكن", fr: "Alezan brûlé" }, className: "coat-darkchestnut", swatch: "#5e2c10" },
   { match: /^chestnut$|^sorrel$/, labels: { en: "Chestnut", fa: "کرنگ", ar: "كستنائي", fr: "Alezan" }, className: "coat-chestnut", swatch: "#9c4a1e" },
-  { match: /^b\/?\s*gr$|^bay\s*grey$|^brown\s*grey$/, labels: { en: "Bay → grey", fa: "کهر به خاکستری", ar: "كهر إلى رمادي", fr: "Bai grisonnant" }, className: "coat-baygrey", swatch: "#7a4a21", swatchAlt: "#b7b7ba" },
-  { match: /^gr(es|ey|y)?\/?\s*ch$|^grey\s*chestnut$/, labels: { en: "Chestnut → grey", fa: "کرنگ به خاکستری", ar: "كستنائي إلى رمادي", fr: "Alezan grisonnant" }, className: "coat-chgrey", swatch: "#9c4a1e", swatchAlt: "#b7b7ba" },
-  { match: /^grey$|^gray$/, labels: { en: "Grey", fa: "خاکستری", ar: "رمادي", fr: "Gris" }, className: "coat-grey", swatch: "#b7b7ba" },
+  { match: /^b\/?\s*gr$|^bay\s*grey$|^brown\s*grey$/, labels: { en: "Bay → grey", fa: "کهر نیله‌شونده", ar: "كهر إلى رمادي", fr: "Bai grisonnant" }, className: "coat-baygrey", swatch: "#7a4a21", swatchAlt: "#b7b7ba" },
+  { match: /^gr(es|ey|y)?\/?\s*ch$|^grey\s*chestnut$/, labels: { en: "Chestnut → grey", fa: "کرنگ نیله‌شونده", ar: "كستنائي إلى رمادي", fr: "Alezan grisonnant" }, className: "coat-chgrey", swatch: "#9c4a1e", swatchAlt: "#b7b7ba" },
+  { match: /^grey$|^gray$/, labels: { en: "Grey", fa: "نیله", ar: "رمادي", fr: "Gris" }, className: "coat-grey", swatch: "#b7b7ba" },
   { match: /^white$|^sabino-white$/, labels: { en: "White", fa: "سفید", ar: "أبيض", fr: "Blanc" }, className: "coat-white", swatch: "#f2efe8" },
-  { match: /^black$/, labels: { en: "Black", fa: "سیاه", ar: "أسود", fr: "Noir" }, className: "coat-black", swatch: "#1c1b1e" },
-  { match: /^brown$/, labels: { en: "Brown", fa: "قهوه‌ای", ar: "بني", fr: "Brun" }, className: "coat-brown", swatch: "#5c3a24" },
-  { match: /^dun$|^mouse\s*dun$/, labels: { en: "Dun", fa: "دن", ar: "دن", fr: "Isabelle" }, className: "coat-dun", swatch: "#b98a4e" },
-  { match: /^buckskin$/, labels: { en: "Buckskin", fa: "باک‌اسکین", ar: "باكسكين", fr: "Bai dun" }, className: "coat-buckskin", swatch: "#c8a05a" },
-  { match: /^palomino$/, labels: { en: "Palomino", fa: "طلایی", ar: "بالومينو", fr: "Palomino" }, className: "coat-palomino", swatch: "#d9a94e" },
+  { match: /^black$/, labels: { en: "Black", fa: "مشکی", ar: "أسود", fr: "Noir" }, className: "coat-black", swatch: "#1c1b1e" },
+  { match: /^brown$/, labels: { en: "Brown", fa: "قره‌کهر", ar: "بني", fr: "Brun" }, className: "coat-brown", swatch: "#5c3a24" },
+  { match: /^dun$|^mouse\s*dun$/, labels: { en: "Dun", fa: "سمند کمرنگ", ar: "دن", fr: "Isabelle" }, className: "coat-dun", swatch: "#b98a4e" },
+  { match: /^buckskin$/, labels: { en: "Buckskin", fa: "سمند", ar: "باكسكين", fr: "Bai dun" }, className: "coat-buckskin", swatch: "#c8a05a" },
+  { match: /^palomino$/, labels: { en: "Palomino", fa: "سمند طلایی", ar: "بالومينو", fr: "Palomino" }, className: "coat-palomino", swatch: "#d9a94e" },
   { match: /^cremello$|^perlino$/, labels: { en: "Cremello", fa: "کرملو", ar: "كريميلو", fr: "Crème" }, className: "coat-cremello", swatch: "#efe3c9" },
   { match: /^roan$|^strawberry\s*roan$|^blue\s*roan$/, labels: { en: "Roan", fa: "ابرش", ar: "أبلق", fr: "Aubère" }, className: "coat-roan", swatch: "#8f8378" },
-  { match: /^skewbald$|^piebald$|^pinto$|^tobiano$/, labels: { en: "Skewbald", fa: "سکوبالد", ar: "مرقش", fr: "Pie" }, className: "coat-skewbald", swatch: "#efe9df", swatchAlt: "#5c3a24" },
-  { match: /^yellow$/, labels: { en: "Yellow", fa: "زرد", ar: "أصفر", fr: "Jaune" }, className: "coat-yellow", swatch: "#d9c05a" },
+  { match: /^skewbald$|^piebald$|^pinto$|^tobiano$/, labels: { en: "Skewbald", fa: "ابلق", ar: "مرقش", fr: "Pie" }, className: "coat-skewbald", swatch: "#efe9df", swatchAlt: "#5c3a24" },
+  { match: /^yellow$/, labels: { en: "Yellow", fa: "سمند", ar: "أصفر", fr: "Jaune" }, className: "coat-yellow", swatch: "#d9c05a" },
 ]);
 
 /**
