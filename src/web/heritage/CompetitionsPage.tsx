@@ -1,6 +1,6 @@
 import { HERITAGE_DECORATION } from "../assetCatalog";
 import React, { useEffect, useRef, useState } from "react";
-import type { CompetitionRecord, CompetitionDetailResponse, PlatformClient } from "../../contracts/platform";
+import type { PlatformUser, CompetitionResultRecord, CompetitionRecord, CompetitionDetailResponse, PlatformClient } from "../../contracts/platform";
 import { useI18n } from "../i18n";
 import { uiText } from "../../shared/uiLocale";
 import { localizedDigits } from "./presentationLocale";
@@ -36,7 +36,8 @@ function placeClass(placement: number | null, eliminated: number, withdrawn: num
   return "";
 }
 
-export function HeritageCompetitionsPage({ navigate, platform, initialId, onSelect }: {
+export function HeritageCompetitionsPage({ navigate, platform, initialId, onSelect, user }: {
+  user?:PlatformUser|null;
   onSelect?: (id:number|null)=>void;
   navigate: (path: string) => void; platform: PlatformClient; initialId?: number;
 }) {
@@ -304,7 +305,7 @@ export function HeritageCompetitionsPage({ navigate, platform, initialId, onSele
                   <td><span className={`h-mod-place ${medal}`}>{row.placement == null ? (Number(row.is_eliminated) === 1 ? L("Eliminated", "حذف") : Number(row.is_withdrawn) === 1 ? L("Withdrawn", "انصراف") : "—") : localizedDigits(row.placement, locale)}</span></td>
                   <td><button type="button" className="h-mod-link" onClick={() => navigate(`/horse/${row.horse_id}`)}><b dir="auto">{locale === "fa" && row.name_native ? row.name_native : row.name_latin ?? row.name_native}</b><small>#{localizedDigits(row.horse_id, locale)}</small></button></td>
                   <td dir="auto">{row.class_name ?? "—"}</td><td dir="auto">{row.rider_name ?? "—"}</td>
-                  <td dir="auto">{row.placement_text ?? (row.placement != null ? localizedDigits(row.placement, locale) : "—")}</td><td dir="auto">{row.score ?? "—"}</td><td>{source(row.provenance)}</td>
+                  <td dir="auto">{row.placement_text ?? (row.placement != null ? localizedDigits(row.placement, locale) : "—")}</td><td dir="auto">{row.score ?? "—"}</td><td>{source(row.provenance)}{user && row.row_version!=null && <ResultCorrection key={`${user.id}:${row.id}:${row.row_version}`} row={row} platform={platform}/>}</td>
                 </tr>;})}</tbody>
               </table>
             </div>
@@ -313,4 +314,36 @@ export function HeritageCompetitionsPage({ navigate, platform, initialId, onSele
       </div>
     </section>
   </main>;
+}
+
+function ResultCorrection({row,platform}:{row:CompetitionResultRecord;platform:PlatformClient}) {
+ const {locale}=useI18n();
+ const L=(en:string,fa:string)=>uiText(locale,en,fa);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ const [receipt,setReceipt]=useState('');
+ const attempt=useRef({text:'',key:''});
+ async function submit(event:React.FormEvent<HTMLFormElement>){
+  event.preventDefault();
+  const text=String(new FormData(event.currentTarget).get('reason')||'').trim();
+  if(busy||receipt)return;
+  if(text.length<10){setError(L('Include a reason and source.','دلیل و منبع را وارد کنید.'));return}
+  setBusy(true);setError('');
+  try{
+   if(attempt.current.text!==text)attempt.current={text,key:crypto.randomUUID()};
+   const result=await platform.changes.create({request_type:'other',horse_id:row.horse_id,
+    summary:`[Event ${row.competition_id} / Result ${row.id} / v${row.row_version}] ${text}`,
+    evidence:{kind:'competition_result_dispute',event_id:row.competition_id,result_id:row.id,version:row.row_version},
+    idempotency_key:attempt.current.key});
+   if(!result.request?.id)throw Error();
+   setReceipt(result.request.id);
+  }catch(e){
+   const status=(e as {status?:number})?.status;
+   setError(status===409?L('Reload the latest result before retrying.','ابتدا نتیجه جدید را بارگیری کنید.'):status===403?L('Permission required for this horse.','برای این اسب مجوز لازم است.'):L('Submission not confirmed. Check your requests before retrying.','ثبت تأیید نشد. ابتدا درخواست‌های خود را بررسی کنید.'));
+  }finally{setBusy(false)}
+ }
+ return <details data-result-correction><summary>{L('Report a result error','گزارش خطای نتیجه')}</summary>
+ {receipt?<p role="status">{L('Submitted for review. Published result unchanged.','برای بررسی ثبت شد. نتیجه منتشرشده تغییر نکرد.')} <bdi>{receipt}</bdi></p>:
+ <form onSubmit={submit}><label>{L('Correction and source (no private details)','اصلاح و منبع (بدون اطلاعات خصوصی)')}<textarea dir="auto" name="reason" disabled={busy} minLength={10} maxLength={1600} required/></label>
+ <button type="submit" disabled={busy}>{L('Submit for review','ارسال برای بررسی')}</button>{error&&<p role="alert">{error}</p>}</form>}</details>;
 }

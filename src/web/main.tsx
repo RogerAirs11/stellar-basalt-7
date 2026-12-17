@@ -578,7 +578,7 @@ function App() {
       : <React.Suspense fallback={<main className="page route-chunk-loading" aria-busy="true" aria-label="Loading" />}>
       {stats ? <RegistryStatsPage platform={platform} navigate={navigate} />
       : market ? <HeritageMarketplacePage navigate={navigate} platform={platform} user={user} />
-      : competitions ? <HeritageCompetitionsPage navigate={navigate} platform={platform} initialId={Number(new URLSearchParams(location.search).get("id")) || undefined} />
+      : competitions ? <HeritageCompetitionsPage user={user} navigate={navigate} platform={platform} initialId={Number(new URLSearchParams(location.search).get("id")) || undefined} />
       : directoryManageMatch ? <HeritageProfileWorkbench personId={Number(directoryManageMatch[1])} platform={platform} />
       : organizationManageMatch ? <HeritageOrganizationWorkbench organizationId={Number(organizationManageMatch[1])} platform={platform} user={user} scope={principalScope} />
       : directoryClaims ? <HeritageProfileWorkbench personId={null} platform={platform} />

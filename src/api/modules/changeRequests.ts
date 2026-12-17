@@ -85,6 +85,18 @@ const CHANGE_DECISION_AFTER_UPDATE_SQL = `UPDATE change_requests SET status=?,re
   AND EXISTS(SELECT 1 FROM horses WHERE id=? AND last_mutation_id=?)`;
 
 
+async function validateResultReference(env:Env, evidence:unknown, horseId:unknown, type:unknown) {
+  const ref=evidence as Record<string,unknown>|null;
+  if(ref?.kind!=="competition_result_dispute")return;
+  const ids=[ref.result_id,ref.event_id,horseId,ref.version];
+  if(type!=="other" || !ids.every(v=>typeof v==="number" && Number.isSafeInteger(v) && v>0))
+    throw new HttpError(400,"invalid_result_reference","A versioned competition result is required");
+  const current=await env.DB.prepare(`SELECT r.id FROM competition_results r
+    JOIN horses h ON h.id=r.horse_id AND h.deleted_at IS NULL AND h.is_active=1
+    WHERE r.id=? AND r.competition_id=? AND r.horse_id=? AND r.row_version=?`).bind(...ids).first();
+  if(!current)throw new HttpError(409,"result_reference_changed","Reload the result before submitting a correction");
+}
+
 export async function createChangeRequest(request: Request, env: Env): Promise<Response> {
   // Master-Ai plan T10: proposals are open to the owner role (reviewed path,
   // unchanged) AND to any account holding an active manage_profile grant on
@@ -103,6 +115,7 @@ export async function createChangeRequest(request: Request, env: Env): Promise<R
   if (payload.request_type === "ownership" && (!payload.horse_id || !payload.summary)) {
     throw new HttpError(400,"ownership_details_required","Specify the horse and describe the proposed ownership change");
   }
+  await validateResultReference(env,payload.evidence,payload.horse_id,payload.request_type);
   if (payload.evidence) assertJsonEvidenceComplexity(payload.evidence, "change-request evidence");
   for (const item of payload.items ?? []) {
     assertJsonEvidenceComplexity(item.proposed_value, "change-request proposed value");
@@ -333,6 +346,9 @@ export async function editChangeRequest(request: Request, env: Env, changeId: st
       : editedCorrection ? parentCorrectionAutoSummary(editedCorrection)
       : before.summary);
   const evidence = payload.evidence === undefined ? before.evidence : payload.evidence;
+  if ((before.evidence as {kind?:string}|null)?.kind==="competition_result_dispute" && payload.evidence!==undefined)
+    throw new HttpError(409,"result_reference_locked","A submitted result reference cannot be replaced");
+  await validateResultReference(env,evidence,before.horse_id,before.request_type);
   if (evidence) assertJsonEvidenceComplexity(evidence, "change-request evidence");
   const mutationId = crypto.randomUUID();
   const reqId = requestId(request);
@@ -396,8 +412,10 @@ export async function reviewChangeRequest(request: Request, env: Env, changeId: 
   const before = await loadChangeRequest(env.DB, changeId);
   if (!before) return error(404, "not_found", "Change request not found");
   if (!["pending", "draft"].includes(before.status)) throw new HttpError(409, "change_request_closed", "This change request has already been decided");
-  if (before.request_type === "ownership" && before.submitted_by_user_id === auth.user.id) {
-    throw new HttpError(403,"independent_review_required","Another administrator must review this ownership request");
+  const resultDispute=(before.evidence as {kind?:string}|null)?.kind==="competition_result_dispute";
+  if (resultDispute && parsed.data.decision==="approved")await validateResultReference(env,before.evidence,before.horse_id,before.request_type);
+  if ((before.request_type === "ownership" || resultDispute) && before.submitted_by_user_id === auth.user.id) {
+    throw new HttpError(403,"independent_review_required","Another administrator must review this request");
   }
   const mutationId = crypto.randomUUID();
   const reqId = requestId(request);

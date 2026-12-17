@@ -41,6 +41,18 @@ it('limits a mandate to one account and horse and removes it immediately on revo
  expect(reviewed.status).toBe(200);
  expect(await reviewed.json()).toMatchObject({canonicalApplied:false});
  expect(await db.prepare('SELECT COUNT(*) n FROM horse_access_grants').first('n')).toBe(0);
+ await db.exec("INSERT INTO competitions(id,name_native,discipline,event_date,venue,season) VALUES(33,'Synthetic','racing','2026-04-05','Test',1405);INSERT INTO competition_results(id,competition_id,horse_id,placement) VALUES(44,33,101,2)");
+ const dispute={request_type:'other',horse_id:101,summary:'Check placement against the signed sheet',evidence:{kind:'competition_result_dispute',event_id:33,result_id:44,version:1},idempotency_key:'result-44-check'};
+ expect((await call(owner,'change-requests',{...dispute,horse_id:102})).status).toBe(409);
+ const filedResult=await call(admin,'change-requests',dispute);
+ expect(filedResult.status).toBe(201);
+ const record=await filedResult.json() as {request:{id:string}};
+ const disputePath=`admin/change-requests/${record.request.id}/review`;
+ expect((await call(admin,disputePath,decision)).status).toBe(403);
+ expect(await (await call(admin,'change-requests',dispute)).json()).toMatchObject({idempotent_replay:true});
+ await db.exec('UPDATE competition_results SET row_version=2 WHERE id=44');
+ expect((await call(await makeSession(db,'independent'),disputePath,decision)).status).toBe(409);
+ expect(await db.prepare('SELECT placement FROM competition_results WHERE id=44').first('placement')).toBe(2);
  const actions=async(session:typeof owner,id:number)=>{
   const response=await call(session,`horses/${id}/actions`);expect(response.status).toBe(200);
   return await response.json() as {actions:string[];grants:{id:string}[]};

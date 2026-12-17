@@ -59,6 +59,10 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+# Only Vite fingerprinted assets. HTML and registry reads stay revalidated.
+/f/modern-horse/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
 # R132 self-hosted fonts (public/fonts/). The woff2 files are content-stable
 # Google exports (hash-named, never rewritten in place), so they cache
 # immutably like the hashed /assets/ bundle. fonts.css itself is regenerated
