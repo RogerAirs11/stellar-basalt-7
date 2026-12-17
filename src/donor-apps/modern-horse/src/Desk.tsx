@@ -31,6 +31,7 @@ function local(path:string){
 const href=(path:string)=>'#'+local(path);
 const Competitions=lazy(()=>import('../../../web/heritage/CompetitionsPage').then(m=>({default:m.HeritageCompetitionsPage})));
 const Market=lazy(()=>import('../../../web/heritage/MarketplacePage').then(m=>({default:m.HeritageMarketplacePage})));
+const Coverage=lazy(()=>import('../../../web/heritage/AggregateReport'));
 const Archive=lazy(()=>import('./RaceArchive'));
 const HorseDesk=lazy(()=>import('./HorseDesk'));
 const navigate=(path:string)=>go(local(path));
@@ -70,7 +71,7 @@ export default function Desk({path}:{path:string}){
   const horseRoute=route.match(/^\/(claim|pairing|documents|genetics|care|evidence)\/([1-9]\d{0,14})$/);
   const sport=route.startsWith('/sport');
   const eventId=route.match(/^\/sport\/events\/([1-9]\d*)$/)?.[1];
-  const content=route==='/market'?<Market {...shared}/>:
+  const content=route==='/coverage'?<Coverage platform={platform}/>:route==='/market'?<Market {...shared}/>:
     route.startsWith('/sport/sources')?<Archive platform={platform} raceId={route.split('/')[3]} key={route}/>:
     sport?<>{route==='/sport/rankings'&&<p className="panel p-3">{tx('Choose an event for recorded placings. No cross-discipline or official season ranking is inferred.','برای مشاهده مقام‌های ثبت‌شده رویداد را انتخاب کنید. رتبه رسمی فصل یا بین رشته‌ها محاسبه نشده است.')}</p>}<Competitions {...shared} initialId={eventId?Number(eventId):undefined} onSelect={id=>go(id?`/sport/events/${id}`:'/sport/events')}/></>:
     person?<HeritageDirectoryPersonPage {...shared} key={person[1]} personId={Number(person[1])}/>:
