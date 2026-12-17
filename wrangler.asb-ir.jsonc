@@ -30,7 +30,7 @@
   "vars": {
     "APP_ENV": "production",
     "SESSION_COOKIE_NAME": "horse_registry_session",
-    "DB_PROVIDER_MODE": "d1_primary_with_read_failover",
+    "DB_PROVIDER_MODE": "supabase_full",
     "DB_HEALTH_CACHE_MS": "300000",
     "DB_FAILOVER_COOLDOWN_MS": "120000",
     "ENABLE_DEMO_ADMIN_LOGIN": "0",

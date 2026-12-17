@@ -1568,15 +1568,27 @@ function registryHorseSelectSql(where: string): string {
   return registryHorseProjectionSql("FROM horses h", where);
 }
 
+const COMPLETENESS_SORT_JOINS_SQL = `
+  LEFT JOIN (
+    SELECT registry_horse_id, MAX(COALESCE(starts, 0)) AS starts, MAX(COALESCE(win, 0)) AS win
+    FROM horse_racing_stats
+    WHERE registry_horse_id IS NOT NULL
+    GROUP BY registry_horse_id
+  ) hrs ON hrs.registry_horse_id = CAST(h.id AS TEXT)
+  LEFT JOIN horses pf ON pf.id = h.father_id AND pf.deleted_at IS NULL AND pf.is_active = 1
+  LEFT JOIN horses pm ON pm.id = h.mother_id AND pm.deleted_at IS NULL AND pm.is_active = 1`;
+
 function registryHorseDeepPageSelectSql(plan: ReturnType<typeof compileRegistryQuery>): string {
+  const sortJoins = plan.requestedSort === "completeness" ? COMPLETENESS_SORT_JOINS_SQL : "";
   return `WITH page_ids AS MATERIALIZED (
-      SELECT h.id FROM horses h${plan.countJoinsSql}
+      SELECT h.id, ${plan.requestedSort === "completeness" ? `${plan.sortSql} AS __sort_rank` : "0 AS __sort_rank"}
+      FROM horses h${plan.countJoinsSql}${sortJoins}
       WHERE ${plan.where}
       ORDER BY ${plan.sortSql} ${plan.directionSql}, h.id ASC
       LIMIT ? OFFSET ?
     )
     ${registryHorseProjectionSql("FROM page_ids page JOIN horses h ON h.id=page.id")}
-    ORDER BY ${plan.sortSql} ${plan.directionSql}, h.id ASC`;
+    ORDER BY ${plan.requestedSort === "completeness" ? `page.__sort_rank ${plan.directionSql}` : `${plan.sortSql} ${plan.directionSql}`}, h.id ASC`;
 }
 
 function shouldDeferRegistryProjection(plan: ReturnType<typeof compileRegistryQuery>): boolean {

@@ -74,22 +74,23 @@ export function Sidebar({ path, collapsed, onCollapse, open, onClose }: { path: 
           <span className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
         </div>
 
-        <nav className="thin-scroll flex-1 space-y-0.5 overflow-y-auto px-2 py-2" aria-label={tx('Main','اصلی')}>
-          {([['/', tx('Home', 'خانه'), <House key="h" className="h-3.5 w-3.5" />], ['/dashboard', tx('Dashboard', 'داشبورد'), <LayoutDashboard key="d" className="h-3.5 w-3.5" />]] as [string, string, React.ReactNode][]).map(([to, label, ic]) => (
-            <a key={to} href={'#' + to} title={label} className={cn('sb-label flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13px] font-semibold transition', path === to ? 'sb-act' : 'sb-fg2 sb-hv', rail && 'justify-center')}>
-              <span className={'sb-chip sb-ico grid h-7 w-7 shrink-0 place-items-center rounded-md'}>{ic}</span>
-              {!rail && label}
-            </a>
-          ))}
-          <a href="#/roadmap" title={tx('Scope & roadmap', 'دامنه و نقشه راه')} className={cn('sb-label flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13px] font-semibold transition', path === '/roadmap' ? 'sb-act' : 'sb-fg2 sb-hv', rail && 'justify-center')}>
-            <span className={'sb-chip sb-ico grid h-7 w-7 shrink-0 place-items-center rounded-md'}><MapIcon className="h-3.5 w-3.5" /></span>
-            {!rail && tx('Scope & roadmap', 'دامنه و نقشه راه')}
-          </a>
-          <a href="#/platform" title={tx('Platform & capabilities', 'پلتفرم و قابلیت‌ها')} className={cn('sb-label flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13px] font-semibold transition', path === '/platform' ? 'sb-act' : 'sb-fg2 sb-hv', rail && 'justify-center')}>
-            <span className={'sb-chip sb-ico grid h-7 w-7 shrink-0 place-items-center rounded-md'}><LayersIcon className="h-3.5 w-3.5" /></span>
-            {!rail && tx('Platform & capabilities', 'پلتفرم و قابلیت‌ها')}
-          </a>
-          {rail ? <div className="sb-rule mx-auto my-2 h-px w-8" /> : <div className="px-2 pb-0.5 pt-3 text-[10px] font-bold uppercase tracking-[0.24em] sb-fg3">{tx('Modules', 'بخش‌ها')}</div>}
+        <nav className="thin-scroll flex-1 space-y-1 overflow-y-auto px-2 py-2.5" aria-label={tx('Main','اصلی')}>
+          {([
+            ['/', tx('Home', 'خانه'), <House key="h" className="h-3.5 w-3.5" />, 'home'],
+            ['/dashboard', tx('Dashboard', 'داشبورد'), <LayoutDashboard key="d" className="h-3.5 w-3.5" />, 'registry'],
+            ['/roadmap', tx('Scope & roadmap', 'دامنه و نقشه راه'), <MapIcon key="r" className="h-3.5 w-3.5" />, 'sport'],
+            ['/platform', tx('Platform & capabilities', 'پلتفرم و قابلیت‌ها'), <LayersIcon key="p" className="h-3.5 w-3.5" />, 'admin'],
+          ] as [string, string, React.ReactNode, PhaseKey][]).map(([to, label, ic, hue]) => {
+            const isAct = path === to;
+            return (
+              <a key={to} href={'#' + to} title={label} data-sb-phase={hue} className={cn('sb-phase-link sb-label relative flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13px] font-semibold transition', isAct ? 'sb-phase-active' : 'sb-fg2 sb-hv', rail && 'justify-center')}>
+                {isAct && !rail && <span className="sb-phase-bar absolute inset-y-1.5 -start-0.5 w-[3px] rounded-full" />}
+                <span className="sb-phase-chip grid h-7 w-7 shrink-0 place-items-center rounded-md">{ic}</span>
+                {!rail && <span className="truncate">{label}</span>}
+              </a>
+            );
+          })}
+          {rail ? <div className="sb-rule mx-auto my-2 h-px w-8" /> : <div className="mt-2.5 flex items-center gap-2 px-2 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.22em] sb-fg3"><span>{tx('Modules', 'بخش‌ها')}</span><span className="h-px flex-1 bg-white/10" /></div>}
 
           {groups.map((g) => (
             <Group key={g.key} g={g} rail={rail} isOpen={!!openG[g.key]} isCurrent={active === g.key} toggle={() => setOpenG((o) => ({ ...o, [g.key]: !o[g.key] }))}>
@@ -97,17 +98,17 @@ export function Sidebar({ path, collapsed, onCollapse, open, onClose }: { path: 
                 const here = path === l.to;
                 const isExplore = l.to === '/horses';
                 return (
-                  <li key={l.to} className="relative">
+                  <li key={l.to} className="relative" data-sb-phase={g.key}>
                     <Connector />
                     <Leaf to={l.to} label={l.label} icon={l.icon} active={here || (isExplore && !!horse)} phase={g.key} exact={here} />
                     {isExplore && horse && horseRec && (
-                      <ul className="relative ms-2.5 mt-0.5 animate-enter space-y-0.5 border-s sb-bd ps-2.5">
+                      <ul className="sb-phase-tree relative ms-2.5 mt-0.5 animate-enter space-y-0.5 border-s ps-2.5" data-sb-phase="registry">
                         <li className="flex items-start gap-2 px-1.5 py-1">
                           <Img src={px(horseRec.photo, 60, 60)} alt="" pos={horseRec.pos} className="mt-0.5 h-5 w-5 shrink-0 rounded-md" />
                           <span className="text-xs font-bold leading-tight sb-accent">{tr(horseRec.name)}</span>
                         </li>
                         {horseTabs(horse.id, tx).map((t) => (
-                          <li key={t.to} className="relative"><Connector /><Leaf to={t.to} label={t.label} icon={t.icon} active={path === t.to} phase="registry" exact={path === t.to} small /></li>
+                          <li key={t.to} className="relative" data-sb-phase="registry"><Connector /><Leaf to={t.to} label={t.label} icon={t.icon} active={path === t.to} phase="registry" exact={path === t.to} small /></li>
                         ))}
                       </ul>
                     )}
@@ -118,7 +119,11 @@ export function Sidebar({ path, collapsed, onCollapse, open, onClose }: { path: 
           ))}
         </nav>
 
-        <div className="shrink-0 border-t sb-bd p-2">
+        <div className="shrink-0 space-y-1.5 border-t sb-bd p-2">
+          <a href="/admin" data-sb-phase="admin" className={cn('sb-phase-link sb-phase-active flex items-center gap-2 rounded-lg px-2 py-1.5 text-[12px] font-bold transition', rail && 'justify-center')} title={tx('Visual Admin Studio', 'استودیو بصری مدیریت')}>
+            <span className="sb-phase-chip grid h-6 w-6 shrink-0 place-items-center rounded-md text-xs">⛨</span>
+            {!rail && <span className="truncate">{tx('Visual Admin Studio ↗', 'استودیو مدیریت ↗')}</span>}
+          </a>
           <div className={cn('flex items-center gap-2.5 rounded-lg sb-card p-1.5', rail && 'justify-center')}>
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-od-gold-300 to-gold-500 text-[11px] font-bold text-black/80">{tr(def.person).split(' ').map((w) => w[0]).join('').slice(0, 2)}</span>
             {!rail && <div className="min-w-0 leading-tight"><div className="truncate text-[13px] font-semibold sb-fg">{tr(def.person)}</div><div className="truncate text-[10px] sb-fg3">{tr(def.title)}</div></div>}
@@ -133,38 +138,38 @@ export function Sidebar({ path, collapsed, onCollapse, open, onClose }: { path: 
   );
 }
 
-const Connector = () => <span className="absolute -start-2.5 top-[15px] h-px w-2.5 sb-rule" />;
+const Connector = () => <span className="sb-phase-connector absolute -start-2.5 top-[15px] h-px w-2.5" />;
 
 function Group({ g, rail, isOpen, isCurrent, toggle, children }: { g: NavGroup; rail: boolean; isOpen: boolean; isCurrent: boolean; toggle: () => void; children: ReactNode }) {
   if (rail)
     return (
-      <a href={'#' + g.to} title={g.label} className={cn('mx-auto flex h-10 w-10 items-center justify-center rounded-lg transition', isCurrent ? 'sb-act' : 'sb-hv')}>
-        <span className={'sb-chip sb-ico grid h-7 w-7 shrink-0 place-items-center rounded-md'}>{g.icon}</span>
+      <a href={'#' + g.to} title={g.label} data-sb-phase={g.key} className={cn('sb-phase-link mx-auto flex h-10 w-10 items-center justify-center rounded-lg transition', isCurrent ? 'sb-phase-active' : 'sb-hv')}>
+        <span className="sb-phase-chip grid h-7 w-7 shrink-0 place-items-center rounded-md">{g.icon}</span>
       </a>
     );
   return (
-    <div>
-      <button onClick={toggle} aria-expanded={isOpen} className={cn('relative flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start transition', isCurrent ? 'sb-act' : 'sb-fg2 sb-hv')}>
-        {isCurrent && <span className={'absolute inset-y-1.5 -start-0.5 w-[3px] rounded-full sb-bar'} />}
-        <span className={'sb-chip sb-ico grid h-7 w-7 shrink-0 place-items-center rounded-md'}>{g.icon}</span>
+    <div className="sb-phase-group" data-sb-phase={g.key}>
+      <button onClick={toggle} aria-expanded={isOpen} data-sb-phase={g.key} className={cn('sb-phase-link relative flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start transition', isCurrent ? 'sb-phase-active' : isOpen ? 'sb-phase-open sb-fg' : 'sb-fg2 sb-hv')}>
+        {(isCurrent || isOpen) && <span className="sb-phase-bar absolute inset-y-1.5 -start-0.5 w-[3px] rounded-full" />}
+        <span className="sb-phase-chip grid h-7 w-7 shrink-0 place-items-center rounded-md">{g.icon}</span>
         <span className="min-w-0 flex-1 leading-tight">
           <span className="sb-label block text-[13px] font-semibold">{g.label}</span>
         </span>
         <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 sb-fg3 transition-transform duration-300', isOpen && 'rotate-180')} />
       </button>
       <div className={cn('grid transition-[grid-template-rows] duration-500 ease-out', isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
-        <div className="min-h-0 overflow-hidden"><ul className="relative ms-[22px] mt-0.5 space-y-0.5 border-s sb-bd ps-2.5 pb-1">{children}</ul></div>
+        <div className="min-h-0 overflow-hidden"><ul className="sb-phase-tree relative ms-[22px] mt-0.5 space-y-0.5 border-s ps-2.5 pb-1" data-sb-phase={g.key}>{children}</ul></div>
       </div>
     </div>
   );
 }
 
-function Leaf({ to, label, icon, active, small, exact }: { to: string; label: string; icon: ReactNode; active: boolean; phase: PhaseKey; small?: boolean; exact?: boolean }) {
+function Leaf({ to, label, icon, active, phase, small, exact }: { to: string; label: string; icon: ReactNode; active: boolean; phase: PhaseKey; small?: boolean; exact?: boolean }) {
   return (
-    <a href={'#' + to} aria-current={exact ? 'page' : undefined} className={cn('flex items-center gap-2 rounded-md px-2 transition', small ? 'py-0.5 text-[11px] max-lg:py-2.5' : 'py-1 text-[13px] max-lg:py-2.5', exact ? 'sb-act font-semibold' : active ? 'sb-fg font-semibold' : 'sb-fg3 sb-hv')}>
-      <span className={cn('sb-ico shrink-0 [&>svg]:h-3.5 [&>svg]:w-3.5', active ? 'sb-accent' : 'sb-fg3')}>{icon}</span>
+    <a href={'#' + to} data-sb-phase={phase} aria-current={exact ? 'page' : undefined} className={cn('sb-phase-leaf flex items-center gap-2 rounded-md px-2 transition', small ? 'py-0.5 text-[11px] max-lg:py-2.5' : 'py-1 text-[13px] max-lg:py-2.5', exact ? 'sb-phase-leaf-exact font-semibold' : active ? 'sb-fg font-semibold' : 'sb-fg3 sb-hv')}>
+      <span className={cn('sb-phase-leaf-ico shrink-0 [&>svg]:h-3.5 [&>svg]:w-3.5', active ? 'is-on' : '')}>{icon}</span>
       <span className="leading-tight">{label}</span>
-      {exact && <span className="ms-auto h-1.5 w-1.5 shrink-0 rounded-full sb-bar" />}
+      {exact && <span className="sb-phase-dot ms-auto h-1.5 w-1.5 shrink-0 rounded-full" />}
     </a>
   );
 }

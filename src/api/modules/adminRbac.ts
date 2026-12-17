@@ -312,9 +312,36 @@ function slugifyRoleId(nameEn: string): string {
   return `${base || "role"}_${suffix}`;
 }
 
+let rbacTablesEnsured = false;
+async function ensureRbacTables(db: D1Database): Promise<void> {
+  if (rbacTablesEnsured) return;
+  try {
+    await db.batch([
+      db.prepare(`CREATE TABLE IF NOT EXISTS rbac_custom_roles (
+        id TEXT PRIMARY KEY, name_fa TEXT NOT NULL, name_en TEXT NOT NULL,
+        description_fa TEXT NOT NULL DEFAULT '', description_en TEXT NOT NULL DEFAULT '',
+        permissions_json TEXT NOT NULL, base_role TEXT NOT NULL DEFAULT 'editor',
+        is_system INTEGER NOT NULL DEFAULT 0, tone TEXT NOT NULL DEFAULT 'violet',
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )`),
+      db.prepare(`CREATE TABLE IF NOT EXISTS rbac_user_overrides (
+        user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        custom_role_id TEXT NULL, allow_permissions_json TEXT NOT NULL DEFAULT '[]',
+        deny_permissions_json TEXT NOT NULL DEFAULT '[]', title_fa TEXT NOT NULL DEFAULT '',
+        title_en TEXT NOT NULL DEFAULT '', updated_by_user_id TEXT NULL,
+        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )`),
+    ]);
+    rbacTablesEnsured = true;
+  } catch {
+    // Best-effort; existing databases with migration 0128 already have these tables.
+  }
+}
+
 export async function routeAdminRbac(request: Request, env: AdminRbacEnv, url: URL): Promise<Response | null> {
   const path = url.pathname;
   const method = request.method.toUpperCase();
+  if (method !== "GET") await ensureRbacTables(env.DB);
 
   // 1) RBAC Bootstrap for the Visual Admin Studio
   if (path === "/api/admin/rbac/bootstrap" && method === "GET") {

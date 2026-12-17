@@ -555,3 +555,87 @@ html[dir="rtl"] body,
 html[lang="fa"] body {
   font-family: "Vazirmatn", "Inter", ui-sans-serif, system-ui, sans-serif;
 }
+
+/* ==========================================================================
+   R157 — Semantically Color-Coded Sidebar Navigation (Distinct Domain Hues)
+   ========================================================================== */
+[data-sb-phase="home"]     { --sb-hue: #38bdf8; }
+[data-sb-phase="registry"] { --sb-hue: #10b981; }
+[data-sb-phase="people"]   { --sb-hue: #818cf8; }
+[data-sb-phase="breeding"] { --sb-hue: #e879f9; }
+[data-sb-phase="sport"]    { --sb-hue: #fbbf24; }
+[data-sb-phase="services"] { --sb-hue: #2dd4bf; }
+[data-sb-phase="news"]     { --sb-hue: #60a5fa; }
+[data-sb-phase="admin"]    { --sb-hue: #a78bfa; }
+
+.sb-phase-chip {
+  background: color-mix(in oklab, var(--sb-hue, #38bdf8) 18%, transparent);
+  border: 1px solid color-mix(in oklab, var(--sb-hue, #38bdf8) 38%, transparent);
+  color: var(--sb-hue, #38bdf8);
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.sb-phase-link:hover .sb-phase-chip,
+.sb-phase-active .sb-phase-chip {
+  background: color-mix(in oklab, var(--sb-hue, #38bdf8) 28%, transparent);
+  border-color: color-mix(in oklab, var(--sb-hue, #38bdf8) 65%, transparent);
+  color: #ffffff;
+}
+
+.sb-phase-open {
+  background: color-mix(in oklab, var(--sb-hue, #38bdf8) 9%, transparent);
+}
+
+.sb-phase-active {
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--sb-hue, #38bdf8) 22%, transparent),
+    color-mix(in oklab, var(--sb-hue, #38bdf8) 8%, transparent)
+  );
+  color: #ffffff !important;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sb-hue, #38bdf8) 34%, transparent);
+}
+
+.sb-phase-bar,
+.sb-phase-dot {
+  background: var(--sb-hue, #38bdf8);
+  box-shadow: 0 0 8px color-mix(in oklab, var(--sb-hue, #38bdf8) 70%, transparent);
+}
+
+.sb-phase-tree {
+  border-color: color-mix(in oklab, var(--sb-hue, #38bdf8) 36%, transparent);
+}
+
+.sb-phase-connector {
+  background: color-mix(in oklab, var(--sb-hue, #38bdf8) 42%, transparent);
+}
+
+.sb-phase-leaf:hover {
+  background: color-mix(in oklab, var(--sb-hue, #38bdf8) 12%, transparent);
+  color: #ffffff;
+}
+
+.sb-phase-leaf-exact {
+  background: color-mix(in oklab, var(--sb-hue, #38bdf8) 18%, transparent);
+  color: #ffffff !important;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sb-hue, #38bdf8) 35%, transparent);
+}
+
+.sb-phase-leaf-ico {
+  color: color-mix(in oklab, var(--sb-hue, #38bdf8) 82%, #ffffff);
+}
+
+.sb-phase-leaf-ico.is-on {
+  color: var(--sb-hue, #38bdf8);
+}
+
+/* Classic light sidebar mode keeps crisp deep readable contrast */
+html[data-style="classic"]:not(.dark) .sb-phase-active,
+html[data-style="classic"]:not(.dark) .sb-phase-leaf-exact,
+html[data-style="classic"]:not(.dark) .sb-phase-leaf:hover {
+  color: var(--sb-fg) !important;
+}
+html[data-style="classic"]:not(.dark) .sb-phase-link:hover .sb-phase-chip,
+html[data-style="classic"]:not(.dark) .sb-phase-active .sb-phase-chip {
+  color: var(--sb-hue, #047857);
+}
