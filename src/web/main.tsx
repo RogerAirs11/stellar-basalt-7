@@ -1,3 +1,4 @@
+import { hasStudioAccess } from "../frontend-kit/staffAccess";
 import {SourceNotes} from '../frontend-kit/SourceNotes';
 import { HERITAGE_DECORATION } from "./assetCatalog";
 import { HeritageHeader } from "./heritage/Header";
@@ -377,7 +378,7 @@ function App() {
   const parallaxBackgroundEngine=getResolvedHeritageBackgroundEngine(parallaxVisualAssets,appearanceMode);
   const [frontendId,setFrontendId]=useState<string>(()=>{
     const p=location.pathname;
-    const hostOwned=p.startsWith("/admin")||p.startsWith("/login")||p.startsWith("/register")||p.startsWith("/newsroom")||p.startsWith("/assistant")||p.startsWith("/f/heritage");
+    const hostOwned=p.startsWith("/workspaces")||p.startsWith("/services")||p.startsWith("/directory/claims")||p.startsWith("/admin")||p.startsWith("/login")||p.startsWith("/register")||p.startsWith("/newsroom")||p.startsWith("/assistant")||p.startsWith("/f/heritage");
     if(hostOwned)return "heritage";
     const routed=parseFrontendLocalRoute(p)?.frontendId;
     if(routed&&hasFrontend(routed))return routed;
@@ -520,7 +521,7 @@ function App() {
     const page = route.startsWith("/browse") ? "browse" : route.startsWith("/stats") ? "stats" : route.startsWith("/newsroom") ? "newsroom" : route.startsWith("/competitions") ? "events" : route.startsWith("/assistant") ? "assistant" : route.startsWith("/directory") ? "directory" : route.startsWith("/workspaces") ? "workspaces" : route.startsWith("/services") ? "services" : route.startsWith("/f/heritage/wallpaper") ? "wallpaper" : route.startsWith("/f/heritage/desk/submit") ? "desk-submit" : route.startsWith("/f/heritage/desk") ? "desk" : route.startsWith("/admin") ? "admin" : /^\/horse\/\d+$/.test(route) ? "profile" : "home";
     document.documentElement.dataset.page = page;
   }, [route]);
-  const navigate = (path: string, options?: { preserveScroll?: boolean }) => { const top=scrollY;const routed=parseFrontendLocalRoute(path)?.frontendId;const hostOwned=path.startsWith("/admin")||path.startsWith("/newsroom")||path.startsWith("/assistant")||path.startsWith("/f/heritage/desk");if(hostOwned)setFrontendId("heritage");else if(routed&&hasFrontend(routed))setFrontendId(routed);history.pushState({}, "", path);setRoute(location.pathname);if(options?.preserveScroll){requestAnimationFrame(()=>scrollTo({top,behavior:"auto"}));}else scrollTo({top:0, behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); };
+  const navigate = (path: string, options?: { preserveScroll?: boolean }) => { const top=scrollY;const routed=parseFrontendLocalRoute(path)?.frontendId;const hostOwned=path.startsWith("/workspaces")||path.startsWith("/login")||path.startsWith("/register")||path.startsWith("/admin")||path.startsWith("/newsroom")||path.startsWith("/assistant")||path.startsWith("/f/heritage/desk");if(hostOwned)setFrontendId("heritage");else if(routed&&hasFrontend(routed))setFrontendId(routed);history.pushState({}, "", path);setRoute(location.pathname);if(options?.preserveScroll){requestAnimationFrame(()=>scrollTo({top,behavior:"auto"}));}else scrollTo({top:0, behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); };
 
   const rawHorseMatch = route.match(/^\/horse\/(\d+)$/);
   const horseMatch = rawHorseMatch && isRegistryId(Number(rawHorseMatch[1])) ? rawHorseMatch : null;
@@ -1721,13 +1722,7 @@ function PedigreeCard({item,navigate,interactionClass="",onHover,onLeave}:{item:
 
 function AdminPage({user,health,navigate,platform,permissions,guestMode,setGuestMode,demoAdminAvailable}:{user:AuthUser|null;health:HealthResponse|null;navigate:(p:string)=>void;platform:PlatformClient;permissions:PlatformPermission[];guestMode:boolean;setGuestMode:(value:boolean)=>void;demoAdminAvailable:boolean}){
   const {locale}=useI18n();
-  const staffAccess=permissions.some(permission=>
-    permission==="horse.create"||permission==="horse.edit"||
-    permission==="person.create"||permission==="person.edit"||permission==="person.verify"||
-    permission==="quality.read"||permission==="audit.read"||
-    permission==="claim.review"||permission==="change.review"||
-    permission==="maintenance.run"||permission==="user.read"||permission==="user.manage"||permission==="role.manage"
-  );
+  const staffAccess=hasStudioAccess(permissions);
   const content=user&&staffAccess?<React.Suspense fallback={<main className="admin-page"><section className="panel" aria-busy="true">{uiText(locale, "Loading Visual Admin Studio…", "در حال بارگذاری استودیو مدیریت…")}</section></main>}><HeritageAdminStudioPage user={user} platform={platform} permissions={permissions} navigate={navigate}/></React.Suspense>:guestMode?<GuestAdminDashboard platform={platform} health={health} navigate={navigate} onExit={()=>setGuestMode(false)}/>:user?<AdminAccessRestricted user={user} navigate={navigate} onGuest={()=>setGuestMode(true)} platform={platform} demoAdminAvailable={demoAdminAvailable}/>:<Login platform={platform} health={health} onGuest={()=>setGuestMode(true)} demoAdminAvailable={demoAdminAvailable}/>;
   return <><React.Suspense fallback={null}><AccountSecuritySessionNotice platform={platform} locale={locale}/></React.Suspense>{content}</>;
 }

@@ -24,10 +24,12 @@ interface Ctx { role: RoleKey; def: RoleDef; setRole: (r: RoleKey) => void; can:
 const C = createContext<Ctx | null>(null);
 
 export function RoleProvider({ children }: { children: ReactNode }) {
-  const [role, setR] = useState<RoleKey>(() => (localStorage.getItem('role') as RoleKey) || 'federation');
+  // This switch only previews the navigation. Never restore a privileged
+  // persona from browser storage or propagate it into platform requests.
+  const [role, setR] = useState<RoleKey>('public');
   const v = useMemo<Ctx>(() => {
-    const def = ROLES.find((r) => r.key === role) || ROLES[0];
-    return { role, def, setRole: (r) => { localStorage.setItem('role', r); setR(r); }, can: (c) => def.caps.includes(c) };
+    const def = ROLES.find((r) => r.key === role) ?? ROLES.find(r=>r.key==='public')!;
+    return { role:def.key, def, setRole:setR, can: (c) => def.caps.includes(c) };
   }, [role]);
   return <C.Provider value={v}>{children}</C.Provider>;
 }

@@ -48,7 +48,7 @@ export function Sidebar({ path, collapsed, onCollapse, open, onClose }: { path: 
     return () => { document.removeEventListener('keydown',escape); btn?.focus({preventScroll:true}); };
   },[open,wide]);
   const { can, def } = useRole();
-  const groups = getNav(tx).filter((g) => g.key !== 'admin' || can('admin') || can('reports')).map((g) => ({ ...g, leaves: g.leaves.filter((l) => !l.need || can(l.need)) }));
+  const groups = getNav(tx).map((g) => ({ ...g, leaves: g.key === 'admin' ? g.leaves.slice(0,2) : g.leaves.filter((l) => !l.need || can(l.need)) }));
   const active = groupOfPath(path);
   const horse = horseFromPath(path);
   const horseRec = horse ? horseById(horse.id) : null;
@@ -120,13 +120,13 @@ export function Sidebar({ path, collapsed, onCollapse, open, onClose }: { path: 
         </nav>
 
         <div className="shrink-0 space-y-1.5 border-t sb-bd p-2">
-          <a href="/admin" data-sb-phase="admin" className={cn('sb-phase-link sb-phase-active flex items-center gap-2 rounded-lg px-2 py-1.5 text-[12px] font-bold transition', rail && 'justify-center')} title={tx('Visual Admin Studio', 'استودیو بصری مدیریت')}>
+          <a href="#/admin" data-sb-phase="admin" className={cn('sb-phase-link sb-phase-active flex items-center gap-2 rounded-lg px-2 py-1.5 text-[12px] font-bold transition', rail && 'justify-center')} title={tx('Visual Admin Studio', 'استودیو بصری مدیریت')}>
             <span className="sb-phase-chip grid h-6 w-6 shrink-0 place-items-center rounded-md text-xs">⛨</span>
-            {!rail && <span className="truncate">{tx('Visual Admin Studio ↗', 'استودیو مدیریت ↗')}</span>}
+            {!rail && <span className="truncate">{tx('Visual Admin Studio', 'استودیو مدیریت')}</span>}
           </a>
           <div className={cn('flex items-center gap-2.5 rounded-lg sb-card p-1.5', rail && 'justify-center')}>
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-od-gold-300 to-gold-500 text-[11px] font-bold text-black/80">{tr(def.person).split(' ').map((w) => w[0]).join('').slice(0, 2)}</span>
-            {!rail && <div className="min-w-0 leading-tight"><div className="truncate text-[13px] font-semibold sb-fg">{tr(def.person)}</div><div className="truncate text-[10px] sb-fg3">{tr(def.title)}</div></div>}
+            {!rail && <div className="min-w-0 leading-tight"><div className="truncate text-[13px] font-semibold sb-fg">{tx('Preview: ', 'پیش‌نمایش: ')}{tr(def.person)}</div><div className="truncate text-[10px] sb-fg3">{tr(def.title)}</div></div>}
           </div>
           <button onClick={onCollapse} className="mt-1 hidden w-full items-center justify-center gap-2 rounded-lg py-1.5 text-[11px] sb-fg3 sb-hv transition lg:flex">
             {rail ? (rtl ? <ChevronsLeft className="h-4 w-4" /> : <ChevronsRight className="h-4 w-4" />) : (rtl ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />)}

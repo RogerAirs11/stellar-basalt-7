@@ -97,6 +97,8 @@ const PERM_CATALOG: PermCatalogItem[] = [
 ];
 
 export interface AdminStudioPageProps {
+  initialZone?: string;
+  onZoneChange?: (zone: string) => void;
   user: PlatformUser;
   platform: PlatformClient;
   permissions: PlatformPermission[];
@@ -122,16 +124,25 @@ function horseCompletenessPct(h: Partial<HorseRecord & AdminHorseRecord>): numbe
   return Math.round((filled / checks.length) * 100);
 }
 
-export function AdminStudioPage({ user, platform, permissions, navigate }: AdminStudioPageProps) {
+export function AdminStudioPage({ user, platform, permissions, navigate, initialZone, onZoneChange }: AdminStudioPageProps) {
   const { locale, n } = useI18n();
   const L = (en: string, fa: string) => uiText(locale, en, fa);
   const isFa = locale === "fa";
 
-  const [zone, setZone] = useState<StudioZone>(() => {
+  const [zone, updateZone] = useState<StudioZone>(() => {
     if (typeof window === "undefined") return "overview";
-    const z = new URLSearchParams(window.location.search).get("zone");
+    const z = initialZone ?? new URLSearchParams(window.location.search).get("zone");
     return z === "horses" || z === "humans" || z === "queue" || z === "content" || z === "access" || z === "tools" ? z : "overview";
   });
+  function setZone(next: StudioZone) {
+    updateZone(next);
+    if (onZoneChange) onZoneChange(next);
+    else {
+      const url = new URL(location.href);
+      url.searchParams.set('zone',next);
+      history.replaceState(history.state,'',url);
+    }
+  }
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
   const notify = useCallback((text: string, ok = true) => {
     setToast({ text, ok });

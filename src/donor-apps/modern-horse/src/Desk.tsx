@@ -1,0 +1,83 @@
+import {lazy,useEffect,useMemo,useRef,useState} from 'react';
+import {useI18n} from './i18n';
+import {go} from './lib';
+import {I18nProvider} from '../../../web/i18n';
+import {createPlatformClient,createFetchPlatformTransport,createFetchAiStreamTransport} from '../../../frontend-kit/platformClient';
+import {hasStudioAccess} from '../../../frontend-kit/staffAccess';
+import type {PlatformAuthState,PlatformMetaResponse} from '../../../contracts/platform';
+import {HeritageAuthPage,type HeritageAuthNotice} from '../../../web/heritage/AuthPage';
+const HeritageWorkspacesPage=lazy(()=>import('../../../web/heritage/WorkspacesPage').then(m=>({default:m.HeritageWorkspacesPage})));
+import {HeritageProfileWorkbench} from '../../../web/heritage/ProfileWorkbench';
+import {HeritageServiceRequestsPage} from '../../../web/heritage/ServiceRequestsPage';
+import {HeritageDirectoryPage,HeritageDirectoryPersonPage} from '../../../web/heritage/DirectoryPage';
+const RegistryDeskPage=lazy(()=>import('../../../web/heritage/RegistryDeskPage').then(m=>({default:m.RegistryDeskPage})));
+const HorseSubmissionPage=lazy(()=>import('../../../web/heritage/HorseSubmissionPage').then(m=>({default:m.HorseSubmissionPage})));
+const AdminStudioPage=lazy(()=>import('../../../web/heritage/AdminStudioPage').then(m=>({default:m.AdminStudioPage})));
+const HeritageEditorialStudioPage=lazy(()=>import('../../../web/heritage/EditorialStudioPage').then(m=>({default:m.HeritageEditorialStudioPage})));
+import {setSubmissionDraftPrincipal} from '../../../web/heritage/submissionDraftMemory';
+import './desk.css';
+
+function local(path:string){
+  if(path==='/')return '/';
+  if(path.startsWith('/horse/'))return path.replace('/horse/','/horses/');
+  if(path==='/browse')return '/horses';
+  if(path==='/login')return '/dashboard';
+  if(path==='/newsroom/studio')return '/admin/editor';
+  if(path.startsWith('/newsroom'))return '/news';
+  return '/dashboard'+path.replace('/f/heritage/desk','/requests');
+}
+const navigate=(path:string)=>go(local(path));
+export default function Desk({path}:{path:string}){
+  const {lang,tx}=useI18n();
+  const [session,setSession]=useState<PlatformAuthState|null>(null);
+  const [meta,setMeta]=useState<PlatformMetaResponse|null>(null);
+  const [notice,setNotice]=useState<HeritageAuthNotice>(null);
+  const [failed,fail]=useState(false);
+  const csrf=useRef<string|null>(null);
+  const platform=useMemo(()=>createPlatformClient({transport:createFetchPlatformTransport(),aiStreamTransport:createFetchAiStreamTransport(),csrfToken:()=>csrf.current,onSessionChange:s=>{
+    csrf.current=s.csrfToken;
+    setSubmissionDraftPrincipal(s.user?.id??null);
+    setSession({user:s.user,permissions:s.permissions});
+    fail(false);
+  }}),[]);
+  useEffect(()=>{
+    let alive=true,revision=0;
+    const refresh=()=>{
+      const ticket=++revision;
+      if(document.hidden)return;
+      platform.auth.me().catch(e=>{if(alive&&ticket===revision&&e?.status!==409){setSession(null);fail(true)}});
+    };
+    refresh();
+    platform.meta().then(m=>{if(alive)setMeta(m)}).catch(()=>{});
+    document.addEventListener('visibilitychange',refresh);
+    return ()=>{alive=false;document.removeEventListener('visibilitychange',refresh)};
+  },[platform]);
+  if(!session)return failed?<button className="panel m-4 p-4" onClick={()=>location.reload()}>{tx('Session unavailable. Retry','نشست در دسترس نیست. تلاش مجدد')}</button>:<p role="status" className="p-4">{tx('Checking session…','بررسی نشست…')}</p>;
+  const {user,permissions}=session;
+  const shared={user,permissions,platform,navigate,platformMeta:meta};
+  const route=path.replace(/^\/dashboard/,'').replace(/^\/management/,'/workspaces');
+  const tab=route.split('/')[2]||'overview';
+  const zone=({quality:'queue',users:'access',audit:'tools',reports:'overview'} as Record<string,string>)[tab]||tab;
+  const staff=hasStudioAccess(permissions);
+  const person=route.match(/^\/directory\/(\d+)$/);
+  const content=!user?<HeritageAuthPage {...shared} authNotice={notice} setAuthNotice={setNotice}/>:
+    route==='/workspaces'?<HeritageWorkspacesPage {...shared}/>:
+    route==='/directory/claims'?<HeritageProfileWorkbench personId={null} platform={platform}/>:
+    person?<HeritageDirectoryPersonPage {...shared} personId={Number(person[1])}/>:
+    route==='/directory'?<HeritageDirectoryPage {...shared}/>:
+    route.startsWith('/services')?<HeritageServiceRequestsPage {...shared} route={route}/>:
+    route==='/requests/submit'?<HorseSubmissionPage {...shared}/>:
+    route==='/requests'||(staff&&route==='/admin/catalogue')?<RegistryDeskPage {...shared}/>:
+    route==='/admin/editor'&&permissions.includes('content.manage')?<HeritageEditorialStudioPage {...shared}/>:
+    route.startsWith('/admin')?staff?<AdminStudioPage {...shared} user={user} key={zone} initialZone={zone} onZoneChange={z=>go('/admin/'+z)}/>:<p role="alert">{tx('Staff permission required.','مجوز مدیریت لازم است.')}</p>:
+    <HeritageAuthPage {...shared} authNotice={notice} setAuthNotice={setNotice}/>;
+  return <I18nProvider locale={lang}><div className="mh-desk thin-scroll h-full overflow-auto p-3" key={JSON.stringify([user?.id,permissions])} onClickCapture={e=>{
+    const href=(e.target as Element).closest('a')?.getAttribute('href');
+    if(href&&/^\/(horse|directory|services|login)(\/|$)/.test(href)){e.preventDefault();navigate(href)}
+  }}>
+    <nav className="flex flex-wrap gap-2 pb-3" aria-label={tx('Account','حساب کاربری')}>
+      <a href="#/dashboard">{user?.display_name||tx('Sign in','ورود')}</a>
+      {user&&<><a href="#/dashboard/workspaces">{tx('Workspaces','فضاهای کاری')}</a><a href="#/dashboard/requests">{tx('Registry requests','درخواست‌های ثبت')}</a><a href="#/dashboard/services">{tx('Services','خدمات')}</a><a href="#/dashboard/directory/claims">{tx('Claims','ادعاها')}</a>{staff&&<a href="#/admin">{tx('Administration','مدیریت')}</a>}</>}
+    </nav>{content}
+  </div></I18nProvider>;
+}
