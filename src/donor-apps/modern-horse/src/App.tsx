@@ -8,12 +8,11 @@ import { Registry } from './pages/Registry';
 import { AppearanceProvider } from './appearance';
 import { RoleProvider } from './role';
 
-const Dashboard = lazy(() => import('./pages/Dashboard').then(m => ({default:m.Dashboard})));
+const NationalSearch = lazy(()=>import('./pages/NationalSearch'));
+const Desk = lazy(() => import('./Desk'));
 const HorseDetail = lazy(() => import('./pages/HorseDetail').then(m => ({default:m.HorseDetail})));
 const Breeding = lazy(() => import('./pages/Breeding').then(m => ({default:m.Breeding})));
-const SportPage = lazy(() => import('./pages/SportPage').then(m => ({default:m.SportPage})));
 const Services = lazy(() => import('./pages/Services').then(m => ({default:m.Services})));
-const Admin = lazy(() => import('./pages/Admin').then(m => ({default:m.Admin})));
 const Roadmap = lazy(() => import('./pages/Roadmap').then(m => ({default:m.Roadmap})));
 const Platform = lazy(() => import('./pages/Platform').then(m => ({default:m.Platform})));
 const People = lazy(() => import('./pages/People').then(m => ({default:m.People})));
@@ -30,7 +29,7 @@ function Shell() {
   const [path, qs] = full.split('?');
   const query = new URLSearchParams(qs || '');
   const parts = path.split('/').filter(Boolean);
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('rail') === '1');
+  const [collapsed, setCollapsed] = useState(() => { try{return localStorage.getItem('rail') === '1'}catch{return false} });
   const [drawer, setDrawer] = useState(false);
   const wide = useMedia('(min-width:1024px)');
   useEffect(() => { if(wide)setDrawer(false); }, [wide]);
@@ -40,13 +39,14 @@ function Shell() {
     setDrawer(false);
     main.current?.scrollTo({ top: 0 });
   }, [path]);
-  useEffect(() => localStorage.setItem('rail', collapsed ? '1' : '0'), [collapsed]);
+  useEffect(() => {try{localStorage.setItem('rail', collapsed ? '1' : '0')}catch{/* optional preference */}}, [collapsed]);
 
   let page;
   switch (parts[0]) {
     case 'horses':
       if (!parts[1]) page = <Registry tab="search" query={query} />;
-      else if (parts[1] === 'register') page = <Registry tab="register" query={query} />;
+      else if (parts[1] === 'advanced') page = <NationalSearch query={query} />;
+      else if (parts[1] === 'register') page = <Desk path="/dashboard/requests/submit" />;
       else page = <HorseDetail id={parts[1]} tab={parts[2] || 'overview'} />;
       break;
     case 'breeding':
@@ -59,13 +59,17 @@ function Shell() {
       page = <NewsPage sel={query.get('n')} />;
       break;
     case 'sport':
-      page = <SportPage tab={parts[1] === 'rankings' ? 'rankings' : parts[1] === 'events' ? 'events' : parts[1] === 'sources' ? 'sources' : 'results'} />;
+      page = <Desk path={path} />;
       break;
     case 'services':
-      page = <Services tab={parts[1] === 'market' ? 'market' : parts[1] === 'farm' ? 'farm' : parts[1] === 'process' ? 'process' : 'directory'} />;
+      page = parts[1]==='process'?<Services tab="process"/>:<Desk path={parts[1]==='farm'?'/dashboard/workspaces':parts[1]==='market'?'/market':'/directory'} />;
       break;
     case 'admin':
-      page = <Admin tab={(parts[1] as 'queue') || 'overview'} />;
+    case 'workspaces':
+    case 'management':
+    case 'login':
+    case 'dashboard':
+      page = <Desk path={path} />;
       break;
     case 'platform':
       page = <Platform />;
@@ -73,9 +77,7 @@ function Shell() {
     case 'roadmap':
       page = <Roadmap />;
       break;
-    case 'dashboard':
-      page = <Dashboard />;
-      break;
+
     default:
       page = <Welcome />;
   }

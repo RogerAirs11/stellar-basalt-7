@@ -12,7 +12,7 @@ import type {
 } from "../../contracts/platform";
 import { ArabianPairingPanel, usePrincipalScope, hasPlatformPermission, InfoTip, supportsPlatformFeature } from "../../frontend-kit";
 import { useI18n } from "../i18n";
-import { analysisMethodLabel,confidenceGradeLabel,localizedAnalysisText,localizedCodeLabel } from "./presentationLocale";
+import { workflowStatusLabel,analysisMethodLabel,confidenceGradeLabel,localizedAnalysisText,localizedCodeLabel } from "./presentationLocale";
 
 function relationshipKindLabel(kind:string,locale:string){
   const fa=locale==="fa";
@@ -134,24 +134,52 @@ export function HeritageBreedingPanel({horse,navigate,platform,platformMeta,user
 }
 
 export function HeritageClaimPanel({horse,platform,platformMeta,user,permissions}:{horse:HorseRecord;platform:PlatformClient;platformMeta:PlatformMetaResponse|null;user:PlatformUser|null;permissions:PlatformPermission[]}) {
+  return <ClaimForm key={JSON.stringify([user?.id,horse.id,permissions])} {...{horse,platform,platformMeta,user,permissions}}/>;
+}
+function ClaimForm({horse,platform,platformMeta,user,permissions}:Parameters<typeof HeritageClaimPanel>[0]) {
   const {t,n,locale}=useI18n();
+  const L=(en:string,fa:string)=>uiText(locale,en,fa);
   const available=supportsPlatformFeature(platformMeta,"owner_claims");
   const canRead=Boolean(user&&hasPlatformPermission(permissions,"claim.read_own"));
   const canCreate=Boolean(user&&hasPlatformPermission(permissions,"claim.create"));
   const [claim,setClaim]=useState<ClaimRecord|null>(null);
+  const [phase,setPhase]=useState<'checking'|'ready'|'failed'>('checking');
+  const [retry,refresh]=useState(0);
+  const [note,setNote]=useState('');
   const [busy,setBusy]=useState(false);
-  const [message,setMessage]=useState("");
-
+  const pending=useRef(false);
+  const [message,setMessage]=useState('');
   useEffect(()=>{
-    if(!available||!canRead){setClaim(null);return;}
-    platform.claims.mine().then(value=>setClaim(value.claims.find(item=>item.horse_id===horse.id)??null)).catch(()=>{});
-  },[available,canRead,horse.id,platform]);
-
-  const create=async()=>{setBusy(true);setMessage("");try{const value=await platform.claims.create(horse.id,{source:"heritage-registry",locale});setClaim(value.claim);setMessage(t("claims.created"));}catch(error){setMessage((error as Error).message);}finally{setBusy(false);}};
-
+    if(!available||!canRead)return;
+    const a=new AbortController();setPhase('checking');
+    platform.claims.mine({signal:a.signal}).then(value=>{
+      if(a.signal.aborted)return;
+      setClaim(value.claims.find(item=>item.horse_id===horse.id)??null);setPhase('ready');
+    }).catch(()=>{if(!a.signal.aborted)setPhase('failed')});
+    return ()=>a.abort();
+  },[available,canRead,horse.id,platform,retry]);
+  const create=async()=>{
+    if(pending.current||!canCreate||phase!=='ready'||note.trim().length<10)return;
+    pending.current=true;setBusy(true);setMessage('');
+    try{
+      const value=await platform.claims.create(horse.id,{source:'registry-claim',locale,note:note.trim()});
+      if(value.claim?.horse_id!==horse.id)throw Error('Invalid claim response');
+      setClaim(value.claim);setNote('');setMessage(t('claims.created'));
+    }catch{setMessage(L('Submission not confirmed. Check the current status before retrying.','ارسال تأیید نشد. پیش از تلاش دوباره وضعیت را بررسی کنید.'));refresh(x=>x+1)}
+    finally{pending.current=false;setBusy(false)}
+  };
   return <article className="heritage-claim-panel h-glass-2" data-h-surface-role="panel">
-    <div><small>{t("claims.eyebrow")}</small><h3>{t("claims.title")}</h3><p>{t("claims.body")}</p></div>
-    {!available?<span className="claim-state dormant">{t("desk.dormant")}</span>:claim?<div className="existing-claim"><span>{t("claims.current")}</span><strong className={`claim-status status-${claim.status.toLowerCase()}`}>{claim.status}</strong><small>#{n(horse.id)}</small></div>:!user?<span className="claim-state auth">{t("claims.signIn")}</span>:!canCreate?<span className="claim-state dormant">{t("desk.noPermission")}</span>:<button className="claim-create" disabled={busy} onClick={create}>{busy?t("claims.creating"):t("claims.create")}</button>}
-    {message&&<small className="claim-message">{message}</small>}
+    <div><small>{t('claims.eyebrow')}</small><h3>{t('claims.title')} · #{n(horse.id)}</h3><p>{t('claims.body')}</p>
+    <p>{L('A claim requests review of access to this record. It does not transfer legal ownership.','این درخواست برای بررسی دسترسی به پرونده است و انتقال قانونی مالکیت محسوب نمی‌شود.')}</p></div>
+    {!available?<span>{t('desk.dormant')}</span>:!user?<span>{t('claims.signIn')}</span>:!canRead?<span>{t('desk.noPermission')}</span>:
+      phase==='checking'?<span role="status">{L('Checking claims…','بررسی درخواست‌ها…')}</span>:
+      phase==='failed'?<button onClick={()=>refresh(x=>x+1)}>{L('Could not check claims. Retry','بررسی ممکن نشد؛ تلاش مجدد')}</button>:<div>
+        {claim&&<div className="existing-claim"><span>{t('claims.current')}</span><strong className={`claim-status status-${claim.status}`}>{workflowStatusLabel(claim.status,locale)}</strong><small dir="auto">{claim.review_note}</small></div>}
+        {canCreate&&(!claim||claim.status==='rejected'||claim.status==='revoked')&&<form onSubmit={e=>{e.preventDefault();void create()}}>
+          <label>{L('Explain your relationship and cite a document reference. Do not include private ID numbers.','ارتباط خود و مرجع مدرک را توضیح دهید. شماره‌های شناسایی خصوصی را وارد نکنید.')}<textarea required minLength={10} maxLength={1200} disabled={busy} value={note} onChange={e=>setNote(e.target.value)} dir="auto"/></label>
+          <button type="submit" className="claim-create" disabled={busy||note.trim().length<10}>{busy?t('claims.creating'):t('claims.create')}</button>
+        </form>}
+      </div>}
+    {message&&<small role="status" className="claim-message">{message}</small>}
   </article>;
 }

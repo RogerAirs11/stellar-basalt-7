@@ -25,6 +25,8 @@ interface I18n {
   place: (p: number) => string;
 }
 
+const readPref=(key:string)=>{try{return localStorage.getItem(key)}catch{return null}};
+const writePref=(key:string,value:string)=>{try{localStorage.setItem(key,value)}catch{/* optional preference */}};
 const Ctx = createContext<I18n | null>(null);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
@@ -33,9 +35,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   // so a visitor arriving from the Farsi core saw an English interface. The
   // donor's own saved choice wins; otherwise inherit the shell's locale.
   const [lang, setLangState] = useState<Lang>(() => {
-    const saved = localStorage.getItem('lang');
+    const saved = readPref('lang');
     if (saved === 'fa' || saved === 'en') return saved;
-    const shell = localStorage.getItem('registry-locale');
+    const shell = readPref('registry-locale');
     if (shell === 'fa' || shell === 'en') return shell;
     return 'fa';
   });
@@ -43,11 +45,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
-    localStorage.setItem('lang', lang);
+    writePref('lang', lang);
   }, [lang]);
 
   const setLang = useCallback((l: Lang) => setLangState(l), []);
-  const [calPref, setCalPref] = useState<'jalali' | 'greg' | null>(() => (localStorage.getItem('cal') as 'jalali' | 'greg' | null) || null);
+  const [calPref, setCalPref] = useState<'jalali' | 'greg' | null>(() => (readPref('cal') as 'jalali' | 'greg' | null) || null);
   const cal: 'jalali' | 'greg' = calPref ?? (lang === 'fa' ? 'jalali' : 'greg');
 
   const value = useMemo<I18n>(() => {
@@ -58,7 +60,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       setLang,
       toggle: () => setLangState((l) => (l === 'en' ? 'fa' : 'en')),
       cal,
-      toggleCal: () => setCalPref((c) => { const n = (c ?? (lang === 'fa' ? 'jalali' : 'greg')) === 'jalali' ? 'greg' : 'jalali'; localStorage.setItem('cal', n); return n; }),
+      toggleCal: () => setCalPref((c) => { const n = (c ?? (lang === 'fa' ? 'jalali' : 'greg')) === 'jalali' ? 'greg' : 'jalali'; writePref('cal', n); return n; }),
       tx: (en, f) => (fa ? f : en),
       tr: (l) => (fa ? l.fa : l.en),
       n: (v, decimals) => {

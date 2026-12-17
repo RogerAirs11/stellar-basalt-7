@@ -178,6 +178,7 @@ export async function reviewClaim(request: Request, env: Env, claimId: string): 
   if (!parsed.success) throw new HttpError(400, "invalid_review", "Review data failed validation", parsed.error.flatten());
   const before = await env.DB.prepare("SELECT * FROM horse_claims WHERE id=?").bind(claimId).first<{ status: string } & Record<string, unknown>>();
   if (!before) return error(404, "not_found", "Claim not found");
+  if (before.claimant_user_id === auth.user.id) throw new HttpError(403, "independent_review_required", "A different administrator must review this claim");
   if (before.status !== "pending") throw new HttpError(409, "claim_closed", "This claim has already been decided");
   const mutationId = crypto.randomUUID();
   const reqId = requestId(request);
@@ -241,7 +242,7 @@ export async function reviewClaim(request: Request, env: Env, claimId: string): 
     : null;
   return json({
     claim: after,
-    workflowEffect: parsed.data.decision === "approved" ? "canonical_owner_link" : "review_only",
+    workflowEffect: ownerLinkLive ? "canonical_owner_link" : "review_only",
     canonicalApplied: Boolean(ownerLinkLive),
     accessGranted: Boolean(grantLive),
   });

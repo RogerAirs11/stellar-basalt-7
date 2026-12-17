@@ -1,0 +1,21 @@
+.mh-desk{--ink:var(--color-fg,#172739);--surface:var(--color-surface,#fff);--muted:#64748b;--line:#94a3b84d;--accent:#047857;overflow-wrap:anywhere}
+.mh-desk :where(nav a,button,input,textarea,select){border:1px solid var(--line);border-radius:10px;padding:.55rem .8rem;max-width:100%;min-height:44px}
+.mh-desk :where(nav a,button):hover{background:#05966920}
+.mh-desk :where(section,form,fieldset){padding:.8rem;min-width:0}
+.mh-desk :where(label,form){display:grid;gap:.5rem}
+.mh-desk :where(h1,h2,h3){font-weight:700;margin-block:.75rem}
+.mh-desk :where(section,article){overflow-x:auto}
+/* Modern already has its own bottom navigation. Keep all seven zones reachable. */
+.mh-desk .as-mobile-dock{display:none}
+.mh-desk .as-tabs-desktop{display:flex;flex-wrap:wrap;max-width:100%;gap:4px}
+.mh-desk .as-tab-btn{min-height:44px;white-space:normal}
+.mh-desk :where(.h-mod-events,.h-mod-event-inner,.h-mod-market-panel,.h-mod-panel){display:grid;gap:.8rem;min-width:0}
+.mh-desk :where(.h-mod-event-inner,.h-mod-market-panel,.h-mod-panel){padding:.7rem}
+.mh-desk .h-mod-event{text-align:start;width:100%}
+.mh-desk .h-mod-event.selected{border-color:var(--accent)}
+.mh-desk :where(.h-mod-event-tags,.h-mod-pager,.h-mod-filter-body,.h-mod-page-head){display:flex;flex-wrap:wrap;align-items:center;gap:.7rem}
+.mh-desk :where(.h-mod-event-photo,.page-head-ornament){max-height:6rem;object-fit:contain}
+.mh-desk .h-mod-table-wrap{overflow:auto}
+.mh-desk :where(td,th){padding:.65rem;text-align:start;border-bottom:1px solid var(--line)}
+.mh-desk .h-mod-table{width:100%}
+@media(min-width:800px){.mh-desk .h-mod-event-inner{grid-template-columns:auto 1fr auto;align-items:center}.mh-desk .h-mod-events{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}}

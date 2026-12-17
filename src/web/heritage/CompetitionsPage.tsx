@@ -36,11 +36,14 @@ function placeClass(placement: number | null, eliminated: number, withdrawn: num
   return "";
 }
 
-export function HeritageCompetitionsPage({ navigate, platform, initialId }: {
+export function HeritageCompetitionsPage({ navigate, platform, initialId, onSelect }: {
+  onSelect?: (id:number|null)=>void;
   navigate: (path: string) => void; platform: PlatformClient; initialId?: number;
 }) {
   const { locale, n } = useI18n();
   const L = (en: string, fa: string) => uiText(locale, en, fa);
+  const source=(value:string)=>value==='demo'?L('Example','نمونه آزمایشی'):value==='federation'?L('Federation entry','ورودی فدراسیون'):value==='user'?L('User entry','ورودی کاربر'):L('Unspecified source','منبع نامشخص');
+  const [resultFilter,setResultFilter]=useState('');
   const [rows, setRows] = useState<CompetitionRecord[] | null>(null);
   const [total, setTotal] = useState(0);
   const [listError, setListError] = useState(false);
@@ -151,8 +154,12 @@ export function HeritageCompetitionsPage({ navigate, platform, initialId }: {
     return () => cancelAnimationFrame(frame);
   }, [selected]);
 
+  useEffect(()=>setResultFilter(''),[selected]);
+  const normalize=(v:string)=>v.normalize('NFKC').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)%16)).trim().toLowerCase();
+  const needle=normalize(resultFilter);
+  const filtered=detail?.results.filter(r=>!needle||[r.name_native,r.name_latin,r.class_name,r.rider_name,r.rider_club,`#${r.horse_id}`].some(v=>v&&normalize(v).includes(needle)))??[];
   const closeDetail = () => {
-    setSelected(null);
+    setSelected(null);onSelect?.(null);
     requestAnimationFrame(() => { if (openerRef.current?.isConnected) openerRef.current.focus({ preventScroll: false }); });
   };
   const pages = Math.max(1, Math.ceil(total / COMPETITION_PAGE_SIZE));
@@ -227,7 +234,7 @@ export function HeritageCompetitionsPage({ navigate, platform, initialId }: {
             aria-pressed={selected === event.id} onClick={click => {
               openerRef.current = click.currentTarget;
               if (selected === event.id) { detailRef.current?.focus(); detailRef.current?.scrollIntoView({ block: "start" }); }
-              else { shouldReveal.current = true; setSelected(event.id); }
+              else { shouldReveal.current = true; setSelected(event.id);onSelect?.(event.id); }
             }}>
             {/* R136: Chromium quirk — a <button> grid container's content does
                 not contribute to grid track sizing, so the event rows collapsed
@@ -237,7 +244,7 @@ export function HeritageCompetitionsPage({ navigate, platform, initialId }: {
             <div className="h-mod-event-date"><b>{localizedDigits(String(event.event_date).slice(8, 10), locale)}</b><small>{localizedDigits(String(event.event_date).slice(0, 7), locale)}</small></div>
             {event.image_url && <img className="h-mod-event-photo" src={event.image_url} alt="" loading="lazy" referrerPolicy="no-referrer"/>}
             <div className="h-mod-event-body">
-              <strong dir="auto">{event.name_native}</strong>
+              <strong dir="auto">{locale==='en'&&event.name_latin?event.name_latin:event.name_native}</strong><small>{source(event.provenance)}</small>
               <span className="h-mod-event-tags">
                 <span className="h-mod-discipline" data-discipline={event.discipline}>{label(DISCIPLINE_LABEL, event.discipline)}</span>
                 <span className="h-mod-tier" data-tier={event.tier}>{label(TIER_LABEL, event.tier)}</span>
@@ -285,16 +292,19 @@ export function HeritageCompetitionsPage({ navigate, platform, initialId }: {
                 {L("Results shown", "نتایج نمایش‌داده‌شده")}: {n(detail.results.length)} / {n(detail.results_window.total)}.{" "}
                 {L("This is a limited results window, not the complete event history.", "این بخش فقط بخشی از نتایج است، نه تاریخچه کامل رویداد.")}
               </p> : null}
+            <label>{L('Filter loaded results by horse, rider, club or class','فیلتر نتایج بارگذاری‌شده بر اساس اسب، سوارکار، باشگاه یا رده')}
+              <input type="search" dir="auto" value={resultFilter} onChange={e=>setResultFilter(e.target.value)}/></label>
+            <p role="status">{n(filtered.length)} / {n(detail.results.length)} · {source(detail.competition.provenance)}</p>
             <div className="h-mod-table-wrap" tabIndex={0} role="region" aria-label={L("Event results table", "جدول نتایج رویداد")}>
               <table className="h-mod-table">
-                <thead><tr><th scope="col">{L("Place", "رتبه")}</th><th scope="col">{L("Horse", "اسب")}</th><th scope="col">{L("Class", "رده")}</th><th scope="col">{L("Rider", "سوارکار")}</th><th scope="col">{L("Result", "نتیجه")}</th><th scope="col">{L("Score", "امتیاز")}</th></tr></thead>
-                <tbody>{detail.results.map(row => {
+                <thead><tr><th scope="col">{L("Place", "رتبه")}</th><th scope="col">{L("Horse", "اسب")}</th><th scope="col">{L("Class", "رده")}</th><th scope="col">{L("Rider", "سوارکار")}</th><th scope="col">{L("Result", "نتیجه")}</th><th scope="col">{L("Score", "امتیاز")}</th><th scope="col">{L("Source","منبع")}</th></tr></thead>
+                <tbody>{filtered.map(row => {
                   const medal = placeClass(row.placement, row.is_eliminated, row.is_withdrawn);
                   return <tr key={row.id} className={medal ? `place-row ${medal}` : undefined}>
                   <td><span className={`h-mod-place ${medal}`}>{row.placement == null ? (Number(row.is_eliminated) === 1 ? L("Eliminated", "حذف") : Number(row.is_withdrawn) === 1 ? L("Withdrawn", "انصراف") : "—") : localizedDigits(row.placement, locale)}</span></td>
                   <td><button type="button" className="h-mod-link" onClick={() => navigate(`/horse/${row.horse_id}`)}><b dir="auto">{locale === "fa" && row.name_native ? row.name_native : row.name_latin ?? row.name_native}</b><small>#{localizedDigits(row.horse_id, locale)}</small></button></td>
                   <td dir="auto">{row.class_name ?? "—"}</td><td dir="auto">{row.rider_name ?? "—"}</td>
-                  <td dir="auto">{row.placement_text ?? (row.placement != null ? localizedDigits(row.placement, locale) : "—")}</td><td dir="auto">{row.score ?? "—"}</td>
+                  <td dir="auto">{row.placement_text ?? (row.placement != null ? localizedDigits(row.placement, locale) : "—")}</td><td dir="auto">{row.score ?? "—"}</td><td>{source(row.provenance)}</td>
                 </tr>;})}</tbody>
               </table>
             </div>

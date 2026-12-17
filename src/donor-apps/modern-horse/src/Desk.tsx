@@ -1,0 +1,100 @@
+import {useSessionRecheck} from '../../../frontend-kit/useSessionRecheck';
+import {WorkbenchHref} from '../../../web/shared/WorkbenchLink';
+import {lazy,useEffect,useMemo,useRef,useState} from 'react';
+import {useI18n} from './i18n';
+import {go} from './lib';
+import {I18nProvider} from '../../../web/i18n';
+import {createPlatformClient,createFetchPlatformTransport,createFetchAiStreamTransport} from '../../../frontend-kit/platformClient';
+import {hasStudioAccess} from '../../../frontend-kit/staffAccess';
+import type {PlatformAuthState,PlatformMetaResponse} from '../../../contracts/platform';
+import {HeritageAuthPage,type HeritageAuthNotice} from '../../../web/heritage/AuthPage';
+const HeritageWorkspacesPage=lazy(()=>import('../../../web/heritage/WorkspacesPage').then(m=>({default:m.HeritageWorkspacesPage})));
+import {HeritageProfileWorkbench} from '../../../web/heritage/ProfileWorkbench';
+import {HeritageServiceRequestsPage} from '../../../web/heritage/ServiceRequestsPage';
+import {HeritageDirectoryPage,HeritageDirectoryPersonPage} from '../../../web/heritage/DirectoryPage';
+const RegistryDeskPage=lazy(()=>import('../../../web/heritage/RegistryDeskPage').then(m=>({default:m.RegistryDeskPage})));
+const HorseSubmissionPage=lazy(()=>import('../../../web/heritage/HorseSubmissionPage').then(m=>({default:m.HorseSubmissionPage})));
+const AdminStudioPage=lazy(()=>import('../../../web/heritage/AdminStudioPage').then(m=>({default:m.AdminStudioPage})));
+const HeritageEditorialStudioPage=lazy(()=>import('../../../web/heritage/EditorialStudioPage').then(m=>({default:m.HeritageEditorialStudioPage})));
+import {setSubmissionDraftPrincipal} from '../../../web/heritage/submissionDraftMemory';
+import './desk.css';
+
+function local(path:string){
+  if(path==='/')return '/';
+  if(path.startsWith('/horse/'))return path.replace('/horse/','/horses/');
+  if(path==='/browse')return '/horses';
+  if(path==='/login')return '/dashboard';
+  if(path==='/newsroom/studio')return '/admin/editor';
+  if(path.startsWith('/newsroom'))return '/news';
+  return '/dashboard'+path.replace('/f/heritage/desk','/requests');
+}
+const href=(path:string)=>'#'+local(path);
+const Competitions=lazy(()=>import('../../../web/heritage/CompetitionsPage').then(m=>({default:m.HeritageCompetitionsPage})));
+const Market=lazy(()=>import('../../../web/heritage/MarketplacePage').then(m=>({default:m.HeritageMarketplacePage})));
+const Archive=lazy(()=>import('./RaceArchive'));
+const HorseDesk=lazy(()=>import('./HorseDesk'));
+const navigate=(path:string)=>go(local(path));
+export default function Desk({path}:{path:string}){
+  const {lang,tx}=useI18n();
+  const [session,setSession]=useState<PlatformAuthState|null>(null);
+  const [metaFailed,setMetaFailed]=useState(false);
+  const [meta,setMeta]=useState<PlatformMetaResponse|null>(null);
+  const [notice,setNotice]=useState<HeritageAuthNotice>(null);
+
+
+  const csrf=useRef<string|null>(null);
+  const platform=useMemo(()=>createPlatformClient({transport:createFetchPlatformTransport(),aiStreamTransport:createFetchAiStreamTransport(),csrfToken:()=>csrf.current,onSessionChange:s=>{
+    csrf.current=s.csrfToken;
+    setSubmissionDraftPrincipal(s.user?.id??null);
+    setSession({user:s.user,permissions:s.permissions});
+
+  }}),[]);
+  const recheck=useSessionRecheck(platform,true);
+  const masked=recheck!=='ready';
+  useEffect(()=>{
+    let alive=true;
+    platform.meta().then(m=>{
+      if(!m?.capabilities)throw new Error('Missing platform capabilities');
+      if(alive){setMeta(m);setMetaFailed(false)}
+    }).catch(()=>{if(alive)setMetaFailed(true)});
+    return ()=>{alive=false};
+  },[platform]);
+  if(!session||recheck==='failed')return recheck==='failed'?<button className="panel m-4 p-4" onClick={()=>location.reload()}>{tx('Session unavailable. Retry','نشست در دسترس نیست. تلاش مجدد')}</button>:<p role="status" className="p-4">{tx('Checking session…','بررسی نشست…')}</p>;
+  const {user,permissions}=session;
+  const shared={user,permissions,platform,navigate,platformMeta:meta};
+  const route=path.replace(/^\/dashboard/,'').replace(/^\/management/,'/workspaces');
+  const tab=route.split('/')[2]||'overview';
+  const zone=({quality:'queue',users:'access',audit:'tools',reports:'overview'} as Record<string,string>)[tab]||tab;
+  const staff=hasStudioAccess(permissions);
+  const person=route.match(/^\/directory\/(\d+)$/);
+  const horseRoute=route.match(/^\/(claim|pairing|documents|genetics|care|evidence)\/([1-9]\d{0,14})$/);
+  const sport=route.startsWith('/sport');
+  const eventId=route.match(/^\/sport\/events\/([1-9]\d*)$/)?.[1];
+  const content=route==='/market'?<Market {...shared}/>:
+    route.startsWith('/sport/sources')?<Archive platform={platform} raceId={route.split('/')[3]} key={route}/>:
+    sport?<>{route==='/sport/rankings'&&<p className="panel p-3">{tx('Choose an event for recorded placings. No cross-discipline or official season ranking is inferred.','برای مشاهده مقام‌های ثبت‌شده رویداد را انتخاب کنید. رتبه رسمی فصل یا بین رشته‌ها محاسبه نشده است.')}</p>}<Competitions {...shared} initialId={eventId?Number(eventId):undefined} onSelect={id=>go(id?`/sport/events/${id}`:'/sport/events')}/></>:
+    person?<HeritageDirectoryPersonPage {...shared} key={person[1]} personId={Number(person[1])}/>:
+    route==='/directory'?<HeritageDirectoryPage {...shared}/>:
+    !user?<HeritageAuthPage {...shared} authNotice={notice} setAuthNotice={setNotice}/>:
+    !meta&&(horseRoute||route==='/requests'||route==='/requests/submit'||route==='/admin/catalogue')?
+      metaFailed?<button onClick={()=>location.reload()}>{tx('Could not check registry availability. Retry','وضعیت سامانه ثبت در دسترس نیست. تلاش دوباره')}</button>:<p role="status">{tx('Checking registry availability…','بررسی وضعیت سامانه ثبت…')}</p>:
+    horseRoute?<HorseDesk {...shared} id={Number(horseRoute[2])} section={horseRoute[1]} key={route}/>:
+    route==='/workspaces'?<HeritageWorkspacesPage {...shared}/>:
+    route==='/directory/claims'?<HeritageProfileWorkbench personId={null} platform={platform}/>:
+
+    route.startsWith('/services')?<HeritageServiceRequestsPage {...shared} route={route}/>:
+    route==='/requests/submit'?<HorseSubmissionPage {...shared}/>:
+    route==='/requests'||(staff&&route==='/admin/catalogue')?<RegistryDeskPage {...shared}/>:
+    route==='/admin/editor'&&permissions.includes('content.manage')?<HeritageEditorialStudioPage {...shared}/>:
+    route.startsWith('/admin')?staff?<AdminStudioPage {...shared} user={user} initialZone={zone} onZoneChange={z=>go('/admin/'+z)}/>:<p role="alert">{tx('Staff permission required.','مجوز مدیریت لازم است.')}</p>:
+    <HeritageAuthPage {...shared} authNotice={notice} setAuthNotice={setNotice}/>;
+  return <I18nProvider locale={lang}><WorkbenchHref.Provider value={href}>{masked&&<p role="status" className="p-4">{tx('Checking session…','بررسی نشست…')}</p>}<div hidden={masked} inert={masked} className="mh-desk thin-scroll h-full overflow-auto p-3" key={JSON.stringify([user?.id,permissions])}>
+    <nav className="flex flex-wrap gap-2 pb-3" aria-label={tx('Account','حساب کاربری')}>
+      <a href="#/dashboard">{user?.display_name||tx('Sign in','ورود')}</a>
+      {user&&<><a href="#/dashboard/workspaces">{tx('Workspaces','فضاهای کاری')}</a><a href="#/dashboard/requests">{tx('Registry requests','درخواست‌های ثبت')}</a>{permissions.includes('change.create')&&<a href="#/horses/register">{tx('Register a horse','ثبت اسب')}</a>}<a href="#/dashboard/services">{tx('Services','خدمات')}</a><a href="#/dashboard/directory/claims">{tx('Claims','ادعاها')}</a>{staff&&<a href="#/admin">{tx('Administration','مدیریت')}</a>}</>}
+    </nav>
+    {sport&&<nav className="flex flex-wrap gap-2 pb-3"><a href="#/sport/events">{tx('Events and results','رویدادها و نتایج')}</a><a href="#/sport/sources">{tx('Racing archive','آرشیو اسب‌دوانی')}</a></nav>}
+    {(route==='/market'||route.startsWith('/directory')||route==='/workspaces')&&<nav className="flex flex-wrap gap-2 pb-3"><a href="#/services">{tx('Directory','فهرست خدمات')}</a><a href="#/services/market">{tx('Marketplace','بازار')}</a><a href="#/services/farm">{tx('Farm','مزرعه')}</a><a href="#/services/process">{tx('Trust and process','اعتماد و روند')}</a></nav>}
+    {content}
+  </div></WorkbenchHref.Provider></I18nProvider>;
+}

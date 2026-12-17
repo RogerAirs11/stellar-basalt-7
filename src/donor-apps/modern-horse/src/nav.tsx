@@ -19,6 +19,7 @@ export function getNav(tx: Tx): NavGroup[] {
       leaves: [
         { to: '/horses', label: tx('Explore horses', 'کاوش اسب‌ها'), icon: ic(Search) },
         { to: '/horses/register', label: tx('Register a horse', 'ثبت اسب جدید'), icon: ic(ClipboardPlus) },
+        { to: '/horses/advanced', label: tx('National search', 'جستجوی سراسری'), icon: ic(Search) },
       ],
     },
     {
@@ -42,9 +43,9 @@ export function getNav(tx: Tx): NavGroup[] {
       key: 'sport', tag: tx('Phase 3', 'فاز ۳'), label: tx('Competitions', 'مسابقات'), icon: ic(Trophy), to: '/sport',
       leaves: [
         { to: '/sport', label: tx('Results & performance', 'نتایج و عملکرد'), icon: ic(Trophy) },
-        { to: '/sport/rankings', label: tx('Rankings', 'رتبه‌بندی'), icon: ic(Crown) },
-        { to: '/sport/events', label: tx('Calendar & entries', 'تقویم و ثبت‌نام'), icon: ic(CalendarDays) },
-        { to: '/sport/sources', label: tx('Data sources', 'منابع داده'), icon: ic(Database) },
+        { to: '/sport/rankings', label: tx('Event placings', 'رتبه‌های رویداد'), icon: ic(Crown) },
+        { to: '/sport/events', label: tx('Calendar', 'تقویم'), icon: ic(CalendarDays) },
+        { to: '/sport/sources', label: tx('Racing archive', 'آرشیو اسب‌دوانی'), icon: ic(Database) },
       ],
     },
     {

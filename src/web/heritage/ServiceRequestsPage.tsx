@@ -1,3 +1,4 @@
+import { WorkbenchLink } from "../shared/WorkbenchLink";
 import { uiText, type UiLocale } from "../../shared/uiLocale";
 import "../styles/heritage.workbenches.css";
 import React, { useEffect, useState } from "react";
@@ -49,8 +50,8 @@ function ServiceRequestsForAccount({ platform, user, scope, route = "/services",
     <header className="section-title" data-h-surface-role="major"><div>
       <span>{L("SERVICE REQUESTS", "درخواست خدمات")}</span><h1>{L("Your professional connections", "ارتباط با متخصصان")}</h1>
       <p>{uiText(locale, SERVICE_REQUESTS.notAppointment.en, SERVICE_REQUESTS.notAppointment.fa)} {L("Send and manage private requests with published professionals. Payment and message delivery are not confirmed.", "درخواست خصوصی برای متخصصان منتشرشده بفرستید و آن را مدیریت کنید. پرداخت و تحویل پیام تأیید نمی‌شود.")}</p>
-    </div><a className="h-operations-link" href="/directory">{L("Find a professional", "یافتن متخصص")}</a></header>
-    {!user ? <section data-h-surface-role="panel"><p>{L("Sign in to see your private requests.", "برای دیدن درخواست‌های خصوصی خود وارد شوید.")}</p><a className="h-operations-link" href="/login">{L("Sign in", "ورود")}</a></section> : <>
+    </div><WorkbenchLink className="h-operations-link" href="/directory">{L("Find a professional", "یافتن متخصص")}</WorkbenchLink></header>
+    {!user ? <section data-h-surface-role="panel"><p>{L("Sign in to see your private requests.", "برای دیدن درخواست‌های خصوصی خود وارد شوید.")}</p><WorkbenchLink className="h-operations-link" href="/login">{L("Sign in", "ورود")}</WorkbenchLink></section> : <>
       <div className="table-toolbar" data-h-surface-role="panel" role="group" aria-label={L("Request inbox", "صندوق درخواست‌ها")}>
         {(["mine", "inbox"] as const).map(view => <button key={view} type="button" aria-pressed={snapshot.view === view} className={snapshot.view === view ? "active" : ""}
           onClick={() => { store.setView(view); go("/services"); }}>{view === "mine" ? L("My requests", "درخواست‌های من") : L("Provider inbox", "صندوق ارائه‌دهنده")}</button>)}
@@ -62,7 +63,7 @@ function ServiceRequestsForAccount({ platform, user, scope, route = "/services",
       <div className="h-mod-domain-grid h-service-grid">
         <section aria-label={snapshot.view === "mine" ? L("My requests", "درخواست‌های من") : L("Provider inbox", "صندوق ارائه‌دهنده")} aria-busy={snapshot.list.phase === "loading" || snapshot.list.phase === "reloading"}>
           <HeritageResourceNotice state={snapshot.list} retry={() => void store.reload()} />
-          {snapshot.list.phase === "empty" && <><h2>{L("No requests here yet", "هنوز درخواستی نیست")}</h2><p>{snapshot.view === "mine" ? L("Choose a published professional to start a request.", "برای فرستادن درخواست، متخصص منتشرشده‌ای انتخاب کنید.") : L("Requests to the professionals you currently manage will appear here.", "درخواست‌های متخصصانی که اکنون مدیریت می‌کنید اینجا نمایش داده می‌شود.")}</p><a className="h-operations-link" href="/directory">{L("Browse the directory", "مشاهده فهرست متخصصان")}</a></>}
+          {snapshot.list.phase === "empty" && <><h2>{L("No requests here yet", "هنوز درخواستی نیست")}</h2><p>{snapshot.view === "mine" ? L("Choose a published professional to start a request.", "برای فرستادن درخواست، متخصص منتشرشده‌ای انتخاب کنید.") : L("Requests to the professionals you currently manage will appear here.", "درخواست‌های متخصصانی که اکنون مدیریت می‌کنید اینجا نمایش داده می‌شود.")}</p><WorkbenchLink className="h-operations-link" href="/directory">{L("Browse the directory", "مشاهده فهرست متخصصان")}</WorkbenchLink></>}
           <ul className="h-service-list">{rows.map(request => <li key={request.id}><button type="button" className="h-service-summary" aria-pressed={snapshot.selectedId === request.id}
             onClick={() => go(`/services/${request.id}`)}><strong>{uiText(locale, serviceCategoryLabel(request.category, "en"), serviceCategoryLabel(request.category, "fa"))}</strong>
             <span>{uiText(locale, serviceRequestStatusLabel(request.status, "en"), serviceRequestStatusLabel(request.status, "fa"))} · <bdi>#{request.id}</bdi></span>
@@ -113,7 +114,7 @@ function RequestDetails({ request, store, locale, L, date, draft, updateDraft }:
   return <article className="h-mod-request-row">
     <header><h2>{uiText(locale, serviceCategoryLabel(request.category, "en"), serviceCategoryLabel(request.category, "fa"))}</h2><span>{uiText(locale, serviceRequestStatusLabel(request.status, "en"), serviceRequestStatusLabel(request.status, "fa"))}</span></header>
     <dl className="h-service-meta"><div><dt>{L("Request", "درخواست")}</dt><dd><bdi>#{request.id}</bdi></dd></div>
-      <div><dt>{L("Provider", "ارائه‌دهنده")}</dt><dd><a href={`/directory/${request.provider_person_id}`}><bdi>#{request.provider_person_id}</bdi></a></dd></div>
+      <div><dt>{L("Provider", "ارائه‌دهنده")}</dt><dd><WorkbenchLink href={`/directory/${request.provider_person_id}`}><bdi>#{request.provider_person_id}</bdi></WorkbenchLink></dd></div>
       {request.city && <div><dt>{L("City", "شهر")}</dt><dd dir="auto">{request.city}</dd></div>}
       <div><dt>{L("Last updated", "آخرین به‌روزرسانی")}</dt><dd><time dateTime={request.updated_at}>{date(request.updated_at)}</time></dd></div>
     </dl>
