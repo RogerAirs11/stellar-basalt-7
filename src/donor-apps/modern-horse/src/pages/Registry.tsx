@@ -63,7 +63,7 @@ export function Registry({ tab, query }: { tab: 'search' | 'register'; query: UR
   useHydratedTick(); // the live total replaces the demo count once hydration lands
   const { tx, n } = useI18n();
   const leaves = getNav(tx)[0].leaves;
-  const tabs = [{ ...leaves[0], badge: browseState === 'ready' ? n(REGISTRY_TOTAL) : undefined }, { ...leaves[1] },{...leaves[2]}];
+  const tabs = [{ ...leaves[0], badge: browseState === 'ready' ? n(REGISTRY_TOTAL) : undefined }, { ...leaves[1] },{...leaves[2]},{...leaves[3]}];
   return (
     <Page
       phase="registry"
@@ -219,7 +219,7 @@ function Explorer({ qParam }: { qParam: string }) {
   const hydrated = useHydratedTick(); // re-render when the live registry replaces the demo slice
   const { style } = useAppearance();
   const [view, setView] = useState<View>(() => (window.innerWidth < 640 ? 'list' : style === 'classic' ? 'cards' : 'table'));
-  const [sort, setSort] = useState<SortKey>('completeness');
+  const [sort, setSort] = useState<SortKey>('recent');
   const [dir, setDir] = useState<1 | -1>(1);
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(24);
@@ -284,11 +284,12 @@ function Explorer({ qParam }: { qParam: string }) {
       (h.location.en && h.location.en !== '—' ? 2 : 0) +
       (h.blurb.en ? 2 : 0) +
       (h.dna ? 4 : 0) +
-      (idsOf(h).chip ? 3 : 0);
+      (!h.registryFacts && idsOf(h).chip ? 3 : 0);
     const val: Record<SortKey, (h: Horse) => string | number> = {
       completeness: (h) => -richness(h), recent: () => 0, name: (h) => tr(h.name), age: (h) => ageOf(h), height: (h) => h.height, breed: (h) => tr(h.breed), location: (h) => tr(h.location), status: (h) => rank[primaryTrust(h)] };
     if (sort !== 'recent' && sort !== 'completeness') list.sort((a, b) => { const x = val[sort](a), y = val[sort](b); return (typeof x === 'string' ? x.localeCompare(y as string) : (x as number) - (y as number)) * dir; });
-    else if (sort === 'completeness' && dir === -1) list.sort((a, b) => richness(a) - richness(b));
+    else if(sort==='completeness')list.sort((a,b)=>(richness(b)-richness(a))*dir);
+    else if(dir===-1)list.reverse();
     return { results: list, via, searching: live.loading };
   }, [f, sort, dir, tr, live, hydrated]);
 
@@ -347,7 +348,7 @@ function Explorer({ qParam }: { qParam: string }) {
           </button>
         )}
         <a href="#/horses/advanced" className="rounded-xl border border-line p-2 text-sm font-bold">{tx('National search','جستجوی سراسری')}</a>
-        <Select label={tx('Sort', 'مرتب‌سازی')} value={sort} onChange={(v) => { setSort(v as SortKey); setDir(1); }} className="min-w-0 flex-1 sm:w-44 sm:flex-none" options={[{ v: 'completeness', l: tx('Most complete', 'کامل‌ترین داده‌ها') }, { v: 'recent', l: tx('Recent', 'جدیدترین') }, { v: 'name', l: tx('Name', 'نام') }, { v: 'age', l: tx('Age', 'سن') }, { v: 'height', l: tx('Height', 'قد') }, { v: 'breed', l: tx('Breed', 'نژاد') }, { v: 'location', l: tx('Location', 'محل') }, { v: 'status', l: tx('Trust level', 'سطح اعتبار') }]} />
+        <Select label={tx('Sort', 'مرتب‌سازی')} value={sort} onChange={(v) => { setSort(v as SortKey); setDir(1); }} className="min-w-0 flex-1 sm:w-44 sm:flex-none" options={[{ v: 'completeness', l: tx('Most complete', 'کامل‌ترین داده‌ها') }, { v: 'recent', l: tx('Default order', 'ترتیب پیش‌فرض') }, { v: 'name', l: tx('Name', 'نام') }, { v: 'age', l: tx('Age', 'سن') }, { v: 'height', l: tx('Height', 'قد') }, { v: 'breed', l: tx('Breed', 'نژاد') }, { v: 'location', l: tx('Location', 'محل') }, { v: 'status', l: tx('Trust level', 'سطح اعتبار') }]} />
         <Segmented<View> label="View" value={view} onChange={setView} phase="registry" items={[
           { v: 'table', l: tx('Table', 'جدول'), icon: <Table2 /> }, { v: 'list', l: tx('List', 'فهرست'), icon: <List /> },
           { v: 'cards', l: tx('Cards', 'کارت'), icon: <LayoutGrid /> }, { v: 'gallery', l: tx('Gallery', 'گالری'), icon: <GalleryVertical /> },
