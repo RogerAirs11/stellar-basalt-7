@@ -28,7 +28,7 @@ describe("R148 shipped visual assets", () => {
   });
 
   it("always has shipped defaults and only exposes available branding/wallpaper options", () => {
-    for (const [field, stem] of [["brandArt", "antique_gold_crescent_horse_emblem"], ["splashArt", "achaemenid_horse_sun_medallion"]] as const) {
+    for (const [field, stem] of [["brandArt", "antique_gold_crescent_horse_emblem"], ["splashArt", "antique_gold_crescent_horse_emblem"]] as const) {
       const originalExists = existsSync(resolve(`src/web/assets/heritage-art-library/logos/${stem}.webp`));
       expect(DEFAULT_VISUAL_ASSETS[field]).toBe(originalExists ? `library-logo-${stem}` : "registry-neutral");
     }

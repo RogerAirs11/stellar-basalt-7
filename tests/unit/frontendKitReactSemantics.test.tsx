@@ -450,14 +450,15 @@ describe("N10 D. PlatformClient contract inventory fixture", () => {
     // — the bounded, versioned rules service, DATA-only specs); D05 adds
     // admin.fieldClaims (queue/horse/select/reject/revertDecision — retained
     // competing values with explicit decisions and reversal).
+    // Reviewed admin.rbac bootstrap and role/staff lifecycle methods.
     expect(methods).toEqual([
       "access", "activate", "addCredential", "addCustody", "addHorse", "addKey", "addTask", "addTest", "adminBatchPreview",
       "adminCreateResult", "adminReviewReport", "adminReviewRow", "adminUpdateEvent", "adminUpdateResult", "amend", "ancestors", "appointOfficial",
       "archive", "archiveDocument", "assignStaff", "attachDossier", "audit", "baseColor", "beginEnrollment", "billing", "block",
-      "blocks", "browse", "bulkHorses", "cancelEnrollment", "cancelOrder", "candidates", "capabilities", "catalog", "certificateUrl",
+      "blocks", "bootstrap", "browse", "bulkHorses", "cancelEnrollment", "cancelOrder", "candidates", "capabilities", "catalog", "certificateUrl",
       "challenge", "changeRequests", "claims", "closeOwnInquiry", "coefficients", "comments", "commonAncestors", "completeTask", "conflict",
       "consent", "conversation", "correct", "create", "createDocument", "createLifecycleEvent", "createOrder", "createOwnershipPeriod",
-      "custody", "dashboard", "decideRedaction", "deleteKey", "demoAdmin", "demoPersona", "descendantMetrics", "descendants",
+      "createRole", "createUser", "custody", "dashboard", "decideRedaction", "deleteKey", "deleteRole", "demoAdmin", "demoPersona", "descendantMetrics", "descendants",
       "detail", "directory", "disable", "disclosureHistory", "document", "documents", "duplicateCheck", "entitlements", "evidenceSummary",
       "exactIdentifier", "export", "exportUrl", "extract", "facets", "fileUrl", "filter", "fulfillRedaction",
       "generate", "get", "getSettings", "grant", "health", "history", "horse", "horseActions",
@@ -476,7 +477,7 @@ describe("N10 D. PlatformClient contract inventory fixture", () => {
       "save", "secret", "select", "sentInquiries", "setDisclosure", "setInquiryStatus", "setPublication", "setStaffRole",
       "setStatus", "staff", "status", "strParentage", "stream", "submit", "submitClaim", "submitComment",
       "summary", "supersede", "surfaces", "switch", "table", "tasks", "testKey", "transition",
-      "unblock", "unmerge", "unwatch", "update", "updateDocument", "updateKey", "updateSettings", "upload",
+      "unblock", "unmerge", "unwatch", "update", "updateDocument", "updateKey", "updateRole", "updateSettings", "updateUser", "upload",
       "upsertProfile", "verify", "verifyExtract", "watch", "watchlist", "withdraw", "withdrawConsent", "workspaces",
     ]);
   });
