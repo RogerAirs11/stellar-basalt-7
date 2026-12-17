@@ -1072,8 +1072,97 @@ body[data-classic-registry] {
   max-width: 760px;
   height: auto;
 }
-.classic-ped-modes .btn {
-  min-height: 34px;
+.classic-ped-modes {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+/* R159 OCD Precision Alignment: mathematically center every button, link-button,
+   and header control across Classic Registry so text never floats to the top edge
+   and header controls share one crisp uniform height & harmonious palette. */
+body[data-classic-registry] .btn,
+body[data-classic-registry] a.btn,
+body[data-classic-registry] button.btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  min-block-size: 34px !important;
+  height: auto !important;
+  padding: 6px 13px !important;
+  line-height: 1.2 !important;
+  vertical-align: middle !important;
+  border-radius: 6px !important;
+  font-weight: 700 !important;
+  white-space: nowrap;
+  text-decoration: none !important;
+}
+body[data-classic-registry] .btn-small,
+body[data-classic-registry] a.btn-small {
+  min-block-size: 32px !important;
+  padding: 5px 11px !important;
+  font-size: 12px !important;
+}
+body[data-classic-registry] .btn-primary,
+body[data-classic-registry] a.btn-primary {
+  background: linear-gradient(180deg, #1d6f56 0%, #145340 100%) !important;
+  border-color: #0e3d2f !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 3px rgba(14, 61, 47, 0.22) !important;
+}
+body[data-classic-registry] .btn-primary:hover,
+body[data-classic-registry] a.btn-primary:hover {
+  background: linear-gradient(180deg, #228164 0%, #17614b 100%) !important;
+  color: #ffffff !important;
+}
+body[data-classic-registry] .header-tools {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex-wrap: nowrap;
+}
+body[data-classic-registry] .header-tools > :is(button, a, select, .header-tool, .user-chip) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  height: 34px !important;
+  min-block-size: 34px !important;
+  max-block-size: 34px !important;
+  padding: 0 11px !important;
+  margin: 0 !important;
+  border-radius: 6px !important;
+  line-height: 1 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  box-sizing: border-box !important;
+  vertical-align: middle !important;
+}
+body[data-classic-registry] .header-tools select,
+body[data-classic-registry] .header-tools .header-tool {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border: 1px solid rgba(255, 255, 255, 0.26) !important;
+  color: #fcfaf5 !important;
+}
+body[data-classic-registry] .header-tools select option {
+  background: #163a2e;
+  color: #fcfaf5;
+}
+body[data-classic-registry] .header-tools :is(button, a, select, .header-tool):hover {
+  background: rgba(255, 255, 255, 0.22) !important;
+  border-color: rgba(251, 191, 36, 0.55) !important;
+}
+@media (pointer: coarse) {
+  body[data-classic-registry] .btn,
+  body[data-classic-registry] a.btn,
+  body[data-classic-registry] button.btn {
+    min-block-size: 42px !important;
+  }
 }
 @media (max-width: 640px) {
   [data-classic-registry] .workspace { padding: 8px !important; }

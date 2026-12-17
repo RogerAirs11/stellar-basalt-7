@@ -27,7 +27,7 @@ async function renderTab(tab,h,data){
   const slot=document.getElementById("horse-tab"); if(!slot)return;
   try{
     if(tab==="overview") slot.innerHTML=overview(h,data);
-    else if(tab==="ancestors") slot.innerHTML=pedigreePanel(await api(`/api/horses/${h.id}/pedigree?depth=${boundedDepth("depth",3,1,8)}`),"ancestors");
+    else if(tab==="ancestors") slot.innerHTML=pedigreePanel(await api(`/api/horses/${h.id}/pedigree?depth=${boundedDepth("depth",4,1,8)}`),"ancestors");
     else if(tab==="descendants") { const depth=boundedDepth("depth",3,1,6); const [treeData,reach]=await Promise.all([api(`/api/horses/${h.id}/descendants?depth=${depth}&max=160`),api(`/api/horses/${h.id}/pedigree/descendant-metrics?depth=${Math.max(1,depth)}&max=1000`)]); slot.innerHTML=descendantView(treeData,reach); }
     else if(tab==="metrics") {
       const [m,c]=await Promise.all([api(`/api/horses/${h.id}/pedigree/metrics?depth=${boundedDepth("depth",6,1,8)}`),api(`/api/horses/${h.id}/pedigree/coefficients?depth=${boundedDepth("depth",8,1,8)}`)]);
@@ -179,13 +179,59 @@ function familyTree(node,kind,level=0){
 function descendantView(treeData,reach){return `<div class="grid grid-4">${statMini(L3("Direct children","\u0641\u0631\u0632\u0646\u062f\u0627\u0646 \u0645\u0633\u062a\u0642\u06cc\u0645"),reach.directChildren)}${statMini(L3("Known descendants","\u0646\u0648\u0627\u062f\u06af\u0627\u0646 \u0634\u0646\u0627\u062e\u062a\u0647\u200c\u0634\u062f\u0647"),reach.knownDescendants)}${statMini(L3("Max generation","\u0628\u06cc\u0634\u062a\u0631\u06cc\u0646 \u0646\u0633\u0644"),reach.maxKnownGeneration)}${statMini(L3("Truncated","\u06a9\u0648\u062a\u0627\u0647\u200c\u0634\u062f\u0647"),reach.truncated?"Yes":"No")}</div><div class="mt-4">${pedigreePanel(treeData,"descendants")}</div>`}
 function statMini(label,value){return `<div class="stat"><div class="stat-label">${esc(label)}</div><div class="stat-value">${typeof value==="number"?num(value):esc(value)}</div></div>`}
 function metrics(m,c){
- const gen=(m.generations||[]).map(g=>`<div class="metric-bar"><span>${esc(fa()?`نسل ${g.generation}`:`Gen ${g.generation}`)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.max(0,Math.min(100,Number(g.coveragePercent||g.completenessPercent||0)))}%"></div></div><strong>${pct(g.coveragePercent??g.completenessPercent)}</strong></div>`).join("");
- const pathTool=`<form id="pedigree-path-form" class="form-grid"><div class="field"><label>${esc(L3("Ancestor ID","\u0634\u0646\u0627\u0633\u0647 \u0646\u06cc\u0627\u06cc \u0645\u0648\u0631\u062f\u0646\u0638\u0631"))}</label><input name="ancestor" type="number" min="1" required></div><div class="field"><label>${esc(t("depth"))}</label><input name="depth" type="number" min="1" max="8" value="8"></div><div class="field"><label>${esc(L3("Max paths","\u062d\u062f\u0627\u06a9\u062b\u0631 \u0645\u0633\u06cc\u0631"))}</label><input name="maxPaths" type="number" min="1" max="32" value="12"></div><div class="field"><span class="field-label">&nbsp;</span><button class="btn">${esc(t("load"))}</button></div></form><div id="pedigree-path-result" class="mt-3"></div>`;
- return `<div class="grid grid-main"><div class="stack">${panel(t("coverage"),gen||renderJson(m))}${panel(t("coefficient"),renderJson(c))}${panel(L3("Ancestor paths","\u0645\u0633\u06cc\u0631\u0647\u0627\u06cc \u0646\u06cc\u0627\u06cc\u06cc"),pathTool)}</div><aside class="stack" aria-label="${attr(L3("Pedigree measures","\u0634\u0627\u062e\u0635\u200c\u0647\u0627\u06cc \u062a\u0628\u0627\u0631"))}">${panel(t("metrics"),kv([[t("completeness"),pct(m.completenessPercent??m.coveragePercent)],[t("uniqueAncestors"),num(m.uniqueAncestors??m.distinctAncestors)],[t("repeatedAncestors"),num(m.repeatedAncestorPositions??m.repeatedAncestors??m.duplicateAncestors)],[L3("Inbreeding coefficient","\u0636\u0631\u06cc\u0628 \u0647\u0645\u200c\u062e\u0648\u0646\u06cc"),c.inbreedingPercent!==undefined?pct(c.inbreedingPercent):num(c.inbreedingCoefficient)] ]))}</aside></div>`;
+ const gen=(m.generations||[]).map(g=>`<div class="metric-bar"><span>${esc(fa()?`نسل ${g.generation}`:`Gen ${g.generation}`)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.max(0,Math.min(100,Number(g.coveragePercent??g.completenessPercent??0)))}%"></div></div><strong>${pct(g.coveragePercent??g.completenessPercent)}</strong></div>`).join("");
+ const coiPct=c?.inbreedingPercent!==undefined?pct(c.inbreedingPercent):(c?.inbreedingCoefficient!==undefined?pct(Number(c.inbreedingCoefficient)*100):"—");
+ const coeffBody=`<div class="grid grid-3 mb-0">${statMini(L3("Inbreeding (COI)","ضریب هم‌خونی (COI)"),coiPct)}${statMini(L3("Analyzed depth","عمق تحلیل"),c?.depth!=null?num(c.depth):"—")}${statMini(L3("Status","وضعیت"),c?.status||"ok")}</div>${kv([[L3("Analyzed horses","اسب‌های تحلیل‌شده"),c?.analyzedHorses!=null?num(c.analyzedHorses):"—"],[L3("Assumed founders","بنیان‌گذاران فرض‌شده"),c?.assumedFounderNodes!=null?num(c.assumedFounderNodes):"—"],[L3("Founder assumption","فرض بنیان‌گذار"),esc(c?.provenance?.founderAssumption||"—")],[L3("Cycle detected","چرخه تبارنامه‌ای"),c?.integrity?.cycleDetected?badge(L3("Yes","بله"),"bad"):badge(L3("None","خیر"),"good")]])}`;
+ const pathTool=`<form id="pedigree-path-form" class="form-grid"><div class="field"><label>${esc(L3("Ancestor ID","\u0634\u0646\u0627\u0633\u0647 \u0646\u06cc\u0627\u06cc \u0645\u0648\u0631\u062f\u0646\u0638\u0631"))}</label><input name="ancestor" type="number" min="1" required></div><div class="field"><label>${esc(t("depth"))}</label><input name="depth" type="number" min="1" max="8" value="8"></div><div class="field"><label>${esc(L3("Max paths","\u062d\u062f\u0627\u06a9\u062b\u0631 \u0645\u0633\u06cc\u0631"))}</label><input name="maxPaths" type="number" min="1" max="32" value="12"></div><div class="field"><span class="field-label">&nbsp;</span><button class="btn btn-primary">${esc(t("load"))}</button></div></form><div id="pedigree-path-result" class="mt-3"></div>`;
+ return `<div class="grid grid-main"><div class="stack">${panel(t("coverage"),gen||`<div class="empty">—</div>`,{className:"panel-blue"})}${panel(t("coefficient"),coeffBody,{className:"panel-amber"})}${panel(L3("Ancestor paths","\u0645\u0633\u06cc\u0631\u0647\u0627\u06cc \u0646\u06cc\u0627\u06cc\u06cc"),pathTool,{className:"panel-teal"})}</div><aside class="stack" aria-label="${attr(L3("Pedigree measures","\u0634\u0627\u062e\u0635\u200c\u0647\u0627\u06cc \u062a\u0628\u0627\u0631"))}">${panel(t("metrics"),kv([[t("completeness"),pct(m.completenessPercent??m.coveragePercent)],[t("uniqueAncestors"),num(m.uniqueAncestors??m.distinctAncestors)],[t("repeatedAncestors"),num(m.repeatedAncestorPositions??m.repeatedAncestors??m.duplicateAncestors)],[L3("Inbreeding coefficient","\u0636\u0631\u06cc\u0628 \u0647\u0645\u200c\u062e\u0648\u0646\u06cc"),coiPct] ]),{className:"panel-violet"})}</aside></div>`;
 }
 function insights(i){
- const summary=i.summary||i.profile||{};
- return `<div class="grid grid-2">${panel(t("insights"),renderJson(summary))}${panel(L3("Premium pedigree analytics","\u062a\u062d\u0644\u06cc\u0644 \u0645\u0645\u062a\u0627\u0632 \u062a\u0628\u0627\u0631\u0646\u0627\u0645\u0647"),renderJson(i.premiumPedigree||i.pedigreeMetrics||i))}</div>`;
+ const prem=i?.premiumPedigree||null;
+ const refPop=i?.referencePopulation||null;
+ const narrative=Array.isArray(i?.insights)?i.insights:[];
+ const pm=i?.pedigreeMetrics||null;
+ const coef=i?.pedigreeCoefficient||null;
+
+ const summaryCards=`<div class="grid grid-4 mb-0">
+  ${statMini(L3("Complete generations","نسل کامل معادل"),prem?.equivalentCompleteGenerations!=null?num(Number(prem.equivalentCompleteGenerations).toFixed(2)):(pm?.completenessPercent!=null?pct(pm.completenessPercent):"—"))}
+  ${statMini(L3("Ancestor diversity","تنوع نیاکان"),prem?.ancestorDiversityPercent!=null?pct(prem.ancestorDiversityPercent):"—")}
+  ${statMini(L3("Weighted coverage","پوشش وزنی"),prem?.weightedCoveragePercent!=null?pct(prem.weightedCoveragePercent):"—")}
+  ${statMini(L3("Inbreeding (COI)","ضریب هم‌خونی"),coef?.inbreedingPercent!=null?pct(coef.inbreedingPercent):"—")}
+ </div>`;
+
+ const premDetails=prem?`<div class="mt-3">${kv([
+  [L3("Known ancestor positions","جایگاه‌های شناخته‌شده نیاکان"),num(prem.knownAncestorPositions??0)],
+  [L3("Unique ancestors","نیاکان یکتا"),num(prem.uniqueAncestors??0)],
+  [L3("Repeated positions","جایگاه‌های تکراری"),`${num(prem.repeatedAncestorPositions??0)} (${pct(prem.repeatedPositionPercent??0)})`],
+  [L3("Cross-branch repeats","تکرار بین شاخه پدری و مادری"),num(prem.crossBranchRepeatedAncestorCount??0)],
+  [L3("Top-5 ancestor share","سهم ۵ نیای برتر"),pct(prem.top5RecordedPathWeightSharePercent??0)],
+  [L3("Top-10 ancestor share","سهم ۱۰ نیای برتر"),pct(prem.top10RecordedPathWeightSharePercent??0)],
+  [L3("Weighted repeat burden","بار تکرار وزنی"),pct(prem.weightedRepeatedBurdenPercent??0)],
+ ])}</div>`:`<div class="empty">${esc(L3("Detailed pedigree diversity metrics are not available for this record.","شاخص‌های تفصیلی تنوع تبارنامه برای این رکورد ثبت نشده است."))}</div>`;
+
+ const contribs=Array.isArray(prem?.topAncestorContributions)?prem.topAncestorContributions:[];
+ const contribTable=contribs.length
+  ? `<div class="data-wrap"><table class="data-table"><thead><tr><th>#</th><th>${esc(t("name"))}</th><th>${esc(L3("Occurrences","تعداد تکرار"))}</th><th>${esc(L3("Path weight","وزن مسیر"))}</th><th>${esc(L3("Share","سهم تبار"))}</th></tr></thead><tbody>${contribs.slice(0,15).map((a,idx)=>{const h=a.horse||{};const nm=h.id?`<a href="#/horse/${h.id}">${esc(primaryName(h))}</a>`:esc(a.name||"—");return `<tr><td class="mono">${num(idx+1)}</td><td class="primary-cell">${nm}${h.id?` <span class="faint mono">#${h.id}</span>`:""}</td><td>${num(a.occurrences??a.count??1)}</td><td class="mono">${a.pathWeight!=null?Number(a.pathWeight).toFixed(4):"—"}</td><td><strong>${a.sharePercent!=null?pct(a.sharePercent):(a.pathWeight!=null?pct(Number(a.pathWeight)*100):"—")}</strong></td></tr>`;}).join("")}</tbody></table></div>`
+  : `<div class="empty">${esc(L3("No ancestor contribution rows available.","داده سهم نیاکان ثبت نشده است."))}</div>`;
+
+ const narrativeHtml=narrative.length
+  ? `<div class="stack">${narrative.map(item=>{const title=typeof item==="string"?item:(item.title||item.label||item.code||"");const body=typeof item==="string"?"":(item.detail||item.message||item.summary||"");return `<div class="notice"><strong>${esc(title)}</strong>${body?`<div class="mt-1 muted">${esc(body)}</div>`:""}</div>`;}).join("")}</div>`
+  : refPop
+    ? kv([
+        [L3("Reference cohort","گروه مرجع"),esc(refPop.cohort?.label||"—")],
+        [L3("Breed","نژاد"),esc(refPop.cohort?.breed||"—")],
+        [L3("Mean kinship","میانگین خویشاوندی"),refPop.meanKinship?.estimatePercent!=null?pct(refPop.meanKinship.estimatePercent):"—"],
+        [L3("Rarity percentile","صدک کمیابی"),refPop.rarityPercentile!=null?pct(refPop.rarityPercentile):"—"],
+      ])
+    : `<div class="notice">${esc(L3("Pedigree structure is summarized from recorded canonical ancestors. Open the Ancestors tab for interactive 360° circular and 180° half-circle charts.","ساختار تبارنامه از نیاکان ثبت‌شده مرجع محاسبه شده است. برای مشاهده نمودار دایره‌ای ۳۶۰° و نیم‌دایره ۱۸۰°، تب نیاکان را باز کنید."))}</div>`;
+
+ return `<div class="stack">
+  ${panel(L3("Executive pedigree overview","خلاصه تحلیلی تبارنامه"),`${summaryCards}${premDetails}`,{className:"panel-blue"})}
+  <div class="grid grid-2">
+   ${panel(L3("Top contributing ancestors","بیشترین سهم نیاکان در تبار"),contribTable,{className:"panel-amber"})}
+   ${panel(L3("Registry insights & cohort context","بینش‌های ثبتی و مقایسه جمعیت مرجع"),narrativeHtml,{className:"panel-violet"})}
+  </div>
+ </div>`;
 }
 function workflows(h){
  if(!state.auth.user) return panel(t("workflows"),`<div class="empty"><strong>${esc(t("signIn"))}</strong><div>${esc(t("accountIntro"))}</div><a class="btn mt-3" href="#/account">${esc(t("signIn"))}</a></div>`);
@@ -219,7 +265,7 @@ async function recordsView(h){
   <div class="grid grid-2">${panel(t("geneticTests"),geneTable)}${panel(t("breedingRecords"),breedTable)}</div>
  </div>`;
 }
-function boundedDepth(key,fallback,min,max){const n=Number(state.route.query.get(key));return Number.isInteger(n)?Math.max(min,Math.min(max,n)):fallback}
+function boundedDepth(key,fallback,min,max){const raw=state.route.query.get(key);if(raw===null||raw.trim()==="")return fallback;const n=Number(raw);return Number.isInteger(n)?Math.max(min,Math.min(max,n)):fallback}
 
 export async function horseActions(action,el){
  const id=Number(el?.dataset?.id||current?.horse?.id);
