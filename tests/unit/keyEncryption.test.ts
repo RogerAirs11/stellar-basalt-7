@@ -125,6 +125,8 @@ function makeDb(rows: KeyRow[]) {
     // R109-33: the admin key connectivity test admits through the AI ledger
     // (reserveGeminiAttempt) before its generateContent probe — the admission
     // INSERT admits (changes 1) and the quota counters read as empty.
+    // The admin fixture has no custom role or user permission overrides.
+    if (m("FROM rbac_user_overrides o") && m("WHERE o.user_id = ?")) return { first: null };
     if (m("INSERT INTO ai_request_ledger")) return { meta: { changes: 1 } };
     if (m("FROM ai_request_ledger")) return { first: { count: 0, tokens: 0 } };
     if (m("FROM ai_provider_keys") && m("ORDER BY created_at")) {

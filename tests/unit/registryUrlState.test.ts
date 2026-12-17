@@ -36,24 +36,22 @@ describe("D14 registry URL query-state contract", () => {
 
   it("rejects invalid sort/dir/offset/mode values instead of propagating them", () => {
     const state = parseRegistryUrlState("?sort=exploit&dir=sideways&offset=-50&mode=hack");
-    expect(state.sort).toBe("importance");
+    expect(state.sort).toBe("completeness");
     expect(state.dir).toBe("desc");
     expect(state.offset).toBe(0);
     expect(state.mode).toBeNull();
   });
 
-  it("opens the registry significance-first and only serializes an explicit non-default sort", () => {
-    // R135: the explorer opens with the most significant horses first
-    // (photographed champions / foundation sires / sport records). R128's
-    // alphabetical default and the id-asc default before it both remain
-    // available as explicit choices.
-    expect(emptyRegistryUrlState().sort).toBe("importance");
+  it("opens the registry completeness-first and only serializes an explicit non-default sort", () => {
+    // Completeness is the default; importance remains an explicit descending sort.
+    expect(emptyRegistryUrlState().sort).toBe("completeness");
     expect(emptyRegistryUrlState().dir).toBe("desc");
     expect(serializeRegistryUrlState(emptyRegistryUrlState())).toBe("/browse");
     expect(serializeRegistryUrlState({ ...emptyRegistryUrlState(), sort: "id", dir: "asc" })).toBe("/browse?sort=id"); // id keeps its natural asc
     expect(serializeRegistryUrlState({ ...emptyRegistryUrlState(), sort: "year", dir: "desc" })).toBe("/browse?sort=year"); // year keeps its natural desc
-    expect(serializeRegistryUrlState({ ...emptyRegistryUrlState(), sort: "importance", dir: "asc" })).toBe("/browse?dir=asc"); // default sort omitted; only the reversed direction serializes
+    expect(serializeRegistryUrlState({ ...emptyRegistryUrlState(), sort: "completeness", dir: "asc" })).toBe("/browse?dir=asc"); // default sort omitted; only the reversed direction serializes
     expect(parseRegistryUrlState("?sort=id").sort).toBe("id");
+    expect(serializeRegistryUrlState({ ...emptyRegistryUrlState(), sort: "importance", dir: "desc" })).toBe("/browse?sort=importance");
     expect(parseRegistryUrlState("?sort=importance").dir).toBe("desc");
   });
 

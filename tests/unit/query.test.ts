@@ -30,8 +30,10 @@ describe("unified query parser", () => {
 describe("registry query safety", () => {
   it("rejects inherited sort keys rather than resolving Object prototype properties", () => {
     const plan = compileRegistryQuery(new URL("https://example.test/api/horses?sort=constructor"));
-    expect(plan.requestedSort).toBe("id");
-    expect(plan.sortSql).toBe("h.id");
+    const defaults = compileRegistryQuery(new URL("https://example.test/api/horses"));
+    expect(plan.requestedSort).toBe("completeness");
+    expect(plan.sortSql).toBe(defaults.sortSql);
+    expect(plan.sortSql).toContain("hrs.registry_horse_id");
   });
 
   it("rejects fractional integer parameters with a structured client error", () => {
