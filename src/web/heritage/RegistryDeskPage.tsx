@@ -42,6 +42,7 @@ export function RegistryDeskPage({
   const canReadChanges = Boolean(user && hasPlatformPermission(permissions, "change.read_own"));
   const canCreateChanges = Boolean(user && hasPlatformPermission(permissions, "change.create"));
   const qualityResource = useDomainResource("core-desk-quality", scope, signal => platform.quality.summary({ signal }), { enabled: qualityAvailable });
+  const grants = useDomainResource('direct-horse-grants',scope,signal=>platform.modules.access.myGrants({signal}),{enabled:Boolean(user && platform.modules?.access?.myGrants)});
   const claimsResource = useDomainResource("core-desk-claims", scope, signal => platform.claims.mine({ signal }), { enabled: claimsAvailable && canReadClaims, isEmpty: data => data.claims.length === 0 });
   const changesResource = useDomainResource("core-desk-changes", scope, signal => platform.changes.mine({ signal }), { enabled: changesAvailable && canReadChanges, isEmpty: data => data.requests.length === 0 });
   const quality = qualityResource.state.phase === "ready" || qualityResource.state.phase === "reloading" ? qualityResource.state.data : null;
@@ -112,6 +113,14 @@ export function RegistryDeskPage({
         {!claimsAvailable?<div className="desk-dormant-note">{t("desk.unsupported")}</div>:!user?<div className="desk-auth-note"><span>{t("desk.signInBody")}</span><button onClick={()=>navigate("/login")}>{t("desk.signIn")}</button></div>:!canReadClaims?<div className="desk-dormant-note">{t("desk.noPermission")}</div>:<><HeritageResourceNotice state={claimsResource.state} retry={claimsResource.retry}/><div className="desk-claim-list">{claims.length?claims.map((claim)=><button key={claim.id} onClick={()=>navigate(`/horse/${claim.horse_id}`)}><span><strong dir="auto">{locale==="fa"?(claim.name_native||claim.name_latin||`#${claim.horse_id}`):(claim.name_latin||claim.name_native||`#${claim.horse_id}`)}</strong><small>#{n(claim.horse_id)}</small>{claim.review_note&&<small dir="auto">{claim.review_note}</small>}</span><b className={`claim-status status-${claim.status.toLowerCase()}`}>{workflowStatusLabel(claim.status,locale)}</b></button>):claimsResource.state.phase === "empty" ? <div className="desk-empty">{t("desk.noClaims")}</div> : null}</div></>}
       </article>
     </section>
+    {user && platform.modules?.access && <article className="desk-panel h-glass-1" data-surface="direct-grants">
+      <header><h2>{uiText(locale,"Direct access to horses","دسترسی مستقیم به اسب‌ها")}</h2><button type="button" onClick={()=>grants.retry()}>{uiText(locale,"Refresh","تازه‌سازی")}</button></header>
+      <p>{uiText(locale,"Up to 200 recent direct grants at last refresh. Organization access is separate. Access does not establish ownership.","تا ۲۰۰ مجوز مستقیم اخیر در آخرین بررسی. دسترسی سازمانی جداست. مجوز به معنی مالکیت نیست.")}</p>
+      <HeritageResourceNotice state={grants.state} retry={grants.retry}/>
+      {grants.state.phase==='ready' && <div className="desk-claim-list">{grants.state.data.grants.length===0?<p>{uiText(locale,"No active direct grants.","مجوز مستقیم فعال وجود ندارد.")}</p>:grants.state.data.grants.map(g=><button type="button" key={g.id} onClick={()=>navigate(`/horse/${g.horse_id}`)}>
+       <span><strong dir="auto">{(locale==='fa'?g.name_native:g.name_latin)||g.name_native||g.name_latin} #{n(g.horse_id)}</strong><small>{uiText(locale,"Valid until","اعتبار تا")} <bdi>{g.valid_until||uiText(locale,"No fixed expiry","بدون انقضای مشخص")}</bdi></small></span>
+      </button>)}</div>}
+    </article>}
     {user && ["admin", "super_admin"].includes(user.role) && <MetadataWorkbench key={scope} platform={platform} scope={scope}/>}
   </main>;
 }
