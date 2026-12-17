@@ -35,11 +35,11 @@ export function HorseDetail({ id, tab }: { id: string; tab: string }) {
   const horse = /^[0-9]+$/.test(id) ? live : known;
   // LIVE WIRING: pull the platform's real ancestor tree (same pedigree endpoint
   // the core frontend uses) so parents and grandparents resolve from the DB.
-  const lineTick = useLineage(horse);
+  const lineTick = useLineage(horse,tab==='pedigree'?7:5);
   const stats = useStats(horse, lineTick);
   // R161 LIVE PARITY: the platform's own pedigree coefficients (COI +
   // completeness) for live records — same endpoint the core frontend uses.
-  const coeffs = useLiveFetch(horse && /^[0-9]+$/.test(horse.id) ? horse.id : null, fetchCoefficients);
+  const coeffs = useLiveFetch(tab==='pedigree' && horse && /^[0-9]+$/.test(horse.id) ? horse.id : null, id=>fetchCoefficients(id,7));
 
   if (!horse) {
     if (liveState.loading) {
@@ -91,10 +91,14 @@ export function HorseDetail({ id, tab }: { id: string; tab: string }) {
       tabs={horseTabs(horse.id, tx)}
     >
       {tab === 'pedigree' ? <Pedigree horse={horse} depth={4} controls fill meta={<>
-        <MiniStat label={tx('Known · 5 gen', 'شناخته‌شده · ۵ نسل')} value={`${n(stats.known)}/${n(stats.total)}`} />
-        <MiniStat label={tx('Complete · 7 gen', 'کامل · ۷ نسل')} value={`${n(stats.c7)}%`} warn={stats.c7 < 60} />
-        <MiniStat label={tx('Linebred', 'تکرار نیا')} value={n(stats.rep)} gold />
-        {coeffs.data && <MiniStat label={tx('COI · platform', 'ضریب هم‌خونی · پلتفرم')} gold value={coeffs.data.inbreedingPercent != null ? `${n(coeffs.data.inbreedingPercent)}%` : coeffs.data.zeroWithinIncomplete ? tx('0% (incomplete)', '۰٪ (ناقص)') : '—'} warn={coeffs.data.completenessPercent < 60} />}
+        {horse.registryFacts ? <>
+          <MiniStat label={tx('Complete · 7 gen','کامل · ۷ نسل')} value={coeffs.data?`${n(coeffs.data.completenessPercent)}%`:coeffs.done?'—':'…'} warn={!coeffs.data||coeffs.data.completenessPercent<60}/>
+          <MiniStat label={tx('COI · 7 gen','هم‌خونی · ۷ نسل')} value={!coeffs.data||coeffs.data.status!=='ok'||coeffs.data.inbreedingPercent==null?'—':coeffs.data.zeroWithinIncomplete?tx('0% (incomplete)','۰٪ (ناقص)'):`${n(coeffs.data.inbreedingPercent)}%`} warn={!coeffs.data||coeffs.data.status!=='ok'||coeffs.data.completenessPercent<100}/>
+          {coeffs.done&&(!coeffs.data||coeffs.data.status!=='ok')&&<small role="status">{tx('Estimate unavailable. Check pedigree integrity.','برآورد در دسترس نیست. صحت تبارنامه را بررسی کنید.')}</small>}
+        </> : <>
+          <MiniStat label={tx('Known · 5 gen','شناخته‌شده · ۵ نسل')} value={`${n(stats.known)}/${n(stats.total)}`}/>
+          <MiniStat label={tx('Repeated ancestors','تکرار نیا')} value={n(stats.rep)} gold/>
+        </>}
       </>} />
         : tab === 'offspring' ? (isLiveRecord(horse.id) ? <LiveOffspring horse={horse} /> : <OffspringTab horse={horse} />)
           : tab === 'health' ? (isLiveRecord(horse.id) ? <section className="panel space-y-3 p-4"><p>{tx('Private health and reproduction records require authorization for this horse.','سوابق سلامت و تولیدمثل این اسب نیازمند مجوز دسترسی است.')}</p><a className="btn-gold inline-flex min-h-11 items-center rounded-xl px-4" href={`#/dashboard/care/${horse.id}`}>{tx('Check care access','بررسی دسترسی مراقبت')}</a></section> : <HealthTab horse={horse} />)

@@ -289,7 +289,7 @@ export function useLiveSearch(q: string): SearchState {
  * the same endpoint the core frontend's pedigree intelligence uses). */
 type AncestorNode = { horse: RegistryRow; relation: string; generation: number; parents?: AncestorNode[] };
 
-const ancestorTreesFetched = new Set<string>();
+const ancestorTreesFetched = new Map<string,number>();
 
 /* module-level lineage version — bumped every time ancestor rows land, so
  * memoized pedigree builders can recompute even when the `horse` prop object
@@ -317,12 +317,12 @@ export function useLineageVersion(): number {
  * Returns true when the tree actually landed; failures are NOT cached, so a
  * later attempt retries instead of poisoning the session with an empty tree. */
 export async function fetchAncestorTree(id: string, depth = 5, onTick?: () => void): Promise<boolean> {
-  if (ancestorTreesFetched.has(id)) return false;
+  if ((ancestorTreesFetched.get(id)??0)>=depth) return true;
   try {
-    const res = await fetch(`/api/horses/${encodeURIComponent(id)}/pedigree?depth=${depth}`, { headers: { accept: 'application/json' } });
+    const res = await fetch(`/api/horses/${encodeURIComponent(id)}/pedigree?depth=${depth}`, {credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(18000), headers: { accept: 'application/json' } });
     if (!res.ok) return false;
     const body = await res.json() as { tree?: AncestorNode };
-    if (!body.tree) return false;
+    if (!body.tree || String(body.tree.horse?.id)!==id) return false;
     let added = 0;
     const walk = (n: AncestorNode) => {
       (n.parents ?? []).forEach(walk);
@@ -334,7 +334,7 @@ export async function fetchAncestorTree(id: string, depth = 5, onTick?: () => vo
       added++;
     };
     walk(body.tree);
-    ancestorTreesFetched.add(id);
+    ancestorTreesFetched.set(id,Math.max(depth,ancestorTreesFetched.get(id)??0));
     if (added) {
       lineageVersion++;
       lineageSubs.forEach((f) => f());
@@ -631,10 +631,10 @@ export type LiveCoefficients = {
 
 export async function fetchCoefficients(id: string, depth = 4): Promise<LiveCoefficients | null> {
   const body = await getJSON<{
-    inbreedingPercent?: number | null; pedigreeCompletenessPercent?: number; analyzedHorses?: number;
+    horseId:number;depth:number;inbreedingPercent?: number | null; pedigreeCompletenessPercent?: number; analyzedHorses?: number;
     zeroWithinIncompleteAncestry?: boolean; status?: string;
   }>(`/api/horses/${encodeURIComponent(id)}/pedigree/coefficients?depth=${depth}`);
-  if (!body || body.status === undefined && body.pedigreeCompletenessPercent === undefined) return null;
+  if (!body || String(body.horseId)!==id || body.depth!==depth || !Number.isFinite(body.pedigreeCompletenessPercent)) return null;
   return {
     inbreedingPercent: body.inbreedingPercent ?? null,
     completenessPercent: body.pedigreeCompletenessPercent ?? 0,

@@ -67,6 +67,16 @@ describe("breeding pairing analysis", () => {
     expect(p.provenance.interpretation).toContain("not genomic ancestry");
   });
 
+  it("detects a single common founder first visible seven generations behind both parents", () => {
+    const chain=(start:number)=>lg(start,[...Array.from({length:7},(_,i)=>ph(start+i,i===6?999:start+i+1)),ph(999)],7);
+    const points=buildCoiByDepth(chain(100),chain(200),7);
+    expect(points.map(p=>p.depth)).toEqual([3,5,7]);
+    expect(points[1]!.inbreedingPercent).toBe(0);
+    // Wright: one independent path, 2^-(7+7+1), displayed as percent.
+    expect(points[2]!.inbreedingPercent).toBeCloseTo(100/32768,4);
+    expect(points[2]!.pedigreeCompletenessPercent).toBeCloseTo(700/254,2);
+  });
+
   it("averages COI evidence completeness across both parent pedigrees instead of exceeding 100%", () => {
     const fullRows = (root: number, base: number): PedigreeHorseRow[] => [
       ph(root, base, base + 1),
