@@ -36,7 +36,7 @@ export function getNav(tx: Tx): NavGroup[] {
       leaves: [
         { to: '/breeding', label: tx('Mating advisor', 'مشاور جفت‌گیری'), icon: ic(HeartHandshake) },
         { to: '/breeding/ancestry', label: tx('Shared ancestry', 'نیاکان مشترک'), icon: ic(Network) },
-        { to: '/breeding/matches', label: tx('Best matches', 'بهترین جفت‌ها'), icon: ic(Sparkles) },
+        { to: '/breeding/matches', label: tx('Compare candidates', 'مقایسه گزینه‌ها'), icon: ic(Sparkles) },
         { to: '/breeding/genetics', label: tx('Genetic tests', 'آزمایش‌های ژنتیکی'), icon: ic(FlaskConical) },
       ],
     },

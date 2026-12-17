@@ -10,8 +10,8 @@ const Ctx = createContext<Breeding | null>(null);
 
 /** Keeps the chosen stallion/mare while moving between breeding tabs and horse pages. */
 export function BreedingProvider({ children }: { children: ReactNode }) {
-  const [sId, setS] = useState('ramin');
-  const [mId, setM] = useState('nika');
+  const [sId, setS] = useState('');
+  const [mId, setM] = useState('');
   const v = useMemo(() => ({ sId, mId, setS, setM }), [sId, mId]);
   return <Ctx.Provider value={v}>{children}</Ctx.Provider>;
 }

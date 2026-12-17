@@ -641,11 +641,16 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
   };
 
   const handleReviewChange = async (id: string, decision: "approved" | "rejected" | "needs_changes") => {
-    const note = decision === "needs_changes" ? (window.prompt(L("Required revision note:", "یادداشت اصلاح (الزامی):")) ?? "").trim() : null;
-    if (decision === "needs_changes" && !note) return;
+    const record=changeRequests.find(item=>item.id===id);
+    if(!record||record.status!=='pending')return;
+    const limited=record.request_type==='ownership'||record.evidence?.kind==='competition_result_dispute';
+    const required=limited||decision!=='approved';
+    const note=required?(window.prompt(L('Enter the reason shared with the applicant. Do not include private identifiers.','دلیل تصمیم را برای درخواست‌کننده بنویسید. شناسه خصوصی وارد نکنید.'))??'').trim():null;
+    if(required&&!note)return;
+    if(note&&note.length>2000){notify(L('Reason exceeds 2,000 characters.','دلیل بیش از ۲۰۰۰ نویسه است.'),false);return}
     try {
-      await platform.admin.reviewChangeRequest(id, decision, note);
-      notify(L("Change request decision saved.", "تصمیم درخواست تغییر ثبت شد."));
+      const outcome=await platform.admin.reviewChangeRequest(id,decision,note);
+      notify(outcome.canonicalApplied?L('Registry record changed.','پرونده ثبت تغییر کرد.'):L('Review saved. No registry record or placing was changed.','بررسی ثبت شد. پرونده یا رتبه تغییر نکرد.'));
       await loadQueue();
     } catch (err) {
       notify((err as Error).message, false);
@@ -1346,9 +1351,16 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
                     <div key={req.id} className="as-perm-row">
                       <div className="as-perm-info">
                         <strong dir="auto">{req.summary || req.request_type}</strong>
-                        <small>{req.submitted_by || "—"} · {workflowStatusLabel(req.status, locale)}</small>
+                        <small>{req.submitted_by || "—"} · {workflowStatusLabel(req.status, locale)} · {req.horse_id?`#${n(req.horse_id)}`:L('New request','درخواست جدید')}</small>
+                        {req.request_type==='ownership'&&<p>{L('Review only. No legal transfer or access grant.','فقط بررسی؛ بدون انتقال مالکیت یا مجوز دسترسی.')}</p>}
+                        {req.evidence?.kind==='competition_result_dispute'&&<p>{L('Result dispute. Review does not edit the published result.','اعتراض به نتیجه. بررسی، نتیجه منتشرشده را تغییر نمی‌دهد.')}</p>}
+                        <details data-change-evidence><summary>{L('Request details','جزئیات درخواست')}</summary>
+                          <bdi>{req.id}</bdi>
+                          <pre dir="auto" style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:320,overflow:'auto'}}>{JSON.stringify({type:req.request_type,revision:req.content_revision,evidence:req.evidence,submission:req.submission,parents:req.parent_correction,items:req.items},null,2)}</pre>
+                        </details>
+                        {req.review_note&&<p dir="auto">{req.review_note}</p>}
                       </div>
-                      {req.status === "pending" && (
+                      {req.status==='pending'&&req.submitted_by_user_id===user.id&&(req.request_type==='ownership'||req.evidence?.kind==='competition_result_dispute')?<small>{L('Another reviewer is required.','بررسی‌کننده دیگری لازم است.')}</small>:req.status === "pending" && (
                         <div style={{ display: "flex", gap: 5 }}>
                           <button type="button" className="as-btn emerald" style={{ minHeight: 30, padding: "2px 8px" }} onClick={() => void handleReviewChange(req.id, "approved")}>
                             {L("Approve", "تأیید")}
