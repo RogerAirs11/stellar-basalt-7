@@ -217,8 +217,8 @@ function HorseGeneticsReadPanel({ horseId, navigate, platform, user, permissions
     // F04 (R75): each section surfaces its own failure honestly. The genetic
     // panel used to swallow load errors (catch(() => {})) which hid real
     // outages as "no tests recorded".
-    platform.modules.genetics.horse(horseId, { signal: controller.signal }).then((value) => { if (!controller.signal.aborted) setGenetics(value); }).catch((error) => { if (!controller.signal.aborted) setGeneticsError(error instanceof Error ? error.message : String(error)); });
-    platform.modules.breedings.horse(horseId, { signal: controller.signal }).then((value) => { if (!controller.signal.aborted) setBreedings(value); }).catch((error) => { if (!controller.signal.aborted) setBreedingsError(error instanceof Error ? error.message : String(error)); });
+    platform.modules.genetics.horse(horseId, { signal: controller.signal }).then((value) => { if(value.horse?.id!==horseId)throw Error("Mismatched horse");if (!controller.signal.aborted) setGenetics(value); }).catch((error) => { if (!controller.signal.aborted) setGeneticsError(error instanceof Error ? error.message : String(error)); });
+    platform.modules.breedings.horse(horseId, { signal: controller.signal }).then((value) => { if(value.horse?.id!==horseId)throw Error("Mismatched horse");if (!controller.signal.aborted) setBreedings(value); }).catch((error) => { if (!controller.signal.aborted) setBreedingsError(error instanceof Error ? error.message : String(error)); });
     return () => controller.abort();
   }, [horseId, platform, attempt, principalScope, revision]);
   const retry = () => setAttempt(value => value + 1);
@@ -252,7 +252,7 @@ function HorseGeneticsReadPanel({ horseId, navigate, platform, user, permissions
     <p className="h-mod-provenance">{L("Genotype evidence only; not a clinical diagnosis, whole-horse health clearance, or a substitute for veterinary review.", "این اطلاعات تنها شواهد ژنوتیپی است؛ تشخیص بالینی یا گواهی سلامت اسب نیست.")}</p>
     {hasDemo && <p className="h-mod-provenance">{L("Illustrative demonstration panels — no real laboratory claim is implied.", "پنل‌های نمایشی — هیچ ادعای واقعی دربارهٔ آزمایشگاه مطرح نیست.")}</p>}
     {genetics.tests.length === 0
-      ? <div className="h-mod-empty">{L("No genetic test is recorded for this horse yet.", "هنوز آزمون ژنتیکی برای این اسب ثبت نشده است.")}</div>
+      ? <div className="h-mod-empty">{L("No genetic test is visible to this account.", "آزمون ژنتیکی قابل نمایش برای این حساب وجود ندارد.")}</div>
       : <div className="h-mod-genetics-grid">
         {diseases.length > 0 && <div className="h-mod-genetics-group">
           <h3>{L("Disease markers", "نشانگرهای بیماری")}</h3>

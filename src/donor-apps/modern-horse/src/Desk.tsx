@@ -1,3 +1,4 @@
+import {useSessionRecheck} from '../../../frontend-kit/useSessionRecheck';
 import {WorkbenchHref} from '../../../web/shared/WorkbenchLink';
 import {lazy,useEffect,useMemo,useRef,useState} from 'react';
 import {useI18n} from './i18n';
@@ -39,30 +40,26 @@ export default function Desk({path}:{path:string}){
   const [metaFailed,setMetaFailed]=useState(false);
   const [meta,setMeta]=useState<PlatformMetaResponse|null>(null);
   const [notice,setNotice]=useState<HeritageAuthNotice>(null);
-  const [failed,fail]=useState(false);
+
+
   const csrf=useRef<string|null>(null);
   const platform=useMemo(()=>createPlatformClient({transport:createFetchPlatformTransport(),aiStreamTransport:createFetchAiStreamTransport(),csrfToken:()=>csrf.current,onSessionChange:s=>{
     csrf.current=s.csrfToken;
     setSubmissionDraftPrincipal(s.user?.id??null);
     setSession({user:s.user,permissions:s.permissions});
-    fail(false);
+
   }}),[]);
+  const recheck=useSessionRecheck(platform,true);
+  const masked=recheck!=='ready';
   useEffect(()=>{
-    let alive=true,revision=0;
-    const refresh=()=>{
-      const ticket=++revision;
-      if(document.hidden)return;
-      platform.auth.me().catch(e=>{if(alive&&ticket===revision&&e?.status!==409){setSession(null);fail(true)}});
-    };
-    refresh();
+    let alive=true;
     platform.meta().then(m=>{
       if(!m?.capabilities)throw new Error('Missing platform capabilities');
       if(alive){setMeta(m);setMetaFailed(false)}
     }).catch(()=>{if(alive)setMetaFailed(true)});
-    document.addEventListener('visibilitychange',refresh);
-    return ()=>{alive=false;document.removeEventListener('visibilitychange',refresh)};
+    return ()=>{alive=false};
   },[platform]);
-  if(!session)return failed?<button className="panel m-4 p-4" onClick={()=>location.reload()}>{tx('Session unavailable. Retry','نشست در دسترس نیست. تلاش مجدد')}</button>:<p role="status" className="p-4">{tx('Checking session…','بررسی نشست…')}</p>;
+  if(!session||recheck==='failed')return recheck==='failed'?<button className="panel m-4 p-4" onClick={()=>location.reload()}>{tx('Session unavailable. Retry','نشست در دسترس نیست. تلاش مجدد')}</button>:<p role="status" className="p-4">{tx('Checking session…','بررسی نشست…')}</p>;
   const {user,permissions}=session;
   const shared={user,permissions,platform,navigate,platformMeta:meta};
   const route=path.replace(/^\/dashboard/,'').replace(/^\/management/,'/workspaces');
@@ -70,7 +67,7 @@ export default function Desk({path}:{path:string}){
   const zone=({quality:'queue',users:'access',audit:'tools',reports:'overview'} as Record<string,string>)[tab]||tab;
   const staff=hasStudioAccess(permissions);
   const person=route.match(/^\/directory\/(\d+)$/);
-  const horseRoute=route.match(/^\/(claim|pairing)\/([1-9]\d{0,14})$/);
+  const horseRoute=route.match(/^\/(claim|pairing|documents|genetics|care|evidence)\/([1-9]\d{0,14})$/);
   const sport=route.startsWith('/sport');
   const eventId=route.match(/^\/sport\/events\/([1-9]\d*)$/)?.[1];
   const content=route==='/market'?<Market {...shared}/>:
@@ -81,7 +78,7 @@ export default function Desk({path}:{path:string}){
     !user?<HeritageAuthPage {...shared} authNotice={notice} setAuthNotice={setNotice}/>:
     !meta&&(horseRoute||route==='/requests'||route==='/requests/submit'||route==='/admin/catalogue')?
       metaFailed?<button onClick={()=>location.reload()}>{tx('Could not check registry availability. Retry','وضعیت سامانه ثبت در دسترس نیست. تلاش دوباره')}</button>:<p role="status">{tx('Checking registry availability…','بررسی وضعیت سامانه ثبت…')}</p>:
-    horseRoute?<HorseDesk {...shared} id={Number(horseRoute[2])} pairing={horseRoute[1]==='pairing'} key={route}/>:
+    horseRoute?<HorseDesk {...shared} id={Number(horseRoute[2])} section={horseRoute[1]} key={route}/>:
     route==='/workspaces'?<HeritageWorkspacesPage {...shared}/>:
     route==='/directory/claims'?<HeritageProfileWorkbench personId={null} platform={platform}/>:
 
@@ -91,7 +88,7 @@ export default function Desk({path}:{path:string}){
     route==='/admin/editor'&&permissions.includes('content.manage')?<HeritageEditorialStudioPage {...shared}/>:
     route.startsWith('/admin')?staff?<AdminStudioPage {...shared} user={user} initialZone={zone} onZoneChange={z=>go('/admin/'+z)}/>:<p role="alert">{tx('Staff permission required.','مجوز مدیریت لازم است.')}</p>:
     <HeritageAuthPage {...shared} authNotice={notice} setAuthNotice={setNotice}/>;
-  return <I18nProvider locale={lang}><WorkbenchHref.Provider value={href}><div className="mh-desk thin-scroll h-full overflow-auto p-3" key={JSON.stringify([user?.id,permissions])}>
+  return <I18nProvider locale={lang}><WorkbenchHref.Provider value={href}>{masked&&<p role="status" className="p-4">{tx('Checking session…','بررسی نشست…')}</p>}<div hidden={masked} inert={masked} className="mh-desk thin-scroll h-full overflow-auto p-3" key={JSON.stringify([user?.id,permissions])}>
     <nav className="flex flex-wrap gap-2 pb-3" aria-label={tx('Account','حساب کاربری')}>
       <a href="#/dashboard">{user?.display_name||tx('Sign in','ورود')}</a>
       {user&&<><a href="#/dashboard/workspaces">{tx('Workspaces','فضاهای کاری')}</a><a href="#/dashboard/requests">{tx('Registry requests','درخواست‌های ثبت')}</a>{permissions.includes('change.create')&&<a href="#/horses/register">{tx('Register a horse','ثبت اسب')}</a>}<a href="#/dashboard/services">{tx('Services','خدمات')}</a><a href="#/dashboard/directory/claims">{tx('Claims','ادعاها')}</a>{staff&&<a href="#/admin">{tx('Administration','مدیریت')}</a>}</>}
