@@ -1,3 +1,4 @@
+import {canCommitPreview} from "../../frontend-kit/mergeReadiness";
 import React, { useCallback, useEffect, useState } from "react";
 import type {
   DuplicateCandidatesResponse,
@@ -54,6 +55,7 @@ export function HeritageDuplicateWorkbench({ platform, permissions }: { platform
   const L = (en: string, fa: string) => uiText(locale, en, fa);
   const n = (value: number) => value.toLocaleString(locale === "fa" ? "fa-IR" : "en-US");
 
+  const canLookup = permissions.includes("quality.read");
   const canMerge = permissions.includes("horse.edit");
   const [candidates, setCandidates] = useState<DuplicateCandidatesResponse | null>(null);
   const [history, setHistory] = useState<MergeHistoryResponse | null>(null);
@@ -75,7 +77,8 @@ export function HeritageDuplicateWorkbench({ platform, permissions }: { platform
   const [exactValue, setExactValue] = useState("");
   const [exactResults, setExactResults] = useState<ExactIdentifierResponse | null>(null);
   const runExactLookup = useCallback(async () => {
-    if (!exactValue.trim()) return;
+    if (!canLookup || busy || !exactValue.trim()) return;
+    setExactResults(null);
     setBusy(true);
     setOutcome("");
     try {
@@ -86,9 +89,12 @@ export function HeritageDuplicateWorkbench({ platform, permissions }: { platform
     } finally {
       setBusy(false);
     }
-  }, [platform, exactKind, exactValue]);
+  }, [platform, exactKind, exactValue, canLookup, busy]);
 
+  const reloadTicket=React.useRef(0);
   const reload = useCallback(async () => {
+    const ticket=++reloadTicket.current;
+    setSelected(null);setPreview(null);
     setPhase("loading");
     setLoadError("");
     try {
@@ -96,16 +102,18 @@ export function HeritageDuplicateWorkbench({ platform, permissions }: { platform
         platform.admin.duplicates.candidates(reasonFilter ? { reason: reasonFilter } : {}),
         platform.admin.duplicates.mergeHistory({ limit: 15 }),
       ]);
+      if(ticket!==reloadTicket.current)return;
       setCandidates(candidateData);
       setHistory(historyData);
       setPhase("ready");
     } catch (error) {
+      if(ticket!==reloadTicket.current)return;
       setLoadError((error as Error).message);
       setPhase("error");
     }
   }, [platform, reasonFilter]);
 
-  useEffect(() => { void reload(); }, [reload]);
+  useEffect(() => { if(canMerge)void reload(); }, [reload,canMerge]);
 
   const openGroup = (group: DuplicateCandidateGroup) => {
     setSelected(group);
@@ -124,6 +132,7 @@ export function HeritageDuplicateWorkbench({ platform, permissions }: { platform
     setBusy(true);
     setOutcome("");
     try {
+      setPreview(null);
       const data = await platform.admin.duplicates.mergePreview(keptId, mergedId);
       setPreview(data);
     } catch (error) {
@@ -134,7 +143,7 @@ export function HeritageDuplicateWorkbench({ platform, permissions }: { platform
   };
 
   const runMerge = async () => {
-    if (!preview || keptId == null || mergedId == null) return;
+    if (!canMerge || busy || !preview || keptId == null || mergedId == null || !canCommitPreview(preview,keptId,mergedId)) return;
     const trimmed = reason.trim();
     if (trimmed.length < 10) {
       setOutcome(L("A substantive merge reason (at least 10 characters) is required and is written to the audit trail.", "دلیل ادغام معتبر (حداقل ۱۰ نویسه) الزامی است و در ردپای ممیزی ثبت می‌شود."));
@@ -162,14 +171,16 @@ export function HeritageDuplicateWorkbench({ platform, permissions }: { platform
       setReason("");
       await reload();
     } catch (error) {
+      setPreview(null);
       setOutcome(`${L("Merge refused", "ادغام رد شد")} — ${(error as Error).message}`);
     } finally {
       setBusy(false);
     }
   };
 
+  const [reversalReason,setReversalReason]=useState("");
   const runUnmerge = async (merge: MergeHistoryRecord) => {
-    const trimmed = reason.trim();
+    const trimmed = reversalReason.trim();
     if (trimmed.length < 10) {
       setOutcome(L("A substantive reversal reason (at least 10 characters) is required.", "دلیل بازگردانی معتبر (حداقل ۱۰ نویسه) الزامی است."));
       return;
@@ -186,7 +197,7 @@ export function HeritageDuplicateWorkbench({ platform, permissions }: { platform
         `Merge #${data.merge_id} reversed — ${n(data.restored_references)} references restored to horse #${data.merged_horse_id}.`,
         `ادغام #${n(data.merge_id)} بازگردانی شد — ${n(data.restored_references)} ارجاع به اسب #${n(data.merged_horse_id)} بازگشت.`
       ));
-      setReason("");
+      setReversalReason("");
       await reload();
     } catch (error) {
       setOutcome(`${L("Reversal refused", "بازگردانی رد شد")} — ${(error as Error).message}`);
@@ -208,6 +219,7 @@ export function HeritageDuplicateWorkbench({ platform, permissions }: { platform
   const notable = preview?.policy.filter((row) => row.disposition !== "moves" && Number(row.references_on_merged_horse) > 0) ?? [];
 
   return <section className="panel duplicate-workbench-panel" data-h-surface-role="panel" data-surface="duplicate-workbench">
+    {canMerge && <>
     <div className="panel-head"><div>
       <h2>{L("Duplicate resolution workbench", "میزکار حل تداخل رکوردها")}</h2>
       <p>{L("Likely duplicate records mined from live canonical rows. Review through the read-only merge preview, then commit the versioned merge — every step is audited and reversible.", "رکوردهای احتمالاً تکراری از ردیف‌های مرجع استخراج می‌شوند. از طریق پیش‌نمایش فقط‌خواندنی بررسی و سپس ادغام نسخه‌بندی‌شده اجرا کنید — هر گام ممیزی‌شده و بازگشت‌پذیر است.")}</p>
@@ -218,7 +230,7 @@ export function HeritageDuplicateWorkbench({ platform, permissions }: { platform
       : <div className="duplicate-workbench-body">
         <div className="duplicate-filter-row">
           <label>{L("Candidate reason", "دلیل کاندید")}
-            <select value={reasonFilter} onChange={(event) => { setReasonFilter(event.target.value as "" | DuplicateCandidateReason); setSelected(null); setPreview(null); }}>
+            <select disabled={busy} value={reasonFilter} onChange={(event) => { setReasonFilter(event.target.value as "" | DuplicateCandidateReason); setSelected(null); setPreview(null); }}>
               <option value="">{L("All reasons", "همه دلایل")}</option>
               {(Object.keys(REASON_LABELS) as DuplicateCandidateReason[]).map((reasonKey) => <option key={reasonKey} value={reasonKey}>{locale === "fa" ? REASON_LABELS[reasonKey].fa : REASON_LABELS[reasonKey].en}</option>)}
             </select>
@@ -233,10 +245,10 @@ export function HeritageDuplicateWorkbench({ platform, permissions }: { platform
                 <span className="duplicate-reason">{locale === "fa" ? REASON_LABELS[group.reason].fa : REASON_LABELS[group.reason].en}</span>
                 <strong dir="auto">{locale === "fa" ? (group.members[0]?.name_native || group.members[0]?.name_latin || group.key) : (group.members[0]?.name_latin || group.members[0]?.name_native || group.key)}</strong>
                 <small>{n(group.members.length)} {L("records", "رکورد")}</small>
-                <button className="ghost" onClick={() => openGroup(group)}>{L("Review", "بررسی")}</button>
+                <button className="ghost" disabled={busy} onClick={() => openGroup(group)}>{L("Review", "بررسی")}</button>
               </header>
               <div className="duplicate-members">
-                {group.members.map((member) => <button key={member.id} type="button" onClick={() => openGroup(group)}>
+                {group.members.map((member) => <button key={member.id} type="button" disabled={busy} onClick={() => openGroup(group)}>
                   <strong dir="auto">{locale === "fa" ? (member.name_native || member.name_latin || `#${member.id}`) : (member.name_latin || member.name_native || `#${member.id}`)}</strong>
                   <small>#{n(member.id)}{member.register_no ? ` · ${member.register_no}` : ""}{member.birth_year ? ` · ${n(member.birth_year)}` : ""}{member.sex_desc ? ` · ${member.sex_desc}` : ""}</small>
                 </button>)}
@@ -249,12 +261,12 @@ export function HeritageDuplicateWorkbench({ platform, permissions }: { platform
           <h3>{L("Merge review", "بررسی ادغام")}</h3>
           <div className="duplicate-pick-row">
             <label>{L("Keep", "نگه‌داشتن")}
-              <select value={keptId ?? ""} onChange={(event) => { setKeptId(Number(event.target.value)); setPreview(null); }}>
+              <select disabled={busy} value={keptId ?? ""} onChange={(event) => { setKeptId(Number(event.target.value)); setPreview(null); }}>
                 {selected.members.map((member) => <option key={member.id} value={member.id}>{memberLabel(member.id)}</option>)}
               </select>
             </label>
             <label>{L("Merge away", "ادغام و بایگانی")}
-              <select value={mergedId ?? ""} onChange={(event) => { setMergedId(Number(event.target.value)); setPreview(null); }}>
+              <select disabled={busy} value={mergedId ?? ""} onChange={(event) => { setMergedId(Number(event.target.value)); setPreview(null); }}>
                 {selected.members.map((member) => <option key={member.id} value={member.id}>{memberLabel(member.id)}</option>)}
               </select>
             </label>
@@ -267,7 +279,7 @@ export function HeritageDuplicateWorkbench({ platform, permissions }: { platform
             <p>{L(`${n(preview.manifest_summary.moves)} reference(s) move, ${n(preview.manifest_summary.archives)} identifier(s) archive. Bounds ${preview.bounds.within_bounds ? "OK" : "EXCEEDED"}.`, `${n(preview.manifest_summary.moves)} ارجاع جابه‌جا، ${n(preview.manifest_summary.archives)} شناسه بایگانی می‌شود. محدوده‌ها ${preview.bounds.within_bounds ? "مجاز" : "بیش از حد"}.`)}</p>
             {movable.length > 0 ? <details><summary>{L("Moved reference detail", "جزئیات ارجاع‌های جابه‌جاشده")}</summary><ul>{movable.map((row) => <li key={`${row.table}.${row.column}`}>{row.table}.{row.column}: {n(row.references_on_merged_horse)}</li>)}</ul></details> : null}
             {notable.length > 0 ? <details><summary>{L("References that stay with the merged record", "ارجاع‌هایی که با رکورد ادغام‌شده می‌مانند")}</summary><ul>{notable.map((row) => <li key={`${row.table}.${row.column}`}>{row.table}.{row.column}: {n(row.references_on_merged_horse)}</li>)}</ul></details> : null}
-            {blockers.length === 0 && <div className="duplicate-commit-row">
+            {canCommitPreview(preview,keptId,mergedId) && <div className="duplicate-commit-row">
               <label>{L("Merge reason (audited)", "دلیل ادغام (ممیزی‌شده)")}
                 <input dir="auto" value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} placeholder={L("Why these two records are the same animal…", "چرا این دو رکورد یک حیوان واحد هستند…")} />
               </label>
@@ -279,6 +291,7 @@ export function HeritageDuplicateWorkbench({ platform, permissions }: { platform
 
     {history && history.merges.length > 0 ? <div className="duplicate-history" data-surface="duplicate-history">
       <h3>{L("Recent merges", "ادغام‌های اخیر")}</h3>
+      <label>{L("Reason for reversal (at least 10 characters)","دلیل بازگردانی (حداقل ۱۰ نویسه)")}<input value={reversalReason} maxLength={500} disabled={busy} onChange={event=>setReversalReason(event.target.value)}/></label>
       <div className="duplicate-history-list">
         {history.merges.map((merge) => <article key={merge.id} className={merge.unmerged_at ? "resolved" : ""}>
           <span>#{n(merge.id)}</span>
@@ -288,15 +301,16 @@ export function HeritageDuplicateWorkbench({ platform, permissions }: { platform
             : canMerge ? <button className="ghost" onClick={() => void runUnmerge(merge)} disabled={busy}>{L("Unmerge", "بازگردانی")}</button> : null}
         </article>)}
       </div>
-      {canMerge ? <p className="form-msg">{L("Reversal needs the same audited reason field above.", "بازگردانی به همان دلیل ممیزی‌شدهٔ بالا نیاز دارد.")}</p> : null}
+      {canMerge ? <p className="form-msg">{L("The reversal reason is recorded in the audit trail.", "دلیل بازگردانی در گزارش ممیزی ثبت می‌شود.")}</p> : null}
     </div> : null}
 
-    {canMerge ? <div className="duplicate-exact-lookup" data-surface="duplicate-exact-lookup">
+    </>}
+    {canLookup ? <div className="duplicate-exact-lookup" data-surface="duplicate-exact-lookup">
       <h3>{L("Exact identifier lookup", "جست‌وجوی دقیق شناسه")}</h3>
       <p className="form-msg">{L("Authorized staff tool: resolve which live horse owns an exact microchip / passport / register value. Minimal fields only — a miss is an empty result, never a concealed-record signal.", "ابزار کارکنان مجاز: تعیین می‌کند کدام اسبِ زنده مالک یک مقدار دقیق میکروچیپ/گذرنامه/شماره ثبت است. فقط فیلدهای حداقلی — عدم تطابق یعنی نتیجه خالی، نه نشانه پنهان‌کاری.")}</p>
       <div className="duplicate-filter-row">
         <label>{L("Identifier kind", "نوع شناسه")}
-          <select value={exactKind} onChange={(event) => setExactKind(event.target.value as typeof exactKind)}>
+          <select disabled={busy} value={exactKind} onChange={(event) => {setExactResults(null);setExactKind(event.target.value as typeof exactKind)}}>
             <option value="microchip">{L("Microchip", "میکروچیپ")}</option>
             <option value="passport">{L("Passport", "گذرنامه")}</option>
             <option value="life_number">{L("Life number", "شماره زندگی")}</option>
@@ -305,16 +319,16 @@ export function HeritageDuplicateWorkbench({ platform, permissions }: { platform
           </select>
         </label>
         <label>{L("Exact value", "مقدار دقیق")}
-          <input dir="ltr" value={exactValue} onChange={(event) => setExactValue(event.target.value)} placeholder={L("e.g. 985101234567890", "مثلاً 985101234567890")}/>
+          <input dir="ltr" disabled={busy} maxLength={120} autoComplete="off" value={exactValue} onChange={(event) => {setExactResults(null);setExactValue(event.target.value)}} placeholder={L("e.g. 985101234567890", "مثلاً 985101234567890")}/>
         </label>
         <button className="ghost" onClick={() => void runExactLookup()} disabled={busy || !exactValue.trim()}>{L("Lookup", "جست‌وجو")}</button>
       </div>
       {exactResults ? exactResults.matched === 0
-        ? <p className="form-msg">{L("No live horse carries this exact value.", "هیچ اسب زنده‌ای این مقدار دقیق را ندارد.")}</p>
+        ? <p className="form-msg">{L("No accessible match for this exact value.", "تطابق قابل دسترسی برای این مقدار یافت نشد.")}</p>
         : <ul className="duplicate-history-list">{exactResults.results.map((row) => <li key={row.id}>
             <strong dir="auto">{locale === "fa" ? (row.name_native || row.name_latin || `#${n(row.id)}`) : (row.name_latin || row.name_native || `#${n(row.id)}`)}</strong>
             <small>#{n(row.id)} · {row.register_no || "—"} · {row.birth_year ?? "—"} · {row.active ? L("active", "فعال") : L("inactive", "غیرفعال")}</small>
-            <button className="ghost" onClick={() => setSelected(null)}>{L("Check against candidates above", "با کاندیدهای بالا بسنجید")}</button>
+            {canMerge && candidates?.groups.some(group=>group.members.some(member=>member.id===row.id)) && <button className="ghost" onClick={()=>{const group=candidates.groups.find(g=>g.members.some(m=>m.id===row.id));if(group&&!busy)openGroup(group)}}>{L("Review matching group", "بررسی گروه مرتبط")}</button>}
           </li>)}</ul>
       : null}
     </div> : null}

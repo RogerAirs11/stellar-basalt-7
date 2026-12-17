@@ -8,6 +8,7 @@ import { Registry } from './pages/Registry';
 import { AppearanceProvider } from './appearance';
 import { RoleProvider } from './role';
 
+const NationalSearch = lazy(()=>import('./pages/NationalSearch'));
 const Desk = lazy(() => import('./Desk'));
 const HorseDetail = lazy(() => import('./pages/HorseDetail').then(m => ({default:m.HorseDetail})));
 const Breeding = lazy(() => import('./pages/Breeding').then(m => ({default:m.Breeding})));
@@ -45,6 +46,7 @@ function Shell() {
   switch (parts[0]) {
     case 'horses':
       if (!parts[1]) page = <Registry tab="search" query={query} />;
+      else if (parts[1] === 'advanced') page = <NationalSearch query={query} />;
       else if (parts[1] === 'register') page = <Desk path="/dashboard/requests/submit" />;
       else page = <HorseDetail id={parts[1]} tab={parts[2] || 'overview'} />;
       break;

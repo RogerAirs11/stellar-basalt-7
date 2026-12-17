@@ -19,6 +19,7 @@ export function getNav(tx: Tx): NavGroup[] {
       leaves: [
         { to: '/horses', label: tx('Explore horses', 'کاوش اسب‌ها'), icon: ic(Search) },
         { to: '/horses/register', label: tx('Register a horse', 'ثبت اسب جدید'), icon: ic(ClipboardPlus) },
+        { to: '/horses/advanced', label: tx('National search', 'جستجوی سراسری'), icon: ic(Search) },
       ],
     },
     {

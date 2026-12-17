@@ -77,7 +77,7 @@ export default function Desk({path}:{path:string}){
     route==='/requests/submit'?<HorseSubmissionPage {...shared}/>:
     route==='/requests'||(staff&&route==='/admin/catalogue')?<RegistryDeskPage {...shared}/>:
     route==='/admin/editor'&&permissions.includes('content.manage')?<HeritageEditorialStudioPage {...shared}/>:
-    route.startsWith('/admin')?staff?<AdminStudioPage {...shared} user={user} key={zone} initialZone={zone} onZoneChange={z=>go('/admin/'+z)}/>:<p role="alert">{tx('Staff permission required.','مجوز مدیریت لازم است.')}</p>:
+    route.startsWith('/admin')?staff?<AdminStudioPage {...shared} user={user} initialZone={zone} onZoneChange={z=>go('/admin/'+z)}/>:<p role="alert">{tx('Staff permission required.','مجوز مدیریت لازم است.')}</p>:
     <HeritageAuthPage {...shared} authNotice={notice} setAuthNotice={setNotice}/>;
   return <I18nProvider locale={lang}><WorkbenchHref.Provider value={href}><div className="mh-desk thin-scroll h-full overflow-auto p-3" key={JSON.stringify([user?.id,permissions])}>
     <nav className="flex flex-wrap gap-2 pb-3" aria-label={tx('Account','حساب کاربری')}>

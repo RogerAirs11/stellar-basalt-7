@@ -260,7 +260,7 @@ export function usePlatformMeta(): PlatformMeta | null {
 
 /* ---------------- live search ---------------- */
 
-type SearchState = { loading: boolean; failed?: boolean; rows: Horse[] | null };
+type SearchState = { term?:string; loading: boolean; failed?: boolean; rows: Horse[] | null };
 
 /** Server-backed search for the Explorer. null = no active query (local
  * filtering only); rows = the platform's forgiving-search answers. */
@@ -270,26 +270,28 @@ export function useLiveSearch(q: string): SearchState {
   const seq = useRef(0);
   useEffect(() => {
     const id = ++seq.current;
-    if (trimmed.length < 2) { setState({ loading: false, rows: null }); return; }
+    if (trimmed.length < 2) { setState({ term:trimmed, loading: false, rows: null }); return; }
     const controller = new AbortController();
-    setState({ loading: true, rows: null });
+    setState({ term:trimmed, loading: true, rows: null });
+    const deadline=setTimeout(()=>{controller.abort();if(seq.current===id)setState({term:trimmed,loading:false,rows:null,failed:true})},15000);
     const timer = setTimeout(async () => {
       try {
         const res = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}`, { signal: controller.signal, headers: { accept: 'application/json' } });
         if (!res.ok) throw new Error(String(res.status));
         const body = await res.json() as { results: RegistryRow[] };
         if (controller.signal.aborted || seq.current !== id) return;
-        const rows = (body.results ?? []).map(mapRow);
+        if(!Array.isArray(body.results))throw Error('Invalid search response');
+        const rows = body.results.map(mapRow);
         for (const h of rows) registerHorse(h); // pickers/stores resolve live ids via horseById
-        setState({ loading: false, rows });
+        setState({ term:trimmed, loading: false, rows });
       } catch {
         if (controller.signal.aborted || seq.current !== id) return;
-        setState({ loading: false, rows: null, failed: true });
-      }
+        setState({ term:trimmed, loading: false, rows: null, failed: true });
+      } finally {clearTimeout(deadline)}
     }, 300);
-    return () => { controller.abort(); clearTimeout(timer); };
+    return () => { controller.abort(); clearTimeout(timer);clearTimeout(deadline); };
   }, [trimmed]);
-  return state;
+  return state.term===trimmed?state:{loading:trimmed.length>=2,rows:null};
 }
 
 /* ---------------- live ancestor tree ---------------- */

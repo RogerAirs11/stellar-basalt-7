@@ -134,6 +134,10 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
     const z = initialZone ?? new URLSearchParams(window.location.search).get("zone");
     return z === "horses" || z === "humans" || z === "queue" || z === "content" || z === "access" || z === "tools" ? z : "overview";
   });
+  useEffect(()=>{
+    if(initialZone===undefined)return;
+    updateZone(initialZone==='horses'||initialZone==='humans'||initialZone==='queue'||initialZone==='access'||initialZone==='content'||initialZone==='tools'?initialZone:'overview');
+  },[initialZone]);
   function setZone(next: StudioZone) {
     updateZone(next);
     if (onZoneChange) onZoneChange(next);
@@ -1875,7 +1879,7 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
             <AccountSecurityPanel platform={platform} locale={locale} scope={scope} />
             {can("audit.read") && <ProfessionalGrantWorkbench platform={platform} locale={locale} scope={scope} canRead={can("audit.read")} canManage={can("maintenance.run")} />}
             {can("content.manage") && <HeritageAdminAiSettings platform={platform} user={user} permissions={activePermissions} />}
-            {can("horse.edit") && <HeritageDuplicateWorkbench platform={platform} permissions={activePermissions} />}
+            {(can("horse.edit") || can("quality.read")) && <HeritageDuplicateWorkbench key={scope} platform={platform} permissions={activePermissions} />}
             {user.role === "admin" && <HeritagePrivacyRedactionPanel platform={platform} user={user} />}
           </React.Suspense>
         </div>
