@@ -28,6 +28,19 @@ it('limits a mandate to one account and horse and removes it immediately on revo
  const owner=await makeSession(db,'owner'),other=await makeSession(db,'other'),admin=await makeSession(db,'admin');
  await db.exec("INSERT INTO horses(id,name_latin) VALUES(101,'First'),(102,'Second');INSERT INTO horse_claims(id,horse_id,claimant_user_id,evidence_json) VALUES('sample',101,'owner','{}')");
  const call=(session:typeof owner,path:string,body?:unknown)=>(worker as unknown as {fetch:(req:Request,env:unknown)=>Promise<Response>}).fetch(authedRequest('/api/'+path,body,{session}),env);
+ const ownership={request_type:'ownership',summary:'Review representation record A'};
+ expect((await call(admin,'change-requests',ownership)).status).toBe(400);
+ const filed=await call(admin,'change-requests',{...ownership,horse_id:101});
+ expect(filed.status).toBe(201);
+ const {request}=await filed.json() as {request:{id:string}};
+ const reviewPath=`admin/change-requests/${request.id}/review`;
+ const decision={decision:'approved',note:'Review of reference only'};
+ expect((await call(admin,reviewPath,decision)).status).toBe(403);
+ await seedUser(db,'independent','admin');
+ const reviewed=await call(await makeSession(db,'independent'),reviewPath,decision);
+ expect(reviewed.status).toBe(200);
+ expect(await reviewed.json()).toMatchObject({canonicalApplied:false});
+ expect(await db.prepare('SELECT COUNT(*) n FROM horse_access_grants').first('n')).toBe(0);
  const actions=async(session:typeof owner,id:number)=>{
   const response=await call(session,`horses/${id}/actions`);expect(response.status).toBe(200);
   return await response.json() as {actions:string[];grants:{id:string}[]};
