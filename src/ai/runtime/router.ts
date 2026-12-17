@@ -27,13 +27,13 @@ export function chooseInitialRoute(config:AiRuntimeConfig,input:{mode:AiExecutio
   }
   if(provider==="gemini"){
     if(!config.gemini.enabled)throw new Error("Gemini is not configured");
-    const model=input.model??GEMINI_25_FLASH;
+    const model=input.model??GEMINI_FLASH_LITE;
     if(!(GEMINI_CHAT_MODELS as readonly string[]).includes(model))throw new Error(`Unsupported Gemini model: ${model}`);
     return{provider:"gemini",model,explicit};
   }
 
   // No explicit provider/model: honor the admin-selected default when its
-  // provider is enabled, then fall back to Gemini Flash-Lite.
+  // provider is enabled, then fall back to Gemini 3.5 Flash-Lite.
   const adminDefault=input.adminDefaultModel&&providerForChatModel(input.adminDefaultModel)?input.adminDefaultModel:null;
   if(adminDefault){
     const adminProvider=providerForChatModel(adminDefault)!;
@@ -43,11 +43,11 @@ export function chooseInitialRoute(config:AiRuntimeConfig,input:{mode:AiExecutio
   }
   if(input.hasImages){
     // Images require a vision-capable provider; the offline assistant has none.
-    if(config.gemini.enabled)return{provider:"gemini",model:GEMINI_25_FLASH,explicit:false};
+    if(config.gemini.enabled)return{provider:"gemini",model:GEMINI_FLASH_LITE,explicit:false};
     if(config.deepseek.enabled&&config.deepseek.visionEnabled)return{provider:"deepseek",model:DEEPSEEK_FLASH,explicit:false};
   }
   if(config.offline.enabled)return{provider:"offline",model:OFFLINE_SANDBOX,explicit:false};
-  if(config.gemini.enabled)return{provider:"gemini",model:GEMINI_25_FLASH,explicit:false};
+  if(config.gemini.enabled)return{provider:"gemini",model:GEMINI_FLASH_LITE,explicit:false};
   if(config.deepseek.enabled&&(!input.hasImages||config.deepseek.visionEnabled))return{provider:"deepseek",model:DEEPSEEK_FLASH,explicit:false};
   throw new Error("No AI provider is available");
 }
@@ -71,8 +71,8 @@ const GEMINI_MODEL_CHAINS: Record<string, { capacity: string[]; availability: st
     availability: [GEMINI_FLASH_LITE],
   },
   [GEMINI_FLASH_LITE]: {
-    capacity: [GEMINI_FLASH, GEMINI_25_FLASH_LITE],
-    availability: [GEMINI_FLASH],
+    capacity: [GEMINI_25_FLASH_LITE, GEMINI_25_FLASH, GEMINI_FLASH],
+    availability: [GEMINI_25_FLASH_LITE, GEMINI_25_FLASH],
   },
   [GEMINI_FLASH]: {
     capacity: [GEMINI_FLASH_LITE, GEMINI_25_FLASH_LITE],

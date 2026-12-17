@@ -989,3 +989,96 @@ html[data-appearance="dark"] { background:#171b1c; color-scheme:dark; }
 details[data-surface="privacy-execution-receipt"]{margin-top:4px}
 details[data-surface="privacy-execution-receipt"] summary{cursor:pointer;font-size:11px;color:var(--muted,#66788a)}
 details[data-surface="privacy-execution-receipt"] pre{max-height:200px;overflow:auto;white-space:pre-wrap;word-break:break-all;font-size:10px;background:color-mix(in srgb,var(--ui-line-soft,#eef1f5) 60%,transparent);border:1px solid var(--line,#d8dee6);border-radius:4px;padding:6px 8px;margin:6px 0}
+
+/* ==========================================================================
+   R158 — Classic Registry Archival Parchment & Brass Studbook Identity +
+   Circular/Half-Circle Pedigree Stage + Compact Mobile Ergonomics
+   ========================================================================== */
+[data-classic-registry] {
+  --font-ui: "Vazirmatn", Tahoma, Verdana, "Noto Sans Arabic", sans-serif;
+  --canvas: #f3eee4;
+  --surface: #fcfaf5;
+  --surface-2: #efe8da;
+  --surface-3: #e5dcc9;
+  --line: #cfc3ab;
+  --line-soft: #e4dbc9;
+  --navy-900: #163a2e;
+  --navy-800: #1e4d3d;
+  --navy-700: #27624e;
+  --link: #165947;
+  --link-hover: #9a5b13;
+}
+html[data-theme="dark"] [data-classic-registry] {
+  --canvas: #141210;
+  --surface: #1e1b17;
+  --surface-2: #28231d;
+  --surface-3: #332c24;
+  --line: #493f32;
+  --line-soft: #362f26;
+  --ink: #f3ecdf;
+  --muted: #c1b5a0;
+  --link: #5eead4;
+  --link-hover: #fbbf24;
+}
+body[data-classic-registry] {
+  background: linear-gradient(180deg, var(--surface-2) 0%, var(--canvas) 190px, var(--canvas) 100%);
+}
+[data-classic-registry] .page-head {
+  border-inline-start: 4px solid #b47b2b;
+  padding-inline-start: 12px;
+  padding-block: 6px;
+  background: linear-gradient(115deg, rgba(180, 123, 43, 0.11), transparent 72%);
+  border-radius: 6px;
+}
+[data-classic-registry] .panel {
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(34, 26, 15, 0.06);
+}
+[data-classic-registry] .panel-blue { border-top: 3px solid #165947; }
+[data-classic-registry] .panel-amber { border-top: 3px solid #b45309; }
+[data-classic-registry] .panel-violet { border-top: 3px solid #6d28d9; }
+[data-classic-registry] .panel-teal { border-top: 3px solid #0f766e; }
+
+.classic-wheel-stage {
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+.classic-wheel-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.classic-wheel-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.classic-wheel-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.classic-wheel-svg {
+  width: 100%;
+  max-width: 760px;
+  height: auto;
+}
+.classic-ped-modes .btn {
+  min-height: 34px;
+}
+@media (max-width: 640px) {
+  [data-classic-registry] .workspace { padding: 8px !important; }
+  [data-classic-registry] .page-head { padding: 6px 8px !important; gap: 6px !important; }
+  [data-classic-registry] .panel-body { padding: 10px !important; }
+  [data-classic-registry] .record-card { padding: 10px !important; border-inline-start: 3px solid #165947; }
+  .classic-wheel-stage { padding: 8px; }
+}

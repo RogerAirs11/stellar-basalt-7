@@ -8,7 +8,7 @@ import { useLineageVersion } from '../live';
 import { Segmented } from './ui';
 import { cn } from '../utils/cn';
 
-type View = 'tree' | 'vertical' | 'fan' | 'table';
+type View = 'tree' | 'vertical' | 'fan' | 'circle' | 'table';
 type Mode = 'line' | 'coat';
 interface Props { horse: Horse; depth?: number; compact?: boolean; controls?: boolean; fill?: boolean; meta?: React.ReactNode; dense?: boolean; minNode?: number }
 
@@ -120,7 +120,7 @@ export function Pedigree({ horse, depth: d0 = 4, compact = false, controls = fal
   );
 
   const body =
-    view === 'fan' && !compact ? <FanChart root={root} depth={depth} mode={mode} horse={horse} repeats={repeats} stateOf={stateOf} hover={setHover} select={(id) => setSel((s) => (s === id ? null : id))} sel={sel} key={replay + horse.id + 'fan'} />
+    (view === 'fan' || view === 'circle') && !compact ? <FanChart span={view === 'circle' ? 'full' : 'half'} root={root} depth={depth} mode={mode} horse={horse} repeats={repeats} stateOf={stateOf} hover={setHover} select={(id) => setSel((s) => (s === id ? null : id))} sel={sel} key={replay + horse.id + view} />
       : view === 'table' && !compact ? <ClassicTable root={root} depth={depth} mode={mode} horse={horse} repeats={repeats} stateOf={stateOf} hover={setHover} select={(id) => setSel((s) => (s === id ? null : id))} sel={sel} key={replay + horse.id + 'tbl'} />
         : treeBox;
 
@@ -131,7 +131,8 @@ export function Pedigree({ horse, depth: d0 = 4, compact = false, controls = fal
           <Segmented<View> label="View" value={view} onChange={(v) => { setView(v); if (v === 'vertical') setDepthSel((d) => Math.min(d, 3)); }} phase="registry" items={[
             { v: 'tree', l: tx('Tree', 'درخت'), icon: <GitBranch /> },
             { v: 'vertical', l: tx('Vertical', 'عمودی'), icon: <AlignVerticalJustifyEnd /> },
-            { v: 'fan', l: tx('Fan', 'بادبزنی'), icon: <Orbit /> },
+            { v: 'fan', l: tx('Half-Circle', 'نیم‌دایره'), icon: <Orbit /> },
+            { v: 'circle', l: tx('Circle 360°', 'دایره‌ای'), icon: <Orbit /> },
             { v: 'table', l: tx('Stud-book', 'جدول'), icon: <Table2 /> },
           ]} />
           <Segmented<string> label="Generations" value={String(depth)} onChange={(v) => setDepthSel(+v)} phase="registry" items={(view === 'vertical' ? [2, 3, 4] : [3, 4, 5, 6, 7]).filter((g) => g <= maxD).map((g) => ({ v: String(g), l: `${n(g)} ${tx('gen', 'نسل')}` }))} />
@@ -291,21 +292,24 @@ interface AltProps {
   stateOf: (id: number) => 'idle' | 'focus' | 'path' | 'dim'; hover: (id: number | null) => void; select: (id: number) => void; sel: number | null;
 }
 
-function FanChart({ root, depth, mode, horse, repeats, stateOf, hover, select, sel }: AltProps) {
+function FanChart({ root, depth, mode, horse, repeats, stateOf, hover, select, sel, span = 'half' }: AltProps & { span?: 'half' | 'full' }) {
   const { tr, tx, n } = useI18n();
-  const R = 520, r0 = 78, pad = 10;
+  const isFull = span === 'full';
+  const R = isFull ? 480 : 520, r0 = 78, pad = 12;
   const rw = (R - r0) / depth;
-  const W = 2 * R + pad * 2, H = R + pad * 2 + 6;
+  const W = 2 * R + pad * 2, H = isFull ? 2 * R + pad * 2 : R + pad * 2 + 6;
   const cx = R + pad, cy = R + pad;
   const all = flatten(root);
   const P = (r: number, a: number) => `${(cx + r * Math.cos(a)).toFixed(2)} ${(cy + r * Math.sin(a)).toFixed(2)}`;
+  const startAngle = isFull ? -Math.PI / 2 : Math.PI;
+  const totalAngle = isFull ? Math.PI * 2 : Math.PI;
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-full min-h-[320px] w-full" preserveAspectRatio="xMidYMax meet" onMouseLeave={() => hover(null)}>
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-full min-h-[320px] w-full" preserveAspectRatio={isFull ? 'xMidYMid meet' : 'xMidYMax meet'} onMouseLeave={() => hover(null)}>
       <defs><clipPath id="fanroot"><circle cx={cx} cy={cy} r={r0 - 6} /></clipPath></defs>
       {all.filter((x) => !x.isRoot).map((x) => {
         const g = x.gen, idx = x.id - Math.pow(2, g), cnt = Math.pow(2, g);
-        const a0 = Math.PI + (idx / cnt) * Math.PI, a1 = Math.PI + ((idx + 1) / cnt) * Math.PI, am = (a0 + a1) / 2;
+        const a0 = startAngle + (idx / cnt) * totalAngle, a1 = startAngle + ((idx + 1) / cnt) * totalAngle, am = (a0 + a1) / 2;
         const ri = r0 + (g - 1) * rw, ro = ri + rw - 2;
         const unknown = !x.name;
         const fill = unknown ? 'var(--color-surface-2)' : mode === 'coat' && x.colour ? COLOUR_HEX[x.colour] : sexHex(x);

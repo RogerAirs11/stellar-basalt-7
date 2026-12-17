@@ -94,13 +94,9 @@ export function publicModelCatalog(config: {
   const offline = config.offlineEnabled === true;
   return [
     { provider: "offline", id: OFFLINE_SANDBOX, label: config.offlineRegistryResearch ? "Offline registry research (fictional data)" : "Sandbox offline assistant (local)", available: offline, vision: false, paid: false, defaultForChat: offline },
-    // R56: the mature 2.5 generation is the DEFAULT — live probes on 2026-09-24
-    // showed the 3.5 family free-tier queue at 40–55s per request (and frequent
-    // 503 "high demand" admissions) while 2.5-flash answered in ~0.5–0.9s with
-    // a separate, far larger free-tier RPD pool.
-    { provider: "gemini", id: GEMINI_25_FLASH, label: "Gemini 2.5 Flash", available: config.geminiEnabled, vision: config.geminiEnabled, paid: false, defaultForChat: !offline },
+    { provider: "gemini", id: GEMINI_FLASH_LITE, label: "Gemini 3.5 Flash-Lite", available: config.geminiEnabled, vision: config.geminiEnabled, paid: false, defaultForChat: !offline },
     { provider: "gemini", id: GEMINI_25_FLASH_LITE, label: "Gemini 2.5 Flash-Lite", available: config.geminiEnabled, vision: config.geminiEnabled, paid: false },
-    { provider: "gemini", id: GEMINI_FLASH_LITE, label: "Gemini 3.5 Flash-Lite", available: config.geminiEnabled, vision: config.geminiEnabled, paid: false },
+    { provider: "gemini", id: GEMINI_25_FLASH, label: "Gemini 2.5 Flash", available: config.geminiEnabled, vision: config.geminiEnabled, paid: false },
     { provider: "gemini", id: GEMINI_FLASH, label: "Gemini 3.5 Flash", available: config.geminiEnabled, vision: config.geminiEnabled, paid: false },
     { provider: "deepseek", id: DEEPSEEK_FLASH, label: "DeepSeek V4.1 Flash", available: config.deepseekEnabled, vision: config.deepseekEnabled && config.deepseekVisionEnabled, paid: true },
   ];

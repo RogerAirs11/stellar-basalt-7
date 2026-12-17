@@ -46,7 +46,7 @@ export interface AiRuntimeConfig {
      *  by the operator (AI_VERTEX_EXPRESS_ENABLED=1). Off by default because the
      *  owner declines to enable the Agent Platform API those keys depend on. */
     vertexExpressEnabled: boolean;
-    defaultModel: typeof GEMINI_25_FLASH;
+    defaultModel: typeof GEMINI_FLASH_LITE | typeof GEMINI_25_FLASH;
     strongerModel: typeof GEMINI_FLASH;
     /** Default-model quota retained for diagnostics/backward compatibility. */
     quota: GeminiQuotaConfig;
@@ -133,7 +133,7 @@ export function loadAiConfig(env: Env): AiRuntimeConfig {
       rpd: env.AI_GEMINI_FLASH_RPD_LIMIT,
     }, legacy, GEMINI_RESEARCHED_FREE_QUOTA_DEFAULTS[GEMINI_FLASH], reserveFraction),
   };
-  const geminiQuota = quotasByModel[GEMINI_25_FLASH];
+  const geminiQuota = quotasByModel[GEMINI_FLASH_LITE];
   const geminiEnabled = enabled && env.AI_GEMINI_ENABLED !== "0" && geminiKeys.length > 0;
   const deepseekKey = clean(env.DEEPSEEK_API_KEY);
   const deepseekEnabled = enabled && env.AI_DEEPSEEK_ENABLED === "1" && Boolean(deepseekKey);
@@ -158,7 +158,7 @@ export function loadAiConfig(env: Env): AiRuntimeConfig {
         fetchImpl: relayActive && env.GEMINI_RELAY ? makeGeminiRelayFetch(env.GEMINI_RELAY) : null,
       },
       vertexExpressEnabled,
-      defaultModel: GEMINI_25_FLASH,
+      defaultModel: GEMINI_FLASH_LITE,
       strongerModel: GEMINI_FLASH,
       quota: geminiQuota,
       quotasByModel,

@@ -101,8 +101,68 @@ function roleText(role){return ({owner:L3("Owner","\u0645\u0627\u0644\u06a9"),br
 
 function pedigreePanel(data,kind){
  const depth=data.depth;
- const label=kind==="ancestors"?(L3("Vertical ancestor family tree","\u062f\u0631\u062e\u062a \u0639\u0645\u0648\u062f\u06cc \u0646\u06cc\u0627\u06a9\u0627\u0646")):(L3("Vertical descendant family tree","\u062f\u0631\u062e\u062a \u0639\u0645\u0648\u062f\u06cc \u0646\u0648\u0627\u062f\u06af\u0627\u0646"));
- return `<div class="spread mb-0 pedigree-toolbar"><div><strong>${esc(label)}</strong><div class="muted">${esc(t("depth"))}: ${num(depth)}${data.truncated?` · ${badge(L3("Truncated","\u06a9\u0648\u062a\u0627\u0647\u200c\u0634\u062f\u0647"),"warn")}`:""}</div></div><form class="cluster" id="horse-depth-form"><input type="hidden" name="tab" value="${attr(kind)}"><label class="field-label" for="horse-depth">${esc(t("depth"))}</label><input class="control" id="horse-depth" name="depth" type="number" min="1" max="${kind==="ancestors"?8:6}" value="${depth}" style="width:70px"><button class="btn btn-small">${esc(t("load"))}</button></form></div><div class="family-tree-scroll mt-3"><div class="family-tree" data-family-kind="${attr(kind)}">${familyTree(data.tree,kind)}</div></div>`;
+ const mode=kind==="ancestors"?(state.route.query.get("mode")||"tree"):"tree";
+ const hid=current?.horse?.id||data.tree?.horse?.id||"";
+ const label=kind==="ancestors"?(L3("Ancestor pedigree","تبارنامه نیاکان")):(L3("Vertical descendant family tree","\u062f\u0631\u062e\u062a \u0639\u0645\u0648\u062f\u06cc \u0646\u0648\u0627\u062f\u06af\u0627\u0646"));
+ const modeTabs=kind==="ancestors"
+  ? `<div class="cluster classic-ped-modes" role="group" aria-label="${attr(L3("Pedigree view","نمای تبارنامه"))}">
+      <a class="btn btn-small ${mode==="tree"?"btn-primary":""}" href="#/horse/${hid}?tab=ancestors&depth=${depth}&mode=tree">${esc(L3("Tree","درختی"))}</a>
+      <a class="btn btn-small ${mode==="circle"?"btn-primary":""}" href="#/horse/${hid}?tab=ancestors&depth=${depth}&mode=circle">◉ ${esc(L3("Circle 360°","دایره‌ای ۳۶۰°"))}</a>
+      <a class="btn btn-small ${mode==="half"?"btn-primary":""}" href="#/horse/${hid}?tab=ancestors&depth=${depth}&mode=half">◠ ${esc(L3("Half-Circle 180°","نیم‌دایره ۱۸۰°"))}</a>
+    </div>`
+  : "";
+ const visual=(kind==="ancestors"&&(mode==="circle"||mode==="half"))
+  ? renderClassicWheelSvg(data.tree, Math.min(depth, 5), mode==="half")
+  : `<div class="family-tree-scroll mt-3"><div class="family-tree" data-family-kind="${attr(kind)}">${familyTree(data.tree,kind)}</div></div>`;
+ return `<div class="spread mb-0 pedigree-toolbar"><div><strong>${esc(label)}</strong><div class="muted">${esc(t("depth"))}: ${num(depth)}${data.truncated?` · ${badge(L3("Truncated","\u06a9\u0648\u062a\u0627\u0647\u200c\u0634\u062f\u0647"),"warn")}`:""}</div></div>${modeTabs}<form class="cluster" id="horse-depth-form"><input type="hidden" name="tab" value="${attr(kind)}"><input type="hidden" name="mode" value="${attr(mode)}"><label class="field-label" for="horse-depth">${esc(t("depth"))}</label><input class="control" id="horse-depth" name="depth" type="number" min="1" max="${kind==="ancestors"?8:6}" value="${depth}" style="width:70px"><button class="btn btn-small">${esc(t("load"))}</button></form></div>${visual}`;
+}
+
+function renderClassicWheelSvg(root, maxDepth, isHalf){
+ if(!root) return `<div class="empty">—</div>`;
+ const slices=[];
+ const walk=(node,gen,slot)=>{
+  if(gen>maxDepth)return;
+  if(gen>0)slices.push({node,gen,slot,slots:2**gen});
+  const ps=node.parents||[];
+  const f=ps.find(p=>p.relation==="father");
+  const m=ps.find(p=>p.relation==="mother");
+  if(f)walk(f,gen+1,slot*2);
+  if(m)walk(m,gen+1,slot*2+1);
+ };
+ walk(root,0,0);
+ const actualDepth=Math.max(1,Math.min(maxDepth,...slices.length?[Math.max(...slices.map(s=>s.gen))]:[1]));
+ const R=430, core=74, pad=16, cx=R+pad, cy=R+pad, W=(R+pad)*2, H=isHalf?(R+pad*2+10):W;
+ const ring=(R-core)/actualDepth;
+ const startOrigin=isHalf?180:-90, sweep=isHalf?180:360;
+ const pt=(r,deg)=>{const rad=(deg*Math.PI)/180;return [cx+r*Math.cos(rad),cy+r*Math.sin(rad)];};
+ const arcPath=(ri,ro,a0,a1)=>{
+  const [ax,ay]=pt(ro,a0),[bx,by]=pt(ro,a1),[cx2,cy2]=pt(ri,a1),[dx,dy]=pt(ri,a0);
+  const lg=(a1-a0)>180?1:0;
+  return `M ${ax.toFixed(1)} ${ay.toFixed(1)} A ${ro} ${ro} 0 ${lg} 1 ${bx.toFixed(1)} ${by.toFixed(1)} L ${cx2.toFixed(1)} ${cy2.toFixed(1)} A ${ri} ${ri} 0 ${lg} 0 ${dx.toFixed(1)} ${dy.toFixed(1)} Z`;
+ };
+ const rootH=root.horse||root;
+ const rootLabel=primaryName(rootH);
+ const paths=slices.map(s=>{
+  const span=sweep/s.slots, gap=Math.min(1.2,span*0.05);
+  const a0=startOrigin+s.slot*span+gap, a1=startOrigin+(s.slot+1)*span-gap, mid=(a0+a1)/2;
+  const ri=core+(s.gen-1)*ring+3, ro=core+s.gen*ring-2, rm=(ri+ro)/2;
+  const [tx,ty]=pt(rm,mid);
+  const h=s.node.horse||s.node;
+  const nm=primaryName(h);
+  const isSire=s.node.relation==="father";
+  const fill=isSire?"#2563eb":"#be123c";
+  const op=Math.max(0.16,0.34-(s.gen-1)*0.045).toFixed(2);
+  const arcLen=((Math.max(1,a1-a0)*Math.PI)/180)*rm;
+  const normMid=((mid%360)+360)%360;
+  const rot=normMid>90&&normMid<270?mid+180:mid;
+  const shortNm=nm.length>14?`${nm.slice(0,12)}…`:nm;
+  const fs=Math.max(9.5,Math.min(13,ring*0.2,arcLen*0.28)).toFixed(1);
+  return `<a href="#/horse/${h.id||""}"><g><title>${esc(nm)} (#${esc(h.id||"")})</title><path d="${arcPath(ri,ro,a0,a1)}" fill="${fill}" fill-opacity="${op}" stroke="${s.node.repeated?"#d97706":fill}" stroke-opacity="0.6" stroke-width="${s.node.repeated?2.2:1.1}"/>${arcLen>=34?`<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" transform="rotate(${rot.toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)})" fill="currentColor" font-size="${fs}" font-weight="700">${esc(shortNm)}</text>`:""}</g></a>`;
+ }).join("");
+ const centerShape=isHalf
+  ? `<path d="M ${cx-(core-4)} ${cy} A ${core-4} ${core-4} 0 0 1 ${cx+(core-4)} ${cy} Z" fill="#184e3d" stroke="#c89b3c" stroke-width="3"/>`
+  : `<circle cx="${cx}" cy="${cy}" r="${core-5}" fill="#184e3d" stroke="#c89b3c" stroke-width="3"/>`;
+ return `<div class="classic-wheel-stage mt-3"><div class="classic-wheel-legend"><span><i style="background:#2563eb"></i>${esc(t("sire"))}</span><span><i style="background:#be123c"></i>${esc(t("dam"))}</span><span><i style="background:#d97706"></i>${esc(L3("Repeated","تکراری"))}</span></div><svg viewBox="0 0 ${W} ${H}" class="classic-wheel-svg" role="img" aria-label="${attr(rootLabel)}">${paths}${centerShape}<text x="${cx}" y="${isHalf?cy-24:cy-4}" text-anchor="middle" dominant-baseline="middle" fill="#fff" font-size="13" font-weight="800">${esc(rootLabel.length>15?rootLabel.slice(0,13)+"…":rootLabel)}</text><text x="${cx}" y="${isHalf?cy-8:cy+14}" text-anchor="middle" dominant-baseline="middle" fill="#fde68a" font-size="11" font-weight="700">#${esc(rootH.id||"")}</text></svg></div>`;
 }
 function familyTree(node,kind,level=0){
  if(!node)return `<div class="empty">—</div>`;
@@ -140,17 +200,21 @@ function provenanceText(value){return ({demo:L3("Demonstration data","\u062f\u06
 function placementText(row){if(Number(row.is_eliminated)===1)return L3("Eliminated","\u062d\u0630\u0641");if(Number(row.is_withdrawn)===1)return L3("Withdrawn","\u0627\u0646\u0635\u0631\u0627\u0641");return row.placement!=null?num(row.placement):(row.placement_text||"—")}
 function sectionBox(result,render){return result.status==="fulfilled"?render(result.value):`<div class="error-box"><strong>${esc(t("error"))}</strong><div>${esc(result.reason?.message||String(result.reason))}</div><button class="btn btn-small mt-3" data-action="reload-route">${esc(t("retry"))}</button></div>`}
 async function recordsView(h){
- const [comps,genes,breeds]=await Promise.allSettled([
+ const [racing,comps,genes,breeds]=await Promise.allSettled([
+  api(`/api/horses/${h.id}/racing`),
   api(`/api/horses/${h.id}/competitions`),
   api(`/api/horses/${h.id}/genetics`),
   api(`/api/horses/${h.id}/breedings`),
  ]);
+ const raceSummary=racing.status==="fulfilled"&&racing.value?.summary?`<div class="grid grid-4 mb-0">${statMini(L3("Race starts","شروع مسابقه"),racing.value.summary.starts??racing.value.summary.entries??0)}${statMini(t("wins"),racing.value.summary.wins??0)}${statMini(L3("2nd place","مقام دوم"),racing.value.summary.second_places??0)}${statMini(L3("3rd place","مقام سوم"),racing.value.summary.third_places??0)}</div>`:"";
+ const raceTable=sectionBox(racing,data=>(data.results||[]).length?`<div class="data-wrap"><table class="data-table"><thead><tr><th>${esc(t("date"))}</th><th>${esc(L3("Location","محل"))}</th><th>${esc(L3("Race","مسابقه"))}</th><th>${esc(L3("Distance","مسافت"))}</th><th>${esc(L3("Rank","مقام"))}</th><th>${esc(t("rider"))}</th></tr></thead><tbody>${data.results.slice(0,30).map(row=>`<tr><td class="nowrap">${esc(row.week_date||"—")}</td><td dir="auto">${esc(row.location||"—")}</td><td dir="auto">${esc(row.plan_name||row.race_name||"—")}</td><td>${row.distance_m?`${num(row.distance_m)}m`:"—"}</td><td><strong>${row.rank!=null?num(row.rank):"—"}</strong></td><td dir="auto">${esc(row.rider_name||"—")}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">${esc(L3("No national racing entries recorded.","رکورد اسب‌دوانی برای این اسب ثبت نشده است."))}</div>`);
  const compSummary=comps.status==="fulfilled"&&comps.value?.summary?`<div class="grid grid-4 mb-0">${statMini(t("starts"),comps.value.summary.starts??0)}${statMini(t("wins"),comps.value.summary.wins??0)}${statMini(t("podium"),comps.value.summary.podium??0)}${statMini(t("eliminations"),comps.value.summary.eliminations??0)}</div>`:"";
  const compTable=sectionBox(comps,data=>(data.results||[]).length?`<div class="data-wrap"><table class="data-table"><thead><tr><th>${esc(t("date"))}</th><th>${esc(L3("Competition","\u0645\u0633\u0627\u0628\u0642\u0647"))}</th><th>${esc(L3("Class","\u0631\u062f\u0647"))}</th><th>${esc(t("rider"))}</th><th>${esc(t("result"))}</th><th>${esc(L3("Source","\u0645\u0646\u0628\u0639"))}</th></tr></thead><tbody>${data.results.map(row=>`<tr><td class="nowrap">${esc(row.event_date||"—")}</td><td dir="auto">${esc(row.competition_name||"—")}</td><td dir="auto">${esc(row.class_name??"—")}</td><td dir="auto">${esc(row.rider_name??"—")}</td><td><strong>${esc(placementText(row))}</strong></td><td>${esc(provenanceText(row.provenance))}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">${esc(t("noCompetitionRecord"))}</div>`);
  const geneTable=sectionBox(genes,data=>(data.tests||[]).length?`<div class="data-wrap"><table class="data-table"><thead><tr><th>${esc(L3("Test","\u0622\u0632\u0645\u0648\u0646"))}</th><th>${esc(L3("Reported result","\u0646\u062a\u06cc\u062c\u0647 \u062b\u0628\u062a\u200c\u0634\u062f\u0647"))}</th><th>${esc(L3("Source","\u0645\u0646\u0628\u0639"))}</th></tr></thead><tbody>${data.tests.map(row=>`<tr><td dir="auto">${esc(row.test_type)}</td><td dir="auto"><strong>${esc(row.result)}</strong>${Number(row.verified)===1?` ${badge(t("verified"),"good")}`:""}</td><td>${esc(provenanceText(row.provenance))}</td></tr>`).join("")}</tbody></table></div><p class="muted mt-2">${esc(t("geneticNote"))}</p>`:`<div class="empty">${esc(t("noGeneticTests"))}</div>`);
- const breedRows=breeds.status==="fulfilled"?[...(breeds.value.as_sire||[]).map(r=>[L3("Sire","\u0646\u0631\u06cc\u0627\u0646"),r]),...(breeds.value.as_dam||[]).map(r=>[L3("Dam","\u0645\u0627\u062f\u06cc\u0646"),r])]:[];
+ const breedRows=breeds.status==="fulfilled"?[...(breeds.value.as_sire||[]).map(r=>[L3("Sire","\u0646\u0631\u06cc\u0627\u0646"),r]),...(breeds.value.as_dam||[]).map(r=>[L3("Dam","\u0645\u0627\u062f\u06cc\u0627\u0646"),r])]:[];
  const breedTable=sectionBox(breeds,()=>breedRows.length?`<div class="data-wrap"><table class="data-table"><thead><tr><th>${esc(L3("Role","\u0646\u0642\u0634"))}</th><th>${esc(t("foal"))}</th><th>${esc(t("season"))}</th><th>${esc(L3("Source","\u0645\u0646\u0628\u0639"))}</th></tr></thead><tbody>${breedRows.map(([role,r])=>`<tr><td>${esc(role)}</td><td>${r.foal_id!=null?`<a href="#/horse/${r.foal_id}">${esc(r.foal_name||`#${r.foal_id}`)}</a>`:"—"}</td><td>${r.season==null?"—":num(r.season)}</td><td>${esc(provenanceText(r.provenance))}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">${esc(t("noBreedings"))}</div>`);
  return `<div class="stack">
+  ${panel(L3("National racing career","کارنامه اسب‌دوانی ملی"),`${raceSummary}<div class="mt-3">${raceTable}</div>`,{className:"panel-amber"})}
   ${panel(t("competitionRecord"),`${compSummary}<div class="mt-3">${compTable}</div>`)}
   <div class="grid grid-2">${panel(t("geneticTests"),geneTable)}${panel(t("breedingRecords"),breedTable)}</div>
  </div>`;
@@ -176,4 +240,4 @@ async function saveHorse(id){try{const f=document.getElementById("horse-edit-for
 
 export async function submitPedigreePath(form){const slot=document.getElementById("pedigree-path-result");if(!slot||!current?.horse)return;slot.innerHTML=loading();try{const d=new FormData(form);const r=await api(`/api/horses/${current.horse.id}/pedigree/paths?ancestor=${encodeURIComponent(d.get("ancestor"))}&depth=${encodeURIComponent(d.get("depth")||8)}&maxPaths=${encodeURIComponent(d.get("maxPaths")||12)}`);slot.innerHTML=(r.paths||[]).length?`<div class="stack">${r.paths.map((p,i)=>`<div class="notice"><strong>${esc(fa()?`مسیر ${i+1}`:`Path ${i+1}`)}</strong> · ${esc(p.branch||"—")}<div class="mono mt-1">${p.path.map(id=>`#${id}`).join(" → ")}</div></div>`).join("")}</div>`:`<div class="empty">${esc(L3("No path found at this depth.","\u0645\u0633\u06cc\u0631\u06cc \u062f\u0631 \u0639\u0645\u0642 \u0627\u0646\u062a\u062e\u0627\u0628\u200c\u0634\u062f\u0647 \u06cc\u0627\u0641\u062a \u0646\u0634\u062f."))}</div>`}catch(e){slot.innerHTML=errorBox(e)}}
 
-export function submitHorseDepth(form){const q=new URLSearchParams(state.route.query);const d=new FormData(form);q.set("tab",String(d.get("tab")));q.set("depth",String(d.get("depth")));location.hash=`#/horse/${current.horse.id}?${q}`}
+export function submitHorseDepth(form){const q=new URLSearchParams(state.route.query);const d=new FormData(form);q.set("tab",String(d.get("tab")));q.set("depth",String(d.get("depth")));if(d.get("mode"))q.set("mode",String(d.get("mode")));location.hash=`#/horse/${current.horse.id}?${q}`}
