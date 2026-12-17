@@ -47,7 +47,7 @@ function Shell() {
       if (!parts[1]) page = <Registry tab="search" query={query} />;
       else if (parts[1] === 'advanced') page = <NationalSearch query={query} />;
       else if (parts[1] === 'register') page = <Desk path="/dashboard/requests/submit" />;
-      else page = <HorseDetail id={parts[1]} tab={parts[2] || 'overview'} />;
+      else page = <HorseDetail key={parts[1]} id={parts[1]} tab={parts[2] || 'overview'} />;
       break;
     case 'breeding':
       page = <Breeding tab={parts[1] === 'ancestry' ? 'ancestry' : parts[1] === 'matches' ? 'matches' : parts[1] === 'genetics' ? 'genetics' : 'advisor'} />;

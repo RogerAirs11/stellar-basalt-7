@@ -32,7 +32,7 @@ export function HorseDetail({ id, tab }: { id: string; tab: string }) {
   // missing from (or unregistered inside) the live map fetches its profile.
   const liveState = useLiveHorseState(/^[0-9]+$/.test(id) ? id : null);
   const live = liveState.horse;
-  const horse = live?.id===id ? live : known;
+  const horse = /^[0-9]+$/.test(id) ? live : known;
   // LIVE WIRING: pull the platform's real ancestor tree (same pedigree endpoint
   // the core frontend uses) so parents and grandparents resolve from the DB.
   const lineTick = useLineage(horse);
@@ -67,6 +67,7 @@ export function HorseDetail({ id, tab }: { id: string; tab: string }) {
         <div className="panel grid min-h-[45vh] place-items-center p-8 text-center">
           <div>
             <div className="font-display text-2xl">{liveState.failed ? tx('Unable to load horse record', 'خطا در دریافت پرونده اسب') : tx('Horse not found', 'اسب یافت نشد')}</div>
+            {liveState.failed&&<button className="p-3" onClick={()=>location.reload()}>{tx('Retry','تلاش مجدد')}</button>}
             <a href="#/horses" className="mt-3 inline-block font-semibold text-fg-sky-700 underline">{tx('Back to registry', 'بازگشت به ثبت اسب‌ها')}</a>
           </div>
         </div>
@@ -290,7 +291,7 @@ function Overview({ horse }: { horse: Horse }) {
     ] },
   ];
   const idRows: [string, string][] = live
-    ? [[tx('Registration No.', 'شماره ثبت'), horse.regId || '—'], ...(liveExtraOf(horse.id)?.microchip ? ([[tx('Microchip', 'میکروچیپ'), liveExtraOf(horse.id)!.microchip!]] as [string, string][]) : [])]
+    ? [[tx('Registration No.', 'شماره ثبت'), horse.regId || '—']]
     : [[tx('Microchip', 'میکروچیپ'), ids!.chip], [tx('Passport', 'پاسپورت'), ids!.passport], [tx('Studbook', 'تبارنامه'), ids!.studbook], ['UELN', ids!.ueln], ...(ids!.fei ? ([['FEI', ids!.fei]] as [string, string][]) : [])];
   const stat = [[results.length, tx('Starts', 'شرکت')], [results.filter((r) => r.place <= 3).length, tx('Podiums', 'سکو')], [results.filter((r) => r.place === 1).length, tx('Wins', 'قهرمانی')]];
   const docsHave = docs.filter((d) => d.level !== 'missing').length;

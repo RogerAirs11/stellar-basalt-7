@@ -305,7 +305,7 @@ function LiveDirectoryProfile({ id }: { id: string }) {
       <Card className="p-3">
         <PanelHeader phase="people" icon={<Globe />} title={tx('Contact', 'تماس')} />
         <p className="text-[13px] leading-snug text-fg-navy-700">{p.contactNote || tx('Contact runs through the platform\u2019s mediated service requests — the public record never carries private contact details.', 'تماس از طریق درخواست‌های خدمات واسط پلتفرم انجام می‌شود — رکورد عمومی هرگز اطلاعات تماس خصوصی را در بر نمی‌گیرد.')}</p>
-        <p className="mt-2 text-[11px] text-fg-navy-500">{tx('Service-request messaging lives on the core interface (/services).', 'پیام‌رسانی درخواست خدمات در رابط اصلی است (/services).')}</p>
+        <a className="inline-flex min-h-11 items-center underline" href={`#/dashboard/directory/${id}`}>{tx('Open service requests','درخواست خدمات')}</a>
       </Card>
     </div>
   );
