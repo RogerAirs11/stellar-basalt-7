@@ -747,7 +747,7 @@ function HorseSubmissionForm({
               <header><span><small>{L("Your submissions", "درخواست‌های شما")}</small><h2>{L("My horse submissions", "درخواست‌های ثبت اسب من")}</h2></span></header>
               {listError && <div className="desk-error">{listError}</div>}
               <div className="desk-claim-list">
-                {mine.length ? mine.slice(0, 12).map((request) => <div key={request.id} className="submission-record">
+                {mine.length ? mine.map((request) => <div key={request.id} className="submission-record">
                   <button disabled={busy || evidenceBusy} onClick={() => (request.canonical_horse_id != null ? navigate(`/horse/${request.canonical_horse_id}`) : request.status === "draft" && request.submission ? (restoredUnsavedRef.current = true, pendingCreate.current = null, setIdempotencyKey(mintIdempotencyKey()), setActiveDraftId(request.id), draftRevisionRef.current = Number.isFinite(request.content_revision) ? request.content_revision! : null, hydrateForm(request.submission, request.evidence), setDirty(false), setStep(0), setJustSubmitted(false)) : undefined)}>
                     <span><strong dir="auto">{request.submission?.name_native || request.submission?.name_latin || request.summary || "—"}</strong>
                       <small>

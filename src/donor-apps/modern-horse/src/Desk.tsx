@@ -28,6 +28,7 @@ function local(path:string){
   return '/dashboard'+path.replace('/f/heritage/desk','/requests');
 }
 const href=(path:string)=>'#'+local(path);
+const HorseDesk=lazy(()=>import('./HorseDesk'));
 const navigate=(path:string)=>go(local(path));
 export default function Desk({path}:{path:string}){
   const {lang,tx}=useI18n();
@@ -66,9 +67,11 @@ export default function Desk({path}:{path:string}){
   const zone=({quality:'queue',users:'access',audit:'tools',reports:'overview'} as Record<string,string>)[tab]||tab;
   const staff=hasStudioAccess(permissions);
   const person=route.match(/^\/directory\/(\d+)$/);
+  const horseRoute=route.match(/^\/(claim|pairing)\/([1-9]\d{0,14})$/);
   const content=!user?<HeritageAuthPage {...shared} authNotice={notice} setAuthNotice={setNotice}/>:
-    !meta&&(route==='/requests'||route==='/requests/submit'||route==='/admin/catalogue')?
+    !meta&&(horseRoute||route==='/requests'||route==='/requests/submit'||route==='/admin/catalogue')?
       metaFailed?<button onClick={()=>location.reload()}>{tx('Could not check registry availability. Retry','وضعیت سامانه ثبت در دسترس نیست. تلاش دوباره')}</button>:<p role="status">{tx('Checking registry availability…','بررسی وضعیت سامانه ثبت…')}</p>:
+    horseRoute?<HorseDesk {...shared} id={Number(horseRoute[2])} pairing={horseRoute[1]==='pairing'} key={route}/>:
     route==='/workspaces'?<HeritageWorkspacesPage {...shared}/>:
     route==='/directory/claims'?<HeritageProfileWorkbench personId={null} platform={platform}/>:
     person?<HeritageDirectoryPersonPage {...shared} personId={Number(person[1])}/>:

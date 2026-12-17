@@ -371,33 +371,30 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
   }, [zone, humanQuery, loadHumans]);
 
   // Load Review Queue & Quality (Amber zone)
+  const queueRequest=React.useRef(0);
+  const [failedPanels,setFailedPanels]=useState<string[]>([]);
   const loadQueue = useCallback(async () => {
-    const tasks: Array<Promise<unknown>> = [];
-    if (can("claim.review")) {
-      tasks.push(platform.admin.claims().then((r) => setClaims(r.claims)).catch(() => setClaims([])));
+    const ticket=++queueRequest.current;
+    setQueueLoaded(false);setFailedPanels([]);setClaims([]);setChangeRequests([]);setIssues([]);setQualityCounts(null);setQualityCodes([]);
+    const [claimResult,changeResult,qualityResult]=await Promise.allSettled([
+      can('claim.review')?platform.admin.claims():null,
+      can('change.review')?platform.admin.changeRequests():null,
+      can('quality.read')?platform.admin.quality({status:qualityStatus}):null,
+    ]);
+    if(ticket!==queueRequest.current)return;
+    const errors:string[]=[];
+    if(claimResult.status==='rejected')errors.push('claims');else setClaims(claimResult.value?.claims??[]);
+    if(changeResult.status==='rejected')errors.push('changes');else setChangeRequests(changeResult.value?.requests??[]);
+    if(qualityResult.status==='rejected')errors.push('quality');else if(qualityResult.value){
+      setIssues(qualityResult.value.issues);setQualityCounts(qualityResult.value.counts);setQualityCodes(qualityResult.value.low_risk_bulk_codes);
     }
-    if (can("change.review")) {
-      tasks.push(platform.admin.changeRequests().then((r) => setChangeRequests(r.requests)).catch(() => setChangeRequests([])));
-    }
-    if (can("quality.read")) {
-      tasks.push(
-        platform.admin
-          .quality({ status: qualityStatus })
-          .then((r) => {
-            setIssues(r.issues);
-            setQualityCounts(r.counts);
-            setQualityCodes(r.low_risk_bulk_codes);
-          })
-          .catch(() => setIssues([])),
-      );
-    }
-    await Promise.all(tasks);
-    setQueueLoaded(true);
-  }, [platform, can, qualityStatus]);
-
-  useEffect(() => {
-    if (zone === "queue") void loadQueue();
-  }, [zone, loadQueue]);
+    setFailedPanels(errors);setQueueLoaded(true);
+  },[platform,can,qualityStatus]);
+  useEffect(()=>{
+    if(zone==='queue')void loadQueue();
+    return ()=>{queueRequest.current++};
+  },[zone,loadQueue]);
+  const queueRetry=<button type="button" className="as-btn" onClick={()=>void loadQueue()}>{L('Could not load this list. Retry','بارگذاری فهرست ممکن نشد؛ تلاش دوباره')}</button>;
 
   // Load Audit log when Tools zone opens
   useEffect(() => {
@@ -629,14 +626,18 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
   };
 
   // Review Queue & Quality handlers
+  const [reviewBusy,setReviewBusy]=useState(false);
   const handleReviewClaim = async (id: string, decision: "approved" | "rejected") => {
+    if(reviewBusy||previewStaff||!can('claim.review'))return;
+    const note=window.prompt(L('Decision reason visible to the applicant (10–2000 characters):','دلیل تصمیم قابل مشاهده برای متقاضی (۱۰ تا ۲۰۰۰ نویسه):'))?.trim();
+    if(note===undefined)return;
+    if(note.length<10||note.length>2000){notify(L('Enter 10–2000 characters.','۱۰ تا ۲۰۰۰ نویسه وارد کنید.'),false);return}
+    setReviewBusy(true);
     try {
-      await platform.admin.reviewClaim(id, decision);
-      notify(L("Ownership claim updated.", "تصمیم ادعای مالکیت ثبت شد."));
-      await loadQueue();
-    } catch (err) {
-      notify((err as Error).message, false);
-    }
+      const result=await platform.admin.reviewClaim(id, decision,note);
+      notify(result.canonicalApplied?L('Owner link recorded.','پیوند مالک ثبت شد.'):result.accessGranted?L('Access granted. No ownership transfer was recorded.','دسترسی داده شد. انتقال مالکیت ثبت نشد.'):L('Review decision recorded.','تصمیم بررسی ثبت شد.'));
+    } catch (err) {notify((err as Error).message,false)}
+    finally {await loadQueue();setReviewBusy(false)}
   };
 
   const handleReviewChange = async (id: string, decision: "approved" | "rejected" | "needs_changes") => {
@@ -1297,23 +1298,29 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
                 </div>
                 {!can("claim.review") ? (
                   <div style={{ padding: 12, fontSize: 12 }}>🔒 {L("Requires claim.review permission.", "نیازمند مجوز بررسی ادعا.")}</div>
-                ) : claims.length === 0 ? (
+                ) : failedPanels.includes('claims') ? queueRetry : claims.length === 0 ? (
                   <div style={{ padding: 12, fontSize: 12, color: "var(--as-muted)" }}>
                     {queueLoaded ? L("No ownership claims in queue.", "ادعایی در صف نیست.") : L("Loading…", "در حال بارگذاری…")}
                   </div>
                 ) : (
-                  claims.slice(0, 12).map((c) => (
+                  claims.map((c) => (
                     <div key={c.id} className="as-perm-row">
                       <div className="as-perm-info">
                         <strong dir="auto">{isFa ? c.name_native || c.name_latin || `#${c.horse_id}` : c.name_latin || `#${c.horse_id}`}</strong>
-                        <small>{c.claimant || "—"} · {workflowStatusLabel(c.status, locale)}</small>
+                        <small>{c.claimant || "—"} · #{c.horse_id} · {workflowStatusLabel(c.status, locale)}</small>
+                        <details><summary>{L('Review evidence','بررسی مدارک')}</summary>
+                          <p>{L('Applicant statement, not independent verification.','اظهار متقاضی، نه تأیید مستقل.')}</p>
+                          {c.person_id!=null&&<p>{L('Person','شخص')} #{c.person_id}</p>}
+                          <pre dir="auto" style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{c.evidence?JSON.stringify(c.evidence,null,2):L('No evidence returned','مدرکی دریافت نشد')}</pre>
+                          {c.review_note&&<p dir="auto">{c.review_note}</p>}
+                        </details>
                       </div>
                       {c.status === "pending" && (
                         <div style={{ display: "flex", gap: 5 }}>
-                          <button type="button" className="as-btn emerald" style={{ minHeight: 30, padding: "2px 9px" }} onClick={() => void handleReviewClaim(c.id, "approved")}>
+                          <button type="button" className="as-btn emerald" style={{ minHeight: 30, padding: "2px 9px" }} disabled={reviewBusy||!!previewStaff} onClick={() => void handleReviewClaim(c.id, "approved")}>
                             {L("Approve", "تأیید")}
                           </button>
-                          <button type="button" className="as-btn danger" style={{ minHeight: 30, padding: "2px 9px" }} onClick={() => void handleReviewClaim(c.id, "rejected")}>
+                          <button type="button" className="as-btn danger" style={{ minHeight: 30, padding: "2px 9px" }} disabled={reviewBusy||!!previewStaff} onClick={() => void handleReviewClaim(c.id, "rejected")}>
                             {L("Reject", "رد")}
                           </button>
                         </div>
@@ -1330,12 +1337,12 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
                 </div>
                 {!can("change.review") ? (
                   <div style={{ padding: 12, fontSize: 12 }}>🔒 {L("Requires change.review permission.", "نیازمند مجوز بررسی تغییرات.")}</div>
-                ) : changeRequests.length === 0 ? (
+                ) : failedPanels.includes('changes') ? queueRetry : changeRequests.length === 0 ? (
                   <div style={{ padding: 12, fontSize: 12, color: "var(--as-muted)" }}>
                     {queueLoaded ? L("No pending change proposals.", "پیشنهادی در صف نیست.") : L("Loading…", "در حال بارگذاری…")}
                   </div>
                 ) : (
-                  changeRequests.slice(0, 12).map((req) => (
+                  changeRequests.map((req) => (
                     <div key={req.id} className="as-perm-row">
                       <div className="as-perm-info">
                         <strong dir="auto">{req.summary || req.request_type}</strong>
@@ -1401,12 +1408,12 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
                     </button>
                   </div>
                 </div>
-                {issues.length === 0 ? (
+                {failedPanels.includes('quality') ? queueRetry : !queueLoaded ? <p role="status">{L("Loading…","در حال بارگذاری…")}</p> : issues.length === 0 ? (
                   <div style={{ padding: 12, fontSize: 12, color: "var(--as-muted)" }}>
                     {L("No quality alerts for this filter.", "مورد کیفیتی برای این فیلتر وجود ندارد.")}
                   </div>
                 ) : (
-                  issues.slice(0, 20).map((issue) => (
+                  issues.map((issue) => (
                     <div key={issue.id} className="as-perm-row">
                       <div className="as-perm-info">
                         <strong>
