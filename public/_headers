@@ -83,3 +83,11 @@
 # repeat profile views load the photo from the local cache.
 /images/*
   Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+# The reviewed investor handout is a direct link, not a search landing page.
+# It uses the same static CSP above with same-origin CSS, JS and fonts.
+/investors/2026-12
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+/investors/2026-12/*
+  X-Robots-Tag: noindex, nofollow, noarchive
