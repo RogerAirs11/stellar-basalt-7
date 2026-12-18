@@ -51,6 +51,28 @@ describe("R140-G racing surfaces", () => {
     expect(body.provenance.identity_crosswalk).toContain("crosswalk");
   });
 
+  it("returns four starts and one unconfirmed entry, with race context joined by ID", async () => {
+    const db = await openRealDatabase();
+    await seedRacingWorld(db);
+    await db.batch([
+      db.prepare(`INSERT INTO racing_results(racehorse_id,race_id,week_date,rank,is_run,time_s,registry_horse_id)
+        VALUES ('rh-4','race-aaa-2','2026-10-20',3,1,64948,'501'),
+               ('rh-5','race-orphan','2026-10-19',7,1,83200,'501'),
+               ('rh-6','race-older','2026-10-18',8,1,97400,'501'),
+               ('rh-entry','race-entry','2026-10-28',NULL,NULL,0,'501')`),
+      db.prepare(`INSERT INTO racing_races(race_id,week_number,race_name,condition_name)
+        VALUES ('race-entry',12,'کلاس ۷','CLASS_7')`),
+    ]);
+    const response = await horseRacing(db, 501);
+    const body = await response.json() as import("../../src/contracts/platform").HorseRacingResponse;
+    expect(body.summary).toMatchObject({ entries: 5, starts: 4, wins: 1, third_places: 1, non_runners: 0, unknown_run_status: 1 });
+    expect(body.summary.last_race_date).toBe("2026-10-27T00:00:00.000Z");
+    expect(body.results).toHaveLength(5);
+    expect(body.results[0]).toMatchObject({ racehorse_id: "rh-entry", week_number: 12, race_name: "کلاس ۷", rank: null, is_run: null });
+    expect(body.results.find(r => r.racehorse_id === "rh-5")?.week_number).toBeNull();
+    expect(body.results.every(r => r.registry_horse_id === "501")).toBe(true);
+  });
+
   it("404s for a missing horse (an error is never an empty success)", async () => {
     const db = await openRealDatabase();
     await seedRacingWorld(db);

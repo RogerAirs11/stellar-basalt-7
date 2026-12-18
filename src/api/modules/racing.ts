@@ -49,6 +49,8 @@ const RACE_COLUMNS = "race_id, week_id, week_name, week_date, week_number, leagu
 
 const RESULT_COLUMNS = "racehorse_id, race_id, week_id, week_date, season, location, round_no, plan_name, distance_m, number, rank, is_run, time_s, weight, carried_weight, tools_weight, entrance_rating, dl, registration_cost, owner_text, horse_id, horse_name, horse_sex, horse_birthdate, horse_starts, horse_p1, horse_p2, horse_p3, sire_id, sire_name, dam_id, dam_name, rider_id, rider_name, coach_id, coach_name, data_origin, registry_horse_id";
 
+const QUALIFIED_RESULT_COLUMNS = RESULT_COLUMNS.split(", ").map(column => `rr.${column}`).join(", ");
+
 // An import crosswalk must not re-publish an unavailable registry subject.
 // Source-only/unlinked entries remain source records and never match by name.
 const VISIBLE_RESULT = RACING_VISIBLE_RESULT_SQL;
@@ -75,9 +77,10 @@ export async function horseRacing(db: D1Database, horseId: number): Promise<Resp
       FROM racing_results WHERE registry_horse_id=?
     `).bind(String(horseId)),
     db.prepare(`
-      SELECT ${RESULT_COLUMNS}
-      FROM racing_results WHERE registry_horse_id=?
-      ORDER BY week_date DESC, race_id DESC, rank ASC
+      SELECT ${QUALIFIED_RESULT_COLUMNS}, r.week_number, r.week_name, r.race_name, r.condition_name
+      FROM racing_results rr LEFT JOIN racing_races r ON r.race_id=rr.race_id
+      WHERE rr.registry_horse_id=?
+      ORDER BY rr.week_date DESC, rr.race_id DESC, rr.rank ASC, rr.racehorse_id ASC
       LIMIT ${RACING_MAX_RESULTS_PER_HORSE}
     `).bind(String(horseId)),
   ]);

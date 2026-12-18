@@ -1,3 +1,6 @@
+import type { HorseCompetitionsResponse, HorsePersonLink, HorseRacingResponse } from '../../../contracts/platform';
+import { registryRole, type RegistryRole } from '../../../frontend-kit/horsePeople';
+import { checkedHorseHistory, fetchPublicProfileJson } from '../../../frontend-kit/publicHorseReads';
 import {WINDOW_SIZE, registryWindow, normalizePublicQuery, validWindow} from './registryWindow';
 import { parseRegistryDate } from '../../../registry/dates';
 import { breedEncoding, coatColorEncoding } from '../../../frontend-kit/registryEncoding';
@@ -334,13 +337,13 @@ export function useLineageVersion(): number {
  * already known in full are left untouched; name-only shells are upgraded.
  * Returns true when the tree actually landed; failures are NOT cached, so a
  * later attempt retries instead of poisoning the session with an empty tree. */
-export async function fetchAncestorTree(id: string, depth = 5, onTick?: () => void): Promise<boolean> {
+export async function fetchAncestorTree(id: string, depth = 5, onTick?: () => void, signal?: AbortSignal): Promise<boolean> {
   if ((ancestorTreesFetched.get(id)??0)>=depth) return true;
   try {
-    const res = await fetch(`/api/horses/${encodeURIComponent(id)}/pedigree?depth=${depth}`, {credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(18000), headers: { accept: 'application/json' } });
+    const res = await fetch(`/api/horses/${encodeURIComponent(id)}/pedigree?depth=${depth}`, {credentials:'omit',cache:'no-store',signal:signal ? AbortSignal.any([signal, AbortSignal.timeout(18000)]) : AbortSignal.timeout(18000), headers: { accept: 'application/json' } });
     if (!res.ok) return false;
     const body = await res.json() as { tree?: AncestorNode };
-    if (!body.tree || String(body.tree.horse?.id)!==id) return false;
+    if (signal?.aborted || !body.tree || String(body.tree.horse?.id)!==id) return false;
     let added = 0;
     const walk = (n: AncestorNode) => {
       (n.parents ?? []).forEach(walk);
@@ -365,30 +368,29 @@ export async function fetchAncestorTree(id: string, depth = 5, onTick?: () => vo
 /** Live lineage for the horse-detail views: pulls the platform's real ancestor
  * tree once per horse (cached for the session, failures retried) and
  * re-renders as it lands. */
-export function useLineage(horse: Horse | undefined, depth = 5): number {
+export function useLineage(horse: Horse | string | undefined, depth = 5): number {
   const [tick, setTick] = useState(0);
-  const id = horse?.id;
+  const id = typeof horse === 'string' ? horse : horse?.id;
   const numeric = /^[0-9]+$/.test(id ?? '');
   useEffect(() => {
     if (!id || !numeric) return;
-    let live = true;
-    (async () => {
-      // one immediate attempt, then two spaced retries — a transient network
-      // or edge hiccup must not leave the pedigree empty for the whole session
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const ok = await fetchAncestorTree(id, depth, () => { if (live) setTick((t) => t + 1); });
-        if (ok || !live) return;
-        await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
-      }
-    })();
-    return () => { live = false; };
+    const controller = new AbortController();
+    const { signal } = controller;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    async function load(attempt: number) {
+      if (!id || signal.aborted) return;
+      const ok = await fetchAncestorTree(id, depth, () => { if (!signal.aborted) setTick(t => t + 1); }, signal);
+      if (!ok && !signal.aborted && attempt < 2) retry = setTimeout(() => void load(attempt + 1), 1500 * (attempt + 1));
+    }
+    void load(0);
+    return () => { controller.abort(); clearTimeout(retry); };
   }, [id, numeric, depth]);
   return tick;
 }
 
 /* ---------------- live profile ---------------- */
 
-export type LiveHorseStatus = { horse: Horse | undefined; loading: boolean; failed: boolean };
+export type LiveHorseStatus = { horse: Horse | undefined; loading: boolean; failed: boolean; roles?: { owner: RegistryRole; breeder: RegistryRole } };
 
 /** Fetch a full profile for a horse outside the hydrated slice, with loading/error status. */
 export function useLiveHorseState(id: string | null): LiveHorseStatus {
@@ -403,11 +405,16 @@ export function useLiveHorseState(id: string | null): LiveHorseStatus {
       timeout=setTimeout(()=>controller.abort(),18000);
       try{
         const res=await fetch(`/api/horses/${encodeURIComponent(id)}`,{headers:{accept:'application/json'},credentials:'omit',cache:'no-store',signal:controller.signal});
-        const body=res.ok?await res.json() as {horse?:RegistryRow}:null;
+        const body=res.ok?await res.json() as {horse?:RegistryRow;people?:HorsePersonLink[];people_truncated?:boolean}:null;
         if(!active||request!==controller||document.hidden)return;
         if(!body?.horse||String(body.horse.id)!==id){setState({horse:undefined,loading:false,failed:res.status!==404});return}
         const mapped=mapRow(body.horse);registerHorse(mapped);
-        setState({horse:mapped,loading:false,failed:false});
+        const links = Array.isArray(body.people) ? body.people : [];
+        const roles = {
+          owner: registryRole(links, 'owner', body.horse.owner_name, body.horse.owner_name_native, body.people_truncated),
+          breeder: registryRole(links, 'breeder', body.horse.breeder_name, body.horse.breeder_name_native, body.people_truncated),
+        };
+        setState({horse:mapped,roles,loading:false,failed:false});
       }catch{if(active&&request===controller&&!document.hidden)setState({horse:undefined,loading:false,failed:true})}
       finally{if(controller===request)clearTimeout(timeout)}
     }
@@ -497,144 +504,32 @@ export async function fetchPersonProfile(id: number): Promise<LivePersonProfile 
 
 /* ---------------- horse competitions + racing (live) ---------------- */
 
-export type LiveCompetitionResult = {
-  event: string;
-  date: string | null;
-  discipline: string | null;
-  className: string | null;
-  rider: string | null;
-  club: string | null;
-  placement: number | null;
-  placementText: string | null;
-  score: string | null;
-  eliminated: boolean;
-  withdrawn: boolean;
-};
-
-export type LiveCompetitions = {
-  starts: number;
-  wins: number;
-  podium: number;
-  eliminations: number;
-  results: LiveCompetitionResult[];
-  hasMore: boolean;
-};
-
-export type LiveRacingResult = {
-  date: string | null;
-  season: string | null;
-  location: string | null;
-  raceName: string | null;
-  plan: string | null;
-  distanceM: number | null;
-  rank: number | null;
-  timeS: number | null;
-  rider: string | null;
-  ran: boolean;
-};
-
-export type LiveRacing = {
-  starts: number;
-  wins: number;
-  seconds: number;
-  thirds: number;
-  firstRace: string | null;
-  lastRace: string | null;
-  seasons: number;
-  results: LiveRacingResult[];
-  source: string;
-};
-
-export async function fetchHorseCompetitions(id: string): Promise<LiveCompetitions | null> {
-  const body = await getJSON<{
-    summary?: { starts?: number; wins?: number; podium?: number; eliminations?: number };
-    results?: Array<{
-      competition_name?: string | null; name_latin?: string | null; name_native?: string | null;
-      event_date?: string | null; class_name?: string | null; rider_name?: string | null; rider_club?: string | null;
-      placement?: number | null; placement_text?: string | null; score?: string | null;
-      is_eliminated?: number; is_withdrawn?: number;
-    }>;
-    history_page?: { has_more?: boolean };
-  }>(`/api/horses/${encodeURIComponent(id)}/competitions`);
-  if (!body) return null;
-  const results = (body.results ?? []).map((r) => ({
-    event: r.competition_name ?? r.name_latin ?? r.name_native ?? '—',
-    date: r.event_date ?? null,
-    discipline: null,
-    className: r.class_name ?? null,
-    rider: r.rider_name ?? null,
-    club: r.rider_club ?? null,
-    placement: r.placement ?? null,
-    placementText: r.placement_text ?? null,
-    score: r.score ?? null,
-    eliminated: r.is_eliminated === 1,
-    withdrawn: r.is_withdrawn === 1,
-  }));
-  const s = body.summary ?? {};
-  return {
-    starts: s.starts ?? results.length,
-    wins: s.wins ?? 0,
-    podium: s.podium ?? 0,
-    eliminations: s.eliminations ?? 0,
-    results,
-    hasMore: body.history_page?.has_more ?? false,
-  };
+export async function fetchHorseCompetitions(id: number, signal: AbortSignal): Promise<HorseCompetitionsResponse> {
+  const data = await fetchPublicProfileJson<HorseCompetitionsResponse>(`/api/horses/${id}/competitions?history_limit=50`, signal);
+  return checkedHorseHistory(id, data);
 }
 
-export async function fetchHorseRacing(id: string): Promise<LiveRacing | null> {
-  const body = await getJSON<{
-    summary?: { starts?: number; wins?: number; second_places?: number; third_places?: number; first_race_date?: string | null; last_race_date?: string | null; seasons_count?: number };
-    results?: Array<{
-      week_date?: string | null; season?: string | null; location?: string | null; race_name?: string | null;
-      plan_name?: string | null; distance_m?: number | null; rank?: number | null; time_s?: number | null;
-      rider_name?: string | null; is_run?: number | null;
-    }>;
-    provenance?: { source?: string };
-  }>(`/api/horses/${encodeURIComponent(id)}/racing`);
-  if (!body) return null;
-  const s = body.summary;
-  // no record at all (all-null summary, no rows) → null so the page shows its honest empty state
-  if (!s && !(body.results ?? []).length) return null;
-  const results = (body.results ?? []).map((r) => ({
-    date: r.week_date ?? null,
-    season: r.season ?? null,
-    location: r.location ?? null,
-    raceName: r.race_name ?? null,
-    plan: r.plan_name ?? null,
-    distanceM: r.distance_m ?? null,
-    rank: r.rank ?? null,
-    timeS: r.time_s ?? null,
-    rider: r.rider_name ?? null,
-    ran: r.is_run !== 0,
-  }));
-  return {
-    starts: s?.starts ?? results.length,
-    wins: s?.wins ?? 0,
-    seconds: s?.second_places ?? 0,
-    thirds: s?.third_places ?? 0,
-    firstRace: s?.first_race_date ?? null,
-    lastRace: s?.last_race_date ?? null,
-    seasons: s?.seasons_count ?? 0,
-    results,
-    source: body.provenance?.source ?? 'asbdavani',
-  };
+export async function fetchHorseRacing(id: number, signal: AbortSignal): Promise<HorseRacingResponse> {
+  const data = await fetchPublicProfileJson<HorseRacingResponse>(`/api/horses/${id}/racing`, signal);
+  return checkedHorseHistory(id, data);
 }
 
 /* ---------------- descendants / offspring (live) ---------------- */
 
-export async function fetchDescendants(id: string, depth = 1): Promise<{ kids: Horse[]; truncated: boolean } | null> {
-  const body = await getJSON<{ tree?: { horse?: RegistryRow; children?: Array<{ horse?: RegistryRow; relation?: string }> }; truncated?: boolean }>(
-    `/api/horses/${encodeURIComponent(id)}/descendants?depth=${depth}`,
+export type LiveOffspringRecord = { kids: Horse[]; truncated: boolean };
+export async function fetchDescendants(id: number, signal: AbortSignal): Promise<LiveOffspringRecord> {
+  const { tree, truncated } = await fetchPublicProfileJson<{tree?: { horse?: RegistryRow; children?: Array<{ horse?: RegistryRow }> }; truncated?: boolean }>(
+    `/api/horses/${id}/descendants?depth=1&max=160`, signal,
   );
-  if (!body || !body.tree) return null;
+  if (Number(tree?.horse?.id) !== id || signal.aborted) throw new Error('Invalid or mismatched descendant tree');
   const kids: Horse[] = [];
-  for (const child of body.tree.children ?? []) {
+  for (const child of tree?.children ?? []) {
     if (!child.horse || child.horse.id == null) continue;
     const mapped = mapRow(child.horse);
     registerHorse(mapped);
     kids.push(mapped);
   }
-  return { kids, truncated: body.truncated ?? false };
+  return { kids, truncated: truncated ?? false };
 }
 
 /* ---------------- pedigree intelligence (live COI) ---------------- */

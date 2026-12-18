@@ -86,7 +86,8 @@ export function horseTabs(id: string, tx: Tx): NavLeaf[] {
     { to: `/horses/${id}/offspring`, label: tx('Offspring', 'نتاج'), icon: ic(Baby) },
     { to: `/horses/${id}/health`, label: tx('Health', 'سلامت'), icon: ic(Stethoscope) },
     { to: `/horses/${id}/genetics`, label: tx('Genetics', 'ژنتیک'), icon: ic(Dna) },
-    { to: `/horses/${id}/competitions`, label: tx('Competitions', 'مسابقات'), icon: ic(Trophy) },
+    ...(/^[1-9]\d*$/.test(id) ? [{ to: `/horses/${id}/racing`, label: tx('Racing', 'کورس'), icon: ic(Trophy) }] : []),
+    { to: `/horses/${id}/competitions`, label: tx('Equestrian events', 'مسابقات سوارکاری'), icon: ic(Trophy) },
     { to: `/horses/${id}/documents`, label: tx('Documents', 'مدارک'), icon: ic(FileText) },
     { to: `/horses/${id}/history`, label: tx('Trust', 'اعتبار'), icon: ic(Clock) },
   ];

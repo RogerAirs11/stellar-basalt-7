@@ -2,6 +2,7 @@ import { type UiLocale, uiText, engineUiLocale} from "../../shared/uiLocale";
 import React, { useEffect, useState } from "react";
 import type {
   CompetitionResultRecord,
+  HorseCompetitionsResponse,
   HorseBreedingsResponse,
   HorseGeneticsResponse,
   HorseRacingResponse,
@@ -12,6 +13,8 @@ import type {
   PlatformUser,
 } from "../../contracts/platform";
 import { useI18n } from "../i18n";
+import { HorseRacingRecord } from "../../frontend-kit/RacingRecord";
+import type { HorseSection } from "../../frontend-kit/useHorseSection";
 import { localizedDigits } from "./presentationLocale";
 import { displaySeasonOrPartial } from "../../genetics/seasonDisplay";
 import { VerifyIcon } from "./icons";
@@ -35,7 +38,7 @@ const DISCIPLINE_LABEL: Record<string, [string, string]> = {
   show_jumping: ["Show jumping", "پرش با مانع"],
   dressage: ["Dressage", "درساژ"],
   endurance: ["Endurance", "استقامت"],
-  racing: ["Racing", "اسپرینت"],
+  racing: ["Racing", "کورس"],
   eventing: ["Eventing", "سه‌روزه"],
   halter: ["Halter show", "نمایش (هالتر)"],
   freestyle: ["Freestyle", "نمایش آزاد"],
@@ -55,28 +58,15 @@ const TEST_LABEL: Record<string, [string, string]> = {
   GBED: ["Glycogen branching enzyme deficiency", "نقص آنزیم شاخه‌ساز گلیکوژن"],
 };
 
-export function HorseCompetitionPanel({ horseId, navigate, platform }: { horseId: number; navigate: (path: string) => void; platform: PlatformClient }) {
-  const { locale, n } = useI18n();
-  const L = (en: string, fa: string) => (uiText(locale, en, fa));
-  const [data, setData] = useState<{ summary: { starts: number; wins: number; podium: number; eliminations: number }; results: CompetitionResultRecord[] } | null>(null);
-  const [failed, setFailed] = useState("");
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    setData(null);
-    setFailed("");
-    platform.modules.competitions.horseHistory(horseId, { signal: controller.signal })
-      .then((value) => { if (!controller.signal.aborted) setData(value); })
-      .catch((error) => { if (!controller.signal.aborted) setFailed(error instanceof Error ? error.message : String(error)); });
-    return () => controller.abort();
-  }, [horseId, platform, attempt]);
-  // F04 (R75): a failed load is an honest error card with a retry — never a
-  // silently hidden panel (the audit's "error is never empty" doctrine).
-  if (failed) return <section className="h-mod-panel h-mod-competitions" data-h-surface-role="panel">
-    <header className="h-mod-head"><div><span className="h-mod-kicker">{L("COMPETITION RECORD", "سوابق مسابقات")}</span><h2>{L("Competition history", "تاریخچه مسابقات")}</h2></div></header>
-    <div role="alert" className="h-mod-message"><p>{L("Competition record could not be loaded. An error is not evidence that no records exist.", "بارگذاری سوابق مسابقات ناموفق بود. خطا به معنی نبودِ سوابق نیست.")}</p><p dir="auto">{failed}</p><button className="h-mod-action" onClick={() => setAttempt(value => value + 1)}>{L("Retry", "تلاش دوباره")}</button></div>
+export function HorseCompetitionPanel({ read, navigate }: { read: HorseSection<HorseCompetitionsResponse>; navigate: (path: string) => void }) {
+  const { locale } = useI18n();
+  const L = (en: string, fa: string) => uiText(locale, en, fa);
+  const { data } = read;
+  if (read.phase === "error") return <section className="h-mod-panel h-mod-competitions" data-h-surface-role="panel">
+    <header className="h-mod-head"><div><h2>{L("Equestrian events", "مسابقات سوارکاری")}</h2></div></header>
+    <div role="alert" className="h-mod-message"><p>{L("Could not load the competition record.", "سوابق مسابقات سوارکاری بارگذاری نشد.")}</p><button type="button" className="h-mod-action" onClick={read.retry}>{L("Retry", "تلاش دوباره")}</button></div>
   </section>;
-  if (!data) return <section className="h-mod-panel" data-h-surface-role="panel"><div className="h-mod-loading">{L("Loading competition record…", "در حال بارگذاری سوابق مسابقات…")}</div></section>;
+  if (!data) return <section className="h-mod-panel" data-h-surface-role="panel"><div className="h-mod-loading" role="status">{L("Loading competition record…", "در حال بارگذاری سوابق مسابقات…")}</div></section>;
   const hasDemo = data.results.some((r) => r.provenance === "demo");
   const placementBadge = (row: CompetitionResultRecord) => {
     if (Number(row.is_eliminated) === 1) return <span className="h-mod-place eliminated">{L("Eliminated", "حذف")}</span>;
@@ -91,7 +81,7 @@ export function HorseCompetitionPanel({ horseId, navigate, platform }: { horseId
     <header className="h-mod-head">
       <div>
         <span className="h-mod-kicker">{L("COMPETITION RECORD", "سوابق مسابقات")}</span>
-        <h2>{L("Competition history", "تاریخچه مسابقات")}</h2>
+        <h2>{L("Equestrian events", "مسابقات سوارکاری")}</h2>
         <p>{L("Registered starts, placements and riders for this horse.", "استارت‌های ثبت‌شده، مقام‌ها و سوارکاران این اسب.")}</p>
       </div>
       <div className="h-mod-stats">
@@ -119,74 +109,9 @@ export function HorseCompetitionPanel({ horseId, navigate, platform }: { horseId
   </section>;
 }
 
-// R140-G: the racing surface — the federation racing system's (asbdavani)
-// served history for this horse. Every row is provenance-stamped
-// (source: asbdavani, level: imported-unverified) and rows attach ONLY
-// through the identity crosswalk (registry_horse_id), never by name.
-export function HorseRacingPanel({ horseId, platform }: { horseId: number; platform: PlatformClient }) {
+export function HorseRacingPanel({ read }: { read: HorseSection<HorseRacingResponse> }) {
   const { locale } = useI18n();
-  const L = (en: string, fa: string) => (uiText(locale, en, fa));
-  const [data, setData] = useState<HorseRacingResponse | null>(null);
-  const [failed, setFailed] = useState("");
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    setData(null);
-    setFailed("");
-    platform.modules.racing.horse(horseId, { signal: controller.signal })
-      .then((value) => { if (!controller.signal.aborted) setData(value); })
-      .catch((error) => { if (!controller.signal.aborted) setFailed(error instanceof Error ? error.message : String(error)); });
-    return () => controller.abort();
-  }, [horseId, platform, attempt]);
-  if (failed) return <section className="h-mod-panel h-mod-racing" data-h-surface-role="panel">
-    <header className="h-mod-head"><div><span className="h-mod-kicker">{L("RACING RECORD", "سوابق اسب‌دوانی")}</span><h2>{L("Racing history", "تاریخچه اسب‌دوانی")}</h2></div></header>
-    <div role="alert" className="h-mod-message"><p>{L("Racing record could not be loaded. An error is not evidence that no records exist.", "بارگذاری سوابق اسب‌دوانی ناموفق بود. خطا به معنی نبودِ سوابق نیست.")}</p><p dir="auto">{failed}</p><button className="h-mod-action" onClick={() => setAttempt(value => value + 1)}>{L("Retry", "تلاش دوباره")}</button></div>
-  </section>;
-  if (!data) return <section className="h-mod-panel" data-h-surface-role="panel"><div className="h-mod-loading">{L("Loading racing record…", "در حال بارگذاری سوابق اسب‌دوانی…")}</div></section>;
-  const rankBadge = (rank: number | null) => {
-    if (rank == null) return <span className="h-mod-place">—</span>;
-    if (rank === 1) return <span className="h-mod-place gold">{localizedDigits(1, locale)}</span>;
-    if (rank === 2) return <span className="h-mod-place silver">{localizedDigits(2, locale)}</span>;
-    if (rank === 3) return <span className="h-mod-place bronze">{localizedDigits(3, locale)}</span>;
-    return <span className="h-mod-place">{localizedDigits(rank, locale)}</span>;
-  };
-  const raceDate = (iso: string | null) => {
-    if (!iso) return "—";
-    const date = iso.slice(0, 10);
-    return localizedDigits(date, locale);
-  };
-  return <section className="h-mod-panel h-mod-racing" data-h-surface-role="panel">
-    <header className="h-mod-head">
-      <div>
-        <span className="h-mod-kicker">{L("RACING RECORD", "سوابق اسب‌دوانی")}</span>
-        <h2>{L("Racing history", "تاریخچه اسب‌دوانی")}</h2>
-        <p>{L("Starts, placings and riders from the federation's official racing system.", "تعداد استارت‌ها، مقام‌ها و چابک‌سواران از سامانه رسمی اسب‌دوانی فدراسیون.")}</p>
-      </div>
-      <div className="h-mod-stats">
-        <span><b>{localizedDigits(data.summary.starts, locale)}</b><small>{L("starts", "تعداد استارت")}</small></span>
-        <span className="tone-gold"><b>{localizedDigits(data.summary.wins, locale)}</b><small>{L("wins", "مقام اول")}</small></span>
-        <span><b>{localizedDigits(data.summary.second_places, locale)}</b><small>{L("second", "مقام دوم")}</small></span>
-        <span><b>{localizedDigits(data.summary.third_places, locale)}</b><small>{L("third", "مقام سوم")}</small></span>
-      </div>
-    </header>
-    <p className="h-mod-provenance">
-      {L("Source: the federation racing system (asbdavani) — imported, not yet independently verified. Rows attach through the identity crosswalk, never by name.", "منبع: سامانه رسمی اسب‌دوانی فدراسیون (اسبدوانی) — واردات‌شده، هنوز به‌طور مستقل تأیید نشده. ردیف‌ها از طریق تطبیق هویت پیوند خورده‌اند، هرگز صرفاً با نام.")}
-    </p>
-    {data.results.length === 0
-      ? <div className="h-mod-empty">{L("No racing record is linked to this registry horse yet. Linking grows as the federation identity crosswalk is extended.", "هنوز سابقه اسب‌دوانی به این اسب ثبت‌شده پیوند نخورده است. با گسترش تطبیق هویت فدراسیون، این پیوند بیشتر می‌شود.")}</div>
-      : <div className="h-mod-table-wrap"><table className="h-mod-table">
-          <thead><tr><th>{L("Date", "تاریخ")}</th><th>{L("Race", "مسابقه")}</th><th>{L("Distance", "مسافت")}</th><th>{L("Rank", "مقام")}</th><th>{L("Jockey", "چابک‌سوار")}</th><th>{L("Weight", "وزن")}</th><th>{L("Rating", "ریتینگ")}</th></tr></thead>
-          <tbody>{data.results.map((row) => <tr key={row.racehorse_id}>
-            <td className="h-mod-date" dir="auto">{raceDate(row.week_date)}</td>
-            <td dir="auto"><span>{row.plan_name || row.race_id}</span><small>{row.location ?? "—"}{row.round_no != null ? ` · ${L("round", "دور")} ${localizedDigits(row.round_no, locale)}` : ""}</small></td>
-            <td dir="auto">{row.distance_m != null ? `${localizedDigits(row.distance_m, locale)} ${L("m", "متر")}` : "—"}</td>
-            <td>{rankBadge(row.rank)}</td>
-            <td dir="auto">{row.rider_name ?? "—"}</td>
-            <td dir="auto">{row.carried_weight != null ? localizedDigits(String(row.carried_weight), locale) : "—"}</td>
-            <td dir="auto">{row.entrance_rating != null ? localizedDigits(row.entrance_rating, locale) : "—"}</td>
-          </tr>)}</tbody>
-        </table></div>}
-  </section>;
+  return <div className="h-mod-panel h-mod-racing" data-h-surface-role="panel"><HorseRacingRecord read={read} locale={locale === "fa" ? "fa" : "en"} /></div>;
 }
 
 type HorseGeneticsPanelProps = { horseId: number; navigate: (path: string) => void; platform: PlatformClient; user?: PlatformUser | null; permissions?: readonly string[] };
