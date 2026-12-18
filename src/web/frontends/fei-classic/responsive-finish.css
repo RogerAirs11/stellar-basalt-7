@@ -11,7 +11,7 @@
 }
 .fei-classic-ui :is(input, select, textarea) { min-height: 44px; font-size: max(16px, 1em); }
 .fei-classic-ui :is(.fc-table, .fei-data-table) { font-variant-numeric: tabular-nums; }
-.fei-classic-ui :is(.fei-table-scroll, .fc-table-scroll, .table-scroll) {
+.fei-classic-ui :is(.fc-table-wrap, .fei-table-scroll, .fc-table-scroll, .table-scroll) {
   max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain;
   scrollbar-gutter: stable; -webkit-overflow-scrolling: touch;
 }
