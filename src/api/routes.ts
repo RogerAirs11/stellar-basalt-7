@@ -1604,9 +1604,9 @@ function registryHorseDeepPageSelectSql(plan: ReturnType<typeof compileRegistryQ
 }
 
 function shouldDeferRegistryProjection(plan: ReturnType<typeof compileRegistryQuery>): boolean {
-  // Always page IDs first when sorting by completeness/importance or deep offsets,
-  // avoiding parent/people join work on discarded rows across 91k horses.
-  return plan.offset >= 10_000 || plan.requestedSort === "completeness" || plan.requestedSort === "importance";
+  // Locale-aware name sorting also scans candidates. Only join display data
+  // for the selected IDs; required sire/dam filters still run before LIMIT.
+  return plan.requestedSort === "name" || plan.offset >= 10_000 || plan.requestedSort === "completeness" || plan.requestedSort === "importance";
 }
 
 async function exportRegistry(request: Request, env: Env, url: URL): Promise<Response> {
