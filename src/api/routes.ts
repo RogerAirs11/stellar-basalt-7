@@ -1360,6 +1360,26 @@ async function platformMeta(env: Env): Promise<Response> {
 
 async function registryAnalytics(db: D1Database): Promise<Response> {
   try {
+    // Only the isolated, public-only projection may serve a mixed registry.
+    // A canonical mutation invalidates this projection independently of legacy rebuilds.
+    const projection = await db.prepare(`
+      SELECT a.payload_json AS public_payload, a.source_revision AS fingerprint,
+             a.source_horse_count AS cohort_size, s.canonical_revision AS current_revision
+      FROM analytics_snapshots a JOIN registry_state s ON s.id=1
+      WHERE a.key='registry-public-v1' AND s.analytics_stale=0
+        AND a.source_horse_count=(SELECT COUNT(*) FROM horses WHERE deleted_at IS NULL AND is_active=1)
+      LIMIT 1
+    `).first<{ public_payload: string; fingerprint: string; cohort_size: number; current_revision: number }>();
+    if (projection?.public_payload) {
+      const snapshot = JSON.parse(projection.public_payload);
+      if (snapshot.audiencePolicy === "public-active-v1" &&
+          snapshot.canonicalRevision === Number(projection.current_revision) &&
+          snapshot.sourceRevision === projection.fingerprint &&
+          snapshot.horseCount === Number(projection.cohort_size)) {
+        return json(snapshot, { headers: { "Cache-Control": "no-store" } });
+      }
+      return error(409, "public_snapshot_rebuild_required", "Rebuild the public projection for the current registry revision");
+    }
     if (await db.prepare("SELECT 1 AS present FROM horses WHERE deleted_at IS NULL AND is_active<>1 LIMIT 1").first()) {
       return error(409, "public_snapshot_rebuild_required", "This analytics snapshot does not have a verified public-only cohort; rebuild and verify its audience policy before publication");
     }
