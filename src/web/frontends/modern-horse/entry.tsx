@@ -1,3 +1,4 @@
+import { modernDestination } from "./handover";
 import { useEffect } from "react";
 import type { FrontendRuntimeProps } from "../../../frontend-kit";
 
@@ -6,7 +7,7 @@ import type { FrontendRuntimeProps } from "../../../frontend-kit";
  */
 export default function ModernHorseHandover(_: FrontendRuntimeProps) {
   useEffect(() => {
-    window.location.replace("/f/modern-horse/");
+    window.location.replace(modernDestination(window.location.pathname, window.location.search));
   }, []);
   return (
     <div className="eq-boot-screen" dir="rtl" role="status" aria-live="polite">
