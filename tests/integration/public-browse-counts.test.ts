@@ -68,3 +68,22 @@ describe("public browse live transactional totals", () => {
     expect(await browse(db)).toMatchObject({ rows: [{ id: 16702 }], total: 1, nextOffset: null });
   });
 });
+
+describe("public name-sort page budgets", () => {
+  it.each(["en", "fa"])("pages IDs before display joins without losing ties or exposing hidden parents (%s)", async lang => {
+    const db = await setup();
+    await db.exec(`UPDATE horses SET name_latin='Same',name_native='همنام',father_id=16703,mother_id=16704 WHERE id IN (16701,16702);`);
+    const prepare = vi.spyOn(db, "prepare");
+    for (const dir of ["asc", "desc"]) {
+      const query = `?sort=name&lang=${lang}&dir=${dir}&limit=1`;
+      for (const offset of [0, 1]) {
+        const page = await browse(db, `${query}&offset=${offset}`);
+        expect(page).toMatchObject({total:2, rows:[{id:16701+offset}]});
+        expect(JSON.stringify(page.rows)).not.toMatch(/16703|16704/);
+      }
+    }
+    expect(prepare.mock.calls.filter(([sql]) => sql.includes("WITH page_ids AS MATERIALIZED"))).toHaveLength(4);
+    await db.exec("UPDATE horses SET is_active=0 WHERE id=16701");
+    expect(await browse(db, `?sort=name&lang=${lang}`)).toMatchObject({total:1,rows:[{id:16702}]});
+  });
+});
