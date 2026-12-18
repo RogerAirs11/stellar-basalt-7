@@ -1,3 +1,4 @@
+import { registryLanding } from "./registryLanding";
 import {useSessionRecheck} from "../frontend-kit/useSessionRecheck";
 import { hasStudioAccess } from "../frontend-kit/staffAccess";
 import {SourceNotes} from '../frontend-kit/SourceNotes';
@@ -369,7 +370,7 @@ function App() {
   const parallaxVisualAssets=useHeritageVisualAssetsSnapshot();
   const parallaxSceneSource=resolveHeritageBackgroundSource(parallaxVisualAssets,appearanceMode);
   const parallaxBackgroundEngine=getResolvedHeritageBackgroundEngine(parallaxVisualAssets,appearanceMode);
-  const [frontendId,setFrontendId]=useState<string>(()=>{
+  const [preferredFrontend,setFrontendId]=useState<string>(()=>{
     const p=location.pathname;
     const hostOwned=p.startsWith("/workspaces")||p.startsWith("/services")||p.startsWith("/directory/claims")||p.startsWith("/admin")||p.startsWith("/login")||p.startsWith("/register")||p.startsWith("/newsroom")||p.startsWith("/assistant")||p.startsWith("/f/heritage");
     if(hostOwned)return "heritage";
@@ -386,6 +387,10 @@ function App() {
     const saved=safeStorageGet("registry-frontend")||"modern-horse";
     return hasFrontend(saved)?saved:"modern-horse";
   });
+  // Resolve once per navigation, not on every search edit: clearing a filter
+  // must not tear down the current page or discard an in-progress search.
+  const frontendId=useMemo(()=>registryLanding(preferredFrontend,route,location.search),[preferredFrontend,route]);
+  const handingOff=frontendId==="modern-horse";
   // R147: revocable records always refetch. Only explicitly cacheable public
   // newsroom responses may use the small in-memory cache; HTTP policy and
   // session/mutation changes are honored by the fetch-aware transport.
@@ -398,8 +403,8 @@ function App() {
   useEffect(()=>{
     document.documentElement.dataset.frontend=frontendId;
     document.documentElement.dataset.visualArchitecture="2";
-    safeStorageSet("registry-frontend",frontendId);
-  },[frontendId]);
+    safeStorageSet("registry-frontend",preferredFrontend);
+  },[frontendId,preferredFrontend]);
   useEffect(() => {
     const effectiveLocale = frontendId === "heritage" ? locale : engineUiLocale(locale);
     document.documentElement.lang = effectiveLocale;
@@ -416,6 +421,8 @@ function App() {
   // times out, and retries with bounded backoff until it lands.
   const [metaBootToken,setMetaBootToken]=useState(0);
   useEffect(() => {
+    // The standalone app owns its own boot. Recovery to Core restarts this effect.
+    if(handingOff)return;
     platform.auth.me().catch(()=>{});
     let live=true; let attempt=0; let timer:ReturnType<typeof setTimeout>|undefined; let current:AbortController|undefined;
     const attemptOnce=()=>{
@@ -437,7 +444,7 @@ function App() {
     };
     attemptOnce();
     return ()=>{live=false;if(timer)clearTimeout(timer);current?.abort();};
-  }, [platform, metaBootToken]);
+  }, [platform, metaBootToken, handingOff]);
   useEffect(() => {
     // Intent warms only fingerprinted assets. Never spend a Worker request
     // or D1 reads on a hover, keyboard traversal or idle speculation.
