@@ -41,7 +41,16 @@ def main():
     assert status == 200 and 'no-store' in headers.get('Cache-Control','')
     assert headers.get('x-registry-facet-source') in ('published','live-public-sql')
     status, headers, body = read('/api/analytics/registry')
-    assert status == 409 and 'no-store' in headers.get('Cache-Control','')
+    assert status == 200 and 'no-store' in headers.get('Cache-Control','')
+    snapshot = json.loads(body)
+    assert snapshot['audiencePolicy'] == 'public-active-v1'
+    assert type(snapshot['canonicalRevision']) is int and snapshot['canonicalRevision'] >= 0
+    assert re.fullmatch('sha256:[a-f0-9]{64}', snapshot['sourceRevision'])
+    assert snapshot['horseCount'] > 0 and 'runtimeSummary' not in snapshot
+    assert snapshot['activity']['active']['count'] == snapshot['horseCount']
+    assert sum(snapshot['parentage'][key] for key in ('bothParents','oneParent','noParents')) == snapshot['horseCount']
+    assert snapshot['birthYears'] and snapshot['premium']['referencePopulations']
+    assert snapshot['premium']['influenceTrajectories']
     status, _, _ = read('/api/admin/horses/13611/merge-preview');assert status in (401,403)
     root = '/research/database-atlas'
     for suffix, file in [('', 'atlas.html'),('/atlas.css','atlas.css'),('/atlas.js','atlas-client.js')]:
