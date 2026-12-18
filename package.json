@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node tools/dev-launch.mjs",
     "dev:qa": "node tools/dev-launch.mjs --strict-qa",
-    "build": "npm run build:donor && npm run validate:navigation && npm run validate:classic:embedded && vite build --mode cloudflare && node tools/minify-html-dist.mjs && npm run validate:frontend-assets:dist",
+    "build": "npm run build:donor && npm run validate:navigation && npm run validate:classic:embedded && vite build --mode cloudflare && node tools/minify-html-dist.mjs && node tools/publish-investor-brief.mjs && npm run validate:frontend-assets:dist",
     "build:preview": "vite build --mode sqlite",
     "preview": "npm run build && vite preview --host 0.0.0.0 --port 4173 --strictPort",
     "deploy": "node tools/require-r95-release-approval.mjs && npm run build && wrangler deploy -c wrangler.deploy.jsonc",
