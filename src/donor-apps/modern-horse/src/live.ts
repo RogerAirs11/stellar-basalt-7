@@ -1,3 +1,4 @@
+import {WINDOW_SIZE, registryWindow, normalizePublicQuery, validWindow} from './registryWindow';
 import { parseRegistryDate } from '../../../registry/dates';
 import { breedEncoding, coatColorEncoding } from '../../../frontend-kit/registryEncoding';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -11,14 +12,15 @@ import type { L } from './i18n';
  * byte-preserved; this module (plus tiny seams inside data.ts / Registry.tsx /
  * HorseDetail.tsx) replaces the mockup's demo registry with the real national
  * registry served by the same backend as the core frontend:
- *   - browse:   GET /api/horses?sort=id&dir=desc&limit=100&offset=0
+ *   - browse:   GET /api/horses?sort=completeness&dir=desc&limit=96&offset=0
  *   - search:   GET /api/search?q=…            (the platform's forgiving search)
  *   - profile:  GET /api/horses/:id
  * Fields the platform does not record (trust tiers, DNA, sales, height) stay
  * honestly empty — nothing is invented.
  */
 
-export const PAGE_SIZE = 100;
+export const PAGE_SIZE = WINDOW_SIZE;
+export const firstWindow = registryWindow('completeness',1,'en',0,24)!;
 
 // Zero is a neutral placeholder, never a sample horse portrait.
 const l = (en: string | null | undefined, fa: string | null | undefined): L =>
@@ -149,12 +151,10 @@ export function useHydratedTick(): number {
   return tick;
 }
 
-function applyRows(rows: RegistryRow[], total: number | null) {
+function prepareRows(rows: RegistryRow[]) {
   const mapped = rows.map(mapRow);
   for (const h of mapped) registerHorse(h);
-  HORSES.length = 0;
-  HORSES.push(...mapped);
-  if (total != null) setRegistryTotal(total);
+
   // parent shells: real names for parents outside the slice (never listed)
   for (const row of rows) {
     for (const [pid, pname, pfa, pgender] of [
@@ -165,9 +165,42 @@ function applyRows(rows: RegistryRow[], total: number | null) {
       ALL_BY_ID.set(String(pid), shellOf(String(pid), l(pname, pfa), '', pgender as Horse['gender']));
     }
   }
+  return mapped;
+}
+function applyRows(rows:RegistryRow[],total:number|null){
+  const mapped=prepareRows(rows);
+  HORSES.splice(0,HORSES.length,...mapped);
+  if(total!==null)setRegistryTotal(total);
 }
 
-/** One PK-ordered preview on demand. Full search is server-backed. */
+// Only retain the current remote window. Superseded responses never update
+// the shared lookup map, the current result set or the advertised total.
+export function useRegistryWindow(url:string,offset:number){
+  const [retry,setRetry]=useState(0);
+  const [result,setResult]=useState<{url:string;rows:Horse[];total:number;failed:boolean}>();
+  useEffect(()=>{
+    setResult(undefined);
+    if(!url)return;
+    const controller=new AbortController();let active=true;
+    const timeout=setTimeout(()=>controller.abort(),25000);
+    async function read(){
+      try{
+        const response=await fetch(url,{credentials:'omit',cache:'no-store',signal:controller.signal,headers:{accept:'application/json'}});
+        if(!response.ok)throw Error('Page unavailable');
+        const data=await response.json() as {rows:RegistryRow[];total:number;offset:number};
+        if(!active)return;
+        if(!validWindow(data,offset))throw Error('Invalid page');
+        setResult({url,rows:prepareRows(data.rows),total:data.total,failed:false});
+      }catch{if(active)setResult({url,rows:[],total:0,failed:true})}
+      finally{clearTimeout(timeout)}
+    }
+    void read();
+    return ()=>{active=false;clearTimeout(timeout);controller.abort()};
+  },[url,offset,retry]);
+  return {data:result?.url===url?result:undefined,retry:()=>setRetry(x=>x+1)};
+}
+
+/** One completeness-ranked preview on demand. Full search is server-backed. */
 export async function hydrateRegistry(): Promise<void> {
   if (hydrateStarted) return;
   hydrateStarted = true;
@@ -178,7 +211,7 @@ export async function hydrateRegistry(): Promise<void> {
       let lastErr: unknown = null;
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
-          const res = await fetch(`/api/horses?sort=id&dir=desc&limit=${PAGE_SIZE}&offset=0`, {credentials:'omit',cache:'no-store',signal: AbortSignal.timeout(25000), headers: { accept: 'application/json' } });
+          const res = await fetch(firstWindow.url, {credentials:'omit',cache:'no-store',signal: AbortSignal.timeout(25000), headers: { accept: 'application/json' } });
           if (res.ok || (res.status >= 400 && res.status < 500)) return res;
           lastErr = new Error(`browse ${res.status}`);
         } catch (e) { lastErr = e; }
@@ -188,9 +221,9 @@ export async function hydrateRegistry(): Promise<void> {
     };
     const first = await fetchFirst();
     if (!first.ok) throw new Error(`browse ${first.status}`);
-    const head = await first.json() as { rows: RegistryRow[]; total: number };
+    const head = await first.json() as { rows: RegistryRow[]; total: number; offset:number };
     const total = typeof head.total === 'number' ? head.total : null;
-    if (!Array.isArray(head.rows)) throw new Error('Invalid registry response');
+    if (!validWindow(head,0)) throw new Error('Invalid registry response');
     // Render real records immediately on first page arrival.
     applyRows(head.rows,total); markHydrated(); setBrowseState('ready');
   } catch { if (!hydrateDone) { hydrateStarted = false; setBrowseState('failed'); } }
@@ -239,7 +272,7 @@ type SearchState = { term?:string; loading: boolean; failed?: boolean; rows: Hor
 /** Server-backed search for the Explorer. null = no active query (local
  * filtering only); rows = the platform's forgiving-search answers. */
 export function useLiveSearch(q: string): SearchState {
-  const trimmed = q.trim();
+  const trimmed = normalizePublicQuery(q);
   const [state, setState] = useState<SearchState>({ loading: false, rows: null });
   const seq = useRef(0);
   useEffect(() => {

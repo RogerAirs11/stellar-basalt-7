@@ -1,3 +1,4 @@
+import {registryWindow,normalizePublicQuery} from '../registryWindow';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Baby, Check, Dna, GalleryVertical, LayoutGrid, List, PanelLeft, Search, SearchX, ShieldCheck, SlidersHorizontal, Table2, Tag, X } from 'lucide-react';
@@ -16,7 +17,7 @@ import { Page } from '../components/Shell';
 import { getNav } from '../nav';
 import { } from '../data';
 import { go, useMedia } from '../lib';
-import { useLiveSearch, useHydratedTick, useBrowseState, hydrateRegistry } from '../live';
+import { useLiveSearch, useHydratedTick, useBrowseState, hydrateRegistry, firstWindow, useRegistryWindow } from '../live';
 import { cn } from '../utils/cn';
 
 interface F { q: string; breed: string[]; sex: string[]; colour: string[]; trust: string[]; life: string[]; disc: string[]; age: string[]; rec: string[]; owner: string; breeder: string; sire: string; dam: string }
@@ -35,14 +36,15 @@ const recOk = (h: Horse, k: string) =>
   h.registryFacts ? (k==='pknown' && !!h.sireId && !!h.damId) : k === 'photo' ? hasPublicPhoto(h) : k === 'vdoc' ? hasVerifiedDoc(h) : k === 'pknown' ? parentageKnown(h) : k === 'results' ? resultsOf(h).length > 0 : k === 'ped7' ? ped7(h) >= 40 : k === 'gen' ? h.dna : k === 'health' ? h.verified.passport : k === 'kids' ? kids(h) > 0 : k === 'dnaPar' ? h.dna && primaryTrust(h) !== 'conflict' : k === 'sale' ? !!h.sale : true;
 
 const VIA: Record<string, [string, string]> = {
-  name: ['Name', 'نام'], previous: ['Previous name', 'نام قبلی'], regId: ['Registry no.', 'شماره ثبت'], chip: ['Microchip', 'میکروچیپ'], passport: ['Passport no.', 'شماره پاسپورت'], studbook: ['Studbook no.', 'شماره تبارنامه'],
+  registryId: ['Registry ID', 'شناسه سامانه'], name: ['Name', 'نام'], previous: ['Previous name', 'نام قبلی'], regId: ['Registry no.', 'شماره ثبت'], chip: ['Microchip', 'میکروچیپ'], passport: ['Passport no.', 'شماره پاسپورت'], studbook: ['Studbook no.', 'شماره تبارنامه'],
   owner: ['Owner', 'مالک'], breeder: ['Breeder', 'پرورش‌دهنده'], location: ['Location', 'محل'], sire: ['Sire', 'پدر'], dam: ['Dam', 'مادر'], fuzzy: ['Similar spelling', 'املای مشابه'] };
 function matchVia(h: Horse, q: string, tr: (l: { en: string; fa: string }) => string): string | null {
-  const s = q.trim();
+  const s = normalizePublicQuery(q);
   if (!s) return '';
   const ql = s.toLowerCase(), qn = norm(s);
   const ids = idsOf(h), p = parentsOf(h);
   const t = (l: { en: string; fa: string }) => l.en.toLowerCase().includes(ql) || l.fa.includes(s) || (qn.length > 2 && (norm(l.en).includes(qn) || norm(l.fa).includes(qn)));
+  if (h.id === s) return 'registryId';
   if (t(h.name)) return 'name';
   if (aliasesOf(h).previous.some(t)) return 'previous';
   if (h.regId.toLowerCase().includes(ql)) return 'regId';
@@ -219,7 +221,7 @@ function Explorer({ qParam }: { qParam: string }) {
   const hydrated = useHydratedTick(); // re-render when the live registry replaces the demo slice
   const { style } = useAppearance();
   const [view, setView] = useState<View>(() => (window.innerWidth < 640 ? 'list' : style === 'classic' ? 'cards' : 'table'));
-  const [sort, setSort] = useState<SortKey>('recent');
+  const [sort, setSort] = useState<SortKey>('completeness');
   const [dir, setDir] = useState<1 | -1>(1);
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(24);
@@ -234,7 +236,8 @@ function Explorer({ qParam }: { qParam: string }) {
   const [picked, setPicked] = useState<string | undefined>();
   const counts = useCounts(hydrated);
   useEffect(() => setF((p) => ({ ...p, q: qParam })), [qParam]);
-  useEffect(() => setPage(0), [f, sort, dir, size, view]);
+  useEffect(() => {setPage(0);setPicked(undefined)}, [f, sort, dir, size, view]);
+  useEffect(()=>{setPicked(undefined)},[page]);
 
   const { results, via, searching } = useMemo(() => {
     const via = new Map<string, string>();
@@ -288,19 +291,34 @@ function Explorer({ qParam }: { qParam: string }) {
     const val: Record<SortKey, (h: Horse) => string | number> = {
       completeness: (h) => -richness(h), recent: () => 0, name: (h) => tr(h.name), age: (h) => ageOf(h), height: (h) => h.height, breed: (h) => tr(h.breed), location: (h) => tr(h.location), status: (h) => rank[primaryTrust(h)] };
     if (sort !== 'recent' && sort !== 'completeness') list.sort((a, b) => { const x = val[sort](a), y = val[sort](b); return (typeof x === 'string' ? x.localeCompare(y as string) : (x as number) - (y as number)) * dir; });
-    else if(sort==='completeness')list.sort((a,b)=>(richness(b)-richness(a))*dir);
+    else if(sort==='completeness' && (f.q.trim() || live.rows)) {
+      // Preserve national relevance, even when a local alias also matches.
+      const scores=new Map((live.rows??[]).map((h,i)=>[h.id,i] as const));
+      const exact=normalizePublicQuery(f.q);
+      const priority=(h:Horse)=>h.id===exact?-1:(scores.get(h.id)??Number.MAX_SAFE_INTEGER);
+      list.sort((a,b)=>(priority(a)-priority(b))*dir);
+    }
+    else if(sort==='recent')list.sort((a,b)=>(Number(b.id)-Number(a.id))*dir);
     else if(dir===-1)list.reverse();
     return { results: list, via, searching: live.loading };
   }, [f, sort, dir, tr, live, hydrated]);
 
-  const pages = Math.max(1, Math.ceil(results.length / size));
-  const rows = results.slice(page * size, (page + 1) * size);
   const viaL = (id: string) => { const v = via.get(id); return v ? tx(...(VIA[v] as [string, string])) : undefined; };
-  const active = (f.q ? 1 : 0) + f.breed.length + f.sex.length + f.colour.length + f.trust.length + f.life.length + f.disc.length + f.age.length + f.rec.length + [f.owner, f.breeder, f.sire, f.dam].filter(Boolean).length;
+  const active = (f.q.trim() ? 1 : 0) + f.breed.length + f.sex.length + f.colour.length + f.trust.length + f.life.length + f.disc.length + f.age.length + f.rec.length + [f.owner, f.breeder, f.sire, f.dam].filter(Boolean).length;
+  const windowPlan=active ? null : registryWindow(sort,dir,rtl?'fa':'en',page,size);
+  const remote=!!windowPlan && windowPlan.url!==firstWindow.url;
+  const batch=useRegistryWindow(remote ? windowPlan!.url : '',windowPlan?.offset??0);
+  const waiting=remote && !batch.data;
+  const failed=remote && batch.data?.failed;
+  const total=windowPlan ? (batch.data && !failed ? batch.data.total : REGISTRY_TOTAL) : results.length;
+  const pages=Math.max(1,Math.ceil(total/size));
+  const index=page*size-(windowPlan?.offset??0);
+  const rows=(remote ? batch.data?.rows??[] : results).slice(index,index+size);
+  useEffect(()=>{if(!waiting && !failed && page>=pages)setPage(pages-1)},[page,pages,waiting,failed]);
   const previewOn = lg && showPrev;
   const railOn = rail && showF;
   const panelOn = !rail && showF;
-  const selected = previewOn ? ((picked && results.find((h) => h.id === picked)) || rows[0]) : undefined;
+  const selected = previewOn ? ((picked && rows.find((h) => h.id === picked)) || rows[0]) : undefined;
   // one click previews; clicking the already-previewed horse again opens the full profile
   const pick = (id: string) => { if (!previewOn || picked === id) go('/horses/' + id); else setPicked(id); };
   const togglePrev = () => setShowPrev((p) => { lsSet('eq-preview', p ? '0' : '1'); return !p; });
@@ -315,7 +333,7 @@ function Explorer({ qParam }: { qParam: string }) {
   arr('age', (v) => ({ young: tx('≤3 yrs', '≤۳ سال'), mid: tx('4–7 yrs', '۴–۷ سال'), senior: tx('8+ yrs', '۸+ سال') } as Record<string, string>)[v]);
   (['owner', 'breeder', 'sire', 'dam'] as const).forEach((k) => f[k] && chips.push({ k, l: `${({ owner: tx('Owner', 'مالک'), breeder: tx('Breeder', 'پرورش‌دهنده'), sire: tx('Sire', 'پدر'), dam: tx('Dam', 'مادر') })[k]}: ${f[k]}`, clear: () => setF((p) => ({ ...p, [k]: '' })) }));
 
-  const body = live.failed && !results.length ? <div className="panel p-4" role="status">{tx('National search unavailable. No matches in the loaded records.', 'جستجوی سراسری در دسترس نیست. در پرونده‌های بارگذاری‌شده نتیجه‌ای پیدا نشد.')}</div> : searching && !results.length ? (
+  const body = waiting ? <div className="panel p-5" role="status">{tx('Loading registry records…','در حال دریافت سوابق…')}</div> : failed ? <div className="panel p-4" role="alert"><button className="min-h-11 underline" onClick={batch.retry}>{tx('Page unavailable. Retry','صفحه در دسترس نیست. تلاش دوباره')}</button></div> : live.failed && !results.length ? <div className="panel p-4" role="status">{tx('National search unavailable. No matches in the loaded records.', 'جستجوی سراسری در دسترس نیست. در پرونده‌های بارگذاری‌شده نتیجه‌ای پیدا نشد.')}</div> : searching && !results.length ? (
     <div className="panel grid place-items-center border-dashed px-6 py-16 text-center"><Search className="h-9 w-9 animate-pulse text-od-navy-300" /><div className="mt-3 font-semibold">{tx('Searching the national registry…', 'در حال جستجوی ثبت ملی…')}</div></div>
   ) : !results.length ? (
     <div className="panel grid place-items-center border-dashed px-6 py-16 text-center"><SearchX className="h-9 w-9 text-od-navy-300" /><div className="mt-3 font-semibold">{tx('No horses match your search', 'اسبی با این جستجو یافت نشد')}</div><button onClick={() => setF(init)} className="mt-2 text-sm font-semibold text-fg-sky-700 hover:underline">{tx('Clear all filters', 'پاک کردن همه فیلترها')}</button></div>
@@ -331,24 +349,25 @@ function Explorer({ qParam }: { qParam: string }) {
 
   return (
     <div className="flex min-h-0 flex-col gap-2.5 lg:flex-1">
-      <div className="flex flex-wrap gap-2 text-xs"><span>{tx('Quick filters use loaded records and top search matches only.', 'فیلترهای سریع فقط روی سوابق بارگذاری‌شده و نتایج برتر اعمال می‌شوند.')}</span><a href="#/horses/advanced" className="underline">{tx('Filter all public records','فیلتر همه سوابق عمومی')}</a></div>
+      <div className="flex flex-wrap gap-2 text-xs"><span>{tx('Quick filters cover the first 96 records and top search matches.', 'فیلترهای سریع روی ۹۶ رکورد نخست و نتایج برتر جستجو اعمال می‌شوند.')}</span><a href="#/horses/advanced" className="underline">{tx('Filter all public records','فیلتر همه سوابق عمومی')}</a></div>
+      {normalizePublicQuery(f.q).length===1 && <p role="status" className="text-sm">{tx('Type at least two characters for national search. Use advanced search for single-digit IDs.', 'برای جستجوی سراسری حداقل دو نویسه وارد کنید. برای شناسهٔ تک‌رقمی از جستجوی پیشرفته استفاده کنید.')}</p>}
       {live.failed && results.length > 0 && <p role="status" className="text-sm">{tx('National search unavailable. Showing matches from loaded records only.', 'جستجوی سراسری در دسترس نیست. فقط نتایج پرونده‌های بارگذاری‌شده نمایش داده می‌شود.')}</p>}
-      <div className="panel flex shrink-0 flex-wrap items-center gap-2 p-2">
+      <div className="panel flex shrink-0 flex-wrap items-center gap-2 p-2 max-sm:grid max-sm:grid-cols-2 max-sm:[&>div:first-child]:col-span-2 max-sm:[&>[role=group]]:grid max-sm:[&>[role=group]]:grid-cols-4 max-sm:[&>[role=group]>button]:justify-center max-sm:[&>[role=group]>button]:px-0">
         <div className="relative basis-full sm:min-w-[190px] sm:flex-1 sm:basis-auto">
           <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-400" />
-          <input value={f.q} onChange={(e) => setF((p) => ({ ...p, q: e.target.value }))} placeholder={tx('Search name, ID or owner…', 'جستجوی نام، شناسه، مالک…')} className={cn(inputCls, 'ps-9')} aria-label={tx('Search', 'جستجو')} />
+          <input aria-label={tx('Search name, ID or owner','جستجوی نام، شناسه یا مالک')} dir="auto" value={f.q} onChange={(e) => setF((p) => ({ ...p, q: e.target.value }))} placeholder={tx('Search name, ID or owner…', 'جستجوی نام، شناسه، مالک…')} className={cn(inputCls, 'ps-9')} aria-label={tx('Search', 'جستجو')} />
           {f.q && <button onClick={() => setF((p) => ({ ...p, q: '' }))} className="absolute end-2 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-navy-400 hover:bg-surface-2" aria-label={tx('Clear search','پاک کردن جستجو')}><X className="h-3.5 w-3.5" /></button>}
         </div>
-        <button aria-label={tx('Filters','فیلترها')} onClick={() => setShowF((x) => !x)} aria-pressed={showF} className={cn('inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[13px] font-semibold transition', showF ? 'border-sky-400 bg-sky-100 text-fg-sky-800' : 'border-line bg-field text-fg-navy-700 hover:bg-surface-2')}>
-          <SlidersHorizontal className="h-4 w-4" /><span className="max-sm:hidden">{tx('Filters', 'فیلترها')}</span>{active > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sky-600 px-1 text-[11px] font-bold text-white">{n(active)}</span>}
+        <button aria-label={tx('Filters','فیلترها')} onClick={() => setShowF((x) => !x)} aria-pressed={showF} className={cn('inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-[13px] font-semibold transition', showF ? 'border-sky-400 bg-sky-100 text-fg-sky-800' : 'border-line bg-field text-fg-navy-700 hover:bg-surface-2')}>
+          <SlidersHorizontal className="h-4 w-4" /><span>{tx('Filters', 'فیلترها')}</span>{active > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sky-600 px-1 text-[11px] font-bold text-white">{n(active)}</span>}
         </button>
         {lg && (
-          <button onClick={togglePrev} aria-pressed={showPrev} title={tx('Show a quick preview of the selected horse beside the list', 'پیش‌نمایش سریع اسب انتخاب‌شده کنار فهرست')} className={cn('inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[13px] font-semibold transition', showPrev ? 'border-sky-400 bg-sky-100 text-fg-sky-800' : 'border-line bg-field text-fg-navy-700 hover:bg-surface-2')}>
+          <button onClick={togglePrev} aria-pressed={showPrev} title={tx('Show a quick preview of the selected horse beside the list', 'پیش‌نمایش سریع اسب انتخاب‌شده کنار فهرست')} className={cn('inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-[13px] font-semibold transition', showPrev ? 'border-sky-400 bg-sky-100 text-fg-sky-800' : 'border-line bg-field text-fg-navy-700 hover:bg-surface-2')}>
             <PanelLeft className="h-4 w-4" />{tx('Preview', 'پیش‌نمایش')}
           </button>
         )}
-        <a href="#/horses/advanced" className="rounded-xl border border-line p-2 text-sm font-bold">{tx('National search','جستجوی سراسری')}</a>
-        <Select label={tx('Sort', 'مرتب‌سازی')} value={sort} onChange={(v) => { setSort(v as SortKey); setDir(1); }} className="min-w-0 flex-1 sm:w-44 sm:flex-none" options={[{ v: 'completeness', l: tx('Most complete', 'کامل‌ترین داده‌ها') }, { v: 'recent', l: tx('Default order', 'ترتیب پیش‌فرض') }, { v: 'name', l: tx('Name', 'نام') }, { v: 'age', l: tx('Age', 'سن') }, { v: 'height', l: tx('Height', 'قد') }, { v: 'breed', l: tx('Breed', 'نژاد') }, { v: 'location', l: tx('Location', 'محل') }, { v: 'status', l: tx('Trust level', 'سطح اعتبار') }]} />
+        <a href="#/horses/advanced" className="rounded-xl border border-line p-2 text-center text-sm font-bold">{tx('National search','جستجوی سراسری')}</a>
+        <Select label={tx('Sort', 'مرتب‌سازی')} value={sort} onChange={(v) => { setSort(v as SortKey); setDir(1); }} className="min-w-0 flex-1 sm:w-44 sm:flex-none max-sm:[&>select]:text-xs max-sm:[&>select]:ps-2 max-sm:[&>select]:pe-6" options={[{ v: 'completeness', l: tx('Most complete', 'کامل‌ترین داده‌ها') }, { v: 'recent', l: tx('Highest ID first', 'شناسه بالاتر') }, { v: 'name', l: tx('Name', 'نام') }, { v: 'age', l: tx('Age', 'سن') }, { v: 'height', l: tx('Height', 'قد') }, { v: 'breed', l: tx('Breed', 'نژاد') }, { v: 'location', l: tx('Location', 'محل') }, { v: 'status', l: tx('Trust level', 'سطح اعتبار') }]} />
         <Segmented<View> label="View" value={view} onChange={setView} phase="registry" items={[
           { v: 'table', l: tx('Table', 'جدول'), icon: <Table2 /> }, { v: 'list', l: tx('List', 'فهرست'), icon: <List /> },
           { v: 'cards', l: tx('Cards', 'کارت'), icon: <LayoutGrid /> }, { v: 'gallery', l: tx('Gallery', 'گالری'), icon: <GalleryVertical /> },
@@ -367,13 +386,13 @@ function Explorer({ qParam }: { qParam: string }) {
           {panelOn && <div className="panel mb-2.5 animate-enter p-3"><Facets f={f} setF={setF} counts={counts} /></div>}
           <div className="mb-2 flex shrink-0 flex-wrap items-center gap-1.5 px-0.5 text-[13px] text-fg-navy-600">
             {/* R159 phone: the pager's "1–24 of 89,872" already carries the total — the duplicate count row collapses on phones, leaving only filter chips when they exist */}
-            <span className="max-sm:hidden"><b className="text-base text-fg-navy-900">{n(results.length)}</b> {tx('horses', 'اسب')}</span>
+            <span className="max-sm:hidden"><b className="text-base text-fg-navy-900">{n(total)}</b> {tx('horses', 'اسب')}</span>
             {!railOn && chips.map((c) => <button key={c.k} onClick={c.clear} className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-fg-sky-800 transition hover:bg-sky-200">{c.l}<X className="h-3 w-3" /></button>)}
             {active > 0 && <button onClick={() => setF(init)} className="ms-1 text-[11px] font-semibold text-fg-sky-700 underline-offset-2 hover:underline">{tx('Clear all', 'پاک کردن همه')}</button>}
             {previewOn && <span className="ms-auto hidden text-[11px] text-fg-navy-400 xl:inline">{tx('Click once to preview · click again to open', 'یک‌بار کلیک: پیش‌نمایش · دوباره: باز کردن')}</span>}
           </div>
-          <div key={view} className="thin-scroll min-h-0 animate-enter lg:flex-1 lg:overflow-y-auto lg:pe-1">{body}</div>
-          {results.length > 0 && <div className="shrink-0"><Pager page={page} pages={pages} total={results.length} size={size} sizes={[12, 24, 48, 96]} onPage={setPage} onSize={setSize} /></div>}
+          <div key={`${view}-${page}`} className="thin-scroll min-h-0 animate-enter lg:flex-1 lg:overflow-y-auto lg:pe-1">{body}</div>
+          {total > 0 && <div className="shrink-0"><Pager page={page} pages={pages} total={total} size={size} sizes={[12, 24, 48, 96]} onPage={setPage} onSize={setSize} /></div>}
         </div>
       </div>
     </div>
