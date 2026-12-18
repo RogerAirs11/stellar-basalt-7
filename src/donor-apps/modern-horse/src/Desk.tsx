@@ -71,12 +71,13 @@ export default function Desk({path}:{path:string}){
   const horseRoute=route.match(/^\/(claim|pairing|documents|genetics|care|evidence)\/([1-9]\d{0,14})$/);
   const sport=route.startsWith('/sport');
   const eventId=route.match(/^\/sport\/events\/([1-9]\d*)$/)?.[1];
+  const showAccountGate=!user && route!=='/coverage' && route!=='/market' && !sport && !person && route!=='/directory';
   const content=route==='/coverage'?<Coverage platform={platform}/>:route==='/market'?<Market {...shared}/>:
     route.startsWith('/sport/sources')?<Archive platform={platform} raceId={route.split('/')[3]} key={route}/>:
     sport?<>{route==='/sport/rankings'&&<p className="panel p-3">{tx('Choose an event for recorded placings. No cross-discipline or official season ranking is inferred.','برای مشاهده مقام‌های ثبت‌شده رویداد را انتخاب کنید. رتبه رسمی فصل یا بین رشته‌ها محاسبه نشده است.')}</p>}<Competitions {...shared} initialId={eventId?Number(eventId):undefined} onSelect={id=>go(id?`/sport/events/${id}`:'/sport/events')}/></>:
     person?<HeritageDirectoryPersonPage {...shared} key={person[1]} personId={Number(person[1])}/>:
     route==='/directory'?<HeritageDirectoryPage {...shared}/>:
-    !user?<HeritageAuthPage {...shared} authNotice={notice} setAuthNotice={setNotice}/>:
+    !user?<HeritageAuthPage modern {...shared} authNotice={notice} setAuthNotice={setNotice}/>:
     !meta&&(horseRoute||route==='/requests'||route==='/requests/submit'||route==='/admin/catalogue')?
       metaFailed?<button onClick={()=>location.reload()}>{tx('Could not check registry availability. Retry','وضعیت سامانه ثبت در دسترس نیست. تلاش دوباره')}</button>:<p role="status">{tx('Checking registry availability…','بررسی وضعیت سامانه ثبت…')}</p>:
     horseRoute?<HorseDesk {...shared} id={Number(horseRoute[2])} section={horseRoute[1]} key={route}/>:
@@ -88,14 +89,14 @@ export default function Desk({path}:{path:string}){
     route==='/requests'||(staff&&route==='/admin/catalogue')?<RegistryDeskPage {...shared}/>:
     route==='/admin/editor'&&permissions.includes('content.manage')?<HeritageEditorialStudioPage {...shared}/>:
     route.startsWith('/admin')?staff?<AdminStudioPage {...shared} user={user} initialZone={zone} onZoneChange={z=>go('/admin/'+z)}/>:<p role="alert">{tx('Staff permission required.','مجوز مدیریت لازم است.')}</p>:
-    <HeritageAuthPage {...shared} authNotice={notice} setAuthNotice={setNotice}/>;
+    <HeritageAuthPage modern {...shared} authNotice={notice} setAuthNotice={setNotice}/>;
   return <I18nProvider locale={lang}><WorkbenchHref.Provider value={href}>{masked&&<p role="status" className="p-4">{tx('Checking session…','بررسی نشست…')}</p>}<div hidden={masked} inert={masked} className="mh-desk thin-scroll h-full overflow-auto p-3" key={JSON.stringify([user?.id,permissions])}>
-    <nav className="flex flex-wrap gap-2 pb-3" aria-label={tx('Account','حساب کاربری')}>
+    {!showAccountGate&&<nav className="mh-account-nav flex flex-wrap gap-2 pb-3" aria-label={tx('Account','حساب کاربری')}>
       <a href="#/dashboard">{user?.display_name||tx('Sign in','ورود')}</a>
       {user&&<><a href="#/dashboard/workspaces">{tx('Workspaces','فضاهای کاری')}</a><a href="#/dashboard/requests">{tx('Registry requests','درخواست‌های ثبت')}</a>{permissions.includes('change.create')&&<a href="#/horses/register">{tx('Register a horse','ثبت اسب')}</a>}<a href="#/dashboard/services">{tx('Services','خدمات')}</a><a href="#/dashboard/directory/claims">{tx('Claims','ادعاها')}</a>{staff&&<a href="#/admin">{tx('Administration','مدیریت')}</a>}</>}
-    </nav>
+    </nav>}
     {sport&&<nav className="flex flex-wrap gap-2 pb-3"><a href="#/sport/events">{tx('Events and results','رویدادها و نتایج')}</a><a href="#/sport/sources">{tx('Racing archive','آرشیو اسب‌دوانی')}</a></nav>}
-    {(route==='/market'||route.startsWith('/directory')||route==='/workspaces')&&<nav className="flex flex-wrap gap-2 pb-3"><a href="#/services">{tx('Directory','فهرست خدمات')}</a><a href="#/services/market">{tx('Marketplace','بازار')}</a><a href="#/services/farm">{tx('Farm','مزرعه')}</a><a href="#/services/process">{tx('Trust and process','اعتماد و روند')}</a></nav>}
+    {!showAccountGate&&(route==='/market'||route.startsWith('/directory')||route==='/workspaces')&&<nav className="flex flex-wrap gap-2 pb-3"><a href="#/services">{tx('Directory','فهرست خدمات')}</a><a href="#/services/market">{tx('Marketplace','بازار')}</a><a href="#/services/farm">{tx('Farm','مزرعه')}</a><a href="#/services/process">{tx('Trust and process','اعتماد و روند')}</a></nav>}
     {content}
   </div></WorkbenchHref.Provider></I18nProvider>;
 }
