@@ -12,6 +12,16 @@ const skins = [
 for (const skin of skins) {
   const css = readFileSync(path.join(root, skin.css), "utf8");
   const entry = readFileSync(path.join(root, skin.entry), "utf8");
+  const wrapper = new Map([
+    ["fei-classic", "fc-table-wrap"],
+    ["equidata-elite", "edx-record-table-wrap"],
+  ]).get(skin.id);
+  if (wrapper) {
+    const records = readFileSync(path.resolve(root, path.dirname(skin.entry), "recordModules.tsx"), "utf8");
+    assert.ok(records.includes(`className="${wrapper}`), `${skin.id}: update record wrapper contract`);
+    const rule = css.split("}").find(block => block.includes(`.${wrapper}`) && block.includes(skin.root));
+    assert.match(rule ?? "", /overscroll-behavior-inline:\s*contain/, `${skin.id}: contain inline scroll on actual record wrapper`);
+  }
   assert.ok(entry.includes(`import "${skin.importPath ?? `./${path.basename(skin.css)}`}";`), `${skin.id}: responsive finish must be imported by its frontend`);
   assert.ok(css.includes(skin.root), `${skin.id}: all polish must remain scoped to its own shell`);
   assert.match(css, /:focus-visible/, `${skin.id}: visible keyboard focus required`);

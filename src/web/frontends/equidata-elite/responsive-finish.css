@@ -11,7 +11,7 @@
 }
 .equidata-elite-ui :is(input, select, textarea) { min-height: 44px; font-size: max(16px, 1em); }
 .equidata-elite-ui :is(.edx-data-grid, .edx-registry-list-row, .edx-market-grid, .edx-record-grid) { min-width: 0; }
-.equidata-elite-ui :is(.edx-table-scroll, .edx-registry-table-scroll, .table-scroll) {
+.equidata-elite-ui :is(.edx-record-table-wrap, .edx-table-scroll, .edx-registry-table-scroll, .table-scroll) {
   max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain;
   scrollbar-gutter: stable; -webkit-overflow-scrolling: touch;
 }
