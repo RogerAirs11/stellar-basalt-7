@@ -13,7 +13,8 @@ import "../styles/heritage.workbenches.css";
 
 export type HeritageAuthNotice = "signing-out" | "signout-unconfirmed" | null;
 
-export function HeritageAuthPage({ platform, user, navigate, authNotice, setAuthNotice }: {
+export function HeritageAuthPage({ modern = false, platform, user, navigate, authNotice, setAuthNotice }: {
+  modern?: boolean;
   platform: PlatformClient;
   user: PlatformUser | null;
   navigate: (path: string) => void;
@@ -23,6 +24,7 @@ export function HeritageAuthPage({ platform, user, navigate, authNotice, setAuth
   const { locale } = useI18n();
   const L = (en: string, fa: string) => (uiText(locale, en, fa));
   const [mode, setMode] = useState<"login" | "register" | "otp">("login");
+  const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sessionStatus, setSessionStatus] = useState("");
@@ -104,7 +106,15 @@ export function HeritageAuthPage({ platform, user, navigate, authNotice, setAuth
     </main>;
   }
 
+  const modernTitle = mode === "login" ? L("Welcome back", "خوش آمدید") : mode === "register" ? L("Create your account", "ایجاد حساب کاربری") : L("Mobile sign-in", "ورود با شماره موبایل");
+  const reveal = <button type="button" className="mh-reveal" disabled={controlsBusy} aria-label={visible ? L("Hide password", "پنهان کردن گذرواژه") : L("Show password", "نمایش گذرواژه")} onClick={() => setVisible(v => !v)}>
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>{visible && <path d="M3 3L21 21"/>}</svg>
+  </button>;
   return <main className="page h-mod-auth">
+    {modern ? <header className="mh-member-art">
+      <div className="mh-member-brand"><svg aria-hidden="true" width="34" height="38" viewBox="0 0 52 58" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinejoin="round"><path d="M26 2 48 12V31Q45 46 26 55Q7 46 4 31V12Z"/><path d="M13 40Q13 21 29 17L34 10 35 21 41 32 36 36 26 30Q21 36 30 46M12 32Q11 18 25 13M29 23l3 1"/></svg>{L("Iran Equine Registry", "سامانه ثبت اسب ایران")}</div>
+      <div className="mh-member-caption"><strong>{L("Your horses, in one place.", "اسب‌های شما، در یک نگاه")}</strong><p>{L("Manage your stable, track registry requests and keep your records together.", "اصطبل خود را مدیریت کنید، درخواست‌های ثبت را پیگیری کنید و به سوابق اسب‌هایتان دسترسی داشته باشید.")}</p></div>
+    </header> :
     <header className="h-mod-page-head premium-page-head" data-h-surface-role="major">
       <div>
         <div className="eyebrow"><span className="eyebrow-rule"></span>{L("ACCOUNT", "حساب کاربری")}</div>
@@ -113,18 +123,19 @@ export function HeritageAuthPage({ platform, user, navigate, authNotice, setAuth
       </div>
       <div className="h-mod-count browse-count"><small>{L("one account", "یک حساب")}</small><strong><PersonIcon size={26}/></strong><span>{L("for every role", "برای همه نقش‌ها")}</span></div>
       <img className="page-head-ornament" src={HERITAGE_DECORATION.divider} alt=""/>
-    </header>
+    </header>}
     <div className="h-mod-auth-stage" data-h-surface-role="major">
     <div className="h-mod-auth-card">
+      {modern && <div className="mh-member-title"><h1>{modernTitle}</h1><p>{mode === "register" ? L("Start with your name and email address.", "نام و ایمیل خود را برای ثبت‌نام وارد کنید.") : mode === "otp" ? L("Use a one-time verification code.", "با کد یک‌بارمصرف وارد شوید.") : L("Sign in to access your dashboard.", "برای دسترسی به داشبورد، وارد حساب خود شوید.")}</p></div>}
       {sessionFeedback}
       <nav className="h-mod-auth-tabs" aria-label={L("Sign-in methods", "روش‌های ورود")}>
-        <button type="button" disabled={controlsBusy} aria-pressed={mode === "login"} className={mode === "login" ? "active" : ""} onClick={() => { setMode("login"); setNotice(""); setError(""); }}>{L("Sign in", "ورود")}</button>
-        <button type="button" disabled={controlsBusy} aria-pressed={mode === "register"} className={mode === "register" ? "active" : ""} onClick={() => { setMode("register"); setNotice(""); setError(""); }}>{L("Register", "ثبت‌نام")}</button>
-        <button type="button" disabled={controlsBusy} aria-pressed={mode === "otp"} className={mode === "otp" ? "active" : ""} onClick={() => { setMode("otp"); setNotice(""); setError(""); setOtpSent(false); setDemoCode(""); }}>{L("Mobile OTP", "کد پیامکی")}</button>
+        <button type="button" disabled={controlsBusy} aria-pressed={mode === "login"} className={mode === "login" ? "active" : ""} onClick={() => { setVisible(false); setMode("login"); setNotice(""); setError(""); }}>{L("Sign in", "ورود")}</button>
+        <button type="button" disabled={controlsBusy} aria-pressed={mode === "register"} className={mode === "register" ? "active" : ""} onClick={() => { setVisible(false); setMode("register"); setNotice(""); setError(""); }}>{L("Register", "ثبت‌نام")}</button>
+        <button type="button" disabled={controlsBusy} aria-pressed={mode === "otp"} className={mode === "otp" ? "active" : ""} onClick={() => { setVisible(false); setMode("otp"); setNotice(""); setError(""); setOtpSent(false); setDemoCode(""); }}>{L("Mobile OTP", "کد پیامکی")}</button>
       </nav>
       {mode === "login" && <form className="h-mod-auth-form" onSubmit={(e) => { e.preventDefault(); void run(async () => { await platform.auth.login({ email: loginEmail, password: loginPassword }); }); }}>
-        <label>{L("Email", "ایمیل")}<input disabled={controlsBusy} type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required autoComplete="email" dir="auto"/></label>
-        <label>{L("Password", "گذرواژه")}<input disabled={controlsBusy} type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} required minLength={8} autoComplete="current-password"/></label>
+        <label>{L("Email", "ایمیل")}<input disabled={controlsBusy} type="email" placeholder={modern ? "name@example.com" : undefined} value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required autoComplete="email" dir="auto"/></label>
+        {modern ? <div className="mh-pass"><label className="mh-pass-label">{L("Password", "گذرواژه")}<input disabled={controlsBusy} type={visible ? "text" : "password"} dir="ltr" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} required minLength={8} autoComplete="current-password"/></label>{reveal}</div> : <label>{L("Password", "گذرواژه")}<input disabled={controlsBusy} type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} required minLength={8} autoComplete="current-password"/></label>}
         <button className="h-mod-action" disabled={controlsBusy || !loginEmail || !loginPassword}>{busy ? L("Signing in…", "در حال ورود…") : L("Sign in", "ورود")}</button>
         <p className="h-mod-note">{L("Federation staff accounts are provisioned by the administrator.", "حساب‌های کارکنان فدراسیون توسط مدیر سامانه ایجاد می‌شوند.")}</p>
       </form>}
@@ -136,8 +147,8 @@ export function HeritageAuthPage({ platform, user, navigate, authNotice, setAuth
         }
       }); }}>
         <label>{L("Display name", "نام نمایشی")}<input disabled={controlsBusy} autoComplete="name" value={regName} onChange={(e) => setRegName(e.target.value)} required minLength={2} dir="auto"/></label>
-        <label>{L("Email", "ایمیل")}<input disabled={controlsBusy} autoComplete="email" type="email" value={regEmail} onChange={(e) => setRegEmail(e.target.value)} required dir="auto"/></label>
-        <label>{L("Password (8+ characters)", "گذرواژه (حداقل ۸ نویسه)")}<input disabled={controlsBusy} type="password" value={regPassword} onChange={(e) => setRegPassword(e.target.value)} required minLength={8} autoComplete="new-password"/></label>
+        <label>{L("Email", "ایمیل")}<input disabled={controlsBusy} autoComplete="email" type="email" placeholder={modern ? "name@example.com" : undefined} value={regEmail} onChange={(e) => setRegEmail(e.target.value)} required dir="auto"/></label>
+        {modern ? <div className="mh-pass"><label className="mh-pass-label">{L("Password (8+ characters)", "گذرواژه (حداقل ۸ نویسه)")}<input disabled={controlsBusy} type={visible ? "text" : "password"} dir="ltr" value={regPassword} onChange={(e) => setRegPassword(e.target.value)} required minLength={8} autoComplete="new-password"/></label>{reveal}</div> : <label>{L("Password (8+ characters)", "گذرواژه (حداقل ۸ نویسه)")}<input disabled={controlsBusy} type="password" value={regPassword} onChange={(e) => setRegPassword(e.target.value)} required minLength={8} autoComplete="new-password"/></label>}
         <label>{L("I am registering as", "نقش من")}<select disabled={controlsBusy} value={regRole} onChange={(e) => setRegRole(e.target.value as "user" | "owner")}>
           <option value="owner">{L("Horse owner / breeder", "مالک / پرورش‌دهنده اسب")}</option>
           <option value="user">{L("Enthusiast / buyer", "علاقه‌مند / خریدار")}</option>
