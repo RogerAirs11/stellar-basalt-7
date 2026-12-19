@@ -1,4 +1,4 @@
-import { parseHorseDbRoute } from "../../../frontend-kit/routes";
+import { parseHorseDbRoute } from "../../../frontend-kit";
 
 /** Translate public links into Modern's hash router. Never forward unrelated parameters. */
 export function modernDestination(pathname: string, search: string): string {

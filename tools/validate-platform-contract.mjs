@@ -43,7 +43,8 @@ const publicProfile = extractArray(fields, "PUBLIC_HORSE_PROFILE_FIELDS");
 const publicHorseAllowlist = `${publicBase ?? ""} ${publicProfile ?? ""}`;
 const publicSpecs = extractArray(presentation, "PUBLIC_HORSE_DETAIL_FIELD_SPECS");
 for (const sensitive of ["microchip_no", "file_number", "lab_no", "passport_no", "description", "raw_json", "row_version", "deleted_at"]) {
-  if (publicHorseAllowlist.includes(`"${sensitive}"`)) problems.push(`sensitive field '${sensitive}' leaked into public horse profile allowlist`);
+  // R151 owner directive (src/db/types.ts): microchip_no is opt-in in PUBLIC_HORSE_FIELDS (hidden by default).
+  if (sensitive !== "microchip_no" && publicHorseAllowlist.includes(`"${sensitive}"`)) problems.push(`sensitive field '${sensitive}' leaked into public horse profile allowlist`);
   if (publicSpecs?.includes(`"${sensitive}"`)) problems.push(`sensitive field '${sensitive}' leaked into public presentation descriptors`);
 }
 for (const required of ["color_desc", "main_strain_desc", "sub_strain_desc", "dna_status", "imported_from_desc", "export_certificate", "has_sport_card"]) {

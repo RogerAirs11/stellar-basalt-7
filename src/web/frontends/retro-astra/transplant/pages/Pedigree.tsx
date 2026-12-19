@@ -10,8 +10,7 @@ import { TreeDiagram } from '../features/pedigree/TreeDiagram';
 import { FanDiagram } from '../features/pedigree/FanDiagram';
 import { GenerationRegister } from '../features/pedigree/GenerationRegister';
 import { useHorseDbAdapter, toDonorHorse } from '../HorseDbAdapter';
-import { PedigreeWheel } from '../../../../../frontend-kit/PedigreeWheel';
-import { localizedAnalysisText, type PedigreeNode, type PedigreeMetricsResponse, type DescendantMetricsResponse, type PedigreeCoefficientResponse, type PedigreePathResponse } from '../../../../../frontend-kit';
+import { PedigreeWheel, localizedAnalysisText, type PedigreeNode, type PedigreeMetricsResponse, type DescendantMetricsResponse, type PedigreeCoefficientResponse, type PedigreePathResponse } from '../../../../../frontend-kit';
 
 const views=[{id:'classic',label:'treeHorizontal',hint:'classicHint',Icon:Workflow},{id:'vertical',label:'treeVertical',hint:'verticalHint',Icon:Network},{id:'fan',label:'treeFan',hint:'fanHint',Icon:Sun},{id:'register',label:'treeList',hint:'registerHint',Icon:ListTree}] as const;
 function flatten(node:PedigreeNode,out:PedigreeNode[]=[]){out.push(node);node.parents?.forEach(child=>flatten(child,out));return out;}

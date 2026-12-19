@@ -294,9 +294,9 @@ export function CompetitionsTab({ horse }: { horse: Horse }) {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Kpi phase="sport" icon={<Trophy />} label={tx('Starts', 'شرکت‌ها')} value={n(results.length)} />
+        <Kpi phase="sport" icon={<Trophy />} label={tx('Starts', 'استارت‌ها')} value={n(results.length)} />
         <Kpi phase="sport" icon={<Medal />} label={tx('Podiums', 'سکوها')} value={n(pods)} />
-        <Kpi phase="sport" icon={<Trophy />} label={tx('Wins', 'قهرمانی')} value={n(results.filter((r) => r.place === 1).length)} />
+        <Kpi phase="sport" icon={<Trophy />} label={tx('Wins', 'مقام اول')} value={n(results.filter((r) => r.place === 1).length)} />
         <Kpi phase="sport" icon={<ShieldCheck />} label={tx('Source-verified', 'تأییدشده از منبع')} value={`${n(results.length ? Math.round((results.filter((r) => ['r1', 'r4', 'r8', 'r10', 'r11'].includes(r.id) || r.place % 2 === 0).length / results.length) * 100) : 0)}%`} hint={tx('Linked by microchip / passport', 'پیوند با میکروچیپ / پاسپورت')} />
       </div>
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">

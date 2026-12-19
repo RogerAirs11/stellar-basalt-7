@@ -2524,7 +2524,7 @@ export interface PlatformClient {
     /** R140-G: the national racing surfaces (read-only, provenance-stamped). */
     racing: {
       horse(horseId: number, options?: PlatformRequestOptions): Promise<HorseRacingResponse>;
-      races(params?: { season?: string; location?: string; weekId?: string; limit?: number; offset?: number }, options?: PlatformRequestOptions): Promise<RacingRacesResponse>;
+      races(params?: { season?: string; location?: string; weekId?: string; status?: string; blood?: string; breed?: string; ageClass?: string; conditionType?: string; distanceM?: number; limit?: number; offset?: number }, options?: PlatformRequestOptions): Promise<RacingRacesResponse>;
       race(raceId: string, options?: PlatformRequestOptions): Promise<RacingRaceDetailResponse>;
     };
     imports: {
@@ -2931,6 +2931,11 @@ export interface RacingRaceRecord {
   prize_name: string | null;
   prizes: string | null;
   data_origin: string | null;
+  /** Optional track & meeting fields added in migration 0130. */
+  surface?: string | null;
+  going?: string | null;
+  start_time?: string | null;
+  entries_count?: number;
   starters_count?: number;
   decided_count?: number;
 }
@@ -2981,6 +2986,17 @@ export interface RacingResultRecord {
   week_name?: string | null;
   race_name?: string | null;
   condition_name?: string | null;
+  race_status?: string | null;
+  age_class?: string | null;
+  blood?: string | null;
+  breed?: string | null;
+  condition_type?: string | null;
+  prize_name?: string | null;
+  prizes?: string | null;
+  /** Optional runner fields added in migration 0130. */
+  draw_gate?: number | null;
+  prize_earned?: number | string | null;
+  media_url?: string | null;
 }
 
 export interface HorseRacingResponse {
@@ -2989,6 +3005,8 @@ export interface HorseRacingResponse {
     entries?: number;
     non_runners?: number;
     unknown_run_status?: number;
+    finalized_starts?: number;
+    pending_entries?: number;
     starts: number; wins: number; second_places: number; third_places: number;
     first_race_date: string | null; last_race_date: string | null; seasons_count: number;
   };
@@ -3009,6 +3027,73 @@ export interface RacingRaceDetailResponse {
   results: RacingResultRecord[];
   provenance: RacingProvenance;
 }
+
+/** Structured FEI Show Jumping result details (competition_results.discipline_details_json). */
+export interface JumpingResultDetails {
+  discipline: "show_jumping";
+  fence_height_cm?: number | null;
+  round1_faults?: number | null;
+  round1_time_s?: number | null;
+  jumpoff_faults?: number | null;
+  jumpoff_time_s?: number | null;
+  status?: "FINISHED" | "RET" | "EL" | "WD" | "DSQ" | null;
+}
+
+/** Structured FEI Endurance loop & veterinary gate details. */
+export interface EnduranceResultDetails {
+  discipline: "endurance";
+  total_distance_km?: number | null;
+  avg_speed_kmh?: number | null;
+  status?: "Q" | "FT" | "DSQ" | "RET" | "WD" | null;
+  loops?: Array<{
+    loop_no: number;
+    distance_km?: number | null;
+    speed_kmh?: number | null;
+    pulse_bpm?: number | null;
+    recovery_time_s?: number | null;
+    vet_gate_result?: "PASS" | "FAIL" | null;
+  }>;
+}
+
+/** Structured FEI Dressage result details. */
+export interface DressageResultDetails {
+  discipline: "dressage";
+  test_name?: string | null;
+  raw_points?: number | null;
+  max_points?: number | null;
+  percentage?: number | null;
+  status?: "FINISHED" | "RET" | "EL" | "WD" | null;
+}
+
+/** Structured ECAHO / Arabian Beauty Show 5×20 scorecard. */
+export interface HalterShowScorecard {
+  discipline: "halter";
+  lineage_class?: "KHALES" | "IMPORTED_BLOOD" | string | null;
+  handler_name?: string | null;
+  championship_title?: "GOLD" | "SILVER" | "BRONZE" | "CHAMPION" | "RESERVE" | string | null;
+  scores?: {
+    type?: number | null;
+    head_and_neck?: number | null;
+    body_and_topline?: number | null;
+    legs?: number | null;
+    movement?: number | null;
+    total?: number | null;
+  };
+  judges?: Array<{
+    judge_name?: string | null;
+    type?: number | null;
+    head_and_neck?: number | null;
+    body_and_topline?: number | null;
+    legs?: number | null;
+    movement?: number | null;
+  }>;
+}
+
+export type DisciplineResultDetails =
+  | JumpingResultDetails
+  | EnduranceResultDetails
+  | DressageResultDetails
+  | HalterShowScorecard;
 
 // R114-02 (Master AI R113 handoff D18): versioned competition editing —
 // additive DTOs for the create-only legacy batch and the three versioned

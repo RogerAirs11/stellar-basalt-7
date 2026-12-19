@@ -48,7 +48,7 @@ export function PerformanceChart({ data }: { data: PerfYear[] }) {
   return (
     <div ref={ref}>
       <div className="mb-4 flex items-center gap-4 text-xs text-fg-navy-500">
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-navy-800" />{tx('Starts', 'شرکت')}</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-navy-800" />{tx('Starts', 'استارت')}</span>
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-gold-400" />{tx('Podiums', 'سکو')}</span>
       </div>
       <div className="relative flex h-44 items-end justify-around gap-2 border-b border-line px-1">
@@ -69,7 +69,7 @@ export function PerformanceChart({ data }: { data: PerfYear[] }) {
             ))}
             {hover === i && (
               <div className="absolute -top-2 z-10 -translate-y-full whitespace-nowrap rounded-lg bg-navy-900 px-2.5 py-1.5 text-[11px] text-white shadow-lg">
-                {n(d.starts)} {tx('starts', 'شرکت')} · {n(d.podiums)} {tx('podiums', 'سکو')}
+                {n(d.starts)} {tx('starts', 'استارت')} · {n(d.podiums)} {tx('podiums', 'سکو')}
               </div>
             )}
           </div>

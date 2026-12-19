@@ -10,7 +10,7 @@ export function FederationClassicLogo({ className = "", compact = false, fa = fa
       <path d="M22 46 L 58 46 L 58 56 L 34 56 L 34 84 L 22 84 Z" fill="currentColor" />
       <circle cx="46" cy="66" r="4" fill="currentColor" />
       <path d="M82 24v60h14V59h32v25h14V24h-14v23H96V24H82Zm72 0v60h28c22 0 36-11 36-30s-14-30-36-30h-28Zm14 12h13c14 0 22 6 22 18s-8 18-22 18h-13V36Zm60-12v60h48V72h-34V59h30V47h-30V36h33V24h-47Zm59 0v60h31c18 0 30-7 30-20 0-8-5-14-13-17 6-3 10-8 10-15 0-12-10-18-27-18h-31Zm14 11h15c9 0 14 3 14 9 0 6-5 9-14 9h-15V35Zm0 28h17c10 0 15 3 15 10s-5 10-15 10h-17V63Z" fill="currentColor" />
-      {!compact && <text x="82" y="18" fontSize="10" fontFamily="Arial, sans-serif" fontWeight="700" letterSpacing={fa ? "0" : "1.6"} fill="currentColor">{fa ? "سامانه ثبت مرجع" : "CANONICAL REGISTRY"}</text>}
+      {!compact && <text x="82" y="18" fontSize="10" fontFamily="Arial, sans-serif" fontWeight="700" letterSpacing={fa ? "0" : "1.6"} fill="currentColor">{fa ? "دفتر ثبت ملی" : "CANONICAL REGISTRY"}</text>}
     </svg>
   );
 }

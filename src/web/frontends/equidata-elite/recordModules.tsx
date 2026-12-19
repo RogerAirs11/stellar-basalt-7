@@ -66,10 +66,10 @@ function EquiDataRecordModulesRead({ view, horseId, goLocal, sectionOnly }: { vi
     ? <div role="alert" className="edx-record-error"><p>{L("This section could not be loaded. An error is not evidence that no records exist.", "بارگذاری این بخش ناموفق بود. خطا به معنی نبودِ رکورد نیست.")}</p><p dir="auto">{value.error}</p><button className="edx-button secondary" onClick={retry}>{L("Retry", "تلاش دوباره")}</button></div>
     : render(value.data);
   if (fatal) return <Panel><ErrorPanel error={fatal} /></Panel>;
-  if (!state || state.horseId !== horseId) return <Panel><p role="status" className="edx-muted">{L("Loading record modules…", "در حال بارگذاری ماژول‌های رکورد…")}</p></Panel>;
+  if (!state || state.horseId !== horseId) return <Panel><p role="status" className="edx-muted">{L("Loading record modules…", "در حال بارگذاری سوابق تکمیلی…")}</p></Panel>;
   return <>
     {sectionOnly !== "genetics" && <Panel>
-      <SectionTitle eyebrow={L("RECORD MODULES", "ماژول‌های رکورد")} title={L("Competition record", "سوابق مسابقات")} copy={L("Federation-recorded starts and placements for this horse. Provenance is shown for every row.", "شروعها و مقام‌های ثبت‌شده فدراسیون برای این اسب. منبع هر ردیف نمایش داده می‌شود.")} />
+      <SectionTitle eyebrow={L("RECORD MODULES", "سوابق تکمیلی")} title={L("Competition record", "سوابق مسابقات")} copy={L("Federation-recorded starts and placements for this horse. Provenance is shown for every row.", "استارت‌ها و مقام‌های ثبت‌شده فدراسیون برای این اسب. منبع هر ردیف نمایش داده می‌شود.")} />
       {section(state.competitions, data => data.results.length
         ? <div className="edx-record-table-wrap"><table className="edx-record-table"><thead><tr><th>{L("Date", "تاریخ")}</th><th>{L("Competition", "مسابقه")}</th><th>{L("Class", "رده")}</th><th>{L("Rider", "سوارکار")}</th><th>{L("Result", "نتیجه")}</th><th>{L("Source", "منبع")}</th></tr></thead><tbody>{data.results.map(row => <tr key={row.id}>
           <td dir="auto">{row.event_date || "—"}</td>

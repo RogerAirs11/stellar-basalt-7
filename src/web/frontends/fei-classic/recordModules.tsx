@@ -68,8 +68,8 @@ function FeiHorseRecordModulesDetails({ view, horseId }: { view: ClassicRuntime;
   const section = <T,>(value: RecordSection<T>, render: (data: T) => ReactNode) => value.error !== null
     ? <StatePanel status="error" error={value.error} locale={view.locale} />
     : render(value.data);
-  if (error) return <Section title={L("Record modules", "ماژول‌های رکورد")} tone="purple"><StatePanel status="error" error={error} locale={view.locale} /><button className="fc-btn fc-btn-purple" onClick={retry}>{L("Retry", "تلاش دوباره")}</button></Section>;
-  if (!state || state.horseId !== horseId) return <Section title={L("Record modules", "ماژول‌های رکورد")} tone="purple"><StatePanel status="loading" locale={view.locale} /></Section>;
+  if (error) return <Section title={L("Additional records", "سوابق تکمیلی")} tone="purple"><StatePanel status="error" error={error} locale={view.locale} /><button className="fc-btn fc-btn-purple" onClick={retry}>{L("Retry", "تلاش دوباره")}</button></Section>;
+  if (!state || state.horseId !== horseId) return <Section title={L("Additional records", "سوابق تکمیلی")} tone="purple"><StatePanel status="loading" locale={view.locale} /></Section>;
   return <>
     <Section title={L("Competition record", "سوابق مسابقات")} tone="purple">
       {section(state.competitions, data => data.results.length
@@ -130,7 +130,7 @@ export function FeiCompetitionsPage({ view, goLocal, competitionId }: { view: Cl
   }, [view.platform, offset, discipline]);
   const retry = () => { setRows(null); setOffset(0); };
   return <main className="fc-main fei-fade-in">
-    <PageTitle title={L("Competition calendar", "تقویم مسابقات")} subtitle={L("Federation-recorded competitions and results from the canonical registry.", "مسابقات و نتایج ثبت‌شده فدراسیون از سامانه ثبت مرجع.")} />
+    <PageTitle title={L("Competition calendar", "تقویم مسابقات")} subtitle={L("Federation-recorded competitions and results from the canonical registry.", "مسابقات و نتایج ثبت‌شده فدراسیون از دفتر ثبت ملی.")} />
     <div className="fc-inline-actions">
       <label className="fc-muted">{L("Discipline", "رشته")} <select value={discipline} onChange={event => { setDiscipline(event.target.value); setOffset(0); }}><option value="">{L("All", "همه")}</option>{COMPETITION_DISCIPLINES.map(item => <option key={item} value={item}>{item.replaceAll("_", " ")}</option>)}</select></label>
     </div>
