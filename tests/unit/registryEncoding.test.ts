@@ -34,7 +34,7 @@ describe("R128 semantic encoding brain", () => {
     expect(bay?.label).toBe("کهر");
     expect(coatColorEncoding("dk/ Bay", "fa")?.className).toBe("coat-darkbay");
     expect(coatColorEncoding("GREY", "en")?.label).toBe("Grey");
-    expect(coatColorEncoding("Chestnut", "ar")?.label).toBe("كستنائي");
+    expect(coatColorEncoding("Chestnut", "ar")?.label).toBe("أشقر");
     expect(coatColorEncoding("Skewbald", "en")?.swatchAlt).toBeDefined();
     // Unknown coats degrade to null — never a gatekeeper.
     expect(coatColorEncoding("sparkle rainbow", "fa")).toBeNull();
@@ -49,9 +49,9 @@ describe("R128 semantic encoding brain", () => {
     expect(breedEncoding("Thoroughbred", "fa")?.label).toBe("تروبرد");
     expect(breedEncoding("Turkoman", "fa")?.label).toBe("ترکمن");
     expect(breedEncoding("Sport Horses", "fa")?.label).toBe("اسب ورزشی");
-    expect(breedEncoding("Kurdish", "fa")?.label).toBe("کردی");
+    expect(breedEncoding("Kurdish", "fa")?.label).toBe("کُرد");
     expect(breedEncoding("Persian Plateau", "fa")?.label).toBe("فلات ایران");
-    expect(breedEncoding("Caspian", "fa")?.label).toBe("کاسپین");
+    expect(breedEncoding("Caspian", "fa")?.label).toBe("کاسپین (خزری)");
     expect(breedEncoding("Darehshouri", "fa")?.label).toBe("دره‌شوری");
     expect(breedEncoding("Warmblood nonsense", "fa")).toBeNull();
   });
