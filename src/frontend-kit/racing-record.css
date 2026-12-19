@@ -27,3 +27,14 @@
 @container (min-width: 58rem) { .race-fields { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .race-clock, .race-meta time { font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
 .race-retry { min-height: 2.75rem; border-radius: 0.5rem; border: 1px solid currentColor; padding-inline: 0.75rem; margin-block-start: 0.4rem; }
+
+.race-badges { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-block: 0.15rem; }
+.race-badge { display: inline-block; font-size: 0.72rem; padding: 0.1rem 0.5rem; border-radius: 999px; background: color-mix(in srgb, currentColor 8%, transparent); }
+.race-badge[data-tone="status-done"] { background: color-mix(in srgb, #10b981 18%, transparent); color: inherit; }
+.race-badge[data-tone="status-pending"] { background: color-mix(in srgb, #f59e0b 20%, transparent); color: inherit; }
+.race-badge[data-tone="status-cancelled"] { background: color-mix(in srgb, #ef4444 18%, transparent); color: inherit; }
+.race-prize { font-size: 0.8rem; opacity: 0.88; }
+.race-prizes { margin-block: 0.85rem; padding: 0.65rem 0.8rem; border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 0.75rem; }
+.race-prizes h3 { margin: 0 0 0.4rem; font-size: 0.9rem; font-weight: 700; }
+.race-prize-list { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.35rem 0.75rem; font-size: 0.84rem; }
+.race-prize-list li { display: flex; justify-content: space-between; gap: 0.5rem; }

@@ -1,6 +1,7 @@
 import { SourceNotes, useSourceNotes } from '../../../../frontend-kit/SourceNotes';
 import { HorseRacingRecord } from '../../../../frontend-kit/RacingRecord';
 import { raceMeetingDate } from '../../../../frontend-kit/racingPresentation';
+import { competitionDisciplineLabel } from '../../../../frontend-kit/racingLabels';
 import { useHorseSection, type HorseSection } from '../../../../frontend-kit/useHorseSection';
 import type { HorseCompetitionsResponse, HorseRacingResponse } from '../../../../contracts/platform';
 import type { RegistryRole } from '../../../../frontend-kit/horsePeople';
@@ -191,7 +192,7 @@ function LiveCompetitionMini({ horseId, competitions, racing }: { horseId: strin
     </div>
     <div>
       <a href={`#/horses/${horseId}/competitions`} className="font-semibold underline">{tx('Equestrian events', 'مسابقات سوارکاری')}</a>
-      {competitions.data ? (competitions.data.results.length ? <div>{n(competitions.data.summary.starts)} {tx('recorded starts', 'شرکت ثبت‌شده')}</div>
+      {competitions.data ? (competitions.data.results.length ? <div>{n(competitions.data.summary.starts)} {tx('recorded starts', 'استارت ثبت‌شده')}</div>
         : <p>{tx('No linked event results.', 'نتیجه‌ای از مسابقات سوارکاری پیوند نخورده است.')}</p>) : <SectionNotice phase={competitions.phase} retry={competitions.retry} />}
     </div>
   </div>;
@@ -206,24 +207,20 @@ function LiveKidCount({ read }: { read: ProfileSections['offspring'] }) {
 }
 
 function LiveCompetitionsTab({ horse, read }: { horse: Horse; read: ProfileSections['competitions'] }) {
-  const { tx, n, date } = useI18n();
+  const { tx, n, date, lang } = useI18n();
   const c = read.data;
-  const disciplines: Record<string, string> = {
-    show_jumping: tx('Show jumping', 'پرش با مانع'), dressage: tx('Dressage', 'درساژ'), endurance: tx('Endurance', 'استقامت'),
-    racing: tx('Racing', 'کورس'), eventing: tx('Eventing', 'سوارکاری سه‌روزه (ایونتینگ)'), halter: tx('Halter show', 'جشنواره زیبایی (هالتر)'),
-  };
   return <section className="panel space-y-2 p-3" data-surface="horse-competitions">
     <h2 className="flex items-center gap-1.5 font-bold"><Trophy className="h-4 w-4 text-fg-gold-600" />{tx('Equestrian events', 'مسابقات سوارکاری')}</h2>
     <a className="inline-flex min-h-11 items-center underline" href={`#/horses/${horse.id}/racing`}>{tx('See the separate racing record', 'مشاهدهٔ کارنامهٔ کورس')} →</a>
     {!c ? <SectionNotice phase={read.phase} retry={read.retry} /> : c.results.length ? <>
       <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">{[
-        [c.summary.starts, tx('Starts', 'شرکت')], [c.summary.wins, tx('Wins', 'مقام اول')],
+        [c.summary.starts, tx('Starts', 'استارت')], [c.summary.wins, tx('Wins', 'مقام اول')],
         [c.summary.podium, tx('Podiums', 'سکو')], [c.summary.eliminations, tx('Eliminated', 'حذف')],
       ].map(([value, label]) => <div key={label} className="stat-tile rounded-lg bg-gold-100/70 p-2"><b>{n(value)}</b><div className="text-xs">{label}</div></div>)}</div>
       <div className="divide-y divide-line">{c.results.map(res => <div key={res.id} className="flex flex-wrap items-start gap-2 py-2 text-[13px]">
         <span className="rounded-md bg-surface-2 px-2 py-1">{Number(res.is_withdrawn) === 1 ? tx('Withdrawn', 'انصراف') : Number(res.is_eliminated) === 1 ? tx('Eliminated', 'حذف') : res.placement != null && res.placement > 0 ? n(res.placement) : '—'}</span>
         <div className="min-w-0 flex-1"><b dir="auto">{res.competition_name || '—'}</b><div className="break-words text-xs">{[
-          res.event_date ? date(res.event_date, 'long') : '', disciplines[res.discipline ?? ''], res.class_name, res.rider_name,
+          res.event_date ? date(res.event_date, 'long') : '', competitionDisciplineLabel(res.discipline, lang), res.class_name, res.rider_name,
         ].filter(Boolean).join(' · ')}</div></div>
         {res.score != null && <bdi className="text-xs">{res.score}</bdi>}
       </div>)}</div>
@@ -303,7 +300,7 @@ function Overview({ horse, sections, roles }: { horse: Horse; sections: ProfileS
   const idRows: [string, string][] = live
     ? [[tx('Registration No.', 'شماره ثبت'), horse.regId || '—']]
     : [[tx('Microchip', 'میکروچیپ'), ids!.chip], [tx('Passport', 'پاسپورت'), ids!.passport], [tx('Studbook', 'تبارنامه'), ids!.studbook], ['UELN', ids!.ueln], ...(ids!.fei ? ([['FEI', ids!.fei]] as [string, string][]) : [])];
-  const stat = [[results.length, tx('Starts', 'شرکت')], [results.filter((r) => r.place <= 3).length, tx('Podiums', 'سکو')], [results.filter((r) => r.place === 1).length, tx('Wins', 'قهرمانی')]];
+  const stat = [[results.length, tx('Starts', 'استارت')], [results.filter((r) => r.place <= 3).length, tx('Podiums', 'سکو')], [results.filter((r) => r.place === 1).length, tx('Wins', 'قهرمانی')]];
   const docsHave = docs.filter((d) => d.level !== 'missing').length;
 
   const glance: { to: string; tile: string; icon: ReactNode; label: string; body: ReactNode }[] = [

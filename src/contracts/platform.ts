@@ -2524,7 +2524,7 @@ export interface PlatformClient {
     /** R140-G: the national racing surfaces (read-only, provenance-stamped). */
     racing: {
       horse(horseId: number, options?: PlatformRequestOptions): Promise<HorseRacingResponse>;
-      races(params?: { season?: string; location?: string; weekId?: string; limit?: number; offset?: number }, options?: PlatformRequestOptions): Promise<RacingRacesResponse>;
+      races(params?: { season?: string; location?: string; weekId?: string; status?: string; blood?: string; breed?: string; ageClass?: string; conditionType?: string; distanceM?: number; limit?: number; offset?: number }, options?: PlatformRequestOptions): Promise<RacingRacesResponse>;
       race(raceId: string, options?: PlatformRequestOptions): Promise<RacingRaceDetailResponse>;
     };
     imports: {
@@ -2931,6 +2931,7 @@ export interface RacingRaceRecord {
   prize_name: string | null;
   prizes: string | null;
   data_origin: string | null;
+  entries_count?: number;
   starters_count?: number;
   decided_count?: number;
 }
@@ -2981,6 +2982,13 @@ export interface RacingResultRecord {
   week_name?: string | null;
   race_name?: string | null;
   condition_name?: string | null;
+  race_status?: string | null;
+  age_class?: string | null;
+  blood?: string | null;
+  breed?: string | null;
+  condition_type?: string | null;
+  prize_name?: string | null;
+  prizes?: string | null;
 }
 
 export interface HorseRacingResponse {
@@ -2989,6 +2997,8 @@ export interface HorseRacingResponse {
     entries?: number;
     non_runners?: number;
     unknown_run_status?: number;
+    finalized_starts?: number;
+    pending_entries?: number;
     starts: number; wins: number; second_places: number; third_places: number;
     first_race_date: string | null; last_race_date: string | null; seasons_count: number;
   };

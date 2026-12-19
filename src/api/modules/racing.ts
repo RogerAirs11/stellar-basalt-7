@@ -26,7 +26,7 @@ import { publicRacingBrowseBatch } from "../../db/publicRacing";
 export const RACING_DATA_SOURCE = "asbdavani";
 export const RACING_TRUST_LEVEL = "imported_unverified";
 export const RACING_IDENTITY_CROSSWALK_NOTE =
-  "Results attach to registry horses by the federation racing system's identity crosswalk (registry_horse_id), never by name.";
+  "Results attach to registry horses via the archive identity crosswalk (registry_horse_id). Some historical links in horse_racing_stats used name and birth-year matching and should be independently verified.";
 export const RACING_MAX_PAGE_SIZE = 50;
 export const RACING_DEFAULT_PAGE_SIZE = 12;
 export const RACING_MAX_OFFSET = 100_000;
@@ -66,6 +66,8 @@ export async function horseRacing(db: D1Database, horseId: number): Promise<Resp
     db.prepare(`
       SELECT COUNT(*) AS entries,
              SUM(CASE WHEN is_run=1 THEN 1 ELSE 0 END) AS starts,
+             SUM(CASE WHEN is_run=1 AND ((rank IS NOT NULL AND rank > 0) OR (time_s IS NOT NULL AND time_s > 0)) THEN 1 ELSE 0 END) AS finalized_starts,
+             SUM(CASE WHEN is_run=1 AND (rank IS NULL OR rank = 0) AND (time_s IS NULL OR time_s = 0) THEN 1 ELSE 0 END) AS pending_entries,
              SUM(CASE WHEN is_run=0 THEN 1 ELSE 0 END) AS non_runners,
              SUM(CASE WHEN is_run IS NULL OR is_run NOT IN (0,1) THEN 1 ELSE 0 END) AS unknown_run_status,
              SUM(CASE WHEN is_run=1 AND rank=1 THEN 1 ELSE 0 END) AS wins,
@@ -77,7 +79,7 @@ export async function horseRacing(db: D1Database, horseId: number): Promise<Resp
       FROM racing_results WHERE registry_horse_id=?
     `).bind(String(horseId)),
     db.prepare(`
-      SELECT ${QUALIFIED_RESULT_COLUMNS}, r.week_number, r.week_name, r.race_name, r.condition_name
+      SELECT ${QUALIFIED_RESULT_COLUMNS}, r.week_number, r.week_name, r.race_name, r.condition_name, r.status AS race_status, r.age_class, r.blood, r.breed, r.condition_type, r.prize_name, r.prizes
       FROM racing_results rr LEFT JOIN racing_races r ON r.race_id=rr.race_id
       WHERE rr.registry_horse_id=?
       ORDER BY rr.week_date DESC, rr.race_id DESC, rr.rank ASC, rr.racehorse_id ASC
@@ -94,6 +96,8 @@ export async function horseRacing(db: D1Database, horseId: number): Promise<Resp
       starts: Number(summary.starts ?? 0),
       non_runners: Number(summary.non_runners ?? 0),
       unknown_run_status: Number(summary.unknown_run_status ?? 0),
+      finalized_starts: Number(summary.finalized_starts ?? 0),
+      pending_entries: Number(summary.pending_entries ?? 0),
       wins: Number(summary.wins ?? 0),
       second_places: Number(summary.second_places ?? 0),
       third_places: Number(summary.third_places ?? 0),
@@ -113,12 +117,37 @@ export async function racesList(db: D1Database, url: URL): Promise<Response> {
   const season = (url.searchParams.get("season") ?? "").trim().slice(0, 40);
   const location = (url.searchParams.get("location") ?? "").trim().slice(0, 120);
   const weekId = (url.searchParams.get("week_id") ?? "").trim().slice(0, 64);
+  const status = (url.searchParams.get("status") ?? "").trim().toUpperCase().slice(0, 32);
+  const blood = (url.searchParams.get("blood") ?? "").trim().toUpperCase().slice(0, 32);
+  const breed = (url.searchParams.get("breed") ?? "").trim().toUpperCase().slice(0, 32);
+  const ageClass = (url.searchParams.get("age_class") ?? "").trim().toUpperCase().slice(0, 40);
+  const conditionType = (url.searchParams.get("condition_type") ?? "").trim().toUpperCase().slice(0, 40);
+  const distanceRaw = (url.searchParams.get("distance_m") ?? "").trim();
+  const distanceM = /^[1-9]\d{2,4}$/.test(distanceRaw) ? Number(distanceRaw) : null;
 
   const where: string[] = [];
   const binds: unknown[] = [];
   if (season) { where.push("season=?"); binds.push(season); }
   if (location) { where.push("location=?"); binds.push(location); }
   if (weekId) { where.push("week_id=?"); binds.push(weekId); }
+  if (status && /^[A-Z_]+$/.test(status)) { where.push("status=?"); binds.push(status); }
+  if (blood && /^[A-Z_]+$/.test(blood)) {
+    if (blood === "THOROUGHBREAD" || blood === "THORUGHBREAD") {
+      where.push("blood IN ('THOROUGHBREAD','THORUGHBREAD')");
+    } else {
+      where.push("blood=?"); binds.push(blood);
+    }
+  }
+  if (breed && /^[A-Z_]+$/.test(breed)) { where.push("breed=?"); binds.push(breed); }
+  if (ageClass && /^[A-Z0-9_]+$/.test(ageClass)) { where.push("age_class=?"); binds.push(ageClass); }
+  if (conditionType && /^[A-Z0-9_]+$/.test(conditionType)) {
+    if (conditionType === "RESTRICTED" || conditionType === "RESTRIKATED") {
+      where.push("condition_type IN ('RESTRICTED','RESTRIKATED')");
+    } else {
+      where.push("condition_type=?"); binds.push(conditionType);
+    }
+  }
+  if (distanceM !== null) { where.push("distance_m=?"); binds.push(distanceM); }
   const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
 
   const [countResult, rowsResult] = await publicRacingBrowseBatch(

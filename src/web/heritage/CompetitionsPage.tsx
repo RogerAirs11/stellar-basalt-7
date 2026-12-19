@@ -4,21 +4,19 @@ import type { PlatformUser, CompetitionResultRecord, CompetitionRecord, Competit
 import { useI18n } from "../i18n";
 import { uiText } from "../../shared/uiLocale";
 import { localizedDigits } from "./presentationLocale";
+import { COMPETITION_DISCIPLINE_LABELS, COMPETITION_TIER_LABELS } from "../../frontend-kit/racingLabels";
 import { COMPETITION_PAGE_SIZE, MAX_COMPETITION_OFFSET, competitionId, persianYearAt } from "./competitionPresentation";
 
 const DISCIPLINE_LABEL: Record<string, readonly [string, string]> = {
-  show_jumping: ["Show jumping", "پرش با اسب"],
-  dressage: ["Dressage", "درساژ"],
-  endurance: ["Endurance", "استقامت"],
-  racing: ["Racing", "اسب‌دوانی"],
-  eventing: ["Eventing", "سه‌روزه"],
-  halter: ["Beauty show (halter)", "جشنواره زیبایی (هالتر)"],
-  freestyle: ["Freestyle", "نمایش آزاد"],
+  show_jumping: COMPETITION_DISCIPLINE_LABELS.show_jumping!,
+  dressage: COMPETITION_DISCIPLINE_LABELS.dressage!,
+  endurance: COMPETITION_DISCIPLINE_LABELS.endurance!,
+  racing: COMPETITION_DISCIPLINE_LABELS.racing!,
+  eventing: COMPETITION_DISCIPLINE_LABELS.eventing!,
+  halter: COMPETITION_DISCIPLINE_LABELS.halter!,
+  freestyle: COMPETITION_DISCIPLINE_LABELS.freestyle!,
 };
-const TIER_LABEL: Record<string, readonly [string, string]> = {
-  local: ["Local", "محلی"], regional: ["Regional", "استانی"],
-  national: ["National", "کشوری"], international: ["International", "بین‌المللی"],
-};
+const TIER_LABEL = COMPETITION_TIER_LABELS;
 
 /** R126a semantic visual encoding — one stable hue per discipline (the nav-group
  *  hue family), medal metals for placements, and gold intensity for tier
@@ -298,7 +296,7 @@ export function HeritageCompetitionsPage({ navigate, platform, initialId, onSele
             <p role="status">{n(filtered.length)} / {n(detail.results.length)} · {source(detail.competition.provenance)}</p>
             <div className="h-mod-table-wrap" tabIndex={0} role="region" aria-label={L("Event results table", "جدول نتایج رویداد")}>
               <table className="h-mod-table">
-                <thead><tr><th scope="col">{L("Place", "رتبه")}</th><th scope="col">{L("Horse", "اسب")}</th><th scope="col">{L("Class", "رده")}</th><th scope="col">{L("Rider", "سوارکار")}</th><th scope="col">{L("Result", "نتیجه")}</th><th scope="col">{L("Score", "امتیاز")}</th><th scope="col">{L("Source","منبع")}</th></tr></thead>
+                <thead><tr><th scope="col">{L("Place", "مقام")}</th><th scope="col">{L("Horse", "اسب")}</th><th scope="col">{L("Class", "رده")}</th><th scope="col">{L("Rider", "سوارکار")}</th><th scope="col">{L("Result detail", "توضیح نتیجه")}</th><th scope="col">{L("Score", "امتیاز")}</th><th scope="col">{L("Source","منبع")}</th></tr></thead>
                 <tbody>{filtered.map(row => {
                   const medal = placeClass(row.placement, row.is_eliminated, row.is_withdrawn);
                   return <tr key={row.id} className={medal ? `place-row ${medal}` : undefined}>

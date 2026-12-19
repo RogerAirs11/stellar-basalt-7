@@ -5,6 +5,7 @@ import { ALL_RIDERS, type Rider } from '../people';
 import { CALENDAR, MATCHES, entriesOf, eventResults, type CalEvent } from '../sport-data';
 import { SOURCES } from '../admin-data';
 import { conflictOf, resultMeta, resultsOf, statusOf } from '../records';
+import { competitionDisciplineLabel, competitionTierLabel, racingAgeClassLabel, racingBreedLabel, racingStatusLabel, normalizeRaceLocation } from '../../../../frontend-kit/racingLabels';
 import { useI18n } from '../i18n';
 import { useRole } from '../role';
 import { Avatar, Card, Chip, CountUp, Img, Kpi, Meter, Notice, PanelHeader, Pill, Segmented, Select, Split, TrustBadge } from '../components/ui';
@@ -56,9 +57,9 @@ function Results() {
         <div className="ms-auto"><Segmented<string> label="Status" value={st} onChange={(v) => setSt(v as typeof st)} phase="sport" items={[{ v: 'all', l: tx('Any status', 'همه وضعیت‌ها') }, { v: 'verified', l: tx('Verified', 'تأییدشده') }, { v: 'imported', l: tx('Imported', 'دریافتی') }, { v: 'pending', l: tx('Pending', 'در انتظار') }]} /></div>
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi phase="sport" icon={<Target />} label={tx('Starts', 'شرکت‌ها')} value={<CountUp value={starts} />} hint={tx('Last 4 seasons', '۴ فصل اخیر')} />
+        <Kpi phase="sport" icon={<Target />} label={tx('Starts', 'استارت‌ها')} value={<CountUp value={starts} />} hint={tx('Last 4 seasons', '۴ فصل اخیر')} />
         <Kpi phase="sport" icon={<Medal />} label={tx('Podiums', 'سکوها')} value={<CountUp value={pods} />} hint={`${n(Math.round((pods / Math.max(1, starts)) * 100))}% ${tx('strike rate', 'نرخ موفقیت')}`} />
-        <Kpi phase="sport" icon={<Trophy />} label={tx('Wins in view', 'قهرمانی در نما')} value={<CountUp value={list.filter((r) => r.place === 1).length} />} />
+        <Kpi phase="sport" icon={<Trophy />} label={tx('Wins in view', 'مقام اول در نما')} value={<CountUp value={list.filter((r) => r.place === 1).length} />} />
         <Kpi phase="sport" icon={<BadgeCheck />} label={tx('Source-verified', 'تأییدشده از منبع')} value={<CountUp value={list.filter((r) => resultMeta(r).status === 'verified').length} />} hint={tx(`of ${n(list.length)} shown`, `از ${n(list.length)} نمایش‌داده‌شده`)} />
       </div>
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
@@ -321,20 +322,20 @@ function Sources() {
  * interface serves, shown above the demo-sample tooling with honest
  * provenance labels. */
 function LiveRacingStrip() {
-  const { tx, n, date } = useI18n();
+  const { tx, n, date, lang } = useI18n();
   const { data, done } = useLiveFetch('races', () => fetchRacingRaces(8, 0));
   if (!done || !data || !data.races.length) return null;
   return (
     <Card className="p-3">
-      <PanelHeader phase="sport" icon={<Database />} title={tx('Federation racing archive', 'آرشیو مسابقات فدراسیون')}
-        sub={tx(`Live from the asbdavani racing archive · ${n(data.total)} races on record`, `زنده از آرشیو مسابقات اسب‌دوانی · ${n(data.total)} مسابقه ثبت‌شده`)} />
+      <PanelHeader phase="sport" icon={<Database />} title={tx('Racing archive', 'آرشیو کورس‌ها')}
+        sub={tx(`Live from the Asbdavani racing archive · ${n(data.total)} races on record`, `زنده از آرشیو اسب‌دوانی · ${n(data.total)} کورس ثبت‌شده`)} />
       <div className="grid gap-1.5 sm:grid-cols-2">
         {data.races.map((r: LiveRaceRow) => (
           <div key={r.raceId} className="flex items-center gap-2.5 rounded-lg bg-surface-2/60 px-2.5 py-1.5">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gold-100 text-fg-gold-800"><Trophy className="h-4 w-4" /></span>
             <span className="min-w-0 flex-1 leading-tight">
-              <b className="block truncate text-[13px] font-semibold">{r.name ?? tx('Race', 'مسابقه')}{r.distanceM ? ` · ${n(r.distanceM)}m` : ''}</b>
-              <span className="block truncate text-[11px] text-fg-navy-500">{r.date ? date(r.date, 'short') : ''}{r.location ? ` · ${r.location}` : ''}{r.ageClass ? ` · ${r.ageClass}` : ''}{r.starters != null ? ` · ${n(r.starters)} ${tx('starters', 'شرکت‌کننده')}` : ''}</span>
+              <b className="block truncate text-[13px] font-semibold">{r.name ?? tx('Race', 'کورس')}{r.distanceM ? ` · ${n(r.distanceM)} ${tx('m', 'متر')}` : ''}</b>
+              <span className="block truncate text-[11px] text-fg-navy-500">{[r.date ? date(r.date, 'short') : '', r.location ? normalizeRaceLocation(r.location, lang) : '', racingBreedLabel(r.breed, lang), racingAgeClassLabel(r.ageClass, lang), racingStatusLabel(r.status, lang), r.starters != null ? `${n(r.starters)} ${tx('starters', 'استارت‌کننده')}` : ''].filter(Boolean).join(' · ')}</span>
             </span>
           </div>
         ))}
@@ -344,7 +345,7 @@ function LiveRacingStrip() {
 }
 
 function LiveCompetitionsStrip() {
-  const { tx, tr, n, date } = useI18n();
+  const { tx, tr, n, date, lang } = useI18n();
   const { data, done } = useLiveFetch('competitions', () => fetchCompetitions(8, 0));
   if (!done || !data || !data.rows.length) return null;
   return (
@@ -357,7 +358,7 @@ function LiveCompetitionsStrip() {
             <span className="stat-tile grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gold-100 text-center leading-none text-fg-gold-800"><span><span className="block text-[13px] font-bold">{c.date ? date(c.date).split(' ')[0] : '—'}</span><span className="block text-[9px] font-bold uppercase">{c.date ? date(c.date, 'month') : ''}</span></span></span>
             <span className="min-w-0 flex-1 leading-tight">
               <b className="block truncate text-[13px] font-semibold">{tr(c.name)}</b>
-              <span className="block truncate text-[11px] text-fg-navy-500">{c.venue}{c.discipline ? ` · ${c.discipline}` : ''}{c.tier ? ` · ${c.tier}` : ''}{c.resultCount != null ? ` · ${n(c.resultCount)} ${tx('results', 'نتیجه')}` : ''}</span>
+              <span className="block truncate text-[11px] text-fg-navy-500">{c.venue}{c.discipline ? ` · ${competitionDisciplineLabel(c.discipline, lang)}` : ''}{c.tier ? ` · ${competitionTierLabel(c.tier, lang)}` : ''}{c.resultCount != null ? ` · ${n(c.resultCount)} ${tx('results', 'نتیجه')}` : ''}</span>
             </span>
           </div>
         ))}

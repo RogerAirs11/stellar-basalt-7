@@ -800,6 +800,12 @@ export function createPlatformClient(options: PlatformClientOptions): PlatformCl
           if (params.season) query.season = params.season;
           if (params.location) query.location = params.location;
           if (params.weekId) query.week_id = params.weekId;
+          if (params.status) query.status = params.status;
+          if (params.blood) query.blood = params.blood;
+          if (params.breed) query.breed = params.breed;
+          if (params.ageClass) query.age_class = params.ageClass;
+          if (params.conditionType) query.condition_type = params.conditionType;
+          if (params.distanceM != null) query.distance_m = params.distanceM;
           if (params.limit != null) query.limit = params.limit;
           if (params.offset != null) query.offset = params.offset;
           const qs = queryString(query);

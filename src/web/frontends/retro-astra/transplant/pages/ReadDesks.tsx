@@ -63,7 +63,7 @@ export function RelationshipDesk() {
   </>;
 }
 
-const DISCIPLINES: Record<string, [string, string]> = { show_jumping: ['Show jumping', 'پرش با اسب'], dressage: ['Dressage', 'درساژ'], endurance: ['Endurance', 'استقامت'], racing: ['Racing', 'اسب‌دوانی'], eventing: ['Eventing', 'سه‌روزه'], showing: ['Showing', 'نمایش زیبایی'], other: ['Other', 'سایر'] };
+const DISCIPLINES: Record<string, [string, string]> = { show_jumping: ['Show jumping', 'پرش با اسب'], dressage: ['Dressage', 'درساژ'], endurance: ['Endurance', 'استقامت'], racing: ['Horse racing', 'اسب‌دوانی (کورس)'], eventing: ['Eventing', 'سه‌روزه (اونتینگ)'], halter: ['Beauty show (halter)', 'جشنواره زیبایی (هالتر)'], freestyle: ['Freestyle', 'نمایش آزاد'], showing: ['Beauty show (halter)', 'جشنواره زیبایی (هالتر)'], polo: ['Polo', 'چوگان'], other: ['Other', 'سایر'] };
 export function CompetitionDesk() {
   const { runtime } = useHorseDbAdapter(); const { language, n, date } = usePreferences(); const fa = language === 'fa'; const L = (en: string, native: string) => retroText(language, en, native);
   const scope = usePrincipalScope(runtime.user, runtime.permissions);

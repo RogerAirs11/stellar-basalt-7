@@ -411,10 +411,10 @@ export const RESULTS: Result[] = [
   { id: 'r2', horseId: 'persian-star', date: '2025-02-02', name: L('Tehran Equestrian Tour', 'تور سوارکاری تهران'), venue: L('Azadi Arena', 'میدان آزادی'), discipline: 'jumping', place: 3, rider: 'sara' },
   { id: 'r3', horseId: 'persian-star', date: '2024-11-20', name: L('Endurance Ride – 120 km', 'سواری استقامت – ۱۲۰ کیلومتر'), venue: L('Qom Desert Track', 'مسیر کویر قم'), discipline: 'endurance', place: 2, rider: 'kian' },
   { id: 'r4', horseId: 'persian-star', date: '2024-09-08', name: L('Alborz Cup Grand Prix', 'جام بزرگ البرز'), venue: L('Karaj Riding Club', 'باشگاه سوارکاری کرج'), discipline: 'jumping', place: 1, rider: 'sara' },
-  { id: 'r5', horseId: 'persian-star', date: '2024-05-17', name: L('Spring Dressage Classic', 'کلاسیک بهاره درساژ'), venue: L('Isfahan Hippodrome', 'هیپودروم اصفهان'), discipline: 'dressage', place: 3, rider: 'neda' },
+  { id: 'r5', horseId: 'persian-star', date: '2024-05-17', name: L('Spring Dressage Classic', 'کلاسیک بهاره درساژ'), venue: L('Isfahan Hippodrome', 'مجموعه سوارکاری اصفهان'), discipline: 'dressage', place: 3, rider: 'neda' },
   { id: 'r6', horseId: 'persian-star', date: '2023-10-12', name: L('Autumn Open Jumping', 'پرش آزاد پاییزه'), venue: L('Shiraz Equestrian Park', 'پارک سوارکاری شیراز'), discipline: 'jumping', place: 4, rider: 'sara' },
   { id: 'r7', horseId: 'ramin', date: '2025-03-01', name: L('Turkoman Heritage Cup', 'جام میراث ترکمن'), venue: L('Gorgan Plains', 'دشت گرگان'), discipline: 'endurance', place: 1, rider: 'armin' },
-  { id: 'r8', horseId: 'nika', date: '2025-02-20', name: L('Isfahan Dressage Festival', 'جشنواره درساژ اصفهان'), venue: L('Isfahan Hippodrome', 'هیپودروم اصفهان'), discipline: 'dressage', place: 1, rider: 'neda' },
+  { id: 'r8', horseId: 'nika', date: '2025-02-20', name: L('Isfahan Dressage Festival', 'جشنواره درساژ اصفهان'), venue: L('Isfahan Hippodrome', 'مجموعه سوارکاری اصفهان'), discipline: 'dressage', place: 1, rider: 'neda' },
   { id: 'r9', horseId: 'arash', date: '2025-03-15', name: L('National Show Jumping Championship', 'مسابقات قهرمانی ملی پرش با اسب'), venue: L('Tehran Equestrian Centre', 'مرکز سوارکاری تهران'), discipline: 'jumping', place: 2, rider: 'kian' },
   { id: 'r10', horseId: 'shabrang', date: '2025-01-18', name: L('Fars 80 km Endurance', 'استقامت ۸۰ کیلومتر فارس'), venue: L('Persepolis Trail', 'مسیر تخت‌جمشید'), discipline: 'endurance', place: 1, rider: 'mina' },
   { id: 'r11', horseId: 'simorgh', date: '2025-02-25', name: L('Tehran Dressage Open', 'درساژ آزاد تهران'), venue: L('Azadi Arena', 'میدان آزادی'), discipline: 'dressage', place: 1, rider: 'neda' },
@@ -454,7 +454,7 @@ export interface EventItem {
 export const EVENTS: EventItem[] = [
   { id: 'e1', date: '2025-05-09', name: L('Nowruz Grand Prix', 'گرندپری نوروز'), venue: L('Tehran Equestrian Centre', 'مرکز سوارکاری تهران'), discipline: 'jumping', photo: IMG.jumping2, entries: 124 },
   { id: 'e2', date: '2025-05-23', name: L('Persian Gulf Endurance 160', 'استقامت ۱۶۰ خلیج فارس'), venue: L('Bushehr Coastal Track', 'مسیر ساحلی بوشهر'), discipline: 'endurance', photo: IMG.jumping3, entries: 86 },
-  { id: 'e3', date: '2025-06-06', name: L('Golden Reins Dressage Gala', 'گالای درساژ عنان زرین'), venue: L('Isfahan Hippodrome', 'هیپودروم اصفهان'), discipline: 'dressage', photo: IMG.jumping4, entries: 58 },
+  { id: 'e3', date: '2025-06-06', name: L('Golden Reins Dressage Gala', 'گالای درساژ عنان زرین'), venue: L('Isfahan Hippodrome', 'مجموعه سوارکاری اصفهان'), discipline: 'dressage', photo: IMG.jumping4, entries: 58 },
 ];
 
 /* ---------- services ---------- */

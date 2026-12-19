@@ -14,6 +14,7 @@ import type {
 } from "../../contracts/platform";
 import { useI18n } from "../i18n";
 import { HorseRacingRecord } from "../../frontend-kit/RacingRecord";
+import { COMPETITION_DISCIPLINE_LABELS, COMPETITION_TIER_LABELS } from "../../frontend-kit/racingLabels";
 import type { HorseSection } from "../../frontend-kit/useHorseSection";
 import { localizedDigits } from "./presentationLocale";
 import { displaySeasonOrPartial } from "../../genetics/seasonDisplay";
@@ -34,21 +35,8 @@ function horseDisplayName(horse: { name_latin?: string | null; name_native?: str
   return horse.name_latin || horse.name_native || "";
 }
 
-const DISCIPLINE_LABEL: Record<string, [string, string]> = {
-  show_jumping: ["Show jumping", "پرش با مانع"],
-  dressage: ["Dressage", "درساژ"],
-  endurance: ["Endurance", "استقامت"],
-  racing: ["Racing", "کورس"],
-  eventing: ["Eventing", "سه‌روزه"],
-  halter: ["Halter show", "نمایش (هالتر)"],
-  freestyle: ["Freestyle", "نمایش آزاد"],
-};
-const TIER_LABEL: Record<string, [string, string]> = {
-  local: ["Local", "محلی"],
-  regional: ["Regional", "استانی"],
-  national: ["National", "کشوری"],
-  international: ["International", "بین‌المللی"],
-};
+const DISCIPLINE_LABEL: Record<string, readonly [string, string]> = COMPETITION_DISCIPLINE_LABELS;
+const TIER_LABEL: Record<string, readonly [string, string]> = COMPETITION_TIER_LABELS;
 const TEST_LABEL: Record<string, [string, string]> = {
   SCID: ["SCID (severe combined immunodeficiency)", "SCID (نقص ایمنی ترکیبی شدید)"],
   CA: ["Cerebellar abiotrophy", "آتروفی مخچه (CA)"],
