@@ -16,9 +16,12 @@ import {
   racingBreedLabel,
   racingConditionTypeLabel,
   racingSeasonLabel,
+  racingGoingLabel,
+  racingSexLabel,
   racingStatusLabel,
+  racingSurfaceLabel,
 } from "../../src/frontend-kit/racingLabels";
-import { formatFinishTime, isPendingResult, raceBadges, raceContext, racePrizeSummary } from "../../src/frontend-kit/racingPresentation";
+import { formatFinishTime, isPendingResult, raceBadges, raceContext, racePrizeSummary, runnerCareerSummary, runnerPedigreeSummary, runnerProfileMeta, safeExternalMediaUrl } from "../../src/frontend-kit/racingPresentation";
 
 describe("racingLabels & archive bug regressions", () => {
   it("formats finish times for BOTH scrape:asbdavani.app/YYYY-MM and asbdavani:YYYY-MM-DD", () => {
@@ -158,5 +161,50 @@ describe("racingLabels & archive bug regressions", () => {
     expect(retro).toContain("الأرسان الرئيسية");
     expect(retro).toContain("النسل المسجّل");
     expect(retroMsgs).not.toContain("لحصان كهر");
+  });
+
+  it("resolves racing labels natively in all 4 locales (en, fa, ar, fr)", () => {
+    expect(competitionDisciplineLabel("show_jumping", "ar")).toBe("قفز الحواجز");
+    expect(competitionDisciplineLabel("show_jumping", "fr")).toBe("Saut d’obstacles");
+    expect(racingBloodLabel("THOROUGHBRED", "ar")).toBe("ثوروبريد");
+    expect(racingBloodLabel("THOROUGHBRED", "fr")).toBe("Pur-sang");
+    expect(racingConditionTypeLabel("HANDICAP", "ar")).toBe("هانديكاب (تكافؤ)");
+    expect(racingConditionTypeLabel("MAIDEN", "fr")).toBe("Maiden");
+    expect(racingSeasonLabel("FALL", "ar")).toBe("الخريف");
+    expect(racingSeasonLabel("FALL", "fr")).toBe("Automne");
+    expect(racingStatusLabel("DONE", "ar")).toBe("نهائي");
+    expect(racingStatusLabel("DONE", "fr")).toBe("Définitif");
+    expect(racingSurfaceLabel("DIRT", "fa")).toBe("خاکی");
+    expect(racingGoingLabel("GOOD", "fr")).toBe("Bon");
+    expect(racingSexLabel("نریان", "en")).toBe("Stallion");
+    expect(racingSexLabel("STALLION", "ar")).toBe("فحل");
+    expect(racingSexLabel("FILLY", "fr")).toBe("Pouliche");
+    expect(normalizeRaceLocation("آق‌قلا", "ar")).toBe("آق قلا");
+    expect(normalizeRaceLocation("تهران", "fr")).toBe("Téhéran");
+    expect(formatPrizeToman(1000000, "fr")).toContain("tomans");
+  });
+
+  it("formats runner pedigree, career form, profile metadata, surface/going badges and validates replay URLs", () => {
+    expect(runnerPedigreeSummary({ sire_name: "ريو", dam_name: "آهو" })).toBe("ريو × آهو");
+    expect(runnerPedigreeSummary({ sire_name: null, dam_name: null })).toBeNull();
+    expect(runnerCareerSummary({ horse_starts: 12, horse_p1: 3, horse_p2: 2, horse_p3: 1 }, "en")).toBe("12: 3-2-1");
+    expect(runnerCareerSummary({ horse_starts: 0, horse_p1: 0, horse_p2: 0, horse_p3: 0 }, "en")).toBeNull();
+    expect(runnerProfileMeta({ horse_sex: "COLT", horse_birthdate: "2023-04-10" }, "en", "greg")).toBe("Colt · 2023");
+    expect(safeExternalMediaUrl("https://example.com/replay/1")).toBe("https://example.com/replay/1");
+    expect(safeExternalMediaUrl("javascript:alert(1)")).toBeNull();
+    expect(safeExternalMediaUrl("http://insecure.example.com/v.mp4")).toBeNull();
+    const badges = raceBadges({
+      location: "تهران",
+      season: "FALL",
+      week_date: "2026-12-05",
+      round_no: 2,
+      plan_name: null,
+      distance_m: 1400,
+      status: "DONE",
+      surface: "DIRT",
+      going: "FAST",
+      start_time: "14:30",
+    }, "en").map(b => b.label);
+    expect(badges).toEqual(["Finalized", "Dirt", "Fast", "14:30"]);
   });
 });

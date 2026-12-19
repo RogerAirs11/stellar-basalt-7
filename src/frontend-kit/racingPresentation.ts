@@ -10,12 +10,16 @@ import {
   racingBloodLabel,
   racingBreedLabel,
   racingConditionTypeLabel,
+  racingGoingLabel,
   racingSeasonLabel,
+  racingSexLabel,
   racingStatusLabel,
+  racingSurfaceLabel,
 } from "./racingLabels";
 
-export type RacingLocale = "en" | "fa";
+export type RacingLocale = "en" | "fa" | "ar" | "fr";
 export type RacingCalendar = "jalali" | "greg";
+
 export const raceDigits = (text: string | number, locale: RacingLocale) => formatSportDigits(text, locale);
 
 // D1 returns NUMERIC as a number; the PostgreSQL reader can return a decimal
@@ -26,6 +30,7 @@ export function raceNumber(value: unknown): number | null {
   const n = Number(value);
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
+
 export function raceInteger(value: unknown): number | null {
   const n = raceNumber(value);
   return n !== null && Number.isSafeInteger(n) && n > 0 ? n : null;
@@ -79,11 +84,14 @@ export function raceMeetingDate(value: string | null, locale: RacingLocale, cale
 }
 
 export type RaceContext = Pick<RacingResultRecord, "location" | "season" | "week_date" | "round_no" | "plan_name" | "distance_m"> &
-  Partial<Pick<RacingRaceRecord, "week_number" | "week_name" | "race_name" | "condition_name" | "status" | "age_class" | "blood" | "breed" | "condition_type" | "prize_name" | "prizes">> &
+  Partial<Pick<RacingRaceRecord, "week_number" | "week_name" | "race_name" | "condition_name" | "status" | "age_class" | "blood" | "breed" | "condition_type" | "prize_name" | "prizes" | "surface" | "going" | "start_time">> &
   { race_status?: string | null };
 
 export function raceContext(row: RaceContext, locale: RacingLocale, calendar?: RacingCalendar) {
-  const fa = locale === "fa";
+  const weekWord = locale === "fa" ? "هفته" : locale === "ar" ? "الأسبوع" : locale === "fr" ? "Semaine" : "Week";
+  const roundWord = locale === "fa" ? "دور" : locale === "ar" ? "الشوط" : locale === "fr" ? "Course" : "Round";
+  const maidenWord = locale === "fa" ? "مبتدی / نبرده" : locale === "ar" ? "ميدن (لم يفز)" : locale === "fr" ? "Maiden" : "Maiden";
+  const meterUnit = locale === "fa" ? "متر" : locale === "ar" ? "م" : "m";
   const label = (value?: string | null) => {
     const s = value?.trim() ?? "";
     return /[\p{L}]/u.test(s) && !/^[A-Z\d_]+$/.test(s) ? raceDigits(s, locale) : "";
@@ -94,19 +102,19 @@ export function raceContext(row: RaceContext, locale: RacingLocale, calendar?: R
   const round = raceInteger(row.round_no);
   const rawLocation = label(row.location) || label(fallback.location);
   const location = rawLocation ? normalizeRaceLocation(rawLocation, locale) : "";
-  const meeting = week === null ? label(row.week_name) : `${fa ? "هفته" : "Week"} ${raceDigits(week, locale)}`;
-  const roundLabel = round === null ? "" : `${fa ? "دور" : "Round"} ${raceDigits(round, locale)}`;
+  const meeting = week === null ? label(row.week_name) : `${weekWord} ${raceDigits(week, locale)}`;
+  const roundLabel = round === null ? "" : `${roundWord} ${raceDigits(round, locale)}`;
   const distance = raceInteger(row.distance_m);
   // Prefer the named class/conditions from the source, not an internal enum.
   const title = label(row.race_name);
   const plan = label(row.plan_name);
   const conditionFallback = racingConditionTypeLabel(row.condition_type, locale)
-    || (/^MAIDEN(?:_|$)/.test(row.condition_name ?? "") ? (fa ? "مبتدی / نبرده" : "Maiden") : "");
+    || (/^MAIDEN(?:_|$)/.test(row.condition_name ?? "") ? maidenWord : "");
   const className = [title, plan].filter((s, i, a) => s && a.indexOf(s) === i).join(" · ") || conditionFallback;
   return {
     meeting: [location, meeting, roundLabel, season].filter(Boolean).join(" · "),
     className,
-    distance: distance === null ? null : `${raceDigits(distance, locale)} ${fa ? "متر" : "m"}`,
+    distance: distance === null ? null : `${raceDigits(distance, locale)} ${meterUnit}`,
     date: raceMeetingDate(row.week_date, locale, calendar),
   };
 }
@@ -138,6 +146,13 @@ export function raceBadges(row: RaceContext, locale: RacingLocale): RaceBadge[] 
   if (age) badges.push({ key: "age", label: age });
   const condition = racingConditionTypeLabel(row.condition_type, locale);
   if (condition) badges.push({ key: "condition", label: condition });
+  const surface = racingSurfaceLabel(row.surface, locale);
+  if (surface) badges.push({ key: "surface", label: surface });
+  const going = racingGoingLabel(row.going, locale);
+  if (going) badges.push({ key: "going", label: going });
+  if (row.start_time && /^\d{1,2}:\d{2}/.test(row.start_time.trim())) {
+    badges.push({ key: "start_time", label: raceDigits(row.start_time.trim().slice(0, 5), locale) });
+  }
   return badges;
 }
 
@@ -147,7 +162,56 @@ export function racePrizeSummary(prizesJson: string | null | undefined, locale: 
   if (!entries.length) return null;
   const first = entries.find(e => e.rank === 1);
   if (!first) return null;
-  return locale === "fa"
-    ? `جایزه نفر اول: ${formatPrizeToman(first.amount, locale)}`
-    : `1st prize: ${formatPrizeToman(first.amount, locale)}`;
+  const formatted = formatPrizeToman(first.amount, locale);
+  if (locale === "fa") return `جایزه نفر اول: ${formatted}`;
+  if (locale === "ar") return `جائزة المركز الأول: ${formatted}`;
+  if (locale === "fr") return `1er prix : ${formatted}`;
+  return `1st prize: ${formatted}`;
+}
+
+/** Compact pedigree line from source-reported sire/dam names (never fabricated links). */
+export function runnerPedigreeSummary(row: Pick<RacingResultRecord, "sire_name" | "dam_name">): string | null {
+  const sire = row.sire_name?.trim() || "";
+  const dam = row.dam_name?.trim() || "";
+  if (!sire && !dam) return null;
+  if (sire && dam) return `${sire} × ${dam}`;
+  return sire || dam;
+}
+
+/** Compact runner sex + birth-year line (e.g. "Colt · 2023" / "کره نر · ۱۴۰۲"). */
+export function runnerProfileMeta(row: Pick<RacingResultRecord, "horse_sex" | "horse_birthdate">, locale: RacingLocale, calendar?: RacingCalendar): string | null {
+  const sex = racingSexLabel(row.horse_sex, locale);
+  const rawDate = row.horse_birthdate?.trim() ?? "";
+  let year: string | null = null;
+  const fullDate = /^\d{4}-\d{2}-\d{2}/.test(rawDate) ? raceMeetingDate(rawDate, locale, calendar) : null;
+  if (fullDate) {
+    year = fullDate.text.slice(0, 4);
+  } else if (/^(1[34]\d{2}|[12]\d{3})$/.test(rawDate)) {
+    year = raceDigits(rawDate, locale);
+  }
+  const parts = [sex, year].filter(Boolean);
+  return parts.length ? parts.join(" · ") : null;
+}
+
+/** Compact career form line from source snapshot (`starts: W-2nd-3rd`, e.g. `12: 3-2-1`). */
+export function runnerCareerSummary(row: Pick<RacingResultRecord, "horse_starts" | "horse_p1" | "horse_p2" | "horse_p3">, locale: RacingLocale): string | null {
+  const starts = raceNumber(row.horse_starts);
+  if (starts === null || starts <= 0) return null;
+  const p1 = raceNumber(row.horse_p1) ?? 0;
+  const p2 = raceNumber(row.horse_p2) ?? 0;
+  const p3 = raceNumber(row.horse_p3) ?? 0;
+  const stats = `${raceDigits(p1, locale)}-${raceDigits(p2, locale)}-${raceDigits(p3, locale)}`;
+  return `${raceDigits(starts, locale)}: ${stats}`;
+}
+
+/** Only allow explicit https:// replay URLs (never javascript:, data:, or plain http:). */
+export function safeExternalMediaUrl(url: string | null | undefined): string | null {
+  const raw = (url ?? "").trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "https:" ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
 }

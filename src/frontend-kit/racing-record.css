@@ -9,25 +9,49 @@
 .race-stats dt, .race-fields dt { font-size: 0.77rem; opacity: 0.8; }
 .race-stats dd { font-size: 1.3rem; font-weight: 750; font-variant-numeric: tabular-nums; }
 .race-stats dd, .race-fields dd, .race-group h3 { margin: 0; }
-.race-group { margin-block: 1.15rem; }
+.race-group { margin-block: 1.15rem; container-type: inline-size; }
 .race-group h3 { font-size: 0.96rem; font-weight: 750; margin-block-end: 0.45rem; }
 .race-group h3 small, .race-place { display: inline-block; background: color-mix(in srgb, currentColor 8%, transparent); border-radius: 0.5rem; padding: 0.18rem 0.55rem; font-size: 0.75rem; }
 .race-place[data-podium] { border: 1px solid currentColor; }
+.race-place[data-status="pending"] { background: color-mix(in srgb, #f59e0b 18%, transparent); }
+
+/* Mobile/narrow cards by default; aligned desktop table above 56rem */
+.race-table-wrap { display: none; overflow-x: auto; border: 1px solid color-mix(in srgb, currentColor 17%, transparent); border-radius: 0.75rem; }
 .race-items { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.55rem; }
 .race-item { container-type: inline-size; padding: 0.68rem 0.8rem; min-width: 0; overflow-wrap: anywhere; }
 .race-item-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0.4rem 0.85rem; }
 .race-heading { display: grid; gap: 0.18rem; min-width: 0; }
 .race-heading :is(b, a) { font-weight: 700; }
 .race-meta { display: flex; flex-wrap: wrap; gap: 0.25rem 0.7rem; font-size: 0.82rem; }
+.race-submeta { font-size: 0.75rem; opacity: 0.76; line-height: 1.4; }
+.race-runner-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
+.race-runner-title a { text-decoration: underline; font-weight: 700; }
+.race-inline-links { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; }
+.race-replay-inline { font-weight: 600; font-size: 0.76rem; }
 .race-class, .race-card-link { font-size: 0.84rem; }
 .race-card-link, .race-heading a { text-decoration: underline; }
 .race-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: 0.88rem; border-block-start: 1px solid color-mix(in srgb, currentColor 13%, transparent); padding-block-start: 0.5rem; margin-block-start: 0.55rem; }
 .race-fields > div { min-width: 0; }
 @container (min-width: 33rem) { .race-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @container (min-width: 58rem) { .race-fields { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+/* Desktop racecard table */
+.race-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+.race-table th { text-align: start; font-weight: 700; font-size: 0.74rem; opacity: 0.82; padding: 0.55rem 0.65rem; border-block-end: 1px solid color-mix(in srgb, currentColor 18%, transparent); background: color-mix(in srgb, currentColor 4%, transparent); white-space: nowrap; }
+.race-table td { padding: 0.55rem 0.65rem; border-block-end: 1px solid color-mix(in srgb, currentColor 10%, transparent); vertical-align: top; }
+.race-table tbody tr:last-child td { border-block-end: none; }
+.race-table tbody tr:hover { background: color-mix(in srgb, currentColor 3%, transparent); }
+.race-td-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.race-td-place { white-space: nowrap; }
+.race-td-main { min-width: 14rem; }
+
+@media (min-width: 64rem) {
+  .race-table-wrap { display: block; }
+  .race-items { display: none; }
+}
+
 .race-clock, .race-meta time { font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
 .race-retry { min-height: 2.75rem; border-radius: 0.5rem; border: 1px solid currentColor; padding-inline: 0.75rem; margin-block-start: 0.4rem; }
-
 .race-badges { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-block: 0.15rem; }
 .race-badge { display: inline-block; font-size: 0.72rem; padding: 0.1rem 0.5rem; border-radius: 999px; background: color-mix(in srgb, currentColor 8%, transparent); }
 .race-badge[data-tone="status-done"] { background: color-mix(in srgb, #10b981 18%, transparent); color: inherit; }
@@ -38,3 +62,9 @@
 .race-prizes h3 { margin: 0 0 0.4rem; font-size: 0.9rem; font-weight: 700; }
 .race-prize-list { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.35rem 0.75rem; font-size: 0.84rem; }
 .race-prize-list li { display: flex; justify-content: space-between; gap: 0.5rem; }
+
+/* Meeting/week grouping in RaceArchive */
+.race-meeting-group { border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 0.85rem; padding: 0.7rem; display: grid; gap: 0.55rem; }
+.race-meeting-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 0.75rem; padding-block-end: 0.4rem; border-block-end: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
+.race-meeting-head h2 { margin: 0; font-size: 0.95rem; font-weight: 750; }
+.race-meeting-meta { font-size: 0.76rem; opacity: 0.76; display: flex; flex-wrap: wrap; gap: 0.3rem 0.7rem; }

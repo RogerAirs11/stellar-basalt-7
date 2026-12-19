@@ -122,3 +122,26 @@
   - **Dressage (`درساژ`):** test name, raw points, percentage (`%`).
   - **Arabian Beauty Show / ECAHO (`جشنواره زیبایی`):** 5×20 scorecard (Type, Head & Neck, Body & Topline, Legs, Movement), individual judge columns, handler, `خالص ایرانی` vs. `خون وارداتی` classes, Champion/Reserve titles.
 - [ ] **Expand `racingLabels.ts` to 4 locales** (`en`, `fa`, `ar`, `fr`) directly so racing badges/filters translate natively in AR/FR without falling back through English.
+
+---
+
+## 5. Pass 4 — Full Execution of Code, Validator, UI & Schema Upgrades (Completed)
+
+- [x] **Fixed all `validate:frontends` errors (4 → 0):** exported `PedigreeWheel` from `src/frontend-kit/index.ts` and updated cross-module imports in EquiData Elite, Federation Classic, Modern Horse (`handover.ts`), and Retro Astra (`Pedigree.tsx`).
+- [x] **Fixed all `validate:platform` errors (2 → 0):** replaced raw `fetch("/api/health")` in `AdminStudioPage.tsx` with `platform.health()`; aligned `tools/validate-platform-contract.mjs` with the R151 owner directive (`microchip_no` opt-in in `PUBLIC_HORSE_FIELDS`, still forbidden in public presentation descriptors).
+- [x] **Fixed editorial seed typos in `scripts/t33-new-articles.mjs`:** `مادیان کاسپین با فالش` → `با کره‌اش`, `وخبوة` → `ومشية`, `قيادة العربات` → `الترويض`.
+- [x] **Upgraded `src/frontend-kit/racingLabels.ts` natively to 4 locales (`en`, `fa`, `ar`, `fr`):** disciplines, tiers, statuses, seasons, bloodlines, lineages, age classes, condition types, surfaces, going, runner sex, Iranian tracks, and Toman formatting.
+- [x] **Upgraded `RacingRecord.tsx`, `racing-record.css` & `racingPresentation.ts`:**
+  - Responsive **aligned desktop racecard table** (`>= 64rem`) + accessible mobile card layout.
+  - Exposed existing DB/API runner metadata (`sire_name × dam_name`, `horse_sex` + birth year, career form `horse_starts: p1-p2-p3`) plus optional `draw_gate`, `prize_earned`, and validated `https://` `media_url` replay links.
+  - Native 4-locale copy (`en`, `fa`, `ar`, `fr`).
+- [x] **Upgraded `RaceArchive.tsx`:** Meeting/week grouping (`Track → Season → Week → Round`), round sorting, Arabian lineage filter (`KHALES`/`YEK_SAR`/`DO_SAR`), class/condition filter, and `decided_count` status display.
+- [x] **Added additive migration `migrations/0130_racing_and_discipline_standards.sql`** (`surface`, `going`, `start_time`, `draw_gate`, `prize_earned`, `media_url`, `discipline_details_json`) and matching optional TypeScript interfaces in `src/contracts/platform.ts` (`JumpingResultDetails`, `EnduranceResultDetails`, `DressageResultDetails`, `HalterShowScorecard`).
+- [x] **Created safe dry-run audit & backfill generator `scripts/backfill-racing-metadata-and-audit.mjs`** and executed it against live `asb-ir` (inspected 200 recent racing rows → generated **126 dry-run `UPDATE` statements** in `docs/audits/racing-backfill-dryrun-2026-12.sql`; flagged **48/48 demo `competitions` rows** with concrete defects).
+- [x] **Verified all checks pass:** `vitest` (24/24), `tsc` (frontend-kit + main, 0 errors), `validate:language`, `validate:syntax`, `validate:frontends`, `validate:platform`, and `npm run build:donor`.
+
+### Remaining Operations Requiring Approved Production Window / External Data
+- Apply `migrations/0130_racing_and_discipline_standards.sql` to production DB under an approved maintenance window (then add those optional columns to `RACE_COLUMNS`/`RESULT_COLUMNS` in `src/api/modules/racing.ts`).
+- Review & execute `docs/audits/racing-backfill-dryrun-2026-12.sql` (plus extend offset beyond 200 rows if needed for full historical backfill).
+- Quarantine/replace the 48 flagged `demo` `competitions` rows with verified FEIRI data.
+- Audit the 8,355 name-matched links in Turso `horse_racing_stats` (direct Turso database JWT token needed — the API token in credentials returned 401 on the SQL pipeline endpoint).

@@ -1,8 +1,8 @@
 import { horseSexLabel, pick } from "../../../frontend-kit";
-import { PedigreeWheel } from "../../../frontend-kit/PedigreeWheel";
 import { useMemo, useState, type FormEvent } from "react";
 import {
   ArabianPairingPanel,
+  PedigreeWheel,
   useDomainResource,
   usePrincipalScope,
   buildPedigreeTreeLayout,

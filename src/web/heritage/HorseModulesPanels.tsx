@@ -35,8 +35,8 @@ function horseDisplayName(horse: { name_latin?: string | null; name_native?: str
   return horse.name_latin || horse.name_native || "";
 }
 
-const DISCIPLINE_LABEL: Record<string, readonly [string, string]> = COMPETITION_DISCIPLINE_LABELS;
-const TIER_LABEL: Record<string, readonly [string, string]> = COMPETITION_TIER_LABELS;
+const DISCIPLINE_LABEL: Record<string, readonly [string, string, ...string[]]> = COMPETITION_DISCIPLINE_LABELS;
+const TIER_LABEL: Record<string, readonly [string, string, ...string[]]> = COMPETITION_TIER_LABELS;
 const TEST_LABEL: Record<string, [string, string]> = {
   SCID: ["SCID (severe combined immunodeficiency)", "SCID (نقص ایمنی ترکیبی شدید)"],
   CA: ["Cerebellar abiotrophy", "آتروفی مخچه (CA)"],

@@ -1,18 +1,22 @@
 /**
- * Shared bilingual terminology for Iranian equestrian competitions and horse
- * racing, aligned with FEIRI (فدراسیون سوارکاری جمهوری اسلامی ایران) and
- * Iranian racing archive conventions (asbdavani.app / sheyhe.com).
+ * Shared 4-locale (en / fa / ar / fr) terminology for Iranian equestrian
+ * competitions and horse racing, aligned with FEIRI (فدراسیون سوارکاری
+ * جمهوری اسلامی ایران), Iranian racing archive conventions (asbdavani.app /
+ * sheyhe.com), FEI, ECAHO, Racing Post, and Equibase.
  *
  * Single source of truth for Heritage, Modern Horse, EquiData Elite,
  * Federation Classic, Retro Astra and shared racing record views.
  */
 
-export type SportLocale = "en" | "fa";
-type LabelPair = readonly [en: string, fa: string];
+export type SportLocale = "en" | "fa" | "ar" | "fr";
+type LabelQuad = readonly [en: string, fa: string, ar: string, fr: string];
 
-function pick(pair: LabelPair | undefined, locale: SportLocale): string | null {
-  if (!pair) return null;
-  return locale === "fa" ? pair[1] : pair[0];
+function pick(quad: LabelQuad | undefined, locale: SportLocale): string | null {
+  if (!quad) return null;
+  if (locale === "fa") return quad[1];
+  if (locale === "ar") return quad[2];
+  if (locale === "fr") return quad[3];
+  return quad[0];
 }
 
 function keyOf(value: string | null | undefined): string {
@@ -31,23 +35,24 @@ export function normalizePersianText(value: string | null | undefined): string {
 }
 
 export function formatSportDigits(value: string | number, locale: SportLocale): string {
-  return locale === "fa"
-    ? String(value).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]!)
-    : String(value);
+  if (locale === "fa") {
+    return String(value).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]!);
+  }
+  return String(value);
 }
 
-/** Standard FEIRI / Iranian equestrian discipline labels. */
-export const COMPETITION_DISCIPLINE_LABELS: Record<string, LabelPair> = {
-  show_jumping: ["Show jumping", "پرش با اسب"],
-  jumping: ["Show jumping", "پرش با اسب"],
-  dressage: ["Dressage", "درساژ"],
-  endurance: ["Endurance", "استقامت"],
-  racing: ["Horse racing", "اسب‌دوانی (کورس)"],
-  eventing: ["Eventing", "سه‌روزه (اونتینگ)"],
-  halter: ["Beauty show (halter)", "جشنواره زیبایی (هالتر)"],
-  showing: ["Beauty show (halter)", "جشنواره زیبایی (هالتر)"],
-  freestyle: ["Freestyle", "نمایش آزاد"],
-  polo: ["Polo", "چوگان"],
+/** Standard FEIRI / FEI / ECAHO equestrian discipline labels. */
+export const COMPETITION_DISCIPLINE_LABELS: Record<string, LabelQuad> = {
+  show_jumping: ["Show jumping", "پرش با اسب", "قفز الحواجز", "Saut d’obstacles"],
+  jumping: ["Show jumping", "پرش با اسب", "قفز الحواجز", "Saut d’obstacles"],
+  dressage: ["Dressage", "درساژ", "الترويض", "Dressage"],
+  endurance: ["Endurance", "استقامت", "القدرة والتحمّل", "Endurance"],
+  racing: ["Horse racing", "اسب‌دوانی (کورس)", "سباقات الخيل", "Courses hippiques"],
+  eventing: ["Eventing", "سه‌روزه (اونتینگ)", "المسابقة المتكاملة", "Concours complet"],
+  halter: ["Beauty show (halter)", "جشنواره زیبایی (هالتر)", "عروض جمال الخيل", "Concours de modèles et allures"],
+  showing: ["Beauty show (halter)", "جشنواره زیبایی (هالتر)", "عروض جمال الخيل", "Concours de modèles et allures"],
+  freestyle: ["Freestyle", "نمایش آزاد", "الأداء الحر", "Reprise libre"],
+  polo: ["Polo", "چوگان", "البولو", "Polo"],
 };
 
 export function competitionDisciplineLabel(value: string | null | undefined, locale: SportLocale): string {
@@ -57,11 +62,11 @@ export function competitionDisciplineLabel(value: string | null | undefined, loc
 }
 
 /** Standard event tier labels. */
-export const COMPETITION_TIER_LABELS: Record<string, LabelPair> = {
-  local: ["Local", "محلی"],
-  regional: ["Regional", "استانی"],
-  national: ["National", "کشوری"],
-  international: ["International", "بین‌المللی"],
+export const COMPETITION_TIER_LABELS: Record<string, LabelQuad> = {
+  local: ["Local", "محلی", "محلي", "Local"],
+  regional: ["Regional", "استانی", "إقليمي", "Régional"],
+  national: ["National", "کشوری", "وطني", "National"],
+  international: ["International", "بین‌المللی", "دولي", "International"],
 };
 
 export function competitionTierLabel(value: string | null | undefined, locale: SportLocale): string {
@@ -71,18 +76,18 @@ export function competitionTierLabel(value: string | null | undefined, locale: S
 }
 
 /** Racing status labels (asbdavani archive enums). */
-export const RACING_STATUS_LABELS: Record<string, LabelPair> = {
-  DONE: ["Finalized", "نهایی"],
-  FINAL: ["Finalized", "نهایی"],
-  FINISHED: ["Finalized", "نهایی"],
-  PUBLISHING: ["Publishing / pending results", "در حال انتشار / منتظر نتیجه"],
-  SCHEDULED: ["Scheduled", "برنامه‌ریزی‌شده"],
-  UPCOMING: ["Upcoming", "پیش رو"],
-  PENDING: ["Pending", "در انتظار تأیید"],
-  DRAFT: ["Draft", "پیش‌نویس"],
-  LIVE: ["In progress", "در حال برگزاری"],
-  CANCELLED: ["Cancelled", "لغوشده"],
-  CANCELED: ["Cancelled", "لغوشده"],
+export const RACING_STATUS_LABELS: Record<string, LabelQuad> = {
+  DONE: ["Finalized", "نهایی", "نهائي", "Définitif"],
+  FINAL: ["Finalized", "نهایی", "نهائي", "Définitif"],
+  FINISHED: ["Finalized", "نهایی", "نهائي", "Définitif"],
+  PUBLISHING: ["Publishing / pending results", "در حال انتشار / منتظر نتیجه", "قيد النشر / بانتظار النتيجة", "En cours de publication"],
+  SCHEDULED: ["Scheduled", "برنامه‌ریزی‌شده", "مجدول", "Programmé"],
+  UPCOMING: ["Upcoming", "پیش رو", "قادم", "À venir"],
+  PENDING: ["Pending", "در انتظار تأیید", "قيد الانتظار", "En attente"],
+  DRAFT: ["Draft", "پیش‌نویس", "مسودة", "Brouillon"],
+  LIVE: ["In progress", "در حال برگزاری", "جارٍ", "En cours"],
+  CANCELLED: ["Cancelled", "لغوشده", "ملغى", "Annulé"],
+  CANCELED: ["Cancelled", "لغوشده", "ملغى", "Annulé"],
 };
 
 export function racingStatusLabel(value: string | null | undefined, locale: SportLocale): string | null {
@@ -90,28 +95,28 @@ export function racingStatusLabel(value: string | null | undefined, locale: Spor
 }
 
 /** Racing seasons. */
-export const RACING_SEASON_LABELS: Record<string, LabelPair> = {
-  SPRING: ["Spring", "بهار"],
-  SUMMER: ["Summer", "تابستان"],
-  FALL: ["Autumn", "پاییز"],
-  AUTUMN: ["Autumn", "پاییز"],
-  WINTER: ["Winter", "زمستان"],
+export const RACING_SEASON_LABELS: Record<string, LabelQuad> = {
+  SPRING: ["Spring", "بهار", "الربيع", "Printemps"],
+  SUMMER: ["Summer", "تابستان", "الصيف", "Été"],
+  FALL: ["Autumn", "پاییز", "الخريف", "Automne"],
+  AUTUMN: ["Autumn", "پاییز", "الخريف", "Automne"],
+  WINTER: ["Winter", "زمستان", "الشتاء", "Hiver"],
 };
 
 export function racingSeasonLabel(value: string | null | undefined, locale: SportLocale): string | null {
   return pick(RACING_SEASON_LABELS[keyOf(value)], locale);
 }
 
-/** Racing bloodline group labels (note upstream typo THORUGHBREAD). */
-export const RACING_BLOOD_LABELS: Record<string, LabelPair> = {
-  ARAB: ["Arabian", "عرب"],
-  ARABIAN: ["Arabian", "عرب"],
-  TURKMEN: ["Turkoman", "ترکمن"],
-  TURKOMAN: ["Turkoman", "ترکمن"],
-  DOKHOON: ["Dokhoon (crossbred)", "دوخون"],
-  THOROUGHBRED: ["Thoroughbred", "تروبرد"],
-  THOROUGHBREAD: ["Thoroughbred", "تروبرد"],
-  THORUGHBREAD: ["Thoroughbred", "تروبرد"],
+/** Racing bloodline group labels (handles standard spelling + upstream typos). */
+export const RACING_BLOOD_LABELS: Record<string, LabelQuad> = {
+  ARAB: ["Arabian", "عرب", "عربي", "Arabe"],
+  ARABIAN: ["Arabian", "عرب", "عربي", "Arabe"],
+  TURKMEN: ["Turkoman", "ترکمن", "تركماني", "Turcoman"],
+  TURKOMAN: ["Turkoman", "ترکمن", "تركماني", "Turcoman"],
+  DOKHOON: ["Dokhoon (crossbred)", "دوخون", "دوخون (مهجّن)", "Dokhoon (croisé)"],
+  THOROUGHBRED: ["Thoroughbred", "تروبرد", "ثوروبريد", "Pur-sang"],
+  THOROUGHBREAD: ["Thoroughbred", "تروبرد", "ثوروبريد", "Pur-sang"],
+  THORUGHBREAD: ["Thoroughbred", "تروبرد", "ثوروبريد", "Pur-sang"],
 };
 
 export function racingBloodLabel(value: string | null | undefined, locale: SportLocale): string | null {
@@ -121,11 +126,11 @@ export function racingBloodLabel(value: string | null | undefined, locale: Sport
 }
 
 /** Arabian sub-breed / lineage categories used in Iranian racing. */
-export const RACING_BREED_LABELS: Record<string, LabelPair> = {
-  KHALES: ["Pure Iranian", "خالص ایرانی"],
-  PURE_IRANIAN: ["Pure Iranian", "خالص ایرانی"],
-  YEK_SAR: ["Half-imported (Yek-Sar)", "یک‌سر (خون وارداتی)"],
-  DO_SAR: ["Imported-line (Do-Sar)", "دوسر (خون وارداتی)"],
+export const RACING_BREED_LABELS: Record<string, LabelQuad> = {
+  KHALES: ["Pure Iranian", "خالص ایرانی", "إيراني أصيل (خالص)", "Pur iranien"],
+  PURE_IRANIAN: ["Pure Iranian", "خالص ایرانی", "إيراني أصيل (خالص)", "Pur iranien"],
+  YEK_SAR: ["Half-imported (Yek-Sar)", "یک‌سر (خون وارداتی)", "نصف مستورد (يك‌سر)", "Demi-importé (Yek-Sar)"],
+  DO_SAR: ["Imported-line (Do-Sar)", "دوسر (خون وارداتی)", "خط مستورد (دو‌سر)", "Lignée importée (Do-Sar)"],
 };
 
 export function racingBreedLabel(value: string | null | undefined, locale: SportLocale): string | null {
@@ -135,12 +140,12 @@ export function racingBreedLabel(value: string | null | undefined, locale: Sport
 }
 
 /** Age classes in Iranian horse racing. */
-export const RACING_AGE_CLASS_LABELS: Record<string, LabelPair> = {
-  ONLY_2YO: ["2-year-olds", "۲ ساله"],
-  ONLY_3YO: ["3-year-olds", "۳ ساله"],
-  ONLY_4YO: ["4-year-olds", "۴ ساله"],
-  FREE_UPPER_3YO: ["3 years & older", "۳ سال به بالا"],
-  FREE_UPPER_4YO: ["4 years & older", "۴ سال به بالا"],
+export const RACING_AGE_CLASS_LABELS: Record<string, LabelQuad> = {
+  ONLY_2YO: ["2-year-olds", "۲ ساله", "عمر سنتين", "2 ans"],
+  ONLY_3YO: ["3-year-olds", "۳ ساله", "عمر 3 سنوات", "3 ans"],
+  ONLY_4YO: ["4-year-olds", "۴ ساله", "عمر 4 سنوات", "4 ans"],
+  FREE_UPPER_3YO: ["3 years & older", "۳ سال به بالا", "3 سنوات فأكثر", "3 ans et plus"],
+  FREE_UPPER_4YO: ["4 years & older", "۴ سال به بالا", "4 سنوات فأكثر", "4 ans et plus"],
 };
 
 export function racingAgeClassLabel(value: string | null | undefined, locale: SportLocale): string | null {
@@ -149,18 +154,18 @@ export function racingAgeClassLabel(value: string | null | undefined, locale: Sp
   return pick(RACING_AGE_CLASS_LABELS[k], locale);
 }
 
-/** Race condition / class types (note upstream typo RESTRIKATED). */
-export const RACING_CONDITION_TYPE_LABELS: Record<string, LabelPair> = {
-  HANDICAP: ["Handicap", "هندیکپ (امتیازی)"],
-  RATED_CONDITION: ["Rated conditions", "ریتد کاندیشن"],
-  CONDITION_STAKES: ["Condition stakes", "کاندیشن استیک (شرطی ویژه)"],
-  MAIDEN: ["Maiden", "میدن / نبرده"],
-  SCORE_BASE_0: ["Maiden / novice (0 pts)", "مبتدی / نبرده (صفر امتیاز)"],
-  SCORE_BASE_0_6: ["Novice (0–6 pts)", "مبتدی (۰ تا ۶ امتیاز)"],
-  SCORE_BASE_0_RUNNER: ["Maiden runner", "نبرده / مبتدی"],
-  WINNER: ["Winners", "برنده"],
-  RESTRICTED: ["Restricted", "محدود (مشروط)"],
-  RESTRIKATED: ["Restricted", "محدود (مشروط)"],
+/** Race condition / class types (handles upstream typo RESTRIKATED). */
+export const RACING_CONDITION_TYPE_LABELS: Record<string, LabelQuad> = {
+  HANDICAP: ["Handicap", "هندیکپ (امتیازی)", "هانديكاب (تكافؤ)", "Handicap"],
+  RATED_CONDITION: ["Rated conditions", "ریتد کاندیشن", "شروط مصنّفة", "Conditions à valeur"],
+  CONDITION_STAKES: ["Condition stakes", "کاندیشن استیک (شرطی ویژه)", "شروط خاصة (ستيكس)", "Stakes à conditions"],
+  MAIDEN: ["Maiden", "میدن / نبرده", "ميدن (لم يفز)", "Maiden"],
+  SCORE_BASE_0: ["Maiden / novice (0 pts)", "مبتدی / نبرده (صفر امتیاز)", "مبتدئ (0 نقطة)", "Débutant (0 pt)"],
+  SCORE_BASE_0_6: ["Novice (0–6 pts)", "مبتدی (۰ تا ۶ امتیاز)", "مبتدئ (0–6 نقاط)", "Novice (0–6 pts)"],
+  SCORE_BASE_0_RUNNER: ["Maiden runner", "نبرده / مبتدی", "مبتدئ مشارك", "Maiden engagé"],
+  WINNER: ["Winners", "برنده", "الفائزون", "Gagnants"],
+  RESTRICTED: ["Restricted", "محدود (مشروط)", "مقيّد (بشروط)", "Restreint"],
+  RESTRIKATED: ["Restricted", "محدود (مشروط)", "مقيّد (بشروط)", "Restreint"],
 };
 
 export function racingConditionTypeLabel(value: string | null | undefined, locale: SportLocale): string | null {
@@ -169,25 +174,80 @@ export function racingConditionTypeLabel(value: string | null | undefined, local
   return pick(RACING_CONDITION_TYPE_LABELS[k], locale);
 }
 
+/** Track surface labels. */
+export const RACING_SURFACE_LABELS: Record<string, LabelQuad> = {
+  DIRT: ["Dirt", "خاکی", "ترابي", "Sable / terre"],
+  SAND: ["Sand", "ماسه", "رملي", "Sable"],
+  TURF: ["Turf", "چمن", "عشبي", "Gazon"],
+  GRASS: ["Turf", "چمن", "عشبي", "Gazon"],
+  ALL_WEATHER: ["All-weather", "مصنوعی / چهارفصل", "صناعي (كل الأجواء)", "PSF"],
+  SYNTHETIC: ["Synthetic", "مصنوعی", "صناعي", "Synthétique"],
+};
+
+export function racingSurfaceLabel(value: string | null | undefined, locale: SportLocale): string | null {
+  return pick(RACING_SURFACE_LABELS[keyOf(value)], locale);
+}
+
+/** Track going labels. */
+export const RACING_GOING_LABELS: Record<string, LabelQuad> = {
+  FAST: ["Fast", "سریع", "سريع", "Rapide"],
+  GOOD: ["Good", "مناسب / خوب", "جيد", "Bon"],
+  FIRM: ["Firm", "سفت", "صلب", "Ferme"],
+  SOFT: ["Soft", "نرم", "طري", "Souple"],
+  HEAVY: ["Heavy", "سنگین", "ثقيل", "Lourd"],
+  MUDDY: ["Muddy", "گِلی", "موحل", "Collant"],
+  SLOPPY: ["Sloppy", "مرطوب / لغزنده", "رطب", "Boueux"],
+  WET: ["Wet", "خیس", "مبتل", "Humide"],
+};
+
+export function racingGoingLabel(value: string | null | undefined, locale: SportLocale): string | null {
+  return pick(RACING_GOING_LABELS[keyOf(value)], locale);
+}
+
+/** Runner sex labels (handles EN enums & Persian source values). */
+const RACING_SEX_LABELS: Record<string, LabelQuad> = {
+  STALLION: ["Stallion", "نریان", "فحل", "Étalon"],
+  MARE: ["Mare", "مادیان", "فرس", "Jument"],
+  COLT: ["Colt", "کره نر", "مهر", "Poulain"],
+  FILLY: ["Filly", "کره ماده", "مهرة", "Pouliche"],
+  GELDING: ["Gelding", "اخته", "حصان مخصي", "Hongre"],
+  MALE: ["Male", "نر", "ذكر", "Mâle"],
+  FEMALE: ["Female", "ماده", "أنثى", "Femelle"],
+  "نریان": ["Stallion", "نریان", "فحل", "Étalon"],
+  "مادیان": ["Mare", "مادیان", "فرس", "Jument"],
+  "کره نر": ["Colt", "کره نر", "مهر", "Poulain"],
+  "کره ماده": ["Filly", "کره ماده", "مهرة", "Pouliche"],
+  "اخته": ["Gelding", "اخته", "حصان مخصي", "Hongre"],
+};
+
+export function racingSexLabel(value: string | null | undefined, locale: SportLocale): string | null {
+  const raw = normalizePersianText(value);
+  if (!raw) return null;
+  return pick(RACING_SEX_LABELS[raw.toUpperCase()] ?? RACING_SEX_LABELS[raw], locale);
+}
+
 /** Normalize well-known venue/location quirks from imported race names. */
 export function normalizeRaceLocation(value: string | null | undefined, locale: SportLocale): string {
   const normalized = normalizePersianText(value);
   if (!normalized) return "";
-  if (locale === "en") {
-    const map: Record<string, string> = {
-      "گنبدکاووس": "Gonbad-e Kavus",
-      "گنبد کاووس": "Gonbad-e Kavus",
-      "گنبد": "Gonbad-e Kavus",
-      "آق‌قلا": "Aq Qala",
-      "آق قلا": "Aq Qala",
-      "بندرترکمن": "Bandar Torkaman",
-      "بندر ترکمن": "Bandar Torkaman",
-      "یزد": "Yazd",
-      "تهران": "Tehran",
-    };
-    return map[normalized] ?? normalized;
+  if (locale === "fa") {
+    return normalized
+      .replace("گنبد کاووس", "گنبدکاووس")
+      .replace("بندر ترکمن", "بندرترکمن")
+      .replace("آق قلا", "آق‌قلا");
   }
-  return normalized.replace("گنبد کاووس", "گنبدکاووس").replace("بندر ترکمن", "بندرترکمن").replace("آق قلا", "آق‌قلا");
+  const map: Record<string, LabelQuad> = {
+    "گنبدکاووس": ["Gonbad-e Kavus", "گنبدکاووس", "كنبد كاووس", "Gonbad-e Kavus"],
+    "گنبد کاووس": ["Gonbad-e Kavus", "گنبدکاووس", "كنبد كاووس", "Gonbad-e Kavus"],
+    "گنبد": ["Gonbad-e Kavus", "گنبدکاووس", "كنبد كاووس", "Gonbad-e Kavus"],
+    "آق‌قلا": ["Aq Qala", "آق‌قلا", "آق قلا", "Aq Qala"],
+    "آق قلا": ["Aq Qala", "آق‌قلا", "آق قلا", "Aq Qala"],
+    "بندرترکمن": ["Bandar Torkaman", "بندرترکمن", "بندر تركمان", "Bandar Torkaman"],
+    "بندر ترکمن": ["Bandar Torkaman", "بندرترکمن", "بندر تركمان", "Bandar Torkaman"],
+    "یزد": ["Yazd", "یزد", "يزد", "Yazd"],
+    "تهران": ["Tehran", "تهران", "طهران", "Téhéran"],
+  };
+  return pick(map[normalized], locale) ?? normalized;
 }
 
 /**
@@ -212,12 +272,12 @@ export function parseWeekNameFallback(weekName: string | null | undefined): {
 }
 
 /** Known Iranian race tracks for filter dropdowns. */
-export const KNOWN_RACING_LOCATIONS: ReadonlyArray<{ value: string; en: string; fa: string }> = [
-  { value: "گنبدکاووس", en: "Gonbad-e Kavus", fa: "گنبدکاووس" },
-  { value: "آق‌ قلا", en: "Aq Qala", fa: "آق‌قلا" },
-  { value: "بندرترکمن", en: "Bandar Torkaman", fa: "بندرترکمن" },
-  { value: "یزد", en: "Yazd", fa: "یزد" },
-  { value: "تهران", en: "Tehran", fa: "تهران" },
+export const KNOWN_RACING_LOCATIONS: ReadonlyArray<{ value: string; en: string; fa: string; ar: string; fr: string }> = [
+  { value: "گنبدکاووس", en: "Gonbad-e Kavus", fa: "گنبدکاووس", ar: "كنبد كاووس", fr: "Gonbad-e Kavus" },
+  { value: "آق‌ قلا", en: "Aq Qala", fa: "آق‌قلا", ar: "آق قلا", fr: "Aq Qala" },
+  { value: "بندرترکمن", en: "Bandar Torkaman", fa: "بندرترکمن", ar: "بندر تركمان", fr: "Bandar Torkaman" },
+  { value: "یزد", en: "Yazd", fa: "یزد", ar: "يزد", fr: "Yazd" },
+  { value: "تهران", en: "Tehran", fa: "تهران", ar: "طهران", fr: "Téhéran" },
 ];
 
 export interface ParsedPrizeEntry {
@@ -244,6 +304,10 @@ export function parseRacePrizes(prizesJson: string | null | undefined): ParsedPr
 }
 
 export function formatPrizeToman(amount: number, locale: SportLocale): string {
-  const formatted = new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US").format(Math.round(amount));
-  return locale === "fa" ? `${formatted} تومان` : `${formatted} Tomans`;
+  const tag = locale === "fa" ? "fa-IR" : locale === "fr" ? "fr-FR" : "en-US";
+  const formatted = new Intl.NumberFormat(tag).format(Math.round(amount));
+  if (locale === "fa") return `${formatted} تومان`;
+  if (locale === "ar") return `${formatted} تومان`;
+  if (locale === "fr") return `${formatted} tomans`;
+  return `${formatted} Tomans`;
 }

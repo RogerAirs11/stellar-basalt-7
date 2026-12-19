@@ -287,7 +287,7 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
       const [dashRes, rbacRes, healthRes, postsMetaRes] = await Promise.allSettled([
         platform.admin.dashboard(),
         platform.admin.rbac?.bootstrap(),
-        fetch("/api/health").then((r) => (r.ok ? r.json() : null)),
+        platform.health(),
         platform.content.list({ limit: 1, offset: 0 }),
       ]);
       if (dashRes.status === "fulfilled") setStats(dashRes.value);

@@ -35,6 +35,7 @@ export * from "./registryVisualEncoding";
 export * from "./registryEncoding";
 
 export * from "./recordModules";
+export { PedigreeWheel, type PedigreeWheelMode } from "./PedigreeWheel";
 
 // R88 agent plan P20: canonical headless domain loaders + command hooks.
 export * from "./domain";

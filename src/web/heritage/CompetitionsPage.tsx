@@ -7,7 +7,7 @@ import { localizedDigits } from "./presentationLocale";
 import { COMPETITION_DISCIPLINE_LABELS, COMPETITION_TIER_LABELS } from "../../frontend-kit/racingLabels";
 import { COMPETITION_PAGE_SIZE, MAX_COMPETITION_OFFSET, competitionId, persianYearAt } from "./competitionPresentation";
 
-const DISCIPLINE_LABEL: Record<string, readonly [string, string]> = {
+const DISCIPLINE_LABEL: Record<string, readonly [string, string, ...string[]]> = {
   show_jumping: COMPETITION_DISCIPLINE_LABELS.show_jumping!,
   dressage: COMPETITION_DISCIPLINE_LABELS.dressage!,
   endurance: COMPETITION_DISCIPLINE_LABELS.endurance!,
@@ -70,7 +70,7 @@ export function HeritageCompetitionsPage({ navigate, platform, initialId, onSele
   const openerRef = useRef<HTMLButtonElement | null>(null);
   const shouldReveal = useRef(false);
   const currentYear = persianYearAt();
-  const label = (labels: Record<string, readonly [string, string]>, value: string) => {
+  const label = (labels: Record<string, readonly [string, string, ...string[]]>, value: string) => {
     const pair = labels[value];
     return pair ? L(pair[0], pair[1]) : value;
   };

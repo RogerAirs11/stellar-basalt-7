@@ -1,9 +1,9 @@
-import { PedigreeWheel } from "../../../frontend-kit/PedigreeWheel";
 import { ContextNavigation } from "./Navigation";
 import { EliteHorseClaimPanel, EliteHorseRequestsPage } from "./HorseRequests";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ArabianPairingPanel,
+  PedigreeWheel,
   useDomainResource,
   usePrincipalScope,
   horseDbRoutes,
