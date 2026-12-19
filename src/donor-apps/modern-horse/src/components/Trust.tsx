@@ -172,12 +172,12 @@ export function EvidenceCard({ horse }: { horse: Horse }) {
   const pct = e.photos.uploaded ? (e.photos.reviewed / e.photos.uploaded) * 100 : 0;
   const att = e.attestations;
   return (
-    <Card className="p-3">
-      <PanelHeader phase="registry" icon={<FileCheck2 />} title={tx('Evidence on file', 'مدارک موجود')} sub={tx('A public summary — counts only, nothing private', 'خلاصه عمومی — فقط شمارش، بدون اطلاعات خصوصی')} />
+    <Card tint="services" className="p-3">
+      <PanelHeader phase="services" icon={<FileCheck2 />} title={tx('Evidence on file', 'مدارک موجود')} sub={tx('A public summary — counts only, nothing private', 'خلاصه عمومی — فقط شمارش، بدون اطلاعات خصوصی')} />
       <div className="grid gap-3 md:grid-cols-3">
         <div>
           <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-fg-navy-500"><Camera className="h-3.5 w-3.5" />{tx('Public photographs', 'عکس‌های عمومی')}</div>
-          <div className="font-display text-xl font-semibold leading-none">{n(e.photos.uploaded)}<span className="ms-1.5 text-xs font-normal text-fg-navy-500">{tx('uploaded', 'بارگذاری‌شده')}</span></div>
+          <div className="flex items-baseline gap-1.5"><span className="inline-block rounded-md bg-surface-2 px-1.5 py-0.5 font-display text-lg font-semibold leading-none tabular-nums text-fg-navy-900">{n(e.photos.uploaded)}</span><span className="text-xs font-normal text-fg-navy-600">{tx('uploaded photos', 'عکس بارگذاری‌شده')}</span></div>
           <div className="mt-2"><Meter value={pct} color="bg-blue-500" /></div>
           <div className="mt-1 text-xs text-fg-navy-600"><b>{n(e.photos.reviewed)}</b> {tx('reviewed by the platform', 'بررسی‌شده توسط پلتفرم')}</div>
         </div>
@@ -188,7 +188,7 @@ export function EvidenceCard({ horse }: { horse: Horse }) {
         </div>
         <div>
           <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-fg-navy-500"><Globe className="h-3.5 w-3.5" />{tx('Genetic results', 'نتایج ژنتیکی')}</div>
-          <div className="font-display text-xl font-semibold leading-none">{n(e.genetics.decided)}<span className="ms-1.5 text-xs font-normal text-fg-navy-500">{tx(`of ${n(e.genetics.total)} publicly decided`, `از ${n(e.genetics.total)} منتشرشده`)}</span></div>
+          <div className="flex items-baseline gap-1.5"><span className="inline-block rounded-md bg-surface-2 px-1.5 py-0.5 font-display text-lg font-semibold leading-none tabular-nums text-fg-navy-900">{n(e.genetics.decided)}</span><span className="text-xs font-normal text-fg-navy-600">{tx(`of ${n(e.genetics.total)} publicly decided`, `مورد از ${n(e.genetics.total)} منتشرشده`)}</span></div>
           <p className="mt-1.5 text-[11px] leading-snug text-fg-navy-500">{tx('The rest are private by default.', 'بقیه به‌طور پیش‌فرض خصوصی هستند.')}</p>
         </div>
       </div>
@@ -224,7 +224,7 @@ export function ExactLookup() {
             <p className="mt-0.5 text-[11px] leading-snug text-fg-navy-500">{tx('Chip, passport, life, UELN or register number. Exact match only — Persian and Arabic digits are normalised.', 'میکروچیپ، پاسپورت، شماره شناسایی مادام‌العمر، UELN یا شماره ثبت. فقط تطبیق دقیق — ارقام فارسی و عربی یکسان‌سازی می‌شود.')}</p>
             <form onSubmit={(e) => { e.preventDefault(); run(); }} className="mt-2 flex gap-1.5">
               <input autoFocus dir="ltr" value={q} onChange={(e) => setQ(e.target.value)} className={cn(inputCls, 'font-mono')} placeholder="981020000123456" aria-label={tx('Identifier', 'شناسه')} />
-              <button className="rounded-xl bg-sky-600 px-3 text-sm font-semibold text-white hover:bg-sky-700">{tx('Look up', 'جستجو')}</button>
+              <button className="rounded-xl bg-sky-600 px-3 text-sm font-semibold text-white hover:bg-sky-700">{tx('Look up', 'جست‌وجو')}</button>
             </form>
             {res && (res.length ? (
               <ul className="mt-2 space-y-1">{res.map((h) => <li key={h.id}><a href={`#/horses/${h.id}`} className="flex items-center justify-between gap-2 rounded-lg bg-surface-2 px-2.5 py-1.5 text-xs transition hover:bg-line"><span className="font-bold">{tr(h.name)}</span><span className="font-mono text-fg-navy-500" dir="ltr">{h.regId} · {h.birth.slice(0, 4)}</span></a></li>)}</ul>

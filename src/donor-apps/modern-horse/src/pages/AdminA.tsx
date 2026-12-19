@@ -296,7 +296,7 @@ export function AdminUsers() {
           <tbody>{ROLES.map((r) => <tr key={r.key} className="border-t border-line"><td className="py-1.5 pe-2"><span className="flex items-center gap-2 font-semibold"><span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', r.dot)} />{tr(r.title)}</span></td>{caps.map(([c]) => <td key={c} className="text-center">{r.caps.includes(c) ? <Check className="mx-auto h-4 w-4 text-fg-emerald-600" strokeWidth={3} /> : <span className="text-od-navy-200">–</span>}</td>)}<td className="py-1.5 text-[11px] text-fg-navy-500">{tr(r.access)}</td></tr>)}</tbody></table></div>
       </Card>
       <div className="panel flex flex-wrap items-center gap-2 p-2">
-        <div className="relative min-w-[170px] flex-1"><Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-400" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('Search users…', 'جستجوی کاربران…')} className={cn(inputCls, 'ps-9')} /></div>
+        <div className="relative min-w-[170px] flex-1"><Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-400" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('Search users…', 'جست‌وجوی کاربران…')} className={cn(inputCls, 'ps-9')} /></div>
         <Select label="Role" value={role} onChange={setRole} className="w-56" options={[{ v: 'all', l: tx('All roles', 'همه نقش‌ها') }, ...ROLES.map((r) => ({ v: r.key, l: tr(r.title) }))]} />
         {can('admin') && <button className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-violet-700"><Plus className="h-4 w-4" />{tx('Invite user', 'دعوت کاربر')}</button>}
       </div>

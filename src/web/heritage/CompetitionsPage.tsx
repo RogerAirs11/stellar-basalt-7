@@ -245,7 +245,7 @@ export function HeritageCompetitionsPage({ navigate, platform, initialId, onSele
             <div className="h-mod-event-date"><b>{localizedDigits(String(event.event_date).slice(8, 10), locale)}</b><small>{localizedDigits(String(event.event_date).slice(0, 7), locale)}</small></div>
             {event.image_url && <img className="h-mod-event-photo" src={event.image_url} alt="" loading="lazy" referrerPolicy="no-referrer"/>}
             <div className="h-mod-event-body">
-              <strong dir="auto">{locale==='en'&&event.name_latin?event.name_latin:event.name_native}</strong><small>{source(event.provenance)}</small>
+              <strong dir="auto">{locale==='en'&&event.name_latin?event.name_latin:event.name_native}</strong> <small>{source(event.provenance)}</small>
               <span className="h-mod-event-tags">
                 <span className="h-mod-discipline" data-discipline={event.discipline}>{label(DISCIPLINE_LABEL, event.discipline)}</span>
                 <span className="h-mod-tier" data-tier={event.tier}>{label(TIER_LABEL, event.tier)}</span>

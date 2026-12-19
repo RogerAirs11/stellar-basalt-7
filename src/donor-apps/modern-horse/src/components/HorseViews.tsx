@@ -65,7 +65,7 @@ export function HorseTable({ rows, sort, dir, onSort, via, selId, onPick }: Tabl
                     </span>
                   </a>
                 </td>
-                <td className="hidden px-2 text-fg-navy-600 @xs:table-cell"><span className="block max-w-[150px] truncate" title={tr(h.owner)}>{tr(h.owner)}</span></td>
+                <td className="hidden px-2 text-fg-navy-600 @xs:table-cell"><span className="block max-w-[105px] truncate sm:max-w-[180px]" title={tr(h.owner)}>{tr(h.owner)}</span></td>
                 <td className="whitespace-nowrap px-2"><span className="flex items-center gap-1.5"><SexDot sex={shownSex(h)} />{n(ageText(h))}</span></td>
                 <td className="hidden whitespace-nowrap px-2 text-fg-navy-700 @xl:table-cell">{tr(h.breed)}</td>
                 <td className="hidden whitespace-nowrap px-2 @2xl:table-cell"><span className="flex items-center gap-1.5 text-fg-navy-700"><span className="h-3 w-3 rounded-full ring-1 ring-black/10" style={{ background: coatSwatch(h) }} />{tr(coatLabel(h))}</span></td>
@@ -143,7 +143,7 @@ export function HorsePreviewPane({ horse }: { horse: Horse }) {
   const shown = tier === 0 ? facts : tier === 1 ? facts.slice(0, 2) : [];
   return (
     <div ref={ref} key={horse.id} className="flex h-full min-h-0 animate-enter flex-col gap-2">
-      <div className="panel relative shrink-0 overflow-hidden p-2.5">
+      <div className="panel relative shrink-0 overflow-hidden p-2.5" data-tint="registry">
         <span className={cn('absolute inset-y-0 start-0 w-[3px]', (shownSex(horse)?SEXBAR[horse.gender]:'bg-slate-300'))} />
         <div className="flex items-start gap-2.5 ps-1">
           <Img src={px(horse.photo, 120, 120)} alt={tr(horse.name)} pos={horse.pos} className="h-12 w-12 shrink-0 rounded-lg" />
@@ -175,7 +175,7 @@ export function HorsePreviewPane({ horse }: { horse: Horse }) {
         </div>
       </div>
 
-      <div className="panel flex min-h-[150px] flex-1 flex-col p-2.5">
+      <div className="panel flex min-h-[150px] flex-1 flex-col p-2.5" data-tint="breeding">
         <PanelHeader phase="registry" icon={<Link2 />} title={tx('Pedigree', 'شجره‌نامه')} action={
           <span className="flex items-center gap-2">
             <Segmented<'h' | 'v'> label={tx('Layout', 'چیدمان')} value={orient} onChange={setO} phase="registry" iconOnly items={[{ v: 'h', l: tx('Horizontal', 'افقی'), icon: <Workflow /> }, { v: 'v', l: tx('Vertical', 'عمودی'), icon: <GitBranch /> }]} />

@@ -30,7 +30,7 @@ export function People({ tab, query }: { tab: 'riders' | 'breeders' | 'orgs'; qu
     <Page
       phase="people"
       fill
-      title={tab === 'riders' ? tx('People of the registry', 'افراد ثبت') : tab === 'breeders' ? tx('Breeders & studs', 'پرورش‌دهندگان و اصطبل‌ها') : tx('Professional directory', 'مرجع حرفه‌ای‌ها')}
+      title={tab === 'riders' ? tx('People of the registry', 'افراد ثبت') : tab === 'breeders' ? tx('Breeders & studs', 'پرورش‌دهندگان و مزارع و مراکز پرورش') : tx('Professional directory', 'مرجع حرفه‌ای‌ها')}
       subtitle={tab === 'orgs'
         ? tx('Consent-gated professionals with verifiable credentials — the same directory the core interface serves.', 'حرفه‌ای‌های دارای رضایت با مدارک قابل راستی‌آزمایی — همان مرجعی که رابط اصلی ارائه می‌دهد.')
         : tx('People of the national registry with their real roles and linked horses.', 'افراد ثبت ملی با نقش‌های واقعی و اسب‌های مرتبط.')}
@@ -54,7 +54,7 @@ function Bar({ q, setQ, children, count, total, placeholder }: { q: string; setQ
     <div className="panel mb-2.5 flex shrink-0 flex-wrap items-center gap-2 p-2">
       <div className="relative min-w-[170px] flex-1">
         <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-400" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder ?? tx('Search by name…', 'جستجوی نام…')} className={cn(inputCls, 'ps-9')} />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder ?? tx('Search by name…', 'جست‌وجوی نام…')} className={cn(inputCls, 'ps-9')} />
         {q && <button onClick={() => setQ('')} className="absolute end-2 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-navy-400 hover:bg-surface-2" aria-label="Clear"><X className="h-3.5 w-3.5" /></button>}
       </div>
       {children}
@@ -117,7 +117,7 @@ function LivePeople({ mode, sel }: { mode: 'all' | 'breeders'; sel: string | nul
 
   return (
     <div className="flex min-h-0 flex-col lg:flex-1">
-      <Bar q={q} setQ={setQ} count={rows.length} total={countLabel} placeholder={tx('Search the people registry…', 'جستجوی ثبت افراد…')}>
+      <Bar q={q} setQ={setQ} count={rows.length} total={countLabel} placeholder={tx('Search the people registry…', 'جست‌وجوی ثبت افراد…')}>
         {mode === 'breeders' && <span className="text-xs font-semibold">{tx('Breeders only', 'فقط پرورش‌دهندگان')}</span>}
       </Bar>
       <div className="min-h-0 lg:flex-1">
@@ -138,7 +138,7 @@ function LivePeople({ mode, sel }: { mode: 'all' | 'breeders'; sel: string | nul
                 ))}
               </ul>
               {failed && !loading && <p role="alert">{tx("Directory unavailable.","فهرست در دسترس نیست.")} <button onClick={()=>next===null?retry(n=>n+1):void loadMore()}>{tx("Try again","تلاش دوباره")}</button></p>}
-              {!failed && !loading && !rows.length && <p className="p-6 text-center text-[13px] text-fg-navy-500">{tx('No people match this search in the registry.', 'در ثبت، فردی با این جستجو یافت نشد.')}</p>}
+              {!failed && !loading && !rows.length && <p className="p-6 text-center text-[13px] text-fg-navy-500">{tx('No people match this search in the registry.', 'در ثبت، فردی با این جست‌وجو یافت نشد.')}</p>}
               {loading && <p className="p-6 text-center text-[13px] text-fg-navy-500">…</p>}
               {next!==null && !failed && !loading && <button onClick={loadMore} className="mt-2 w-full rounded-xl border border-line bg-surface py-2 text-[13px] font-semibold text-fg-indigo-700 transition hover:bg-indigo-50">{tx('Show more', 'نمایش بیشتر')}</button>}
             </>
@@ -242,7 +242,7 @@ function LiveDirectory({ sel }: { sel: string | null }) {
 
   return (
     <div className="flex min-h-0 flex-col lg:flex-1">
-      <Bar q={q} setQ={setQ} count={rows.length} total={tx('listed professionals', 'حرفه‌ای فهرست‌شده')} placeholder={tx('Search professionals…', 'جستجوی حرفه‌ای‌ها…')}>
+      <Bar q={q} setQ={setQ} count={rows.length} total={tx('listed professionals', 'حرفه‌ای فهرست‌شده')} placeholder={tx('Search professionals…', 'جست‌وجوی حرفه‌ای‌ها…')}>
         <Select label="Category" value={cat} onChange={setCat} className="w-48" options={[{ v: 'all', l: tx('All categories', 'همه دسته‌ها') }, ...CATEGORIES.map((c) => ({ v: c[0], l: tx(c[1], c[2]) }))]} />
       </Bar>
       <div className="min-h-0 lg:flex-1">

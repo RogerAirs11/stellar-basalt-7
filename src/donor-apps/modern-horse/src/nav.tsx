@@ -7,7 +7,7 @@ import type { PhaseKey } from './theme';
 import type { Cap } from './role';
 
 export type GroupKey = Exclude<PhaseKey, 'home'>;
-export interface NavLeaf { to: string; label: string; icon: ReactNode; need?: Cap }
+export interface NavLeaf { to: string; label: string; icon: ReactNode; need?: Cap; phase?: PhaseKey }
 export interface NavGroup { key: GroupKey; tag: string; label: string; icon: ReactNode; to: string; leaves: NavLeaf[] }
 type Tx = (en: string, fa: string) => string;
 const ic = (C: LucideIcon) => <C className="h-4 w-4" />;
@@ -20,7 +20,7 @@ export function getNav(tx: Tx): NavGroup[] {
         { to: '/horses', label: tx('Explore horses', 'کاوش اسب‌ها'), icon: ic(Search) },
         { to: '/horses/register', label: tx('Register a horse', 'ثبت اسب جدید'), icon: ic(ClipboardPlus) },
         { to:'/horses/coverage',label:tx('Registry coverage','پوشش سامانه'),icon:ic(FileCheck2) },
-        { to: '/horses/advanced', label: tx('National search', 'جستجوی سراسری'), icon: ic(Search) },
+        { to: '/horses/advanced', label: tx('National search', 'جست‌وجوی سراسری'), icon: ic(Search) },
       ],
     },
     {
@@ -81,14 +81,15 @@ export function getNav(tx: Tx): NavGroup[] {
 
 export function horseTabs(id: string, tx: Tx): NavLeaf[] {
   return [
-    { to: `/horses/${id}`, label: tx('Overview', 'نمای کلی'), icon: ic(LayoutDashboard) },
-    { to: `/horses/${id}/pedigree`, label: tx('Pedigree', 'شجره‌نامه'), icon: ic(GitBranch) },
-    { to: `/horses/${id}/offspring`, label: tx('Offspring', 'نتاج'), icon: ic(Baby) },
-    { to: `/horses/${id}/health`, label: tx('Health', 'سلامت'), icon: ic(Stethoscope) },
-    { to: `/horses/${id}/genetics`, label: tx('Genetics', 'ژنتیک'), icon: ic(Dna) },
-    { to: `/horses/${id}/competitions`, label: tx('Competitions', 'مسابقات'), icon: ic(Trophy) },
-    { to: `/horses/${id}/documents`, label: tx('Documents', 'مدارک'), icon: ic(FileText) },
-    { to: `/horses/${id}/history`, label: tx('Trust', 'اعتبار'), icon: ic(Clock) },
+    { to: `/horses/${id}`, label: tx('Overview', 'نمای کلی'), icon: ic(LayoutDashboard), phase: 'registry' },
+    { to: `/horses/${id}/pedigree`, label: tx('Pedigree', 'شجره‌نامه'), icon: ic(GitBranch), phase: 'breeding' },
+    { to: `/horses/${id}/offspring`, label: tx('Offspring', 'کره‌ها'), icon: ic(Baby), phase: 'breeding' },
+    { to: `/horses/${id}/health`, label: tx('Health', 'سلامت'), icon: ic(Stethoscope), phase: 'services' },
+    { to: `/horses/${id}/genetics`, label: tx('Genetics', 'ژنتیک'), icon: ic(Dna), phase: 'breeding' },
+    ...(/^[1-9]\d*$/.test(id) ? [{ to: `/horses/${id}/racing`, label: tx('Racing', 'کورس'), icon: ic(Trophy), phase: 'sport' as const }] : []),
+    { to: `/horses/${id}/competitions`, label: tx('Equestrian events', 'مسابقات سوارکاری'), icon: ic(Trophy), phase: 'sport' },
+    { to: `/horses/${id}/documents`, label: tx('Documents', 'مدارک'), icon: ic(FileText), phase: 'people' },
+    { to: `/horses/${id}/history`, label: tx('Trust', 'اعتبار'), icon: ic(Clock), phase: 'home' },
   ];
 }
 

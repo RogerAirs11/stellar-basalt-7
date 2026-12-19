@@ -32,6 +32,7 @@ export function HorseCard({ horse, index = 0, via }: { horse: Horse; index?: num
   return (
     <a
       href={`#/horses/${horse.id}`}
+      data-tint="registry"
       className="panel group flex flex-col overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md"
       style={{ animation: `enter .45s cubic-bezier(.22,1,.36,1) ${Math.min(index, 10) * 40}ms both` }}
     >

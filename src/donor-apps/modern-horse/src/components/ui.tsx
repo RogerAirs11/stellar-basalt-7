@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { AlertTriangle, Check, ChevronDown, Dna, FileSearch, FileUp, Lock, PenLine, ShieldCheck, UsersRound, Globe } from 'lucide-react';
 import { TRUST_L, TRUST_ORDER, type TrustLevel } from '../records';
 import { useCountUp, useInView } from '../lib';
@@ -175,29 +175,36 @@ export function Avatar({ src, name, size = 48, className }: { src?: string; name
   );
 }
 
-export function Img({ src, alt, className, pos }: { src: string; alt: string; className?: string; pos?: string }) {
+export function Img({ src, alt, className, pos, eager }: { src: string; alt: string; className?: string; pos?: string; eager?: boolean }) {
+  const imgRef = useRef<HTMLImageElement>(null);
   const [loaded, setLoaded] = useState(false);
-  useEffect(() => setLoaded(false), [src]);
+  useEffect(() => {
+    const el = imgRef.current;
+    setLoaded(Boolean(el && el.complete && el.naturalWidth > 0));
+  }, [src]);
   const {tx}=useI18n();
   if(src==='/f/modern-horse/img/0.jpg')return <div data-photo-placeholder role="img" aria-label={tx('No photo in this view','در این نما عکسی ارائه نشده است')} className={cn('grid place-items-center bg-gradient-to-br from-navy-100 to-navy-50 text-fg-navy-500',className)}>
     <svg aria-hidden="true" viewBox="0 0 48 48" width="45%" height="45%" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><rect x="7" y="9" width="34" height="30" rx="5"/><circle cx="18" cy="19" r="4"/><path d="m8 34 10-8 6 5 9-12 8 10"/></svg></div>;
   return (
     <div className={cn('relative overflow-hidden bg-gradient-to-br from-navy-100 to-navy-50', className)}>
       <img
+        ref={imgRef}
         src={src}
         alt={alt}
-        loading="lazy"
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
         onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
         style={{ objectPosition: pos }}
-        className={cn('h-full w-full object-cover transition-all duration-700', loaded ? 'scale-100 opacity-100' : 'scale-105 opacity-0')}
+        className={cn('h-full w-full object-cover transition-all duration-500', loaded ? 'scale-100 opacity-100' : 'scale-[1.03] opacity-0')}
       />
     </div>
   );
 }
 
 /* ---------- Surfaces ---------- */
-export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('panel', className)}>{children}</div>;
+export function Card({ children, className, tint }: { children: ReactNode; className?: string; tint?: PhaseKey }) {
+  return <div className={cn('panel', className)} data-tint={tint}>{children}</div>;
 }
 
 export function PanelHeader({ icon, title, action, phase = 'home', sub }: { icon: ReactNode; title: ReactNode; action?: ReactNode; phase?: PhaseKey; sub?: ReactNode }) {
@@ -215,9 +222,9 @@ export function PanelHeader({ icon, title, action, phase = 'home', sub }: { icon
   );
 }
 
-export function Kpi({ icon, label, value, hint, phase = 'home', className }: { icon: ReactNode; label: string; value: ReactNode; hint?: ReactNode; phase?: PhaseKey; className?: string }) {
+export function Kpi({ icon, label, value, hint, phase = 'home', tint, className }: { icon: ReactNode; label: string; value: ReactNode; hint?: ReactNode; phase?: PhaseKey; tint?: PhaseKey; className?: string }) {
   return (
-    <div className={cn('panel flex items-center gap-2.5 p-2.5', className)}>
+    <div className={cn('panel flex items-center gap-2.5 p-2.5', className)} data-tint={tint ?? phase}>
       <span data-ico="" className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-lg [&>svg]:h-[18px] [&>svg]:w-[18px]', PHASE[phase].soft, PHASE[phase].text)}>{icon}</span>
       <div className="min-w-0">
         <div className="kpi-label truncate text-[11px] font-semibold uppercase tracking-wider text-fg-navy-500">{label}</div>

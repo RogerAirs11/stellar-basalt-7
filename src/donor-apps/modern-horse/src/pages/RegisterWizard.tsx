@@ -79,7 +79,7 @@ function ParentLookup({ label, sex, id, mode, no, nm, onId, onMode, onNo, onNm, 
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <span className="whitespace-nowrap text-[13px] font-bold">{label}</span>
         <button type="button" onClick={() => { onMode(mode === 'registry' ? 'manual' : 'registry'); setRes(null); setQ(''); }} className="whitespace-nowrap text-[11px] font-semibold text-fg-sky-700 hover:underline" title={tx('Not in the registry? Enter its number as a source assertion', 'در ثبت نیست؟ شماره آن را به‌عنوان ادعای منبع وارد کنید')}>
-          {mode === 'registry' ? tx('Enter a number instead', 'وارد کردن شماره') : tx('Search the registry', 'جستجو در ثبت ملی')}
+          {mode === 'registry' ? tx('Enter a number instead', 'وارد کردن شماره') : tx('Search the registry', 'جست‌وجو در ثبت ملی')}
         </button>
       </div>
 
@@ -283,7 +283,7 @@ export function RegisterWizard() {
               <Field label={tx('Current name (English)', 'نام فعلی (انگلیسی)')} hint={tx('Try “Persian Star” — the duplicate check reacts at once', 'عبارت «Persian Star» را امتحان کنید — بررسی تکراری فوراً واکنش نشان می‌دهد')}><input className={inputCls} value={d.name} onChange={(e) => set('name', e.target.value)} placeholder="e.g. Shahbaz" /></Field>
               <Field label={tx('Current name (Farsi)', 'نام فعلی (فارسی)')}><input className={inputCls} dir="rtl" value={d.nameFa} onChange={(e) => set('nameFa', e.target.value)} placeholder="مثلاً شهباز" /></Field>
               <div className="sm:col-span-2"><FieldErr k="name" /></div>
-              <Field label={tx('Name at birth / previous names', 'نام هنگام تولد / نام‌های قبلی')} hint={tx('Comma separated — all are searchable', 'با ویرگول جدا کنید — همه قابل جستجو هستند')}><input className={inputCls} value={d.prev} onChange={(e) => set('prev', e.target.value)} /></Field>
+              <Field label={tx('Name at birth / previous names', 'نام هنگام تولد / نام‌های قبلی')} hint={tx('Comma separated — all are searchable', 'با ویرگول جدا کنید — همه قابل جست‌وجو هستند')}><input className={inputCls} value={d.prev} onChange={(e) => set('prev', e.target.value)} /></Field>
               <Field label={tx('Sex', 'جنس')}><Select label="sex" value={d.sex} onChange={(v) => set('sex', v)} options={(Object.keys(GENDER_L) as Gender[]).map((g) => ({ v: g, l: tr(GENDER_L[g]) }))} /></Field>
               <Field label={tx('Breed', 'نژاد')}><Select label="breed" value={d.breed} onChange={(v) => set('breed', v)} options={BREEDS.map((b) => ({ v: b.en, l: tr(b) }))} /></Field>
               <Field label={tx('Sub-breed / line', 'زیرنژاد / خط')}><input className={inputCls} value={d.subBreed} onChange={(e) => set('subBreed', e.target.value)} /></Field>

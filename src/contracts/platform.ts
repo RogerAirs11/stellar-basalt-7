@@ -492,6 +492,7 @@ export interface HorsePersonLink {
 export interface HorseProfileResponse {
   horse: HorseRecord;
   people: HorsePersonLink[];
+  people_truncated?: boolean;
   aliases: HorseAliasRecord[];
 }
 
@@ -2947,12 +2948,14 @@ export interface RacingResultRecord {
   number: number | null;
   rank: number | null;
   is_run: number | null;
-  time_s: number | null;
-  weight: number | null;
-  carried_weight: number | null;
+  /** Legacy field: the Asbdavani archive import stores integer milliseconds here.
+   * PostgreSQL NUMERIC values may arrive as decimal strings. */
+  time_s: number | string | null;
+  weight: number | string | null;
+  carried_weight: number | string | null;
   tools_weight: number | null;
   entrance_rating: number | null;
-  dl: number | null;
+  dl: number | string | null;
   registration_cost: number | null;
   owner_text: string | null;
   horse_id: string | null;
@@ -2973,11 +2976,19 @@ export interface RacingResultRecord {
   coach_name: string | null;
   data_origin: string | null;
   registry_horse_id: string | null;
+  /** Optional context from the already-public race card, joined by race_id. */
+  week_number?: number | null;
+  week_name?: string | null;
+  race_name?: string | null;
+  condition_name?: string | null;
 }
 
 export interface HorseRacingResponse {
   horse: { id: number; name_latin: string; name_native: string | null };
   summary: {
+    entries?: number;
+    non_runners?: number;
+    unknown_run_status?: number;
     starts: number; wins: number; second_places: number; third_places: number;
     first_race_date: string | null; last_race_date: string | null; seasons_count: number;
   };

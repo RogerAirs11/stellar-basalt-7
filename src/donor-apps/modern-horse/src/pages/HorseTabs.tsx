@@ -48,7 +48,7 @@ export function OffspringTab({ horse }: { horse: Horse }) {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Kpi phase="breeding" icon={<Baby />} label={tx('Registered offspring', 'نتاج ثبت‌شده')} value={n(kids.length)} />
+        <Kpi phase="breeding" icon={<Baby />} label={tx('Registered offspring', 'کره‌های ثبت‌شده')} value={n(kids.length)} />
         <Kpi phase="breeding" icon={<Dna />} label={horse.gender === 'mare' ? tx('Foalings', 'زایش‌ها') : tx('Coverings', 'کشش‌ها')} value={n(reps.length)} />
         <Kpi phase="breeding" icon={<FlaskConical />} label={tx('Embryo transfers', 'انتقال جنین')} value={n(ets)} />
         <Kpi phase="breeding" icon={<AlertTriangle />} label={tx('Twin births flagged', 'دوقلوزایی علامت‌دار')} value={n(twins)} hint={tx('Reviewed per breed rules', 'مطابق قوانین نژاد')} />
@@ -84,10 +84,10 @@ export function OffspringTab({ horse }: { horse: Horse }) {
               </table>
             </div>
           ) : <p className="py-8 text-center text-sm text-fg-navy-500">{tx('No reproduction records yet.', 'هنوز سابقه تولیدمثلی ثبت نشده است.')}</p>}
-          {twins > 0 && <Notice tone="amber" icon={<AlertTriangle />} className="mt-3">{tx('A twin birth is recorded. It is checked against this breed’s rule and is not automatically a violation.', 'دوقلوزایی ثبت شده است. مطابق قاعده این نژاد بررسی می‌شود و لزوماً تخلف نیست.')}</Notice>}
+          {twins > 0 && <Notice tone="amber" icon={<AlertTriangle />} className="mt-3">{tx('A twin birth is recorded. It is checked against this breed’s rule and is not automatically a violation.', 'دوقلوزایی ثبت‌شده است. مطابق قاعده این نژاد بررسی می‌شود و لزوماً تخلف نیست.')}</Notice>}
         </Card>
         <Card className="min-w-0 p-3">
-          <PanelHeader phase="breeding" icon={<Baby />} title={tx('Offspring', 'نتاج')} sub={tx('Linked profiles', 'پروفایل‌های متصل')} />
+          <PanelHeader phase="breeding" icon={<Baby />} title={tx('Offspring', 'کره‌ها و تولیدات')} sub={tx('Linked profiles', 'پروفایل‌های متصل')} />
           {kids.length ? (
             <ul className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
               {kids.map((k, i) => (
@@ -100,7 +100,7 @@ export function OffspringTab({ horse }: { horse: Horse }) {
                 </li>
               ))}
             </ul>
-          ) : <p className="py-6 text-center text-sm text-fg-navy-500">{tx('No offspring registered in the database.', 'نتاجی در پایگاه داده ثبت نشده است.')}</p>}
+          ) : <p className="py-6 text-center text-sm text-fg-navy-500">{tx('No offspring registered in the database.', 'کره‌ای در پایگاه داده ثبت نشده است.')}</p>}
         </Card>
       </div>
       <Toast msg={toast} />
@@ -215,10 +215,25 @@ export function GeneticsTab({ horse }: { horse: Horse }) {
   return (
     <div className="space-y-3">
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <Card className="min-w-0 p-3">
+        <Card tint="breeding" className="min-w-0 p-3">
           <PanelHeader phase="breeding" icon={<FlaskConical />} title={tx('Test results', 'نتایج آزمایش‌ها')} sub={tx('Sample, lab, method and date are kept for every result', 'نمونه، آزمایشگاه، روش و تاریخ برای هر نتیجه نگهداری می‌شود')}
             action={can('dna') && <button onClick={() => say(tx('Result form opened (demo)', 'فرم ثبت نتیجه باز شد (نمایشی)'))} className="inline-flex items-center gap-1 rounded-lg bg-fuchsia-600 px-2.5 py-1.5 text-xs font-semibold text-white"><Plus className="h-3.5 w-3.5" />{tx('Add result', 'افزودن نتیجه')}</button>} />
-          <div className="overflow-x-auto">
+          <div className="space-y-2 sm:hidden">
+            {tests.map((t) => (
+              <div key={t.id} className="rounded-xl border border-line bg-surface-2/50 p-2.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <Pill tone={kindMeta[t.kind][0] as 'red'}>{kindMeta[t.kind][1]}</Pill>
+                  {t.status === 'verified' ? <TrustBadge level={t.kind === 'parentage' && t.tone === 'ok' ? 'dna' : t.tone === 'warn' && t.kind === 'parentage' ? 'conflict' : 'reviewed'} /> : <TrustBadge level="uploaded" />}
+                </div>
+                <div className="mt-1.5 font-bold text-fg-navy-900">{tr(t.name)}</div>
+                <div className={cn('mt-1 font-semibold', t.tone === 'warn' ? 'text-fg-red-700' : t.tone === 'ok' ? 'text-fg-emerald-700' : 'text-fg-navy-800')}>
+                  {hidden(t.id, t.kind) ? <span className="inline-flex items-center gap-1 font-medium text-fg-navy-500"><Lock className="h-3.5 w-3.5" />{tx('Private by default', 'خصوصی (پیش‌فرض)')}</span> : tr(t.result)}
+                </div>
+                <div className="mt-1 flex flex-wrap gap-x-2 text-[11px] text-fg-navy-500"><span>{tr(t.method)}</span><span>·</span><span className="font-mono" dir="ltr">{t.sample}</span><span>·</span><span>{date(t.date)} · {tr(t.lab)}</span></div>
+              </div>
+            ))}
+          </div>
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full min-w-[620px] text-[13px]">
               <thead><tr className="text-[10px] uppercase tracking-wider text-fg-navy-500"><th className="pb-2 text-start font-semibold">{tx('Test', 'آزمایش')}</th><th className="pb-2 text-start font-semibold">{tx('Result', 'نتیجه')}</th><th className="pb-2 text-start font-semibold">{tx('Sample · date', 'نمونه · تاریخ')}</th><th className="pb-2 text-end font-semibold">{tx('Status', 'وضعیت')}</th></tr></thead>
               <tbody>

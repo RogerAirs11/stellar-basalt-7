@@ -43,8 +43,8 @@ export default function NationalSearch({query}:{query:URLSearchParams}){
  function link(start:number){const p=new URLSearchParams(query);p.set('offset',String(start));return '#/horses/advanced?'+p}
  return <div className="thin-scroll h-full overflow-auto p-3 sm:p-5" key={key}>
   <div className="mx-auto max-w-6xl space-y-4">
-   <a className="text-sm underline" href="#/horses">{tx('Return to quick search','بازگشت به جستجوی سریع')}</a>
-   <h1 className="font-display text-2xl font-bold">{tx('National registry search','جستجوی سراسری اسب‌ها')}</h1>
+   <a className="text-sm underline" href="#/horses">{tx('Return to quick search','بازگشت به جست‌وجوی سریع')}</a>
+   <h1 className="font-display text-2xl font-bold">{tx('National registry search','جست‌وجوی سراسری اسب‌ها')}</h1>
    <p className="text-sm">{tx('Filters apply to the full public registry. Use public information only. Search terms appear in the page address.','فیلترها بر همه سوابق عمومی اعمال می‌شوند. فقط اطلاعات عمومی وارد کنید؛ عبارت‌ها در نشانی صفحه نمایش داده می‌شوند.')}</p>
    <form className="panel grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4" onSubmit={e=>{
     e.preventDefault();const next=new URLSearchParams();new FormData(e.currentTarget).forEach((v,k)=>{if(String(v).trim())next.set(k,String(v).trim())});
@@ -54,10 +54,10 @@ export default function NationalSearch({query}:{query:URLSearchParams}){
     {flags.map(([k,en,fa])=><label key={k} className="flex items-center gap-2 text-sm"><input type="checkbox" name={k} value="1" defaultChecked={params.get(k)==='1'}/>{tx(en,fa)}</label>)}
     <label>{tx('Sort by','مرتب‌سازی')}<select className={inputCls} name="sort" defaultValue={sort}><option value="name">{tx('Name','نام')}</option><option value="year">{tx('Birth year','سال تولد')}</option><option value="breed">{tx('Breed','نژاد')}</option><option value="id">ID</option></select></label>
     <label>{tx('Direction','ترتیب')}<select className={inputCls} name="dir" defaultValue={dir}><option value="asc">{tx('Ascending','صعودی')}</option><option value="desc">{tx('Descending','نزولی')}</option></select></label>
-    <button className="btn-gold min-h-11 rounded-xl font-bold">{tx('Search all records','جستجوی سراسری')}</button>
+    <button className="btn-gold min-h-11 rounded-xl font-bold">{tx('Search all records','جست‌وجوی سراسری')}</button>
     <button className={button} type="reset" onClick={()=>{location.hash='/horses/advanced'}}>{tx('Reset','پاک کردن')}</button>
    </form>
-   {invalid?<p role="alert">{tx('Check the ID and Gregorian birth years (1500 onward, earliest first).','شناسه و بازه سال‌های میلادی را بررسی کنید (از ۱۵۰۰، به ترتیب صعودی).')}</p>:data===undefined?<p role="status">{tx('Searching…','در حال جستجو…')}</p>:!data?<button className={button} onClick={()=>retry(i=>i+1)}>{tx('Registry unavailable. Retry','سامانه در دسترس نیست. تلاش دوباره')}</button>:<>
+   {invalid?<p role="alert">{tx('Check the ID and Gregorian birth years (1500 onward, earliest first).','شناسه و بازه سال‌های میلادی را بررسی کنید (از ۱۵۰۰، به ترتیب صعودی).')}</p>:data===undefined?<p role="status">{tx('Searching…','در حال جست‌وجو…')}</p>:!data?<button className={button} onClick={()=>retry(i=>i+1)}>{tx('Registry unavailable. Retry','سامانه در دسترس نیست. تلاش دوباره')}</button>:<>
     <div className="flex flex-wrap items-center justify-between gap-2" role="status"><strong>{data.rows.length?`${n(offset+1)}–${n(offset+data.rows.length)} / ${n(data.total)}`:tx('No public records on this page','در این صفحه سابقه عمومی وجود ندارد')}</strong>
     {data.previousOffset!==null&&<a className={button} href={link(data.previousOffset)}>{tx('Previous','قبلی')}</a>}
     {data.nextOffset!==null&&<a className={button} href={link(data.nextOffset)}>{tx('Next','بعدی')}</a>}</div>

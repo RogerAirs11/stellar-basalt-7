@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Dna as DnaIcon, FileCheck2 as RegIcon, Trophy as CupIcon, Feather, LayoutGrid, Layers as LayersIcon } from 'lucide-react';
 import {
-  ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Home as HomeIcon, LayoutDashboard, Menu, SwatchBook, Sun, Moon, Monitor, House, Search, X, Newspaper, Building2, Map as MapIcon, CalendarDays, Check,
+  ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Home as HomeIcon, LayoutDashboard, Menu, SlidersHorizontal, SwatchBook, Sun, Moon, Monitor, House, Search, X, Newspaper, Building2, Map as MapIcon, CalendarDays, Check,
 } from 'lucide-react';
 import { horseById, px } from '../data';
 import { SCHEMES, swatch, useAppearance, type Mode, type Style } from '../appearance';
@@ -246,16 +247,16 @@ function QuickSearch() {
       <form onSubmit={(e) => { e.preventDefault(); go('/horses' + (q ? `?q=${encodeURIComponent(q)}` : '')); setFocus(false); ref.current?.blur(); }}>
         <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-400" />
         <input ref={ref} value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 160)}
-          placeholder={tx('Search public horses…', 'جستجوی عمومی اسب‌ها…')}
+          placeholder={tx('Search public horses…', 'جست‌وجوی عمومی اسب‌ها…')}
           className="w-52 rounded-full border border-line bg-surface py-1.5 pe-8 ps-9 text-[13px] outline-none transition-all duration-300 placeholder:text-navy-400 focus:w-80 focus:border-gold-400 focus:ring-4 focus:ring-gold-400/15 xl:w-72 xl:focus:w-96" />
         <kbd className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 rounded border border-line px-1.5 text-[10px] text-navy-400">/</kbd>
       </form>
       {focus && s && (
         <div className="thin-scroll absolute end-0 top-full z-50 mt-2 max-h-[70vh] w-96 animate-enter overflow-y-auto rounded-2xl border border-line bg-surface p-1.5 shadow-2xl shadow-navy-900/25">
-          {s.length<2?<p className="p-3">{tx('Enter at least two characters','حداقل دو حرف وارد کنید')}</p>:result.loading?<p role="status" className="p-3">{tx('Searching…','در حال جستجو…')}</p>:result.failed?<p role="alert" className="p-3">{tx('Search unavailable','جستجو در دسترس نیست')}</p>:!horses.length && <div className="p-4 text-center text-sm text-fg-navy-500">{tx('No results', 'نتیجه‌ای یافت نشد')}</div>}
+          {s.length<2?<p className="p-3">{tx('Enter at least two characters','حداقل دو حرف وارد کنید')}</p>:result.loading?<p role="status" className="p-3">{tx('Searching…','در حال جست‌وجو…')}</p>:result.failed?<p role="alert" className="p-3">{tx('Search unavailable','جست‌وجو در دسترس نیست')}</p>:!horses.length && <div className="p-4 text-center text-sm text-fg-navy-500">{tx('No results', 'نتیجه‌ای یافت نشد')}</div>}
           <Head l={tx('Horses', 'اسب‌ها')} c={horses.length} tint="bg-sky-500" />
           {horses.slice(0, 4).map((h) => <Row key={h.id} href={`#/horses/${h.id}`} tint="bg-sky-500" icon={<Img src={px(h.photo, 60, 60)} alt="" pos={h.pos} className="h-8 w-8 shrink-0 rounded-lg" />} title={tr(h.name)} sub={`${h.regId} · ${tr(h.breed)}`} />)}
-          <a className="block p-3 underline" href="#/horses/advanced">{tx('Advanced search','جستجوی پیشرفته')}</a>
+          <a className="block p-3 underline" href="#/horses/advanced">{tx('Advanced search','جست‌وجوی پیشرفته')}</a>
         </div>
       )}
     </div>
@@ -264,7 +265,7 @@ function QuickSearch() {
 
 function KeyContent() {
   const { tx, tr } = useI18n();
-  const mods: [PhaseKey, string][] = [['registry', tx('Registry · identity & records', 'ثبت · هویت و سوابق')], ['people', tx('People & studs', 'افراد و اصطبل‌ها')], ['breeding', tx('Breeding & genetics', 'پرورش و ژنتیک')], ['sport', tx('Competitions · accent colour', 'مسابقات · رنگ تأکید')], ['services', tx('Services & market', 'خدمات و بازار')], ['news', tx('News & editorial', 'اخبار و تحریریه')], ['admin', tx('Administration', 'مدیریت')]];
+  const mods: [PhaseKey, string][] = [['registry', tx('Registry · identity & records', 'ثبت · هویت و سوابق')], ['people', tx('People & studs', 'افراد و مزارع و مراکز پرورش')], ['breeding', tx('Breeding & genetics', 'پرورش و ژنتیک')], ['sport', tx('Competitions · accent colour', 'مسابقات · رنگ تأکید')], ['services', tx('Services & market', 'خدمات و بازار')], ['news', tx('News & editorial', 'اخبار و تحریریه')], ['admin', tx('Administration', 'مدیریت')]];
   const status: [string, string][] = [['bg-emerald-500', tx('Verified · safe · healthy', 'تأیید شده · امن · سالم')], ['bg-amber-500', tx('Pending · caution · review', 'در انتظار · احتیاط · بررسی')], ['bg-red-500', tx('Risk · carrier · critical', 'خطر · ناقل · بحرانی')], ['bg-blue-500', tx('Information', 'اطلاعات')]];
   const h = 'mb-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500';
   return (
@@ -277,7 +278,7 @@ function KeyContent() {
   );
 }
 
-function AppearanceMenu() {
+function AppearanceMenu({ inSheet }: { inSheet?: boolean } = {}) {
   const { tx, tr, cal, toggleCal } = useI18n();
   const { scheme, setScheme, mode, setMode, style, setStyle, density, setDensity, zoom } = useAppearance();
   const [open, setOpen] = useState(false);
@@ -285,12 +286,15 @@ function AppearanceMenu() {
   const cur = SCHEMES.find((x) => x.key === scheme)!;
   const modes: { v: Mode; l: string; ic: React.ReactNode }[] = [{ v: 'light', l: tx('Light', 'روشن'), ic: <Sun className="h-4 w-4" /> }, { v: 'dark', l: tx('Dark', 'تیره'), ic: <Moon className="h-4 w-4" /> }, { v: 'system', l: tx('Auto', 'خودکار'), ic: <Monitor className="h-4 w-4" /> }];
   return (
-    <div className="relative">
-      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={tx('Appearance', 'ظاهر')} title={tx('Appearance — colour scheme and dark mode', 'ظاهر — طرح رنگ و حالت تیره')} className={cn('grid h-8 w-8 place-items-center rounded-full text-fg-navy-600 transition hover:bg-surface-2', open && 'bg-surface-2')}><SwatchBook className="h-4 w-4" /></button>
+    <div className={cn('relative', !inSheet && 'max-sm:hidden')}>
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={tx('Appearance', 'ظاهر')} title={tx('Appearance — colour scheme and dark mode', 'ظاهر — طرح رنگ و حالت تیره')} className={cn(inSheet ? 'flex h-9 w-full items-center justify-between gap-2 rounded-xl border border-line bg-field px-3 text-xs font-semibold text-fg-navy-800 transition hover:bg-surface-2' : 'grid h-8 w-8 place-items-center rounded-full text-fg-navy-600 transition hover:bg-surface-2', open && 'bg-surface-2')}>
+        <span className="flex items-center gap-2"><SwatchBook className="h-4 w-4" />{inSheet && <span>{tx('Appearance & palette', 'ظاهر و پالت رنگ')}</span>}</span>
+        {inSheet && <ChevronDown className="h-3.5 w-3.5 text-navy-400" />}
+      </button>
       {open && (
         <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="thin-scroll absolute end-0 top-full z-50 mt-2 max-h-[82vh] w-[min(340px,92vw)] animate-enter overflow-y-auto rounded-2xl border border-line bg-surface p-3 shadow-2xl shadow-black/25 max-sm:fixed max-sm:start-2 max-sm:end-2 max-sm:top-14 max-sm:mt-0 max-sm:w-auto">
+          <div className={cn('fixed inset-0', inSheet ? 'z-[65]' : 'z-40')} onClick={() => setOpen(false)} />
+          <div className={cn('thin-scroll animate-enter overflow-y-auto rounded-2xl border border-line bg-surface p-3 shadow-2xl shadow-black/25 max-sm:fixed max-sm:start-2 max-sm:end-2 max-sm:top-14 max-sm:mt-0 max-sm:w-auto max-sm:max-h-[78dvh]', inSheet ? 'z-[70]' : 'absolute end-0 top-full z-50 mt-2 max-h-[82vh] w-[min(340px,92vw)]')}>
                         <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Interface style', 'سبک رابط')}</div>
             <div role="radiogroup" aria-label={tx('Interface style', 'سبک رابط')} className="grid grid-cols-2 gap-1.5">
               {([['modern', tx('Modern', 'مدرن'), tx('Data-rich, app-like', 'پرجزئیات و شبیه اپلیکیشن')], ['classic', tx('Classic', 'کلاسیک'), tx('Quiet, editorial, hand-set', 'آرام، ادبی و سنتی')]] as [Style, string, string][]).map(([k, l, d]) => (
@@ -348,33 +352,34 @@ function StylePreview({ kind }: { kind: Style }) {
   );
 }
 
-function StyleToggle() {
+function StyleToggle({ inSheet }: { inSheet?: boolean } = {}) {
   const { tx } = useI18n();
   const { style, setStyle } = useAppearance();
   const to: Style = style === 'modern' ? 'classic' : 'modern';
   const label = to === 'classic' ? tx('Switch to the Classic style', 'تغییر به سبک کلاسیک') : tx('Switch to the Modern style', 'تغییر به سبک مدرن');
   return (
-    <button onClick={() => setStyle(to)} title={label} aria-label={label} className="grid h-8 w-8 place-items-center rounded-full text-fg-navy-600 transition hover:bg-surface-2 max-sm:hidden">
-      {to === 'classic' ? <Feather className="h-4 w-4" /> : <LayoutGrid className="h-4 w-4" />}
+    <button onClick={() => setStyle(to)} title={label} aria-label={label} className={cn(inSheet ? 'flex h-9 w-full items-center justify-between gap-2 rounded-xl border border-line bg-field px-3 text-xs font-semibold text-fg-navy-800 transition hover:bg-surface-2' : 'grid h-8 w-8 place-items-center rounded-full text-fg-navy-600 transition hover:bg-surface-2 max-sm:hidden')}>
+      <span className="flex items-center gap-2">{to === 'classic' ? <Feather className="h-4 w-4" /> : <LayoutGrid className="h-4 w-4" />}{inSheet && <span>{style === 'modern' ? tx('Style: Modern', 'سبک: مدرن') : tx('Style: Classic', 'سبک: کلاسیک')}</span>}</span>
+      {inSheet && <span className="text-[11px] font-bold text-fg-sky-700">{to === 'classic' ? tx('Classic', 'کلاسیک') : tx('Modern', 'مدرن')}</span>}
     </button>
   );
 }
 
-function RoleMenu() {
+function RoleMenu({ inSheet }: { inSheet?: boolean } = {}) {
   const { tx, tr } = useI18n();
   const { def, role, setRole } = useRole();
   const [open, setOpen] = useState(false);
   return (
-    <div className="relative">
-      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} title={tx('Viewing as — switch role to preview permissions', 'مشاهده به عنوان — برای پیش‌نمایش دسترسی‌ها نقش را تغییر دهید')} className={cn('flex h-8 items-center gap-1.5 rounded-full border border-line bg-field ps-2.5 pe-2 text-xs font-semibold text-fg-navy-800 transition hover:bg-surface-2', open && 'bg-surface-2')}>
-        <span className={cn('h-2.5 w-2.5 rounded-full', def.dot)} />
-        <span className="hidden max-w-[130px] truncate lg:block">{tr(def.title)}</span>
-        <ChevronDown className="h-3.5 w-3.5 text-navy-400" />
+    <div className={cn('relative', !inSheet && 'max-sm:hidden')}>
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} title={tx('Viewing as — switch role to preview permissions', 'مشاهده به عنوان — برای پیش‌نمایش دسترسی‌ها نقش را تغییر دهید')} className={cn(inSheet ? 'flex h-9 w-full items-center gap-2 rounded-xl border border-line bg-field px-3 text-xs font-semibold text-fg-navy-800 transition hover:bg-surface-2' : 'flex h-8 items-center gap-1.5 rounded-full border border-line bg-field ps-2.5 pe-2 text-xs font-semibold text-fg-navy-800 transition hover:bg-surface-2', open && 'bg-surface-2')}>
+        <span className={cn('h-2.5 w-2.5 rounded-full shrink-0', def.dot)} />
+        <span className={cn('truncate', inSheet ? 'flex-1 text-start' : 'hidden max-w-[130px] lg:block')}>{tr(def.title)}</span>
+        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-navy-400" />
       </button>
       {open && (
         <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute end-0 top-full z-50 mt-2 w-[min(350px,92vw)] animate-enter rounded-2xl border border-line bg-surface p-1.5 shadow-2xl shadow-navy-900/25 max-sm:fixed max-sm:start-2 max-sm:end-2 max-sm:top-14 max-sm:mt-0 max-sm:w-auto max-sm:max-h-[76dvh] max-sm:overflow-y-auto">
+          <div className={cn('fixed inset-0', inSheet ? 'z-[65]' : 'z-40')} onClick={() => setOpen(false)} />
+          <div className={cn('animate-enter rounded-2xl border border-line bg-surface p-1.5 shadow-2xl shadow-navy-900/25 max-sm:fixed max-sm:start-2 max-sm:end-2 max-sm:top-14 max-sm:mt-0 max-sm:w-auto max-sm:max-h-[76dvh] max-sm:overflow-y-auto', inSheet ? 'z-[70]' : 'absolute end-0 top-full z-50 mt-2 w-[min(350px,92vw)]')}>
             <div className="px-2.5 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Preview the platform as…', 'پیش‌نمایش پلتفرم به عنوان…')}</div>
             <ul className="thin-scroll max-h-[70vh] overflow-y-auto">
               {ROLES.map((r) => (
@@ -394,11 +399,12 @@ function RoleMenu() {
   );
 }
 
-function CalToggle() {
+function CalToggle({ inSheet }: { inSheet?: boolean } = {}) {
   const { cal, toggleCal, tx } = useI18n();
   return (
-    <button onClick={toggleCal} title={tx('Switch between Shamsi (Jalali) and Gregorian dates', 'تغییر بین تقویم شمسی و میلادی')} className="cal-toggle hidden h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-fg-navy-600 transition hover:bg-surface-2 xl:flex">
-      <CalendarDays className="h-4 w-4" />{cal === 'jalali' ? tx('Shamsi', 'شمسی') : tx('Gregorian', 'میلادی')}
+    <button onClick={toggleCal} title={tx('Switch between Shamsi (Jalali) and Gregorian dates', 'تغییر بین تقویم شمسی و میلادی')} className={cn(inSheet ? 'cal-toggle flex h-9 w-full items-center justify-between gap-2 rounded-xl border border-line bg-field px-3 text-xs font-semibold text-fg-navy-800 transition hover:bg-surface-2' : 'cal-toggle hidden h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-fg-navy-600 transition hover:bg-surface-2 xl:flex')}>
+      <span className="flex items-center gap-2"><CalendarDays className="h-4 w-4" /><span>{inSheet ? tx('Calendar', 'تقویم') : (cal === 'jalali' ? tx('Shamsi', 'شمسی') : tx('Gregorian', 'میلادی'))}</span></span>
+      {inSheet && <span className="text-[11px] font-bold text-fg-sky-700">{cal === 'jalali' ? tx('Shamsi', 'شمسی') : tx('Gregorian', 'میلادی')}</span>}
     </button>
   );
 }
@@ -416,7 +422,7 @@ const INTERFACES: { id: string; name: string; fa: string; desc: string; faDesc: 
   { id: 'retro-astra', name: 'Retro Astra · Reference Desk', fa: 'رترو آسترا', desc: 'Retro reference-desk look', faDesc: 'نمای کتابخانه مرجع و خاطره‌انگیز' },
 ];
 
-function InterfaceMenu() {
+function InterfaceMenu({ inSheet }: { inSheet?: boolean } = {}) {
   const { tx, tr } = useI18n();
   const [open, setOpen] = useState(false);
   const pick = (fid: string) => {
@@ -424,12 +430,15 @@ function InterfaceMenu() {
     window.location.assign(fid === 'modern-horse' ? '/f/modern-horse/' : '/');
   };
   return (
-    <div className="relative">
-      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={tx('Change interface', 'تغییر رابط کاربری')} title={tx('Change interface — same data, different look', 'تغییر رابط کاربری — همان داده‌ها، ظاهری متفاوت')} className={cn('grid h-8 w-8 place-items-center rounded-full text-fg-navy-600 transition hover:bg-surface-2', open && 'bg-surface-2')}><LayersIcon className="h-4 w-4" /></button>
+    <div className={cn('relative', !inSheet && 'max-sm:hidden')}>
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={tx('Change interface', 'تغییر رابط کاربری')} title={tx('Change interface — same data, different look', 'تغییر رابط کاربری — همان داده‌ها، ظاهری متفاوت')} className={cn(inSheet ? 'flex h-9 w-full items-center justify-between gap-2 rounded-xl border border-line bg-field px-3 text-xs font-semibold text-fg-navy-800 transition hover:bg-surface-2' : 'grid h-8 w-8 place-items-center rounded-full text-fg-navy-600 transition hover:bg-surface-2', open && 'bg-surface-2')}>
+        <span className="flex items-center gap-2"><LayersIcon className="h-4 w-4" />{inSheet && <span>{tx('Switch interface', 'تغییر رابط کاربری')}</span>}</span>
+        {inSheet && <ChevronDown className="h-3.5 w-3.5 text-navy-400" />}
+      </button>
       {open && (
         <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="thin-scroll absolute end-0 top-full z-50 mt-2 max-h-[82vh] w-[min(330px,92vw)] animate-enter overflow-y-auto rounded-2xl border border-line bg-surface p-1.5 shadow-2xl shadow-navy-900/25 max-sm:fixed max-sm:start-2 max-sm:end-2 max-sm:top-14 max-sm:mt-0 max-sm:w-auto">
+          <div className={cn('fixed inset-0', inSheet ? 'z-[65]' : 'z-40')} onClick={() => setOpen(false)} />
+          <div className={cn('thin-scroll animate-enter overflow-y-auto rounded-2xl border border-line bg-surface p-1.5 shadow-2xl shadow-navy-900/25 max-sm:fixed max-sm:start-2 max-sm:end-2 max-sm:top-14 max-sm:mt-0 max-sm:w-auto max-sm:max-h-[78dvh]', inSheet ? 'z-[70]' : 'absolute end-0 top-full z-50 mt-2 max-h-[82vh] w-[min(330px,92vw)]')}>
             <div className="px-2.5 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Choose an interface', 'انتخاب رابط کاربری')}</div>
             <div className="px-2.5 pb-2 text-[11px] leading-snug text-fg-navy-500">{tx('Your records and permissions stay the same — only the look changes.', 'پرونده‌ها و دسترسی‌های شما تغییری نمی‌کنند — فقط ظاهر عوض می‌شود.')}</div>
             <ul>
@@ -453,14 +462,52 @@ function InterfaceMenu() {
   );
 }
 
+function MobilePrefsSheet() {
+  const { tx } = useI18n();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="sm:hidden">
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={tx('Display & account preferences', 'تنظیمات نمایش و دسترسی')} className={cn('grid h-8 w-8 place-items-center rounded-full text-fg-navy-600 transition hover:bg-surface-2', open && 'bg-surface-2')}>
+        <SlidersHorizontal className="h-4 w-4" />
+      </button>
+      {open && typeof document !== 'undefined' && createPortal(
+        <>
+          <div className="fixed inset-0 z-[55] bg-navy-950/45 backdrop-blur-[2px]" onClick={() => setOpen(false)} />
+          <div role="dialog" aria-modal="true" aria-label={tx('Preferences', 'تنظیمات')} className="mh-sheet-up fixed inset-x-2 bottom-2 z-[60] max-h-[85dvh] overflow-y-auto rounded-2xl border border-line bg-surface p-3.5 shadow-2xl shadow-navy-950/35">
+            <div className="mb-2.5 flex items-center justify-between border-b border-line pb-2">
+              <span className="text-[13px] font-bold text-fg-navy-900">{tx('Preferences & preview', 'تنظیمات و پیش‌نمایش')}</span>
+              <button onClick={() => setOpen(false)} className="grid h-7 w-7 place-items-center rounded-full text-fg-navy-500 hover:bg-surface-2" aria-label={tx('Close', 'بستن')}><X className="h-4 w-4" /></button>
+            </div>
+            <div className="grid gap-2">
+              <div className="flex items-center justify-between rounded-xl border border-line bg-field px-3 py-1.5">
+                <span className="text-xs font-semibold text-fg-navy-800">{tx('Language', 'زبان')}</span>
+                <LangSwitch />
+              </div>
+              <RoleMenu inSheet />
+              <AppearanceMenu inSheet />
+              <InterfaceMenu inSheet />
+              <div className="grid grid-cols-2 gap-2">
+                <CalToggle inSheet />
+                <StyleToggle inSheet />
+              </div>
+            </div>
+          </div>
+        </>,
+        document.body,
+      )}
+    </div>
+  );
+}
+
 export function Topbar({ path }: { path: string }) {
   return (
-    <header className="relative z-30 flex h-12 shrink-0 items-center gap-1.5 bg-canvas/95 px-2.5 sm:gap-2 sm:px-4 lg:bg-canvas/85 lg:backdrop-blur-md">
+    <header className="relative z-30 flex h-11 shrink-0 items-center gap-1.5 bg-canvas/95 px-2.5 sm:h-12 sm:gap-2 sm:px-4 lg:bg-canvas/85 lg:backdrop-blur-md">
       <a href="#/" aria-label="Home" className="grid h-8 w-8 shrink-0 place-items-center lg:hidden"><Emblem size={28} /></a>
       <Breadcrumbs path={path} />
       <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
         <QuickSearch />
         <a href="#/horses" className="grid h-8 w-8 place-items-center rounded-full text-fg-navy-600 hover:bg-surface-2 md:hidden" aria-label="Search"><Search className="h-4 w-4" /></a>
+        <MobilePrefsSheet />
         <RoleMenu />
         <InterfaceMenu />
         <StyleToggle />
@@ -484,17 +531,17 @@ export function BottomNav({ path, open, onMore }: { path: string; open:boolean; 
     { to: '/sport', on: g === 'sport', label: tx('Compete', 'مسابقات'), icon: <CupIcon className="h-5 w-5" />, phase: 'sport' },
   ];
   const moreOn = ['people', 'services', 'news', 'admin'].includes(g) || path === '/roadmap' || path === '/platform';
-  const cell = 'flex flex-1 flex-col items-center gap-0.5 px-1 pb-1 pt-1.5 text-[10px] font-semibold transition-colors';
-  const pill = (on: boolean, p: PhaseKey) => cn('grid h-7 w-14 place-items-center rounded-full transition-all duration-300', on ? cn(PHASE[p].soft, PHASE[p].text) : 'text-fg-navy-500');
+  const cell = 'bn-item flex flex-1 flex-col items-center gap-0.5 px-1 pb-1 pt-1.5 text-[10px] font-semibold transition-colors';
+  const pill = (on: boolean) => cn('bn-pill grid h-7 w-14 place-items-center rounded-full transition-all duration-300', !on && 'text-fg-navy-500');
   return (
     <nav aria-label={tx('Primary navigation','پیمایش اصلی')} className="bn safe-b relative z-30 flex shrink-0 border-t border-line bg-surface/98 shadow-[0_-4px_16px_rgb(0_0_0/0.04)] lg:hidden">
       {items.map((i) => (
-        <a key={i.to} href={'#' + i.to} aria-current={i.on ? 'page' : undefined} className={cn(cell, i.on ? 'text-fg-navy-900' : 'text-fg-navy-500')}>
-          <span className={pill(i.on, i.phase)}>{i.icon}</span><span className="bn-label">{i.label}</span>
+        <a key={i.to} href={'#' + i.to} data-bn-phase={i.phase} aria-current={i.on ? 'page' : undefined} className={cn(cell, !i.on && 'text-fg-navy-500')}>
+          <span className={pill(i.on)}>{i.icon}</span><span className="bn-label">{i.label}</span>
         </a>
       ))}
-      <button id="modern-more" aria-expanded={open} aria-controls="modern-navigation" aria-haspopup="dialog" onClick={onMore} className={cn(cell, moreOn ? 'text-fg-navy-900' : 'text-fg-navy-500')}>
-        <span className={pill(moreOn, 'people')}><Menu className="h-5 w-5" /></span><span className="bn-label">{tx('More', 'بیشتر')}</span>
+      <button id="modern-more" data-bn-phase="people" data-active={moreOn ? 'true' : undefined} aria-expanded={open} aria-controls="modern-navigation" aria-haspopup="dialog" onClick={onMore} className={cn(cell, !moreOn && 'text-fg-navy-500')}>
+        <span className={pill(moreOn)}><Menu className="h-5 w-5" /></span><span className="bn-label">{tx('More', 'بیشتر')}</span>
       </button>
     </nav>
   );
@@ -503,9 +550,8 @@ export function BottomNav({ path, open, onMore }: { path: string; open:boolean; 
 /* =====================================================================
    Page frame — one compact header row (title · tabs · actions) + body
    ===================================================================== */
-export interface TabItem { to: string; label: string; icon?: ReactNode; badge?: string }
+export interface TabItem { to: string; label: string; icon?: ReactNode; badge?: string; phase?: PhaseKey }
 
-/** Underline tabs: calmer than boxed pills, saves a row of padding, and scrolls with the active tab centred on phones */
 export function TabPills({ tabs, phase, className }: { tabs: TabItem[]; phase: PhaseKey; className?: string }) {
   const path = useRoute().split('?')[0];
   const ref = useRef<HTMLDivElement>(null);
@@ -515,18 +561,15 @@ export function TabPills({ tabs, phase, className }: { tabs: TabItem[]; phase: P
     (el.querySelector('[aria-selected="true"]') as HTMLElement | null)?.scrollIntoView({ inline: 'center', block: 'nearest' });
   }, [path]);
   return (
-    <div ref={ref} role="tablist" className={cn('mh-tabs hide-scroll fade-x flex shrink-0 gap-1.5 overflow-x-auto pt-1', className)} data-phase={phase}>
+    <div ref={ref} role="tablist" className={cn('mh-tabs hide-scroll flex shrink-0 gap-1.5 overflow-x-auto pt-1', className)} data-phase={phase}>
       {tabs.map((t) => {
         const on = path === t.to;
         return (
-          <a key={t.to} role="tab" aria-selected={on} href={'#' + t.to}
-            className={cn(
-              'mh-tab group relative flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-[13px] font-semibold transition-all max-sm:px-2.5 max-sm:py-1.5 max-sm:text-xs',
-              on ? 'mh-tab-active shadow-xs' : 'border-transparent text-fg-navy-600 hover:bg-surface-2/80 hover:text-fg-navy-900',
-            )}>
-            {t.icon && <span className={cn('mh-tab-icon [&>svg]:h-3.5 [&>svg]:w-3.5', on ? '' : 'opacity-75 group-hover:opacity-100')}>{t.icon}</span>}
+          <a key={t.to} role="tab" aria-selected={on} href={'#' + t.to} data-tab-phase={t.phase ?? phase}
+            className="mh-tab-chip group relative flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-[13px] font-semibold transition-all">
+            {t.icon && <span className={cn('mh-tab-icon [&>svg]:h-3.5 [&>svg]:w-3.5', on ? '' : 'opacity-85 group-hover:opacity-100')}>{t.icon}</span>}
             {t.label}
-            {t.badge && <span className={cn('mh-tab-badge rounded-full px-1.5 text-[10px] font-bold leading-4', on ? '' : 'bg-surface-2 text-fg-navy-600')}>{t.badge}</span>}
+            {t.badge && <span className={cn('mh-tab-badge rounded-full px-1.5 text-[10px] font-bold leading-4', on ? '' : 'bg-surface/75 text-fg-navy-700')}>{t.badge}</span>}
           </a>
         );
       })}
@@ -539,9 +582,9 @@ export function Page({ phase, title, subtitle, leading, actions, tabs, toolbar, 
 }) {
   const path = useRoute().split('?')[0];
   return (
-    <div className="mh-page-shell flex flex-col gap-2.5 px-2.5 pb-3 pt-1.5 max-sm:gap-2 sm:gap-3 sm:px-4 lg:h-full lg:min-h-0" data-phase={phase}>
+    <div className="mh-page-shell flex flex-col gap-2 px-2 pb-2.5 pt-1 sm:gap-3 sm:px-4 sm:pb-3 sm:pt-1.5 lg:h-full lg:min-h-0" data-phase={phase}>
       {title && (
-        <header className="mh-page-head page-head flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border px-3.5 py-2.5 sm:px-4 sm:py-3" data-phase={phase}>
+        <header className="mh-page-head page-head flex shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-xl border px-3 py-2 sm:gap-x-3 sm:px-4 sm:py-3" data-phase={phase}>
           {leading}
           <div className={cn('min-w-0 flex-1 basis-40', !leading && 'mh-title-bar border-s-[4px] ps-2.5 sm:ps-3')}>
             <h1 className="page-title font-display text-lg font-bold leading-tight tracking-tight sm:text-xl">{title}</h1>

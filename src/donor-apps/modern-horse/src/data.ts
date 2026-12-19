@@ -148,9 +148,9 @@ const owner = {
   caspian: L('Caspian Riding Society', 'انجمن سوارکاری خزر'),
 };
 const breeder = {
-  tehran: L('Tehran Stud Farm', 'اصطبل پرورش تهران'),
+  tehran: L('Tehran Stud Farm', 'مزرعه پرورش تهران'),
   gorgan: L('Gorgan Turkoman Stud', 'اصطبل ترکمن گرگان'),
-  isfahan: L('Isfahan Heritage Stud', 'اصطبل میراث اصفهان'),
+  isfahan: L('Isfahan Heritage Stud', 'مرکز پرورش اصیل اصفهان'),
   shiraz: L('Fars Darashouri Stud', 'اصطبل داراشوری فارس'),
   sanandaj: L('Sanandaj Stud Farm', 'اصطبل سنندج'),
 };
@@ -271,15 +271,15 @@ function rng(seed: number) {
   };
 }
 const PHOTOS: Record<Colour, [number, string][]> = {
-  grey: [[38616665, 'center 30%'], [32286997, 'center 35%'], [20685715, 'center 30%'], [32307546, 'center 30%'], [29298348, 'center'], [32256721, 'center 30%']],
-  bay: [[25903858, 'center'], [19496770, 'center 40%'], [39955988, 'center'], [25903851, 'center'], [3969316, 'center'], [32286998, 'center 35%']],
+  grey: [[38616665, 'center 30%'], [32286997, 'center 35%'], [20685715, 'center 30%'], [32307546, 'center 30%'], [29298348, 'center'], [38180135, 'center 30%']],
+  bay: [[25903858, 'center'], [19496770, 'center 40%'], [39955988, 'center'], [25903851, 'center'], [29775974, 'center'], [32286998, 'center 35%']],
   chestnut: [[34351739, 'center 35%'], [35623817, 'center 30%'], [14934378, 'center 35%'], [32286998, 'center 35%']],
   black: [[25903858, 'center'], [19496770, 'center 40%'], [39955988, 'center']],
 };
 const OWNERS: L[] = [
   L('Farah Equestrian Co.', 'شرکت سوارکاری فرح'), L('Alborz Equine Group', 'گروه اسب البرز'), L('Pars Stud', 'اصطبل پارس'), L('Qashqai Heritage Farm', 'مزرعه میراث قشقایی'),
   L('Zagros Horse Club', 'باشگاه اسب زاگرس'), L('Caspian Riding Society', 'انجمن سوارکاری خزر'), L('Khorasan Riders Club', 'باشگاه سواران خراسان'), L('Tabriz Equestrian Centre', 'مرکز سوارکاری تبریز'),
-  L('Yazd Desert Stables', 'اصطبل‌های کویر یزد'), L('Kerman Horse Farm', 'مزرعه اسب کرمان'), L('Gilan Green Valley Farm', 'مزرعه دره سبز گیلان'), L('Hamadan Equine Co.', 'شرکت اسب همدان'),
+  L('Yazd Desert Stables', 'مزارع و مراکز پرورش کویر یزد'), L('Kerman Horse Farm', 'مزرعه اسب کرمان'), L('Gilan Green Valley Farm', 'مزرعه دره سبز گیلان'), L('Hamadan Equine Co.', 'شرکت اسب همدان'),
 ];
 const CITIES: L[] = [
   L('Tehran', 'تهران'), L('Isfahan', 'اصفهان'), L('Shiraz', 'شیراز'), L('Gorgan', 'گرگان'), L('Karaj', 'کرج'), L('Sanandaj', 'سنندج'),
