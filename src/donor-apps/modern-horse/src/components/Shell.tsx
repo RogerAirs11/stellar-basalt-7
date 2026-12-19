@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Dna as DnaIcon, Trophy as CupIcon, Feather, LayoutGrid, Layers as LayersIcon } from 'lucide-react';
+import { Feather, LayoutGrid, Layers as LayersIcon } from 'lucide-react';
 import {
   ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Home as HomeIcon, Menu, SlidersHorizontal, SwatchBook, Sun, Moon, Monitor, Search, X, CalendarDays, Check,
 } from 'lucide-react';
@@ -16,7 +16,7 @@ import { TrustBadge } from './ui';
 import { go, useMedia, useRoute } from '../lib';
 import { Avatar, Emblem, Img, Logo } from './ui';
 import {
-  AdminStudioSealIcon, DashboardCompassIcon, HomeEstateIcon, PlatformPorticoIcon, RegistryBookIcon, RoadmapScrollIcon,
+  PedigreeTreeIcon, TrophyChaliceIcon, AdminStudioSealIcon, DashboardCompassIcon, HomeEstateIcon, PlatformPorticoIcon, RegistryBookIcon, RoadmapScrollIcon,
 } from './HeritageIcons';
 import { cn } from '../utils/cn';
 
@@ -528,10 +528,10 @@ export function BottomNav({ path, open, onMore }: { path: string; open:boolean; 
   const { tx } = useI18n();
   const g = groupOfPath(path);
   const items: { to: string; on: boolean; label: string; icon: ReactNode; phase: PhaseKey }[] = [
-    { to: '/', on: path === '/' || path === '/dashboard', label: tx('Home', 'خانه'), icon: <House className="h-5 w-5" />, phase: 'home' },
-    { to: '/horses', on: g === 'registry', label: tx('Horses', 'اسب‌ها'), icon: <RegIcon className="h-5 w-5" />, phase: 'registry' },
-    { to: '/breeding', on: g === 'breeding', label: tx('Breeding', 'پرورش'), icon: <DnaIcon className="h-5 w-5" />, phase: 'breeding' },
-    { to: '/sport', on: g === 'sport', label: tx('Compete', 'مسابقات'), icon: <CupIcon className="h-5 w-5" />, phase: 'sport' },
+    { to: '/', on: path === '/' || path === '/dashboard', label: tx('Home', 'خانه'), icon: <HomeEstateIcon className="h-5 w-5" />, phase: 'home' },
+    { to: '/horses', on: g === 'registry', label: tx('Horses', 'اسب‌ها'), icon: <RegistryBookIcon className="h-5 w-5" />, phase: 'registry' },
+    { to: '/breeding', on: g === 'breeding', label: tx('Breeding', 'پرورش'), icon: <PedigreeTreeIcon className="h-5 w-5" />, phase: 'breeding' },
+    { to: '/sport', on: g === 'sport', label: tx('Compete', 'مسابقات'), icon: <TrophyChaliceIcon className="h-5 w-5" />, phase: 'sport' },
   ];
   const moreOn = ['people', 'services', 'news', 'admin'].includes(g) || path === '/roadmap' || path === '/platform';
   const cell = 'bn-item flex flex-1 flex-col items-center gap-0.5 px-1 pb-1 pt-1.5 text-[10px] font-semibold transition-colors';
