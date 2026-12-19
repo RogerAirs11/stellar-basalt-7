@@ -69,15 +69,15 @@ const PERM_CATALOG: PermCatalogItem[] = [
   { key: "registry.export", category: "horses", fa: "خروجی گرفتن از داده‌ها", en: "Export Registry Data", descFa: "دانلود CSV از داده‌های فیلترشده", descEn: "Export filtered registry records" },
 
   { key: "person.read", category: "humans", fa: "مشاهده افراد و مالکان", en: "View Humans", descFa: "دیدن فهرست مالکان و پرورش‌دهندگان", descEn: "Browse human directory" },
-  { key: "person.create", category: "humans", fa: "افزودن شخص جدید", en: "Add New Humans", descFa: "ثبت مالک، تولیدکننده یا مربی جدید", descEn: "Create new owner/breeder records" },
+  { key: "person.create", category: "humans", fa: "افزودن شخص جدید", en: "Add New Humans", descFa: "ثبت مالک، پرورش‌دهنده یا مربی جدید", descEn: "Create new owner/breeder records" },
   { key: "person.edit", category: "humans", fa: "ویرایش مشخصات افراد", en: "Edit Humans", descFa: "اصلاح نام فارسی/لاتین اشخاص", descEn: "Edit existing human profiles" },
   { key: "person.verify", category: "humans", fa: "تأیید هویت اشخاص", en: "Verify Humans", descFa: "تأیید رسمی مالکان و پرورش‌دهندگان", descEn: "Verify human directory identities" },
   { key: "person.archive", category: "humans", fa: "بایگانی پرونده اشخاص", en: "Archive Humans", descFa: "بایگانی یا بازگردانی پرونده شخص", descEn: "Archive or restore person records" },
 
   { key: "pedigree.read", category: "pedigree", fa: "مشاهده شجره‌نامه", en: "View Pedigree", descFa: "نمایش درخت نیاکان اسب", descEn: "Inspect lineage trees" },
   { key: "pedigree.edit", category: "pedigree", fa: "ویرایش پدر و مادر (سیلمی/مادیان)", en: "Edit Sire & Dam Links", descFa: "اتصال و اصلاح پدر و مادر اسب", descEn: "Assign or edit sire/dam lineage" },
-  { key: "relationship.read", category: "pedigree", fa: "مشاهده پیوندهای مالکیت", en: "View Relationships", descFa: "دیدن پیوند اسب با مالک و تولیدکننده", descEn: "View owner/breeder links" },
-  { key: "relationship.edit", category: "pedigree", fa: "ویرایش مالک و تولیدکننده", en: "Edit Ownership Links", descFa: "تغییر مالک یا تولیدکننده اسب", descEn: "Modify owner/breeder relationships" },
+  { key: "relationship.read", category: "pedigree", fa: "مشاهده پیوندهای مالکیت", en: "View Relationships", descFa: "دیدن پیوند اسب با مالک و پرورش‌دهنده", descEn: "View owner/breeder links" },
+  { key: "relationship.edit", category: "pedigree", fa: "ویرایش مالک و پرورش‌دهنده", en: "Edit Ownership Links", descFa: "تغییر مالک یا پرورش‌دهنده اسب", descEn: "Modify owner/breeder relationships" },
 
   { key: "claim.create", category: "workflows", fa: "ثبت ادعای مالکیت", en: "Submit Ownership Claims", descFa: "ایجاد درخواست مالکیت", descEn: "Create ownership claims" },
   { key: "claim.read_own", category: "workflows", fa: "دیدن ادعاهای خود", en: "View Own Claims", descFa: "پیگیری درخواست‌های خود", descEn: "Track own claims" },
@@ -1251,7 +1251,7 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
                       <strong>{L("Linked Registry Activity:", "پیوندهای ثبتی این شخص:")}</strong>{" "}
                       {n(selectedHuman.horse_count ?? 0)} {L("total horses", "کل اسب‌ها")} ·{" "}
                       {n(selectedHuman.owner_count ?? 0)} {L("as Owner", "مالک")} ·{" "}
-                      {n(selectedHuman.breeder_count ?? 0)} {L("as Breeder", "تولیدکننده")}
+                      {n(selectedHuman.breeder_count ?? 0)} {L("as Breeder", "پرورش‌دهنده")}
                     </div>
                   )}
 

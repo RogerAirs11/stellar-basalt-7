@@ -69,7 +69,7 @@ function FeiHorseRecordModulesDetails({ view, horseId }: { view: ClassicRuntime;
     ? <StatePanel status="error" error={value.error} locale={view.locale} />
     : render(value.data);
   if (error) return <Section title={L("Additional records", "سوابق تکمیلی")} tone="purple"><StatePanel status="error" error={error} locale={view.locale} /><button className="fc-btn fc-btn-purple" onClick={retry}>{L("Retry", "تلاش دوباره")}</button></Section>;
-  if (!state || state.horseId !== horseId) return <Section title={L("Record modules", "ماژول‌های رکورد")} tone="purple"><StatePanel status="loading" locale={view.locale} /></Section>;
+  if (!state || state.horseId !== horseId) return <Section title={L("Additional records", "سوابق تکمیلی")} tone="purple"><StatePanel status="loading" locale={view.locale} /></Section>;
   return <>
     <Section title={L("Competition record", "سوابق مسابقات")} tone="purple">
       {section(state.competitions, data => data.results.length

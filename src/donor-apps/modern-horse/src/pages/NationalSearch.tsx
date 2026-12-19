@@ -6,7 +6,7 @@ import {createFetchPlatformTransport,createPlatformClient} from '../../../../fro
 
 const client=createPlatformClient({transport:createFetchPlatformTransport((url,init)=>fetch(url,{...init,cache:'no-store',credentials:'omit'}))});
 const digits=(s:string)=>s.replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)%16));
-const fields=[['name','Horse name','نام اسب'],['register','Registration number','شماره ثبت'],['id','Registry ID','شناسه سامانه'],['breed','Breed (exact)','نژاد (دقیق)'],['sex','Sex (exact)','جنس (دقیق)'],['color','Colour (exact)','رنگ (دقیق)'],['owner','Owner','مالک'],['breeder','Breeder','تولیدکننده'],['sire','Sire','پدر'],['dam','Dam','مادر'],['yearFrom','Birth year from (Gregorian)','تولد از سال میلادی'],['yearTo','Birth year to (Gregorian)','تولد تا سال میلادی']] as const;
+const fields=[['name','Horse name','نام اسب'],['register','Registration number','شماره ثبت'],['id','Registry ID','شناسه سامانه'],['breed','Breed (exact)','نژاد (دقیق)'],['sex','Sex (exact)','جنس (دقیق)'],['color','Colour (exact)','رنگ (دقیق)'],['owner','Owner','مالک'],['breeder','Breeder','پرورش‌دهنده'],['sire','Sire','پدر'],['dam','Dam','مادر'],['yearFrom','Birth year from (Gregorian)','تولد از سال میلادی'],['yearTo','Birth year to (Gregorian)','تولد تا سال میلادی']] as const;
 const flags=[['hasSire','Recorded sire','پدر ثبت‌شده'],['hasDam','Recorded dam','مادر ثبت‌شده'],['isSport','Sport horse','اسب ورزشی'],['isImported','Imported','وارداتی']] as const;
 const button='min-h-11 rounded-xl border border-line px-4 font-semibold disabled:opacity-40';
 export default function NationalSearch({query}:{query:URLSearchParams}){

@@ -90,22 +90,22 @@ export interface CoatColorEncoding {
 type CoatLocaleLabels = { en: string; fa: string; ar: string; fr: string };
 
 const COAT_ENCODINGS: ReadonlyArray<{ match: RegExp; labels: CoatLocaleLabels; className: string; swatch: string; swatchAlt?: string }> = Object.freeze([
-  { match: /^dark\s*bay$|^dk\/?\s*bay$/, labels: { en: "Dark bay", fa: "قره‌کهر", ar: "كهر داكن", fr: "Bai foncé" }, className: "coat-darkbay", swatch: "#4a2c12" },
-  { match: /^bay$/, labels: { en: "Bay", fa: "کهر", ar: "كهر", fr: "Bai" }, className: "coat-bay", swatch: "#7a4a21" },
-  { match: /^dk\/?\s*ch$|^dark\s*chestnut$/, labels: { en: "Dark chestnut", fa: "کرنگ تیره", ar: "كستنائي داكن", fr: "Alezan brûlé" }, className: "coat-darkchestnut", swatch: "#5e2c10" },
-  { match: /^chestnut$|^sorrel$/, labels: { en: "Chestnut", fa: "کرنگ", ar: "كستنائي", fr: "Alezan" }, className: "coat-chestnut", swatch: "#9c4a1e" },
-  { match: /^b\/?\s*gr$|^bay\s*grey$|^brown\s*grey$/, labels: { en: "Bay → grey", fa: "کهر نیله‌شونده", ar: "كهر إلى رمادي", fr: "Bai grisonnant" }, className: "coat-baygrey", swatch: "#7a4a21", swatchAlt: "#b7b7ba" },
-  { match: /^gr(es|ey|y)?\/?\s*ch$|^grey\s*chestnut$/, labels: { en: "Chestnut → grey", fa: "کرنگ نیله‌شونده", ar: "كستنائي إلى رمادي", fr: "Alezan grisonnant" }, className: "coat-chgrey", swatch: "#9c4a1e", swatchAlt: "#b7b7ba" },
+  { match: /^dark\s*bay$|^dk\/?\s*bay$/, labels: { en: "Dark bay", fa: "قره‌کهر", ar: "كميت داكن", fr: "Bai foncé" }, className: "coat-darkbay", swatch: "#4a2c12" },
+  { match: /^bay$/, labels: { en: "Bay", fa: "کهر", ar: "كميت", fr: "Bai" }, className: "coat-bay", swatch: "#7a4a21" },
+  { match: /^dk\/?\s*ch$|^dark\s*chestnut$/, labels: { en: "Dark chestnut", fa: "کرنگ تیره", ar: "أشقر داكن", fr: "Alezan brûlé" }, className: "coat-darkchestnut", swatch: "#5e2c10" },
+  { match: /^chestnut$|^sorrel$/, labels: { en: "Chestnut", fa: "کرنگ", ar: "أشقر", fr: "Alezan" }, className: "coat-chestnut", swatch: "#9c4a1e" },
+  { match: /^b\/?\s*gr$|^bay\s*grey$|^brown\s*grey$/, labels: { en: "Bay → grey", fa: "کهر نیله‌شونده", ar: "كميت إلى رمادي", fr: "Bai grisonnant" }, className: "coat-baygrey", swatch: "#7a4a21", swatchAlt: "#b7b7ba" },
+  { match: /^gr(es|ey|y)?\/?\s*ch$|^grey\s*chestnut$/, labels: { en: "Chestnut → grey", fa: "کرنگ نیله‌شونده", ar: "أشقر إلى رمادي", fr: "Alezan grisonnant" }, className: "coat-chgrey", swatch: "#9c4a1e", swatchAlt: "#b7b7ba" },
   { match: /^grey$|^gray$/, labels: { en: "Grey", fa: "نیله", ar: "رمادي", fr: "Gris" }, className: "coat-grey", swatch: "#b7b7ba" },
   { match: /^white$|^sabino-white$/, labels: { en: "White", fa: "سفید", ar: "أبيض", fr: "Blanc" }, className: "coat-white", swatch: "#f2efe8" },
   { match: /^black$/, labels: { en: "Black", fa: "مشکی", ar: "أسود", fr: "Noir" }, className: "coat-black", swatch: "#1c1b1e" },
   { match: /^brown$/, labels: { en: "Brown", fa: "قره‌کهر", ar: "بني", fr: "Brun" }, className: "coat-brown", swatch: "#5c3a24" },
-  { match: /^dun$|^mouse\s*dun$/, labels: { en: "Dun", fa: "سمند کمرنگ", ar: "دن", fr: "Isabelle" }, className: "coat-dun", swatch: "#b98a4e" },
-  { match: /^buckskin$/, labels: { en: "Buckskin", fa: "سمند", ar: "باكسكين", fr: "Bai dun" }, className: "coat-buckskin", swatch: "#c8a05a" },
+  { match: /^dun$|^mouse\s*dun$/, labels: { en: "Dun", fa: "سمند کمرنگ", ar: "دن", fr: "Dun" }, className: "coat-dun", swatch: "#b98a4e" },
+  { match: /^buckskin$/, labels: { en: "Buckskin", fa: "سمند", ar: "باكسكين", fr: "Isabelle" }, className: "coat-buckskin", swatch: "#c8a05a" },
   { match: /^palomino$/, labels: { en: "Palomino", fa: "سمند طلایی", ar: "بالومينو", fr: "Palomino" }, className: "coat-palomino", swatch: "#d9a94e" },
   { match: /^cremello$|^perlino$/, labels: { en: "Cremello", fa: "کرملو", ar: "كريميلو", fr: "Crème" }, className: "coat-cremello", swatch: "#efe3c9" },
-  { match: /^roan$|^strawberry\s*roan$|^blue\s*roan$/, labels: { en: "Roan", fa: "ابرش", ar: "أبلق", fr: "Aubère" }, className: "coat-roan", swatch: "#8f8378" },
-  { match: /^skewbald$|^piebald$|^pinto$|^tobiano$/, labels: { en: "Skewbald", fa: "ابلق", ar: "مرقش", fr: "Pie" }, className: "coat-skewbald", swatch: "#efe9df", swatchAlt: "#5c3a24" },
+  { match: /^roan$|^strawberry\s*roan$|^blue\s*roan$/, labels: { en: "Roan", fa: "ابرش", ar: "روان", fr: "Rouan" }, className: "coat-roan", swatch: "#8f8378" },
+  { match: /^skewbald$|^piebald$|^pinto$|^tobiano$/, labels: { en: "Pinto / Skewbald", fa: "ابلق", ar: "أبلق", fr: "Pie" }, className: "coat-skewbald", swatch: "#efe9df", swatchAlt: "#5c3a24" },
   { match: /^yellow$/, labels: { en: "Yellow", fa: "سمند", ar: "أصفر", fr: "Jaune" }, className: "coat-yellow", swatch: "#d9c05a" },
 ]);
 
@@ -138,15 +138,15 @@ export type BreedTone = "arabian" | "partbred" | "thoroughbred" | "turkoman" | "
 const BREED_ENCODINGS: ReadonlyArray<{ match: RegExp; tone: BreedTone; labels: CoatLocaleLabels }> = Object.freeze([
   { match: /^arabian( horse)?$|^عرب$/, tone: "arabian", labels: { en: "Arabian", fa: "عرب", ar: "عربي", fr: "Arabe" } },
   { match: /^part\s*bred$|^half\s*bred$|^partbred$/, tone: "partbred", labels: { en: "Part Bred", fa: "دورگه عرب", ar: "عربي مهجن", fr: "Demi-sang" } },
-  { match: /^thoroughbred$/, tone: "thoroughbred", labels: { en: "Thoroughbred", fa: "تروبرد", ar: "ثوروبريد", fr: "Pur sang" } },
+  { match: /^thoroughbred$/, tone: "thoroughbred", labels: { en: "Thoroughbred", fa: "تروبرد", ar: "ثوروبريد", fr: "Pur-sang" } },
   { match: /^turkoman$|^turkomen$/, tone: "turkoman", labels: { en: "Turkoman", fa: "ترکمن", ar: "تركماني", fr: "Turcoman" } },
   { match: /^sport horse(s)?$/, tone: "sport", labels: { en: "Sport Horses", fa: "اسب ورزشی", ar: "خيول رياضية", fr: "Chevaux de sport" } },
-  { match: /^kurdish$/, tone: "kurdish", labels: { en: "Kurdish", fa: "کردی", ar: "كردي", fr: "Kurde" } },
+  { match: /^kurdish$/, tone: "kurdish", labels: { en: "Kurdish", fa: "کُرد", ar: "كردي", fr: "Kurde" } },
   { match: /^persian plateau$/, tone: "plateau", labels: { en: "Persian Plateau", fa: "فلات ایران", ar: "هضبة إيران", fr: "Plateau persan" } },
-  { match: /^caspian$/, tone: "caspian", labels: { en: "Caspian", fa: "کاسپین", ar: "قزويني", fr: "Caspien" } },
+  { match: /^caspian$/, tone: "caspian", labels: { en: "Caspian", fa: "کاسپین (خزری)", ar: "قزويني", fr: "Caspien" } },
   { match: /^darehshouri$|^dareh shouri$/, tone: "darehshouri", labels: { en: "Darehshouri", fa: "دره‌شوری", ar: "داره شوري", fr: "Darehshouri" } },
   { match: /^friesian$/, tone: "friesian", labels: { en: "Friesian", fa: "فریزین", ar: "فريزي", fr: "Frison" } },
-  { match: /^legally imported$/, tone: "imported", labels: { en: "Legally Imported", fa: "وارداتی قانونی", ar: "مستورد قانونيا", fr: "Import légal" } },
+  { match: /^legally imported$/, tone: "imported", labels: { en: "Legally Imported", fa: "وارداتی قانونی", ar: "مستورد قانونيًا", fr: "Import légal" } },
   { match: /^convert fanava$/, tone: "convert", labels: { en: "Convert Fanava", fa: "منتقل‌شده فن‌آوا", ar: "منقول فنآوا", fr: "Converti Fanava" } },
 ]);
 

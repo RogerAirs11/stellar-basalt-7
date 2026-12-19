@@ -153,7 +153,7 @@ export function HorseRacingRecord({ read, locale, calendar, raceHref }: {
           <dl className="race-stats">{totals.map(([value, term]) => <div key={term}><dt>{term}</dt><dd>{raceDigits(value, locale)}</dd></div>)}</dl>
           {data.summary.entries != null && data.summary.entries > data.results.length && <p className="race-note">{L("Showing the most recent archive entries.", "جدیدترین ورودی‌های آرشیو نمایش داده می‌شوند.")}</p>}
           <RacingEntries rows={data.results} raceHref={raceHref} locale={locale} calendar={calendar} />
-          <p className="race-note">{L("Date = archived meeting date. Recorded time uses minutes:seconds.milliseconds. dL is the finish-line gap behind the winner in horse lengths. IOR is the entry rating, not a placing; the saddlecloth number is not the starting gate.", "تاریخ، تاریخ جلسه در آرشیو است. زمان ثبت‌شده به صورت دقیقه:ثانیه.هزارم ثانیه است. dL فاصله تا نفر اول بر حسب طول اسب است. IOR ریتینگ ورودی است، نه مقام؛ شماره پیراهن هم شماره دپار (استارت‌باکس) نیست.")}</p>
+          <p className="race-note">{L("Date = archived meeting date. Recorded time uses minutes:seconds.milliseconds. dL is the finish-line gap behind the winner in horse lengths. IOR is the entry rating, not a placing; the saddlecloth number is not the starting gate.", "تاریخ، تاریخ جلسه در آرشیو است. زمان ثبت‌شده به‌صورت دقیقه:ثانیه.هزارم ثانیه است. dL فاصله تا نفر اول بر حسب طول اسب است. IOR ریتینگ ورودی است، نه مقام؛ شماره پیراهن هم شماره دپار (استارت‌باکس) نیست.")}</p>
         </> : <p className="race-note">{L("No racing entries are linked in this archive.", "ورودی کورسی در این آرشیو به پرونده پیوند نخورده است.")}</p>}
       </>}
   </section>;

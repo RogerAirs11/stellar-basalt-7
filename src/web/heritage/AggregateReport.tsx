@@ -58,7 +58,7 @@ export function PublicCounters({platform}:{platform:PlatformClient}){
  },[platform]);
  const labels=new Map([
   ['BIRTH_DATE_YEAR_MISMATCH',L('Birth date and year disagree','ناسازگاری تاریخ و سال تولد')],
-  ['PARENT_YEAR_CONFLICT',L('Parent and offspring chronology','ناسازگاری سن والد و فرزند')],
+  ['PARENT_YEAR_CONFLICT',L('Parent and offspring chronology','ناسازگاری سن والد و کره')],
   ['BIRTH_YEAR_OUTLIER',L('Unusual birth year','سال تولد نامتعارف')],
   ['SEX_ROLE_DAM_MALE',L('Recorded sex conflicts with dam role','تعارض جنسیت با نقش مادر')],
   ['SEX_ROLE_SIRE_FEMALE',L('Recorded sex conflicts with sire role','تعارض جنسیت با نقش پدر')]

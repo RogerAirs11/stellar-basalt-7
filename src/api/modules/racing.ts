@@ -132,8 +132,8 @@ export async function racesList(db: D1Database, url: URL): Promise<Response> {
   if (weekId) { where.push("week_id=?"); binds.push(weekId); }
   if (status && /^[A-Z_]+$/.test(status)) { where.push("status=?"); binds.push(status); }
   if (blood && /^[A-Z_]+$/.test(blood)) {
-    if (blood === "THOROUGHBREAD" || blood === "THORUGHBREAD") {
-      where.push("blood IN ('THOROUGHBREAD','THORUGHBREAD')");
+    if (blood === "THOROUGHBRED" || blood === "THOROUGHBREAD" || blood === "THORUGHBREAD") {
+      where.push("blood IN ('THOROUGHBRED','THOROUGHBREAD','THORUGHBREAD')");
     } else {
       where.push("blood=?"); binds.push(blood);
     }

@@ -300,7 +300,7 @@ function Overview({ horse, sections, roles }: { horse: Horse; sections: ProfileS
   const idRows: [string, string][] = live
     ? [[tx('Registration No.', 'شماره ثبت'), horse.regId || '—']]
     : [[tx('Microchip', 'میکروچیپ'), ids!.chip], [tx('Passport', 'پاسپورت'), ids!.passport], [tx('Studbook', 'تبارنامه'), ids!.studbook], ['UELN', ids!.ueln], ...(ids!.fei ? ([['FEI', ids!.fei]] as [string, string][]) : [])];
-  const stat = [[results.length, tx('Starts', 'استارت')], [results.filter((r) => r.place <= 3).length, tx('Podiums', 'سکو')], [results.filter((r) => r.place === 1).length, tx('Wins', 'قهرمانی')]];
+  const stat = [[results.length, tx('Starts', 'استارت')], [results.filter((r) => r.place <= 3).length, tx('Podiums', 'سکو')], [results.filter((r) => r.place === 1).length, tx('Wins', 'مقام اول')]];
   const docsHave = docs.filter((d) => d.level !== 'missing').length;
 
   const glance: { to: string; tile: string; icon: ReactNode; label: string; body: ReactNode }[] = [

@@ -319,7 +319,7 @@ export function RegisterWizard() {
               <div className="grid content-start gap-3">
                 <div><Field label={tx('Current owner', 'مالک فعلی')}><input className={inputCls} value={d.owner} onChange={(e) => set('owner', e.target.value)} placeholder={tx('Person or company', 'شخص یا شرکت')} /></Field><FieldErr k="owner" /></div>
                 <Field label={tx('Breeder', 'پرورش‌دهنده')}><input className={inputCls} value={d.breeder} onChange={(e) => set('breeder', e.target.value)} /></Field>
-                <Field label={tx('Stud farm / producer', 'مزرعه / تولیدکننده')}><input className={inputCls} value={d.producer} onChange={(e) => set('producer', e.target.value)} /></Field>
+                <Field label={tx('Stud farm / breeder', 'مزرعه پرورش / پرورش‌دهنده')}><input className={inputCls} value={d.producer} onChange={(e) => set('producer', e.target.value)} /></Field>
                 <Field label={tx('Where the horse is kept', 'محل نگهداری')}><div className="relative"><MapPin className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-navy-400" /><input className={cn(inputCls, 'ps-9')} value={d.location} onChange={(e) => set('location', e.target.value)} /></div></Field>
                 <div><Field label={tx('Microchip number', 'شماره میکروچیپ')} hint={tx('15 digits · Persian and Arabic digits are converted · try 981020000123456', '۱۵ رقم · ارقام فارسی و عربی تبدیل می‌شود · نمونه 981020000123456')}><input dir="ltr" inputMode="numeric" className={cn(inputCls, 'font-mono')} value={d.chip} onChange={(e) => set('chip', asciiDigits(e.target.value).replace(/\D/g, '').slice(0, 15))} /></Field><FieldErr k="chip" /></div>
                 <div className="grid gap-3 sm:grid-cols-2">

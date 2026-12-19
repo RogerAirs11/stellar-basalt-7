@@ -109,6 +109,7 @@ export const RACING_BLOOD_LABELS: Record<string, LabelPair> = {
   TURKMEN: ["Turkoman", "ترکمن"],
   TURKOMAN: ["Turkoman", "ترکمن"],
   DOKHOON: ["Dokhoon (crossbred)", "دوخون"],
+  THOROUGHBRED: ["Thoroughbred", "تروبرد"],
   THOROUGHBREAD: ["Thoroughbred", "تروبرد"],
   THORUGHBREAD: ["Thoroughbred", "تروبرد"],
 };

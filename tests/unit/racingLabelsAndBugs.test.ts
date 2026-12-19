@@ -1,3 +1,8 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+import { breedEncoding, coatColorEncoding } from "../../src/frontend-kit/registryEncoding";
 import { describe, expect, it } from "vitest";
 import {
   competitionDisciplineLabel,
@@ -90,5 +95,68 @@ describe("racingLabels & archive bug regressions", () => {
     expect(competitionDisciplineLabel("eventing", "fa")).toBe("سه‌روزه (اونتینگ)");
     expect(competitionDisciplineLabel("polo", "fa")).toBe("چوگان");
     expect(competitionTierLabel("national", "fa")).toBe("کشوری");
+  });
+
+  it("normalizes all Thoroughbred spellings (standard + upstream typos)", () => {
+    expect(racingBloodLabel("THOROUGHBRED", "en")).toBe("Thoroughbred");
+    expect(racingBloodLabel("THOROUGHBRED", "fa")).toBe("تروبرد");
+    expect(racingBloodLabel("THOROUGHBREAD", "en")).toBe("Thoroughbred");
+    expect(racingBloodLabel("THORUGHBREAD", "fa")).toBe("تروبرد");
+  });
+
+  it("uses standard equine coat and breed terms across EN/FA/AR/FR", () => {
+    expect(coatColorEncoding("bay", "ar")?.label).toBe("كميت");
+    expect(coatColorEncoding("dark bay", "ar")?.label).toBe("كميت داكن");
+    expect(coatColorEncoding("chestnut", "ar")?.label).toBe("أشقر");
+    expect(coatColorEncoding("roan", "ar")?.label).toBe("روان");
+    expect(coatColorEncoding("roan", "ar")?.label).not.toBe("أبلق");
+    expect(coatColorEncoding("skewbald", "ar")?.label).toBe("أبلق");
+    expect(coatColorEncoding("skewbald", "en")?.label).toBe("Pinto / Skewbald");
+    expect(coatColorEncoding("dun", "fr")?.label).toBe("Dun");
+    expect(coatColorEncoding("buckskin", "fr")?.label).toBe("Isabelle");
+    expect(coatColorEncoding("roan", "fr")?.label).toBe("Rouan");
+    expect(breedEncoding("thoroughbred", "fr")?.label).toBe("Pur-sang");
+    expect(breedEncoding("kurdish", "fa")?.label).toBe("کُرد");
+    expect(breedEncoding("caspian", "fa")?.label).toBe("کاسپین (خزری)");
+    expect(breedEncoding("legally imported", "ar")?.label).toBe("مستورد قانونيًا");
+  });
+
+  it("keeps all racing terminology keys present in Core FR and AR dictionaries", () => {
+    const root = REPO_ROOT;
+    const fr = JSON.parse(readFileSync(resolve(root, "src/shared/uiCopy.fr.json"), "utf8"));
+    const ar = JSON.parse(readFileSync(resolve(root, "src/shared/uiCopy.ar.json"), "utf8"));
+    const required = [
+      "Horse racing", "Beauty show (halter)", "Polo", "Result detail", "Racing record",
+      "Confirmed starts", "Pending / unresulted", "Pending results or non-runners", "Pending result",
+      "Tack / tools weight", "Gap behind winner (dL)", "Winner", "Prize breakdown",
+      "All tracks", "All bloodlines", "All distances", "All statuses",
+      "Saddlecloth No.", "Entry rating (IOR)", "Assigned weight", "Carried weight",
+      "Jockey", "Owner at the race", "Owner on the racecard", "Recorded time",
+      "Did not start", "Result not confirmed", "No placing recorded",
+      "Race meeting", "Class / conditions", "Race card", "Racing archive",
+    ];
+    for (const key of required) {
+      expect(fr[key], `FR missing: ${key}`).toBeTruthy();
+      expect(ar[key], `AR missing: ${key}`).toBeTruthy();
+    }
+    expect(ar["Main strain"]).toBe("الرسن الرئيسي");
+  });
+
+  it("uses accurate Arabian strain and non-human plural grammar in Arabic frontend dictionaries", () => {
+    const root = REPO_ROOT;
+    const edx = readFileSync(resolve(root, "src/web/frontends/equidata-elite/arabicCopy.json"), "utf8");
+    const fei = readFileSync(resolve(root, "src/web/frontends/fei-classic/arabicCopy.json"), "utf8");
+    const retro = readFileSync(resolve(root, "src/web/frontends/retro-astra/transplant/i18n/arabicInline.json"), "utf8");
+    const retroMsgs = readFileSync(resolve(root, "src/web/frontends/retro-astra/transplant/i18n/arabicMessages.json"), "utf8");
+    expect(edx).toContain("كل الأرسان الرئيسية");
+    expect(edx).toContain("الرسن الفرعي");
+    expect(edx).not.toContain("الشعب الرئيسية");
+    expect(fei).toContain("أعلى الأرسان الرئيسية");
+    expect(fei).toContain("النسل المسجّل");
+    expect(fei).not.toContain("الشعب الرئيسية");
+    expect(fei).not.toContain("المواليد المسجّلون");
+    expect(retro).toContain("الأرسان الرئيسية");
+    expect(retro).toContain("النسل المسجّل");
+    expect(retroMsgs).not.toContain("لحصان كهر");
   });
 });

@@ -62,7 +62,7 @@ export default function RaceArchive({ platform, raceId }: { platform: PlatformCl
           <option value="">{tx('All seasons', 'همه فصل‌ها')}</option>
           {SEASON_OPTIONS.map(s => <option key={s} value={s}>{lang === 'fa' ? RACING_SEASON_LABELS[s]![1] : RACING_SEASON_LABELS[s]![0]}</option>)}
         </select>
-        <select className={selectCls} value={blood} onChange={e => resetFilter(setBlood)(e.target.value)} aria-label={tx('Bloodline', 'نژاد / گروه خونی')}>
+        <select className={selectCls} value={blood} onChange={e => resetFilter(setBlood)(e.target.value)} aria-label={tx('Bloodline', 'نژاد / گروه نژادی')}>
           <option value="">{tx('All bloodlines', 'همه نژادها')}</option>
           {BLOOD_OPTIONS.map(b => <option key={b} value={b}>{lang === 'fa' ? RACING_BLOOD_LABELS[b]![1] : RACING_BLOOD_LABELS[b]![0]}</option>)}
         </select>
