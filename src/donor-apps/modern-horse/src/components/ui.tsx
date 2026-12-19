@@ -18,68 +18,51 @@ const HEAD = {
   mouth: 'M74 80C78 80 81 79 84 77',
   ear: 'M44 14C47 18 49 23 50 28',
 };
-const LAUREL = (side: 1 | -1) => Array.from({ length: 9 }, (_, i) => {
-  const a = (90 + side * (11 + i * 11.6)) * (Math.PI / 180);
-  const R = 41.5;
-  const cx = 60 + R * Math.cos(a), cy = 60 + R * Math.sin(a);
-  const rot = (a * 180) / Math.PI;
-  return { cx, cy, rot, i };
-});
-
 export function Emblem({ size = 40, detail = false, className }: { size?: number; detail?: boolean; className?: string }) {
   const id = useId().replace(/:/g, '');
-  const sc = detail ? 0.54 : 0.64;
-  const tx = 60 - 52 * sc, ty = detail ? 18 : 11;
+  const [failed, setFailed] = useState(false);
   return (
-    <svg viewBox="0 0 120 120" width={size} height={size} className={className} aria-hidden fill="none">
-      <defs>
-        <linearGradient id={`g${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" style={{ stopColor: 'var(--color-od-gold-200)' }} /><stop offset=".5" style={{ stopColor: 'var(--color-od-gold-300)' }} /><stop offset="1" style={{ stopColor: 'var(--color-gold-600)' }} />
-        </linearGradient>
-        <linearGradient id={`m${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" style={{ stopColor: 'var(--color-od-gold-300)' }} /><stop offset="1" style={{ stopColor: 'var(--color-gold-600)' }} />
-        </linearGradient>
-        <radialGradient id={`f${id}`} cx=".5" cy=".32" r=".85">
-          <stop offset="0" style={{ stopColor: 'var(--color-navy-600)' }} /><stop offset="1" style={{ stopColor: 'var(--color-navy-900)' }} />
-        </radialGradient>
-        <linearGradient id={`h${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#dfe6e2" />
-        </linearGradient>
-        <clipPath id={`c${id}`}><circle cx="60" cy="60" r={detail ? 46.5 : 51} /></clipPath>
-      </defs>
-      <circle cx="60" cy="60" r="58" stroke={`url(#g${id})`} strokeWidth={detail ? 2.4 : 3.4} />
-      {detail && <circle cx="60" cy="60" r="54.4" stroke="var(--color-od-gold-300)" strokeWidth=".6" opacity=".75" />}
-      <circle cx="60" cy="60" r={detail ? 53.6 : 54} fill={`url(#f${id})`} />
-      {detail && Array.from({ length: 72 }, (_, i) => { const a = (i / 72) * Math.PI * 2, r1 = 49.6, r2 = i % 6 === 0 ? 52.4 : 51.2; return <line key={i} x1={60 + r1 * Math.cos(a)} y1={60 + r1 * Math.sin(a)} x2={60 + r2 * Math.cos(a)} y2={60 + r2 * Math.sin(a)} stroke="var(--color-od-gold-300)" strokeWidth={i % 6 === 0 ? 0.9 : 0.5} opacity={i % 6 === 0 ? 0.8 : 0.4} />; })}
-      {detail && <circle cx="60" cy="60" r="47.6" stroke={`url(#g${id})`} strokeWidth=".9" opacity=".9" />}
-      <g clipPath={`url(#c${id})`}>
-        <g transform={`translate(${tx} ${ty}) scale(${sc})`}>
-          <path d={HEAD.mane} fill={`url(#m${id})`} />
-          {HEAD.maneLines.map((d, i) => <path key={i} d={d} stroke="var(--color-navy-900)" strokeWidth="1.6" strokeLinecap="round" opacity=".42" />)}
-          <path d={HEAD.head} fill={`url(#h${id})`} />
-          <path d={HEAD.ear} stroke="var(--color-navy-700)" strokeWidth="1.8" strokeLinecap="round" opacity=".45" />
-          <path d={HEAD.jaw} stroke="var(--color-navy-700)" strokeWidth="1.6" strokeLinecap="round" opacity=".35" />
-          <path d={HEAD.forelock} stroke="var(--color-gold-600)" strokeWidth="2.4" strokeLinecap="round" />
-          <path d={HEAD.mouth} stroke="var(--color-navy-700)" strokeWidth="1.5" strokeLinecap="round" opacity=".55" />
-          <path d={HEAD.nostril} stroke="var(--color-navy-800)" strokeWidth="2.4" strokeLinecap="round" opacity=".75" />
-          <ellipse cx="60" cy="40" rx="3.6" ry="2.7" fill="var(--color-navy-900)" transform="rotate(14 60 40)" />
-          <circle cx="61" cy="39" r="1" fill="#fff" />
-        </g>
-      </g>
-      {detail && (
-        <g>
-          {[1, -1].map((side) => (
-            <g key={side}>
-              <path d={`M${60 + 41.5 * Math.cos(((90 + side * 8) * Math.PI) / 180)} ${60 + 41.5 * Math.sin(((90 + side * 8) * Math.PI) / 180)} A41.5 41.5 0 0 ${side === 1 ? 1 : 0} ${60 + 41.5 * Math.cos(((90 + side * 112) * Math.PI) / 180)} ${60 + 41.5 * Math.sin(((90 + side * 112) * Math.PI) / 180)}`} stroke={`url(#m${id})`} strokeWidth=".9" />
-              {LAUREL(side as 1 | -1).map((l) => [-1, 1].map((o) => (
-                <ellipse key={`${l.i}${o}`} cx={l.cx + o * 2.1 * Math.cos((l.rot * Math.PI) / 180)} cy={l.cy + o * 2.1 * Math.sin((l.rot * Math.PI) / 180)} rx="1.5" ry="3.3" transform={`rotate(${l.rot + o * side * 38 - 0} ${l.cx + o * 2.1 * Math.cos((l.rot * Math.PI) / 180)} ${l.cy + o * 2.1 * Math.sin((l.rot * Math.PI) / 180)})`} fill={`url(#m${id})`} opacity={0.95} />
-              )))}
-            </g>
-          ))}
-          <path d="M60 99.4l1.9 2.9-1.9 2.9-1.9-2.9z" fill={`url(#g${id})`} />
-        </g>
+    <span
+      className={cn(
+        'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#0a1c20] ring-1 ring-[#cfb07a]/55 shadow-[0_2px_10px_rgba(0,0,0,0.42),inset_0_0_0_1px_rgba(255,255,255,0.06)]',
+        detail && 'p-[2px] ring-[#cfb07a]/75',
+        className,
       )}
-    </svg>
+      style={{ width: size, height: size }}
+      aria-hidden="true"
+    >
+      {!failed ? (
+        <img
+          src="/f/modern-horse/logo.webp"
+          alt=""
+          width={size}
+          height={size}
+          loading="eager"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          className="h-full w-full rounded-full object-cover select-none"
+        />
+      ) : (
+        <svg viewBox="0 0 120 120" width={size} height={size} fill="none">
+          <defs>
+            <radialGradient id={`f${id}`} cx=".5" cy=".32" r=".85">
+              <stop offset="0" stopColor="#16353c" />
+              <stop offset="1" stopColor="#09191d" />
+            </radialGradient>
+            <linearGradient id={`g${id}`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#e5cb9a" />
+              <stop offset="1" stopColor="#9c7a42" />
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="56" fill={`url(#f${id})`} stroke={`url(#g${id})`} strokeWidth="2.5" />
+          <g transform="translate(26 17) scale(0.64)">
+            <path d={HEAD.mane} fill={`url(#g${id})`} fillOpacity="0.45" />
+            <path d={HEAD.head} fill={`url(#g${id})`} />
+          </g>
+        </svg>
+      )}
+    </span>
   );
 }
 

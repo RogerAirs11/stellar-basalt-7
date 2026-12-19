@@ -71,7 +71,7 @@ function WelcomeModern() {
             <div className="min-w-0">
               <div className="flex items-center justify-between gap-2.5">
                 <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-                  <img src="/f/modern-horse/logo.webp" alt="" className="h-10 w-10 shrink-0 rounded-full object-contain ring-1 ring-od-gold-300/50 sm:h-12 sm:w-12" />
+                  <img src="/f/modern-horse/logo.webp" alt="" className="h-11 w-11 shrink-0 rounded-full object-cover ring-1 ring-[#cfb07a]/65 shadow-sm sm:h-12 sm:w-12" />
                   <div className="flex min-w-0 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-fg-gold-700 sm:gap-3 sm:text-[11px] sm:tracking-[0.3em]">
                     <span className="h-px w-6 shrink-0 bg-od-gold-400 sm:w-8" /><span className="truncate">{tx('National Equine Registry', 'ثبت ملی اسب')}</span>
                   </div>
@@ -130,7 +130,7 @@ function WelcomeModern() {
         </section>
 
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5 text-xs text-fg-navy-500">
-          <span className="flex items-center gap-2"><img src="/f/modern-horse/logo.webp" alt="" className="h-5 w-5 rounded-full object-contain" />© 2025 {tx('Iran National Equine Platform', 'پلتفرم ملی اسب ایران')}</span>
+          <span className="flex items-center gap-2"><img src="/f/modern-horse/logo.webp" alt="" className="h-5 w-5 rounded-full object-cover ring-1 ring-[#cfb07a]/45" />© 2025 {tx('Iran National Equine Platform', 'پلتفرم ملی اسب ایران')}</span>
           <span className="flex items-center gap-4 font-semibold"><a href="#/horses" className="hover:text-fg-navy-900">{tx('Registry', 'ثبت اسب‌ها')}</a><a href="#/breeding" className="hover:text-fg-navy-900">{tx('Breeding', 'پرورش')}</a><a href="#/dashboard" className="hover:text-fg-navy-900">{tx('Dashboard', 'داشبورد')}</a></span>
         </footer>
       </div>

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Dna as DnaIcon, FileCheck2 as RegIcon, Trophy as CupIcon, Feather, LayoutGrid, Layers as LayersIcon } from 'lucide-react';
+import { Feather, LayoutGrid, Layers as LayersIcon } from 'lucide-react';
 import {
-  ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Home as HomeIcon, LayoutDashboard, Menu, SlidersHorizontal, SwatchBook, Sun, Moon, Monitor, House, Search, X, Newspaper, Building2, Map as MapIcon, CalendarDays, Check,
+  ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Home as HomeIcon, Menu, SlidersHorizontal, SwatchBook, Sun, Moon, Monitor, Search, X, CalendarDays, Check,
 } from 'lucide-react';
 import { horseById, px } from '../data';
 import { SCHEMES, swatch, useAppearance, type Mode, type Style } from '../appearance';
@@ -15,6 +15,9 @@ import { TRUST_L, TRUST_ORDER } from '../records';
 import { TrustBadge } from './ui';
 import { go, useMedia, useRoute } from '../lib';
 import { Avatar, Emblem, Img, Logo } from './ui';
+import {
+  PedigreeTreeIcon, TrophyChaliceIcon, AdminStudioSealIcon, DashboardCompassIcon, HomeEstateIcon, PlatformPorticoIcon, RegistryBookIcon, RoadmapScrollIcon,
+} from './HeritageIcons';
 import { cn } from '../utils/cn';
 
 /* =====================================================================
@@ -77,16 +80,16 @@ export function Sidebar({ path, collapsed, onCollapse, open, onClose }: { path: 
 
         <nav className="thin-scroll flex-1 space-y-1 overflow-y-auto px-2 py-2.5" aria-label={tx('Main','اصلی')}>
           {([
-            ['/', tx('Home', 'خانه'), <House key="h" className="h-3.5 w-3.5" />, 'home'],
-            ['/dashboard', tx('Dashboard', 'داشبورد'), <LayoutDashboard key="d" className="h-3.5 w-3.5" />, 'registry'],
-            ['/roadmap', tx('Scope & roadmap', 'دامنه و نقشه راه'), <MapIcon key="r" className="h-3.5 w-3.5" />, 'sport'],
-            ['/platform', tx('Platform & capabilities', 'پلتفرم و قابلیت‌ها'), <LayersIcon key="p" className="h-3.5 w-3.5" />, 'admin'],
+            ['/', tx('Home', 'خانه'), <HomeEstateIcon key="h" />, 'home'],
+            ['/dashboard', tx('Dashboard', 'داشبورد'), <DashboardCompassIcon key="d" />, 'registry'],
+            ['/roadmap', tx('Scope & roadmap', 'دامنه و نقشه راه'), <RoadmapScrollIcon key="r" />, 'sport'],
+            ['/platform', tx('Platform & capabilities', 'پلتفرم و قابلیت‌ها'), <PlatformPorticoIcon key="p" />, 'admin'],
           ] as [string, string, React.ReactNode, PhaseKey][]).map(([to, label, ic, hue]) => {
             const isAct = path === to;
             return (
               <a key={to} href={'#' + to} title={label} data-sb-phase={hue} className={cn('sb-phase-link sb-label relative flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13px] font-semibold transition', isAct ? 'sb-phase-active' : 'sb-fg2 sb-hv', rail && 'justify-center')}>
                 {isAct && !rail && <span className="sb-phase-bar absolute inset-y-1.5 -start-0.5 w-[3px] rounded-full" />}
-                <span className="sb-phase-chip grid h-7 w-7 shrink-0 place-items-center rounded-md">{ic}</span>
+                <span className="sb-phase-chip grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[7px]">{ic}</span>
                 {!rail && <span className="truncate">{label}</span>}
               </a>
             );
@@ -105,7 +108,7 @@ export function Sidebar({ path, collapsed, onCollapse, open, onClose }: { path: 
                     {isExplore && horse && (horseRec || /^\d+$/.test(horse.id)) && (
                       <ul className="sb-phase-tree relative ms-2.5 mt-0.5 animate-enter space-y-0.5 border-s ps-2.5" data-sb-phase="registry">
                         <li className="flex items-start gap-2 px-1.5 py-1">
-                          <RegIcon className="h-5 w-5"/>
+                          <RegistryBookIcon className="h-4 w-4 shrink-0 text-[#cfb07a]" />
                           <span className="text-xs font-bold leading-tight sb-accent">{horseRec?tr(horseRec.name):`#${horse.id}`}</span>
                         </li>
                         {horseTabs(horse.id, tx).map((t) => (
@@ -122,7 +125,7 @@ export function Sidebar({ path, collapsed, onCollapse, open, onClose }: { path: 
 
         <div className="shrink-0 space-y-1.5 border-t sb-bd p-2">
           <a href="#/admin" data-sb-phase="admin" className={cn('sb-phase-link sb-phase-active flex items-center gap-2 rounded-lg px-2 py-1.5 text-[12px] font-bold transition', rail && 'justify-center')} title={tx('Visual Admin Studio', 'استودیو بصری مدیریت')}>
-            <span className="sb-phase-chip grid h-6 w-6 shrink-0 place-items-center rounded-md text-xs">⛨</span>
+            <span className="sb-phase-chip grid h-7 w-7 shrink-0 place-items-center rounded-[7px]"><AdminStudioSealIcon className="h-[17px] w-[17px]" /></span>
             {!rail && <span className="truncate">{tx('Visual Admin Studio', 'استودیو مدیریت')}</span>}
           </a>
           <div className={cn('flex items-center gap-2.5 rounded-lg sb-card p-1.5', rail && 'justify-center')}>
@@ -145,14 +148,14 @@ function Group({ g, rail, isOpen, isCurrent, toggle, children }: { g: NavGroup; 
   if (rail)
     return (
       <a href={'#' + g.to} title={g.label} data-sb-phase={g.key} className={cn('sb-phase-link mx-auto flex h-10 w-10 items-center justify-center rounded-lg transition', isCurrent ? 'sb-phase-active' : 'sb-hv')}>
-        <span className="sb-phase-chip grid h-7 w-7 shrink-0 place-items-center rounded-md">{g.icon}</span>
+        <span className="sb-phase-chip grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[7px]">{g.icon}</span>
       </a>
     );
   return (
     <div className="sb-phase-group" data-sb-phase={g.key}>
       <button onClick={toggle} aria-expanded={isOpen} data-sb-phase={g.key} className={cn('sb-phase-link relative flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start transition', isCurrent ? 'sb-phase-active' : isOpen ? 'sb-phase-open sb-fg' : 'sb-fg2 sb-hv')}>
         {(isCurrent || isOpen) && <span className="sb-phase-bar absolute inset-y-1.5 -start-0.5 w-[3px] rounded-full" />}
-        <span className="sb-phase-chip grid h-7 w-7 shrink-0 place-items-center rounded-md">{g.icon}</span>
+        <span className="sb-phase-chip grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[7px]">{g.icon}</span>
         <span className="min-w-0 flex-1 leading-tight">
           <span className="sb-label block text-[13px] font-semibold">{g.label}</span>
         </span>
@@ -525,10 +528,10 @@ export function BottomNav({ path, open, onMore }: { path: string; open:boolean; 
   const { tx } = useI18n();
   const g = groupOfPath(path);
   const items: { to: string; on: boolean; label: string; icon: ReactNode; phase: PhaseKey }[] = [
-    { to: '/', on: path === '/' || path === '/dashboard', label: tx('Home', 'خانه'), icon: <House className="h-5 w-5" />, phase: 'home' },
-    { to: '/horses', on: g === 'registry', label: tx('Horses', 'اسب‌ها'), icon: <RegIcon className="h-5 w-5" />, phase: 'registry' },
-    { to: '/breeding', on: g === 'breeding', label: tx('Breeding', 'پرورش'), icon: <DnaIcon className="h-5 w-5" />, phase: 'breeding' },
-    { to: '/sport', on: g === 'sport', label: tx('Compete', 'مسابقات'), icon: <CupIcon className="h-5 w-5" />, phase: 'sport' },
+    { to: '/', on: path === '/' || path === '/dashboard', label: tx('Home', 'خانه'), icon: <HomeEstateIcon className="h-5 w-5" />, phase: 'home' },
+    { to: '/horses', on: g === 'registry', label: tx('Horses', 'اسب‌ها'), icon: <RegistryBookIcon className="h-5 w-5" />, phase: 'registry' },
+    { to: '/breeding', on: g === 'breeding', label: tx('Breeding', 'پرورش'), icon: <PedigreeTreeIcon className="h-5 w-5" />, phase: 'breeding' },
+    { to: '/sport', on: g === 'sport', label: tx('Compete', 'مسابقات'), icon: <TrophyChaliceIcon className="h-5 w-5" />, phase: 'sport' },
   ];
   const moreOn = ['people', 'services', 'news', 'admin'].includes(g) || path === '/roadmap' || path === '/platform';
   const cell = 'bn-item flex flex-1 flex-col items-center gap-0.5 px-1 pb-1 pt-1.5 text-[10px] font-semibold transition-colors';
