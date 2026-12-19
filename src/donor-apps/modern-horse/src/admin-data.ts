@@ -100,7 +100,7 @@ export const IMPORT_ERRORS: { row: number; field: L; issue: L; value: string; se
   { row: 204, field: L('Microchip', 'میکروچیپ'), issue: L('Not 15 digits', 'پانزده رقمی نیست'), value: '98102004412', sev: 'error' },
   { row: 311, field: L('Name', 'نام'), issue: L('Possible duplicate of IR-1998-01207', 'احتمال تکراری با IR-1998-01207'), value: 'Shahbaz Ardalan', sev: 'review' },
   { row: 342, field: L('Sire', 'پدر'), issue: L('Sire not found in registry — kept as unregistered', 'پدر در ثبت یافت نشد — ثبت‌نشده نگه داشته شد'), value: 'Gol-e Sorkh', sev: 'review' },
-  { row: 507, field: L('Sex', 'جنس'), issue: L('Dam recorded as stallion', 'مادر به‌عنوان اسب نر ثبت شده'), value: 'M', sev: 'error' },
+  { row: 507, field: L('Sex', 'جنس'), issue: L('Dam recorded as stallion', 'مادر به‌عنوان اسب نر ثبت‌شده'), value: 'M', sev: 'error' },
   { row: 561, field: L('Colour', 'رنگ'), issue: L('Unknown colour term “Ghermez” — map to Chestnut?', 'اصطلاح رنگ ناشناخته «قرمز» — نگاشت به اشقر؟'), value: 'Ghermez', sev: 'review' },
   { row: 790, field: L('Birth date', 'تاریخ تولد'), issue: L('Two sources disagree (2008 vs 2009)', 'دو منبع اختلاف دارند (۲۰۰۸ در برابر ۲۰۰۹)'), value: '2008 / 2009', sev: 'review' },
   { row: 812, field: L('Owner', 'مالک'), issue: L('Owner name matches 3 people — choose one', 'نام مالک با ۳ نفر مطابقت دارد — یکی را انتخاب کنید'), value: 'M. Karimi', sev: 'review' },

@@ -154,11 +154,11 @@ function LiveOffspring({ read }: { read: ProfileSections['offspring'] }) {
   const { data } = read;
   if (!data) return <div className="panel p-3"><SectionNotice phase={read.phase} retry={read.retry} /></div>;
   const kids = data.kids;
-  if (!kids.length) return <Empty icon={<Baby />} title={tx('No offspring on record yet', 'هنوز نتاجی ثبت نشده است')} sub={tx('Offspring recorded in the national registry will appear here.', 'نتاج ثبت‌شده در ثبت ملی اینجا نمایش داده می‌شود.')} />;
+  if (!kids.length) return <Empty icon={<Baby />} title={tx('No offspring on record yet', 'هنوز کره‌ای ثبت نشده است')} sub={tx('Offspring recorded in the national registry will appear here.', 'کره‌های ثبت‌شده در سامانه ملی اینجا نمایش داده می‌شوند.')} />;
   return (
     <div className="panel divide-y divide-line">
       <div className="flex items-center justify-between px-3 py-2.5">
-        <h3 className="flex items-center gap-1.5 text-[13px] font-bold text-fg-navy-900"><Baby className="h-4 w-4 text-fg-fuchsia-600" />{tx('Registered offspring', 'نتاج ثبت‌شده')}</h3>
+        <h3 className="flex items-center gap-1.5 text-[13px] font-bold text-fg-navy-900"><Baby className="h-4 w-4 text-fg-fuchsia-600" />{tx('Registered offspring', 'کره‌های ثبت‌شده')}</h3>
         <span className="text-xs font-semibold text-fg-navy-500">{n(kids.length)}{data?.truncated ? '+' : ''}</span>
       </div>
       {kids.map((k) => (
@@ -312,7 +312,7 @@ function Overview({ horse, sections, roles }: { horse: Horse; sections: ProfileS
       : access.allowed
         ? <span className="text-fg-navy-700">{horse.carrier ? <b className="text-fg-red-800">{tx(`Carrier: ${horse.carrier.join(', ')}`, `ناقل: ${horse.carrier.join('، ')}`)}</b> : tx('Vaccinations up to date', 'واکسن به‌روز')} · {date(horse.lastVet)}</span>
         : <span className="text-fg-navy-700">{horse.verified.passport ? tx('Documents reviewed', 'مدارک بررسی شد') : tx('Not reviewed', 'بررسی نشده')} <VisPill vis="private" /></span> },
-    { to: 'offspring', tile: 'bg-fuchsia-100 text-fg-fuchsia-700', icon: <Baby />, label: tx('Offspring', 'نتاج'), body: horse.gender === 'gelding' && !live ? <span className="text-fg-navy-500">{tx('Not applicable', 'قابل اعمال نیست')}</span> : live ? <LiveKidCount read={sections.offspring} /> : kids.length ? (
+    { to: 'offspring', tile: 'bg-fuchsia-100 text-fg-fuchsia-700', icon: <Baby />, label: tx('Offspring', 'کره‌ها'), body: horse.gender === 'gelding' && !live ? <span className="text-fg-navy-500">{tx('Not applicable', 'قابل اعمال نیست')}</span> : live ? <LiveKidCount read={sections.offspring} /> : kids.length ? (
       <span className="flex items-center gap-1.5"><span className="flex -space-x-2 rtl:space-x-reverse">{kids.slice(0, 3).map((k) => <Img key={k.id} src={px(k.photo, 40, 40)} alt="" pos={k.pos} className="h-5 w-5 rounded-full ring-2 ring-surface" />)}</span><b className="text-fg-navy-800">{n(kids.length)}</b> <span className="text-fg-navy-600">{tx('registered', 'ثبت‌شده')}</span></span>
     ) : <span className="text-fg-navy-500">{tx('None registered yet', 'هنوز ثبت نشده')}</span> },
     { to: 'genetics', tile: 'bg-fuchsia-100 text-fg-fuchsia-700', icon: <Dna />, label: tx('Genetics', 'ژنتیک'), body: horse.dna ? <span className="flex items-center gap-1.5"><TrustBadge level="dna" /></span> : <span className="text-fg-navy-500">{tx('View public tests','مشاهده آزمایش‌های عمومی')}</span> },

@@ -48,7 +48,7 @@ export function OffspringTab({ horse }: { horse: Horse }) {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Kpi phase="breeding" icon={<Baby />} label={tx('Registered offspring', 'نتاج ثبت‌شده')} value={n(kids.length)} />
+        <Kpi phase="breeding" icon={<Baby />} label={tx('Registered offspring', 'کره‌های ثبت‌شده')} value={n(kids.length)} />
         <Kpi phase="breeding" icon={<Dna />} label={horse.gender === 'mare' ? tx('Foalings', 'زایش‌ها') : tx('Coverings', 'کشش‌ها')} value={n(reps.length)} />
         <Kpi phase="breeding" icon={<FlaskConical />} label={tx('Embryo transfers', 'انتقال جنین')} value={n(ets)} />
         <Kpi phase="breeding" icon={<AlertTriangle />} label={tx('Twin births flagged', 'دوقلوزایی علامت‌دار')} value={n(twins)} hint={tx('Reviewed per breed rules', 'مطابق قوانین نژاد')} />
@@ -84,10 +84,10 @@ export function OffspringTab({ horse }: { horse: Horse }) {
               </table>
             </div>
           ) : <p className="py-8 text-center text-sm text-fg-navy-500">{tx('No reproduction records yet.', 'هنوز سابقه تولیدمثلی ثبت نشده است.')}</p>}
-          {twins > 0 && <Notice tone="amber" icon={<AlertTriangle />} className="mt-3">{tx('A twin birth is recorded. It is checked against this breed’s rule and is not automatically a violation.', 'دوقلوزایی ثبت شده است. مطابق قاعده این نژاد بررسی می‌شود و لزوماً تخلف نیست.')}</Notice>}
+          {twins > 0 && <Notice tone="amber" icon={<AlertTriangle />} className="mt-3">{tx('A twin birth is recorded. It is checked against this breed’s rule and is not automatically a violation.', 'دوقلوزایی ثبت‌شده است. مطابق قاعده این نژاد بررسی می‌شود و لزوماً تخلف نیست.')}</Notice>}
         </Card>
         <Card className="min-w-0 p-3">
-          <PanelHeader phase="breeding" icon={<Baby />} title={tx('Offspring', 'نتاج')} sub={tx('Linked profiles', 'پروفایل‌های متصل')} />
+          <PanelHeader phase="breeding" icon={<Baby />} title={tx('Offspring', 'کره‌ها و تولیدات')} sub={tx('Linked profiles', 'پروفایل‌های متصل')} />
           {kids.length ? (
             <ul className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
               {kids.map((k, i) => (
@@ -100,7 +100,7 @@ export function OffspringTab({ horse }: { horse: Horse }) {
                 </li>
               ))}
             </ul>
-          ) : <p className="py-6 text-center text-sm text-fg-navy-500">{tx('No offspring registered in the database.', 'نتاجی در پایگاه داده ثبت نشده است.')}</p>}
+          ) : <p className="py-6 text-center text-sm text-fg-navy-500">{tx('No offspring registered in the database.', 'کره‌ای در پایگاه داده ثبت نشده است.')}</p>}
         </Card>
       </div>
       <Toast msg={toast} />
