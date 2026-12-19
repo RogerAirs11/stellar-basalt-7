@@ -105,7 +105,7 @@ export function HorseDetail({ id, tab }: { id: string; tab: string }) {
     <Page
       phase="registry"
       fill={tab === 'pedigree'}
-      leading={<Img src={px(horse.photo, 160, 160)} alt="" pos={horse.pos} className="h-12 w-12 shrink-0 rounded-2xl ring-2 ring-surface sm:h-14 sm:w-14" />}
+      leading={<Img eager src={px(horse.photo, 160, 160)} alt="" pos={horse.pos} className="h-12 w-12 shrink-0 rounded-2xl ring-2 ring-surface sm:h-14 sm:w-14" />}
       title={<span className="flex flex-wrap items-center gap-x-2 gap-y-1">{tr(horse.name)}{!horse.registryFacts && <TrustBadge level={primaryTrust(horse)} />}{st.s !== 'alive' && <Pill tone={st.s === 'deceased' ? 'slate' : 'red'}>{st.s === 'deceased' ? tx('Deceased', 'تلف‌شده') : tx('Missing', 'مفقود')}</Pill>}{st.s === 'alive' && liveExtraOf(horse.id)?.deceased && <Pill tone="slate">{tx('Deceased', 'تلف‌شده')}</Pill>}{horse.sale && <Pill tone="gold" icon={<Tag className="h-3 w-3" />}>{tx('For sale', 'فروشی')}</Pill>}</span>}
       subtitle={<span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">{isLiveRecord(horse.id)&&<><a className="underline" href={`#/dashboard/claim/${horse.id}`}>{tx('Ownership claim','درخواست مالکیت')}</a><a className="underline" href={`#/dashboard/pairing/${horse.id}`}>{tx('Analyze pairing','تحلیل آمیزش')}</a></>}<span className="font-mono text-fg-navy-800" dir="ltr">{horse.regId}</span>{sep()}{tr(horse.breed)}{sep('max-sm:hidden')}<span className="max-sm:hidden">{tr(sexDisplay(horse))}</span>{sep('max-sm:hidden')}<span className="max-sm:hidden">{ageText(horse)==='—' ? tx('Age not recorded','سن ثبت نشده') : `${n(ageText(horse))} ${tx('years','ساله')}`} </span>{al.previous[0] && <>{sep('max-sm:hidden')}<span className="max-sm:hidden">{tx('formerly', 'پیشتر')} {tr(al.previous[0])}</span></>}</span>}
       actions={(horse.registryFacts ? horse.registryFacts.breedingSex && !liveExtraOf(horse.id)?.deceased : horse.gender !== 'gelding') && st.s === 'alive' ? <button onClick={plan} aria-label={tx('Plan a mating', 'برنامه‌ریزی کشش')} className="inline-flex items-center gap-2 rounded-xl bg-fuchsia-600 px-3.5 py-2 text-[13px] font-semibold text-white shadow-md shadow-fuchsia-600/20 transition hover:bg-fuchsia-700 max-sm:h-10 max-sm:w-10 max-sm:justify-center max-sm:px-0"><Heart className="h-4 w-4" /><span className="max-sm:hidden">{tx('Plan a mating', 'برنامه‌ریزی کشش')}</span></button> : undefined}
@@ -210,7 +210,7 @@ function LiveCompetitionsTab({ horse, read }: { horse: Horse; read: ProfileSecti
   const c = read.data;
   const disciplines: Record<string, string> = {
     show_jumping: tx('Show jumping', 'پرش با مانع'), dressage: tx('Dressage', 'درساژ'), endurance: tx('Endurance', 'استقامت'),
-    racing: tx('Racing', 'کورس'), eventing: tx('Eventing', 'مسابقهٔ سه‌روزه'), halter: tx('Halter show', 'نمایش هالتر'),
+    racing: tx('Racing', 'کورس'), eventing: tx('Eventing', 'سوارکاری سه‌روزه (ایونتینگ)'), halter: tx('Halter show', 'جشنواره زیبایی (هالتر)'),
   };
   return <section className="panel space-y-2 p-3" data-surface="horse-competitions">
     <h2 className="flex items-center gap-1.5 font-bold"><Trophy className="h-4 w-4 text-fg-gold-600" />{tx('Equestrian events', 'مسابقات سوارکاری')}</h2>
@@ -282,18 +282,18 @@ function Overview({ horse, sections, roles }: { horse: Horse; sections: ProfileS
   const born = horse.registryFacts ? horse.registryFacts.birth ? formatRegistryDate(horse.registryFacts.birth,cal==='jalali'?'solar_hijri':'gregorian',lang).text : '—' : birthEstimated(horse) ? tx(`c. ${y0} (est. ${y0 - 1}–${y0 + 1})`, `حدود ${n(String(y0))} (تخمین ${n(String(y0 - 1))}–${n(String(y0 + 1))})`) : date(horse.birth, 'long');
   const pill = (cls: string, t: string) => <span className={cn('inline-flex rounded-full px-2 py-0.5 text-xs font-bold', cls)}>{t}</span>;
   type Row = [ReactNode, string, ReactNode];
-  const groups: { title: string; dot: string; head: string; tile: string; rows: Row[] }[] = [
-    { title: tx('Identity', 'هویت'), dot: 'bg-sky-500', head: 'text-fg-sky-700', tile: 'bg-sky-100 text-fg-sky-700', rows: [
+  const groups: { title: string; tint: 'registry' | 'sport' | 'people'; dot: string; head: string; tile: string; rows: Row[] }[] = [
+    { title: tx('Identity', 'هویت'), tint: 'registry', dot: 'bg-sky-500', head: 'text-fg-sky-700', tile: 'bg-sky-100 text-fg-sky-700', rows: [
       [<BadgeCheck key="a" />, tx('Breed', 'نژاد'), tr(horse.breed)],
       [<Users key="b" />, tx('Sex', 'جنس'), pill((shownSex(horse)?SEXC[horse.gender]:'bg-slate-100'), tr(sexDisplay(horse)))],
       [<CalendarDays key="c" />, tx('Born', 'تولد'), born],
     ] },
-    { title: tx('Appearance', 'ظاهر'), dot: 'bg-amber-500', head: 'text-fg-amber-700', tile: 'bg-amber-100 text-fg-amber-700', rows: [
+    { title: tx('Appearance', 'ظاهر'), tint: 'sport', dot: 'bg-amber-500', head: 'text-fg-amber-700', tile: 'bg-amber-100 text-fg-amber-700', rows: [
       [<Palette key="d" />, tx('Colour', 'رنگ'), <span key="d2" className="flex items-start gap-1.5"><span className="mt-[3px] h-3 w-3 shrink-0 rounded-full ring-1 ring-black/10" style={{ background: coatSwatch(horse) }} />{tr(coatLabel(horse))}</span>],
       ...(live ? [] : [[<Sparkles key="e" />, tx('Markings', 'علائم'), tr(markingsOf(horse))]] as Row[]),
       ...(live ? [] : [[<Ruler key="f" />, tx('Height', 'قد'), `${n(horse.height)} ${tx('cm', 'سانتی‌متر')}`]] as Row[]),
     ] },
-    { title: tx('Role & place', 'نقش و محل'), dot: 'bg-indigo-500', head: 'text-fg-indigo-700', tile: 'bg-indigo-100 text-fg-indigo-700', rows: [
+    { title: tx('Role & place', 'نقش و محل'), tint: 'people', dot: 'bg-indigo-500', head: 'text-fg-indigo-700', tile: 'bg-indigo-100 text-fg-indigo-700', rows: [
       ...(live ? [] : [[<Trophy key="g" />, tx('Discipline', 'رشته'), pill(DISC[horse.discipline], tr(DISCIPLINE_L[horse.discipline]))]] as Row[]),
       [<MapPin key="h" />, live ? tx('Birthplace','محل تولد') : tx('Kept at','محل نگهداری'), tr(horse.location)],
       [<Building2 key="i" />, (live ? tx('Owner on registry record', 'مالک در پروندهٔ ثبت') : tx('Owner', 'مالک')), live ? <RegistryRoleNames value={roles?.owner} /> : tr(horse.owner)],
@@ -332,16 +332,16 @@ function Overview({ horse, sections, roles }: { horse: Horse; sections: ProfileS
       <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-12">
         {/* A — who: photo + colour-coded facts */}
         <div className={cn(card, vis('details'), 'md:col-span-1 xl:col-span-3 xl:row-span-2')}>
-          <div className="panel overflow-hidden">
+          <div className="panel overflow-hidden" data-tint="registry">
             <div className="relative">
-              <Img src={px(horse.photo, 640, 400)} alt={tr(horse.name)} pos={horse.pos} className={cn('h-36 w-full md:h-auto md:aspect-[16/10]', st.s === 'deceased' && 'grayscale')} />
+              <Img eager src={px(horse.photo, 640, 400)} alt={tr(horse.name)} pos={horse.pos} className={cn('h-[200px] w-full sm:h-[224px] md:h-auto md:aspect-[16/10]', st.s === 'deceased' && 'grayscale')} />
               {horse.sale && <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-full bg-gold-500 px-2 py-0.5 text-[10px] font-bold text-white shadow"><Tag className="h-3 w-3" />{n(horse.sale.priceM)} {tx('M', 'م')}</span>}
             </div>
             <div className={cn('h-1', (shownSex(horse)?SEXBAR[horse.gender]:'bg-slate-300'))} />
             {wide ? (
-              <div className="divide-y divide-line">
+              <div className="space-y-1.5 p-2 sm:space-y-0 sm:divide-y sm:divide-line sm:p-0">
                 {groups.map((g) => (
-                  <section key={g.title} className="px-3 py-2.5">
+                  <section key={g.title} data-tint={g.tint} className="mh-group-tint rounded-xl p-2.5 sm:rounded-none sm:border-0 sm:bg-transparent sm:px-3 sm:py-2.5">
                     <h3 data-gh="" className={cn('mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em]', g.head)}><span data-dot="" className={cn('h-2 w-2 rounded-full', g.dot)} />{g.title}</h3>
                     <dl className="grid grid-cols-[92px_minmax(0,1fr)] items-start gap-x-3 gap-y-2">
                       {g.rows.map(([ic, k, v]) => (
@@ -379,8 +379,8 @@ function Overview({ horse, sections, roles }: { horse: Horse; sections: ProfileS
               <button onClick={() => setDismissed(true)} className="shrink-0 text-red-500 hover:text-red-700" aria-label="Dismiss"><X className="h-4 w-4" /></button>
             </div>
           )}
-          <Card className="p-3">
-            <PanelHeader phase="registry" icon={<Link2 />} title={tx('Pedigree', 'شجره‌نامه')} sub={<span className="max-sm:hidden">{tx('Tap an ancestor to open their profile', 'برای باز کردن پروفایل روی نیا بزنید')}</span>}
+          <Card tint="breeding" className="p-3">
+            <PanelHeader phase="breeding" icon={<Link2 />} title={tx('Pedigree', 'شجره‌نامه')} sub={<span className="max-sm:hidden">{tx('Tap an ancestor to open their profile', 'برای باز کردن پروفایل روی نیا بزنید')}</span>}
               action={<a href={`#/horses/${horse.id}/pedigree`} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-700">{tx('Full view', 'نمای کامل')}<ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" /></a>} />
             <Pedigree horse={horse} depth={3} compact dense={short} />
           </Card>
@@ -388,15 +388,15 @@ function Overview({ horse, sections, roles }: { horse: Horse; sections: ProfileS
 
         {/* C — activity: results + a one-line summary of every other tab */}
         <div className={cn(card, vis('activity'), 'grid content-start gap-3 sm:grid-cols-2 sm:gap-4 md:col-span-2 xl:col-span-9 xl:col-start-4 xl:row-start-2')}>
-          <Card className="p-3">
+          <Card tint="sport" className="p-3">
             <PanelHeader phase="sport" icon={<Trophy />} title={tx('Sport record', 'سوابق ورزشی')} action={<a href={`#/horses/${horse.id}/competitions`} className="text-xs font-semibold text-fg-gold-700 hover:underline">{tx('All', 'همه')} →</a>} />
             {live ? <LiveCompetitionMini horseId={horse.id} competitions={sections.competitions} racing={sections.racing} /> : <>
               <div className="mb-2 grid grid-cols-3 gap-2 text-center">{stat.map(([v, l]) => <div key={String(l)} className="stat-tile rounded-lg bg-gold-100/70 py-1"><div className="stat-num font-display text-base font-semibold leading-none text-fg-gold-700">{n(v as number)}</div><div className="mt-0.5 text-[10px] font-semibold text-fg-navy-500">{l}</div></div>)}</div>
               {results.length ? <div className="-mx-1">{results.slice(0, 2).map((r) => <ResultRow key={r.id} r={r} compact />)}</div> : <p className="flex items-center gap-2 text-[13px] text-fg-navy-500"><Medal className="h-4 w-4" />{tx('No recorded results yet.', 'هنوز نتیجه‌ای ثبت نشده است.')}</p>}
             </>}
           </Card>
-          <Card className="p-3">
-            <PanelHeader phase="registry" icon={<Sparkles />} title={tx('At a glance', 'در یک نگاه')} />
+          <Card tint="home" className="p-3">
+            <PanelHeader phase="home" icon={<Sparkles />} title={tx('At a glance', 'در یک نگاه')} />
             <ul className="-mx-1">
               {glance.map((g) => (
                 <li key={g.to}>
@@ -413,8 +413,8 @@ function Overview({ horse, sections, roles }: { horse: Horse; sections: ProfileS
 
         {/* D — how far it can be trusted */}
         <div className={cn(card, vis('trust'), 'grid content-start gap-3 self-start sm:grid-cols-2 md:col-span-2 xl:col-span-3 xl:col-start-10 xl:row-start-1 xl:grid-cols-1')}>
-          <Card className="p-3">
-            <PanelHeader phase="registry" icon={<ShieldCheck />} title={tx('Trust', 'اعتبار')} sub={tx('Each line covers only itself', 'هر خط فقط خودش را پوشش می‌دهد')} />
+          <Card tint="services" className="p-3">
+            <PanelHeader phase="services" icon={<ShieldCheck />} title={tx('Trust', 'اعتبار')} sub={tx('Each line covers only itself', 'هر خط فقط خودش را پوشش می‌دهد')} />
             <ul className="space-y-2">
               {live && <li>{tx('Open public attestations for source-specific evidence.','برای مشاهده شواهد صادرکننده، گواهی‌های عمومی را باز کنید.')}</li>}
               {prov.slice(0, 6).map((p) => (
@@ -426,8 +426,8 @@ function Overview({ horse, sections, roles }: { horse: Horse; sections: ProfileS
             </ul>
             <a href={`#/horses/${horse.id}/history`} className="mt-3 inline-block text-xs font-semibold text-fg-sky-700 hover:underline">{tx('Provenance & history', 'منشأ و تاریخچه')} →</a>
           </Card>
-          <Card className="p-3">
-            <PanelHeader phase="registry" icon={<Cpu />} title={tx('Identifiers', 'شناسه‌ها')} />
+          <Card tint="people" className="p-3">
+            <PanelHeader phase="people" icon={<Cpu />} title={tx('Identifiers', 'شناسه‌ها')} />
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5">{idRows.map(([k, v]) => <Fragment key={k}><dt className="text-xs font-semibold text-fg-navy-500">{k}</dt><dd className="break-all text-end font-mono text-xs font-semibold" dir="ltr">{v}</dd></Fragment>)}</dl>
             {!live && <p className="mt-2.5 flex items-start gap-1.5 text-[11px] text-fg-navy-500"><BookOpen className="mt-0.5 h-3 w-3 shrink-0" />{tr(ids!.book)}</p>}
           </Card>

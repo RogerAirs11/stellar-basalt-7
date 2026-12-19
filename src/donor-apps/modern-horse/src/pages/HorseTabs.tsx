@@ -215,10 +215,25 @@ export function GeneticsTab({ horse }: { horse: Horse }) {
   return (
     <div className="space-y-3">
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <Card className="min-w-0 p-3">
+        <Card tint="breeding" className="min-w-0 p-3">
           <PanelHeader phase="breeding" icon={<FlaskConical />} title={tx('Test results', 'نتایج آزمایش‌ها')} sub={tx('Sample, lab, method and date are kept for every result', 'نمونه، آزمایشگاه، روش و تاریخ برای هر نتیجه نگهداری می‌شود')}
             action={can('dna') && <button onClick={() => say(tx('Result form opened (demo)', 'فرم ثبت نتیجه باز شد (نمایشی)'))} className="inline-flex items-center gap-1 rounded-lg bg-fuchsia-600 px-2.5 py-1.5 text-xs font-semibold text-white"><Plus className="h-3.5 w-3.5" />{tx('Add result', 'افزودن نتیجه')}</button>} />
-          <div className="overflow-x-auto">
+          <div className="space-y-2 sm:hidden">
+            {tests.map((t) => (
+              <div key={t.id} className="rounded-xl border border-line bg-surface-2/50 p-2.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <Pill tone={kindMeta[t.kind][0] as 'red'}>{kindMeta[t.kind][1]}</Pill>
+                  {t.status === 'verified' ? <TrustBadge level={t.kind === 'parentage' && t.tone === 'ok' ? 'dna' : t.tone === 'warn' && t.kind === 'parentage' ? 'conflict' : 'reviewed'} /> : <TrustBadge level="uploaded" />}
+                </div>
+                <div className="mt-1.5 font-bold text-fg-navy-900">{tr(t.name)}</div>
+                <div className={cn('mt-1 font-semibold', t.tone === 'warn' ? 'text-fg-red-700' : t.tone === 'ok' ? 'text-fg-emerald-700' : 'text-fg-navy-800')}>
+                  {hidden(t.id, t.kind) ? <span className="inline-flex items-center gap-1 font-medium text-fg-navy-500"><Lock className="h-3.5 w-3.5" />{tx('Private by default', 'خصوصی (پیش‌فرض)')}</span> : tr(t.result)}
+                </div>
+                <div className="mt-1 flex flex-wrap gap-x-2 text-[11px] text-fg-navy-500"><span>{tr(t.method)}</span><span>·</span><span className="font-mono" dir="ltr">{t.sample}</span><span>·</span><span>{date(t.date)} · {tr(t.lab)}</span></div>
+              </div>
+            ))}
+          </div>
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full min-w-[620px] text-[13px]">
               <thead><tr className="text-[10px] uppercase tracking-wider text-fg-navy-500"><th className="pb-2 text-start font-semibold">{tx('Test', 'آزمایش')}</th><th className="pb-2 text-start font-semibold">{tx('Result', 'نتیجه')}</th><th className="pb-2 text-start font-semibold">{tx('Sample · date', 'نمونه · تاریخ')}</th><th className="pb-2 text-end font-semibold">{tx('Status', 'وضعیت')}</th></tr></thead>
               <tbody>

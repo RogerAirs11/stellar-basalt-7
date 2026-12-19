@@ -39,7 +39,8 @@ function useHighlight(nodes: PNode[], active: number | null) {
 export function Pedigree({ horse, depth: d0 = 4, compact = false, controls = false, fill = false, meta, dense = false, minNode = 90 }: Props) {
   const { rtl, tx, tr, n } = useI18n();
   const wide = useMedia('(min-width:1024px)');
-  const [view, setView] = useState<View>('tree');
+  const [view, setView] = useState<View>(() => (typeof window !== 'undefined' && window.innerWidth < 640 && window.innerHeight > window.innerWidth ? 'vertical' : 'tree'));
+  const [diagMode, setDiagMode] = useState<'auto' | 'on' | 'off'>('auto');
   const [depthSel, setDepthSel] = useState(() => (typeof window !== 'undefined' && window.innerWidth < 768 ? Math.min(d0, 3) : d0));
   const [mode, setMode] = useState<Mode>('line');
   const [zoom, setZoom] = useState(1);
@@ -48,7 +49,7 @@ export function Pedigree({ horse, depth: d0 = 4, compact = false, controls = fal
   const [replay, setReplay] = useState(0);
   const [wrapRef, cw, ch] = useElementSize<HTMLDivElement>();
 
-  const vFit = cw ? Math.floor(Math.log2(Math.max(1, (cw - 18) / 64))) : 4; // 2^d leaves must each stay ≥ ~58px wide
+  const vFit = cw ? Math.floor(Math.log2(Math.max(1, (cw - 18) / (diagMode === 'off' ? 58 : 42)))) : 4;
   const maxD = view === 'vertical' ? clamp(vFit, 2, 4) : view === 'tree' ? 5 : 7;
   const fitDepth = (() => { if (!cw) return d0; let d = d0; while (d > 1 && (cw - 4 - d * 16) / (d + 1) < minNode) d--; return d; })();
   const depth = compact ? fitDepth : Math.min(depthSel, maxD);
@@ -68,6 +69,7 @@ export function Pedigree({ horse, depth: d0 = 4, compact = false, controls = fal
 
   /* ---------- horizontal / vertical tree ---------- */
   const orient = view === 'vertical' ? 'v' : 'h';
+  const isAngled = orient === 'v' && (diagMode === 'on' || (diagMode === 'auto' && cw > 0 && cw / Math.pow(2, depth) < 76));
   const dims = useMemo(() => {
     const leaves = Math.pow(2, depth);
     if (compact) {
@@ -82,12 +84,13 @@ export function Pedigree({ horse, depth: d0 = 4, compact = false, controls = fal
       const gapX = 28, gapY = depth >= 5 ? 5 : 8;
       return { nodeW: clamp((aw - depth * gapX) / (depth + 1), 176, 340), nodeH: clamp((ah + gapY) / leaves - gapY, 46, 110), gapX, gapY };
     }
-    const gapX = 6;
-    const nodeW = clamp((aw + gapX) / leaves - gapX, 66, 160);
-    const nodeH = clamp((ah - depth * 26) / (depth + 1), 46, 66);
-    const gapY = clamp((ah - (depth + 1) * nodeH) / depth, 24, 56);
+    const narrow = diagMode === 'on' || (diagMode === 'auto' && ((aw + 6) / leaves - 6) < 76);
+    const gapX = narrow ? 4 : 6;
+    const nodeW = clamp((aw + gapX) / leaves - gapX, narrow ? 40 : 58, 160);
+    const nodeH = clamp((ah - depth * (narrow ? 18 : 22)) / (depth + 1), narrow ? 56 : 46, narrow ? 96 : 72);
+    const gapY = clamp((ah - (depth + 1) * nodeH) / depth, 18, 48);
     return { nodeW, nodeH, gapX, gapY };
-  }, [cw, ch, zoom, depth, orient, compact, dense, minNode]);
+  }, [cw, ch, zoom, depth, orient, compact, dense, minNode, diagMode]);
 
   const layout = useMemo(() => layoutTree(root, { ...dims, rtl, orient }), [root, dims, rtl, orient]);
   const ox = compact ? 0 : Math.max(12, (cw - layout.width) / 2);
@@ -111,7 +114,7 @@ export function Pedigree({ horse, depth: d0 = 4, compact = false, controls = fal
           })}
         </svg>
         {layout.nodes.map((l) => (
-          <NodeCard key={l.node.id} l={l} w={dims.nodeW} h={dims.nodeH} vertical={orient === 'v'} compact={compact} mode={mode} horse={horse}
+          <NodeCard key={l.node.id} l={l} w={dims.nodeW} h={dims.nodeH} vertical={orient === 'v'} angled={isAngled} compact={compact} mode={mode} horse={horse}
             repeatCount={repeats.get(l.node.key) || 0} state={stateOf(l.node.id)} selected={sel === l.node.id} delay={l.node.gen * stepMs}
             onHover={setHover} onSelect={compact ? (l.node.horseId && !l.node.isRoot ? () => go('/horses/' + l.node.horseId) : undefined) : (id) => setSel((s) => (s === id ? null : id))} />
         ))}
@@ -125,7 +128,7 @@ export function Pedigree({ horse, depth: d0 = 4, compact = false, controls = fal
         : treeBox;
 
   return (
-    <div className={cn(!compact && 'panel flex flex-col overflow-hidden', fill && 'lg:min-h-0 lg:flex-1')}>
+    <div className={cn(!compact && 'panel flex flex-col overflow-hidden', fill && 'lg:min-h-0 lg:flex-1')} data-tint={!compact ? 'breeding' : undefined}>
       {controls && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-surface-2/60 px-2.5 py-2">
           <Segmented<View> label="View" value={view} onChange={(v) => { setView(v); if (v === 'vertical') setDepthSel((d) => Math.min(d, 3)); }} phase="registry" items={[
@@ -139,6 +142,12 @@ export function Pedigree({ horse, depth: d0 = 4, compact = false, controls = fal
           <Segmented<Mode> label="Colour by" value={mode} onChange={setMode} phase="registry" items={[{ v: 'line', l: tx('Sex', 'جنس') }, { v: 'coat', l: tx('Coat', 'رنگ') }]} />
           {meta && <div className="ms-auto hidden items-center gap-5 xl:flex">{meta}</div>}
           <div className={cn('flex items-center gap-0.5', !meta && 'ms-auto')}>
+            {view === 'vertical' && (
+              <button type="button" onClick={() => setDiagMode((m) => (m === 'off' ? 'on' : 'off'))} title={tx('Toggle 45° compact card labels', 'تغییر چیدمان مورب ۴۵ درجه')} aria-pressed={isAngled}
+                className={cn('me-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition', isAngled ? 'border-fuchsia-400 bg-fuchsia-100/80 text-fg-fuchsia-800' : 'border-line bg-surface text-fg-navy-600 hover:bg-surface-2')}>
+                45°
+              </button>
+            )}
             {(view === 'tree' || view === 'vertical') && (
               <>
                 <button onClick={() => setZoom((z) => Math.max(0.7, +(z - 0.15).toFixed(2)))} className="grid h-8 w-8 place-items-center rounded-lg text-fg-navy-600 transition hover:bg-navy-900/5" aria-label="Zoom out"><Minus className="h-4 w-4" /></button>
@@ -153,7 +162,7 @@ export function Pedigree({ horse, depth: d0 = 4, compact = false, controls = fal
       <div
         ref={wrapRef}
         className={cn('thin-scroll relative w-full', compact ? 'overflow-x-auto' : 'overflow-auto bg-surface-2/60 bg-[radial-gradient(circle_at_1px_1px,rgba(11,27,61,0.07)_1px,transparent_0)] [background-size:20px_20px]', fill && !compact && 'lg:min-h-0 lg:flex-1')}
-        style={!compact && !(fill && wide) ? { height: fill ? '66vh' : 540 } : undefined}
+        style={!compact && !(fill && wide) && view !== 'fan' && view !== 'circle' ? { height: fill ? '66vh' : 540 } : undefined}
       >
         {body}
       </div>
@@ -200,11 +209,11 @@ const Meta = ({ k, v, dot }: { k: string; v: string; dot?: string }) => (
    Node card (tree views)
    ===================================================================== */
 interface NodeProps {
-  l: LNode; w: number; h: number; vertical: boolean; compact: boolean; mode: Mode; horse: Horse; repeatCount: number;
+  l: LNode; w: number; h: number; vertical: boolean; angled?: boolean; compact: boolean; mode: Mode; horse: Horse; repeatCount: number;
   state: 'idle' | 'focus' | 'path' | 'dim'; selected: boolean; delay: number; onHover: (id: number | null) => void; onSelect?: (id: number) => void;
 }
 
-const NodeCard = memo(function NodeCard({ l, w, h, vertical, compact, mode, horse, repeatCount, state, selected, delay, onHover, onSelect }: NodeProps) {
+const NodeCard = memo(function NodeCard({ l, w, h, vertical, angled = false, compact, mode, horse, repeatCount, state, selected, delay, onHover, onSelect }: NodeProps) {
   const { tr, tx, n } = useI18n();
   const node = l.node;
   const unknown = !node.name;
@@ -267,9 +276,9 @@ const NodeCard = memo(function NodeCard({ l, w, h, vertical, compact, mode, hors
           {node.sex === 'U' ? '—' : node.sex === 'M' ? '♂' : '♀'}
         </span>
       )}
-      <span className="min-w-0 flex-1 leading-tight">
-        <span className="block break-words font-bold leading-[1.12]" style={{ fontSize: fs, display: '-webkit-box', WebkitLineClamp: vertical ? 2 : Math.max(1, Math.floor((h - 8 - (sub ? (fs - 2) * 1.25 : 0)) / (fs * 1.12))), WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{label}</span>
-        {sub && !unknown && (
+      <span className={cn('min-w-0 leading-tight', vertical ? 'flex flex-col items-center justify-center text-center' : 'flex-1')} style={angled && !isRoot ? { transform: 'rotate(-45deg)', width: Math.max(w, h) * 1.12 } : undefined}>
+        <span className="block break-words font-bold leading-[1.12]" style={{ fontSize: angled && !isRoot ? Math.max(8, fs - 1) : fs, display: '-webkit-box', WebkitLineClamp: vertical ? 2 : Math.max(1, Math.floor((h - 8 - (sub ? (fs - 2) * 1.25 : 0)) / (fs * 1.12))), WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{label}</span>
+        {sub && !unknown && !angled && (
           <span className={cn('block whitespace-nowrap', isRoot ? 'text-od-gold-200' : 'text-fg-navy-500')} style={{ fontSize: Math.max(10, fs - 3) }}>
             {n(String(node.year))} · {tr(COLOUR_L[node.colour!])}
           </span>
@@ -295,7 +304,7 @@ interface AltProps {
 function FanChart({ root, depth, mode, horse, repeats, stateOf, hover, select, sel, span = 'half' }: AltProps & { span?: 'half' | 'full' }) {
   const { tr, tx, n } = useI18n();
   const isFull = span === 'full';
-  const R = isFull ? 480 : 520, r0 = 78, pad = 12;
+  const R = isFull ? 390 : 440, r0 = isFull ? 58 : 66, pad = 8;
   const rw = (R - r0) / depth;
   const W = 2 * R + pad * 2, H = isFull ? 2 * R + pad * 2 : R + pad * 2 + 6;
   const cx = R + pad, cy = R + pad;
@@ -305,7 +314,7 @@ function FanChart({ root, depth, mode, horse, repeats, stateOf, hover, select, s
   const totalAngle = isFull ? Math.PI * 2 : Math.PI;
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-full min-h-[320px] w-full" preserveAspectRatio={isFull ? 'xMidYMid meet' : 'xMidYMax meet'} onMouseLeave={() => hover(null)}>
+    <svg viewBox={`0 0 ${W} ${H}`} className={cn('mx-auto block w-full', isFull ? 'max-h-[540px] max-w-[640px]' : 'max-h-[420px] max-w-[680px]')} preserveAspectRatio="xMidYMid meet" onMouseLeave={() => hover(null)}>
       <defs><clipPath id="fanroot"><circle cx={cx} cy={cy} r={r0 - 6} /></clipPath></defs>
       {all.filter((x) => !x.isRoot).map((x) => {
         const g = x.gen, idx = x.id - Math.pow(2, g), cnt = Math.pow(2, g);
@@ -318,10 +327,12 @@ function FanChart({ root, depth, mode, horse, repeats, stateOf, hover, select, s
         const rep = repeats.get(x.key);
         const rm = (ri + ro) / 2;
         const deg = (am * 180) / Math.PI;
-        const rot = Math.cos(am) < 0 ? deg - 180 : deg;
-        const arc = (rm * (a1 - a0));
-        const fs = clamp(Math.min(rw * 0.2, arc * 0.5, 18), 8, 18);
-        const maxCh = Math.max(4, Math.floor((rw - 8) / (fs * 0.56)));
+        const arc = rm * (a1 - a0);
+        const fs = clamp(Math.min(rw * 0.2, arc * 0.45, 16), 8, 16);
+        const horiz = (isFull && arc >= 52) || (!isFull && Math.abs(Math.sin(am)) > 0.65 && arc >= 56);
+        const rot = horiz ? 0 : Math.cos(am) < 0 ? deg - 180 : deg;
+        const spanW = horiz ? Math.max(rw - 8, arc * 0.72) : rw - 8;
+        const maxCh = Math.max(4, Math.floor(spanW / (fs * 0.56)));
         const label = unknown ? '' : tr(x.name!);
         const first = label.split(' ')[0];
         const txt = label.length <= maxCh ? label : first.length <= maxCh ? first : '';
@@ -369,10 +380,10 @@ function ClassicTable({ root, depth, mode, horse, repeats, stateOf, hover, selec
     rows.push(cells);
   }
   return (
-    <table className="h-full w-full min-w-[640px] table-fixed border-separate border-spacing-[3px] p-1" onMouseLeave={() => hover(null)} style={{ minHeight: leaves * 30 }}>
+    <table className="h-full w-full min-w-[540px] table-fixed border-separate border-spacing-[3px] p-1" onMouseLeave={() => hover(null)} style={{ minHeight: leaves * 30 }}>
       <thead>
         <tr className="text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">
-          <th className="w-[15%] text-start">{tx('Subject', 'اسب')}</th>
+          <th className="w-[22%] sm:w-[19%] text-start">{tx('Subject', 'اسب')}</th>
           {Array.from({ length: depth }, (_, g) => <th key={g} className="text-start">{g === 0 ? tx('Parents', 'والدین') : g === 1 ? tx('Grandparents', 'نیاکان نسل ۲') : `${tx('Gen', 'نسل')} ${n(g + 1)}`}</th>)}
         </tr>
       </thead>
@@ -390,10 +401,10 @@ function ClassicTable({ root, depth, mode, horse, repeats, stateOf, hover, selec
                 <td key={id} rowSpan={span} onMouseEnter={() => hover(id)} onClick={() => select(id)}
                   className={cn('relative cursor-pointer overflow-hidden rounded-md border px-2 align-middle transition-all duration-300', unknown ? 'border-dashed border-line text-od-navy-300' : 'border-line', x.isRoot && 'text-white', st === 'focus' && '!border-gold-400 shadow-lg shadow-gold-500/25', st === 'path' && '!border-gold-300', st === 'dim' && 'opacity-30', sel === id && 'ring-2 ring-gold-500', rep && !x.isRoot && 'ring-2 ring-gold-400')}
                   style={{ background: bg, borderInlineStartWidth: unknown ? 1 : 4, borderInlineStartColor: unknown ? undefined : accent, animation: `enter .5s ${x.gen * 110}ms both` }}>
-                  <div className="flex items-center gap-2 py-0.5">
+                  <div className={cn('flex gap-1.5 py-0.5', x.isRoot ? 'flex-col items-start sm:flex-row sm:items-center sm:gap-2' : 'items-center gap-2')}>
                     {x.isRoot && <img src={px(horse.photo, 120, 120)} alt="" className="h-9 w-9 shrink-0 rounded-md object-cover" style={{ objectPosition: horse.pos }} />}
                     <div className="min-w-0 flex-1 leading-tight">
-                      <div className={cn('truncate font-bold', x.gen <= 1 ? 'text-[14px]' : x.gen <= 3 ? 'text-[13px]' : 'text-[11px]')}>{unknown ? tx('Unknown', 'نامشخص') : tr(x.name!)}</div>
+                      <div className={cn(x.isRoot ? 'line-clamp-2 break-normal font-bold' : 'truncate font-bold', x.gen <= 1 ? 'text-[13px] sm:text-[14px]' : x.gen <= 3 ? 'text-[13px]' : 'text-[11px]')}>{unknown ? tx('Unknown', 'نامشخص') : tr(x.name!)}</div>
                       {!unknown && span >= 2 && x.year != null && x.colour != null && <div className={cn('truncate text-[11px]', x.isRoot ? 'text-od-gold-200' : 'text-fg-navy-500')}>{n(String(x.year))} · {tr(COLOUR_L[x.colour])}</div>}
                     </div>
                     {rep && !x.isRoot && <Link2 className="h-3.5 w-3.5 shrink-0 text-fg-gold-600" />}

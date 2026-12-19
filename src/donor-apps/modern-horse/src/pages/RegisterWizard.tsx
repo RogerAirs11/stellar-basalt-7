@@ -79,7 +79,7 @@ function ParentLookup({ label, sex, id, mode, no, nm, onId, onMode, onNo, onNm, 
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <span className="whitespace-nowrap text-[13px] font-bold">{label}</span>
         <button type="button" onClick={() => { onMode(mode === 'registry' ? 'manual' : 'registry'); setRes(null); setQ(''); }} className="whitespace-nowrap text-[11px] font-semibold text-fg-sky-700 hover:underline" title={tx('Not in the registry? Enter its number as a source assertion', 'در ثبت نیست؟ شماره آن را به‌عنوان ادعای منبع وارد کنید')}>
-          {mode === 'registry' ? tx('Enter a number instead', 'وارد کردن شماره') : tx('Search the registry', 'جستجو در ثبت ملی')}
+          {mode === 'registry' ? tx('Enter a number instead', 'وارد کردن شماره') : tx('Search the registry', 'جست‌وجو در ثبت ملی')}
         </button>
       </div>
 

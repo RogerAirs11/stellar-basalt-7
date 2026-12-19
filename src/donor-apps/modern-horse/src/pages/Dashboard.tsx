@@ -60,7 +60,7 @@ export function Dashboard() {
       case 'rider': return [
         T('green', <CheckCircle2 />, tx('You are #1 in jumping', 'شما رتبه اول پرش هستید'), tx('1,245 points this season', '۱٬۲۴۵ امتیاز در این فصل'), '/sport/rankings'), ev];
       default: return [
-        T('blue', <Search />, tx('Search verified horses', 'جستجوی اسب‌های تأییدشده'), tx('Trust level shown on every record', 'سطح اعتبار روی هر رکورد نمایش داده می‌شود'), '/horses'),
+        T('blue', <Search />, tx('Search verified horses', 'جست‌وجوی اسب‌های تأییدشده'), tx('Trust level shown on every record', 'سطح اعتبار روی هر رکورد نمایش داده می‌شود'), '/horses'),
         T('green', <CheckCircle2 />, tx('Browse the marketplace', 'مرور بازار'), tx('Every listing links to a verified record', 'هر آگهی به یک رکورد تأییدشده پیوند دارد'), '/services/market'), ev];
     }
   })();

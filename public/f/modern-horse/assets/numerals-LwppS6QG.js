@@ -1,0 +1,1 @@
+import{A as c,z as n}from"./Desk-B0UgisNT.js";const r=Object.freeze(Object.defineProperty({__proto__:null,AccountSecurityPanel:c,AccountSecuritySessionNotice:n},Symbol.toStringTag,{value:"Module"}));function o(t){return String(t).replace(/[۰-۹]/g,e=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(e))).replace(/[٠-٩]/g,e=>String("٠١٢٣٤٥٦٧٨٩".indexOf(e)))}export{r as A,o as t};

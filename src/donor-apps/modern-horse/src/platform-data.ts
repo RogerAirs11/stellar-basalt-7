@@ -245,7 +245,7 @@ export type Cover = 'live' | 'partial' | 'next';
 export interface Cap { key: string; name: L; version: string; stab: Stab; access: Access; fe: Cover; inc?: 2 | 3 | 4; to?: string }
 const C = (key: string, en: string, fa: string, version: string, stab: Stab, access: Access, fe: Cover, inc?: 2 | 3 | 4, to?: string): Cap => ({ key, name: L(en, fa), version, stab, access, fe, inc, to });
 export const CAPS: Cap[] = [
-  C('registry_search', 'Search & discovery', 'جستجو و کاوش', '2.4.0', 'core', 'public', 'live', undefined, '/horses'),
+  C('registry_search', 'Search & discovery', 'جست‌وجو و کاوش', '2.4.0', 'core', 'public', 'live', undefined, '/horses'),
   C('horse_profile', 'Horse profiles', 'پروفایل اسب', '2.6.0', 'core', 'public', 'live', undefined, '/horses/nika'),
   C('registration', 'Registration workflow', 'روند ثبت', '1.5.0', 'stable', 'authenticated', 'live', undefined, '/horses/register'),
   C('duplicate_merge', 'Duplicate merge workbench', 'میز ادغام تکراری', '1.2.0', 'stable', 'privileged', 'partial', 2, '/admin/queue'),

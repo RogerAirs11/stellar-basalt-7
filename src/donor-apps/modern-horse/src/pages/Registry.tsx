@@ -70,7 +70,7 @@ export function Registry({ tab, query }: { tab: 'search' | 'register'; query: UR
     <Page
       phase="registry"
       fill
-      title={tx('Search, Register & Verify', 'جستجو، ثبت و تأیید')}
+      title={tx('Search, Register & Verify', 'جست‌وجو، ثبت و تأیید')}
       subtitle={tx('One national identity per horse — every fact shows how far it can be trusted.', 'یک شناسه ملی برای هر اسب — هر اطلاعات سطح اعتبار خود را نشان می‌دهد.')}
       tabs={tabs}
     >
@@ -333,12 +333,12 @@ function Explorer({ qParam }: { qParam: string }) {
   arr('age', (v) => ({ young: tx('≤3 yrs', '≤۳ سال'), mid: tx('4–7 yrs', '۴–۷ سال'), senior: tx('8+ yrs', '۸+ سال') } as Record<string, string>)[v]);
   (['owner', 'breeder', 'sire', 'dam'] as const).forEach((k) => f[k] && chips.push({ k, l: `${({ owner: tx('Owner', 'مالک'), breeder: tx('Breeder', 'پرورش‌دهنده'), sire: tx('Sire', 'پدر'), dam: tx('Dam', 'مادر') })[k]}: ${f[k]}`, clear: () => setF((p) => ({ ...p, [k]: '' })) }));
 
-  const body = waiting ? <div className="panel p-5" role="status">{tx('Loading registry records…','در حال دریافت سوابق…')}</div> : failed ? <div className="panel p-4" role="alert"><button className="min-h-11 underline" onClick={batch.retry}>{tx('Page unavailable. Retry','صفحه در دسترس نیست. تلاش دوباره')}</button></div> : live.failed && !results.length ? <div className="panel p-4" role="status">{tx('National search unavailable. No matches in the loaded records.', 'جستجوی سراسری در دسترس نیست. در پرونده‌های بارگذاری‌شده نتیجه‌ای پیدا نشد.')}</div> : searching && !results.length ? (
-    <div className="panel grid place-items-center border-dashed px-6 py-16 text-center"><Search className="h-9 w-9 animate-pulse text-od-navy-300" /><div className="mt-3 font-semibold">{tx('Searching the national registry…', 'در حال جستجوی ثبت ملی…')}</div></div>
+  const body = waiting ? <div className="panel p-5" role="status">{tx('Loading registry records…','در حال دریافت سوابق…')}</div> : failed ? <div className="panel p-4" role="alert"><button className="min-h-11 underline" onClick={batch.retry}>{tx('Page unavailable. Retry','صفحه در دسترس نیست. تلاش دوباره')}</button></div> : live.failed && !results.length ? <div className="panel p-4" role="status">{tx('National search unavailable. No matches in the loaded records.', 'جست‌وجوی سراسری در دسترس نیست. در پرونده‌های بارگذاری‌شده نتیجه‌ای پیدا نشد.')}</div> : searching && !results.length ? (
+    <div className="panel grid place-items-center border-dashed px-6 py-16 text-center"><Search className="h-9 w-9 animate-pulse text-od-navy-300" /><div className="mt-3 font-semibold">{tx('Searching the national registry…', 'در حال جست‌وجوی ثبت ملی…')}</div></div>
   ) : !results.length ? (
-    <div className="panel grid place-items-center border-dashed px-6 py-16 text-center"><SearchX className="h-9 w-9 text-od-navy-300" /><div className="mt-3 font-semibold">{tx('No horses match your search', 'اسبی با این جستجو یافت نشد')}</div><button onClick={() => setF(init)} className="mt-2 text-sm font-semibold text-fg-sky-700 hover:underline">{tx('Clear all filters', 'پاک کردن همه فیلترها')}</button></div>
+    <div className="panel grid place-items-center border-dashed px-6 py-16 text-center"><SearchX className="h-9 w-9 text-od-navy-300" /><div className="mt-3 font-semibold">{tx('No horses match your search', 'اسبی با این جست‌وجو یافت نشد')}</div><button onClick={() => setF(init)} className="mt-2 text-sm font-semibold text-fg-sky-700 hover:underline">{tx('Clear all filters', 'پاک کردن همه فیلترها')}</button></div>
   ) : view === 'cards' ? (
-    <div className="auto-grid" style={{ '--min': '208px' } as React.CSSProperties}>{rows.map((h, i) => <HorseCard key={h.id} horse={h} index={i} via={viaL(h.id)} />)}</div>
+    <div className="mh-horse-grid-mobile sm:auto-grid" style={{ '--min': '208px' } as React.CSSProperties}>{rows.map((h, i) => <HorseCard key={h.id} horse={h} index={i} via={viaL(h.id)} />)}</div>
   ) : view === 'table' ? (
     <HorseTable rows={rows} sort={sort} dir={dir} onSort={onSort} via={viaL} selId={selected?.id} onPick={previewOn ? pick : undefined} />
   ) : view === 'gallery' ? (
@@ -350,25 +350,25 @@ function Explorer({ qParam }: { qParam: string }) {
   return (
     <div className="flex min-h-0 flex-col gap-2.5 lg:flex-1">
       <div className="flex flex-wrap gap-2 text-xs"><span>{tx('Quick filters cover the first 96 records and top search matches.', 'فیلترهای سریع روی ۹۶ رکورد نخست و نتایج برتر جستجو اعمال می‌شوند.')}</span><a href="#/horses/advanced" className="underline">{tx('Filter all public records','فیلتر همه سوابق عمومی')}</a></div>
-      {normalizePublicQuery(f.q).length===1 && <p role="status" className="text-sm">{tx('Type at least two characters for national search. Use advanced search for single-digit IDs.', 'برای جستجوی سراسری حداقل دو نویسه وارد کنید. برای شناسهٔ تک‌رقمی از جستجوی پیشرفته استفاده کنید.')}</p>}
-      {live.failed && results.length > 0 && <p role="status" className="text-sm">{tx('National search unavailable. Showing matches from loaded records only.', 'جستجوی سراسری در دسترس نیست. فقط نتایج پرونده‌های بارگذاری‌شده نمایش داده می‌شود.')}</p>}
-      <div className="panel flex shrink-0 flex-wrap items-center gap-2 p-2 max-sm:grid max-sm:grid-cols-2 max-sm:[&>div:first-child]:col-span-2 max-sm:[&>[role=group]]:grid max-sm:[&>[role=group]]:grid-cols-4 max-sm:[&>[role=group]>button]:justify-center max-sm:[&>[role=group]>button]:px-0">
+      {normalizePublicQuery(f.q).length===1 && <p role="status" className="text-sm">{tx('Type at least two characters for national search. Use advanced search for single-digit IDs.', 'برای جست‌وجوی سراسری حداقل دو نویسه وارد کنید. برای شناسهٔ تک‌رقمی از جست‌وجوی پیشرفته استفاده کنید.')}</p>}
+      {live.failed && results.length > 0 && <p role="status" className="text-sm">{tx('National search unavailable. Showing matches from loaded records only.', 'جست‌وجوی سراسری در دسترس نیست. فقط نتایج پرونده‌های بارگذاری‌شده نمایش داده می‌شود.')}</p>}
+      <div className="panel flex shrink-0 flex-wrap items-center gap-2 p-2 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:[&>div:first-child]:col-span-2 max-sm:[&>[role=group]]:col-span-2 max-sm:[&>[role=group]]:grid max-sm:[&>[role=group]]:grid-cols-4 max-sm:[&>[role=group]>button]:justify-center max-sm:[&>[role=group]>button]:px-0" data-tint="registry">
         <div className="relative basis-full sm:min-w-[190px] sm:flex-1 sm:basis-auto">
           <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-400" />
-          <input aria-label={tx('Search name, ID or owner','جستجوی نام، شناسه یا مالک')} dir="auto" value={f.q} onChange={(e) => setF((p) => ({ ...p, q: e.target.value }))} placeholder={tx('Search name, ID or owner…', 'جستجوی نام، شناسه، مالک…')} className={cn(inputCls, 'ps-9')} aria-label={tx('Search', 'جستجو')} />
-          {f.q && <button onClick={() => setF((p) => ({ ...p, q: '' }))} className="absolute end-2 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-navy-400 hover:bg-surface-2" aria-label={tx('Clear search','پاک کردن جستجو')}><X className="h-3.5 w-3.5" /></button>}
+          <input aria-label={tx('Search name, ID or owner','جست‌وجوی نام، شناسه یا مالک')} dir="auto" value={f.q} onChange={(e) => setF((p) => ({ ...p, q: e.target.value }))} placeholder={tx('Search name, ID or owner…', 'جست‌وجوی نام، شناسه، مالک…')} className={cn(inputCls, 'ps-9')} />
+          {f.q && <button onClick={() => setF((p) => ({ ...p, q: '' }))} className="absolute end-2 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-navy-400 hover:bg-surface-2" aria-label={tx('Clear search','پاک کردن جست‌وجو')}><X className="h-3.5 w-3.5" /></button>}
         </div>
-        <button aria-label={tx('Filters','فیلترها')} onClick={() => setShowF((x) => !x)} aria-pressed={showF} className={cn('inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-[13px] font-semibold transition', showF ? 'border-sky-400 bg-sky-100 text-fg-sky-800' : 'border-line bg-field text-fg-navy-700 hover:bg-surface-2')}>
+        <Select label={tx('Sort', 'مرتب‌سازی')} value={sort} onChange={(v) => { setSort(v as SortKey); setDir(1); }} className="min-w-0 flex-1 sm:order-4 sm:w-44 sm:flex-none max-sm:[&>select]:text-xs max-sm:[&>select]:ps-2 max-sm:[&>select]:pe-6" options={[{ v: 'completeness', l: tx('Most complete', 'کامل‌ترین داده‌ها') }, { v: 'recent', l: tx('Highest ID first', 'شناسه بالاتر') }, { v: 'name', l: tx('Name', 'نام') }, { v: 'age', l: tx('Age', 'سن') }, { v: 'height', l: tx('Height', 'قد') }, { v: 'breed', l: tx('Breed', 'نژاد') }, { v: 'location', l: tx('Location', 'محل') }, { v: 'status', l: tx('Trust level', 'سطح اعتبار') }]} />
+        <button aria-label={tx('Filters','فیلترها')} onClick={() => setShowF((x) => !x)} aria-pressed={showF} className={cn('inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-[13px] font-semibold transition sm:order-2', showF ? 'border-sky-400 bg-sky-100 text-fg-sky-800' : 'border-line bg-field text-fg-navy-700 hover:bg-surface-2')}>
           <SlidersHorizontal className="h-4 w-4" /><span>{tx('Filters', 'فیلترها')}</span>{active > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sky-600 px-1 text-[11px] font-bold text-white">{n(active)}</span>}
         </button>
         {lg && (
-          <button onClick={togglePrev} aria-pressed={showPrev} title={tx('Show a quick preview of the selected horse beside the list', 'پیش‌نمایش سریع اسب انتخاب‌شده کنار فهرست')} className={cn('inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-[13px] font-semibold transition', showPrev ? 'border-sky-400 bg-sky-100 text-fg-sky-800' : 'border-line bg-field text-fg-navy-700 hover:bg-surface-2')}>
+          <button onClick={togglePrev} aria-pressed={showPrev} title={tx('Show a quick preview of the selected horse beside the list', 'پیش‌نمایش سریع اسب انتخاب‌شده کنار فهرست')} className={cn('inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-[13px] font-semibold transition sm:order-3', showPrev ? 'border-sky-400 bg-sky-100 text-fg-sky-800' : 'border-line bg-field text-fg-navy-700 hover:bg-surface-2')}>
             <PanelLeft className="h-4 w-4" />{tx('Preview', 'پیش‌نمایش')}
           </button>
         )}
-        <a href="#/horses/advanced" className="rounded-xl border border-line p-2 text-center text-sm font-bold">{tx('National search','جستجوی سراسری')}</a>
-        <Select label={tx('Sort', 'مرتب‌سازی')} value={sort} onChange={(v) => { setSort(v as SortKey); setDir(1); }} className="min-w-0 flex-1 sm:w-44 sm:flex-none max-sm:[&>select]:text-xs max-sm:[&>select]:ps-2 max-sm:[&>select]:pe-6" options={[{ v: 'completeness', l: tx('Most complete', 'کامل‌ترین داده‌ها') }, { v: 'recent', l: tx('Highest ID first', 'شناسه بالاتر') }, { v: 'name', l: tx('Name', 'نام') }, { v: 'age', l: tx('Age', 'سن') }, { v: 'height', l: tx('Height', 'قد') }, { v: 'breed', l: tx('Breed', 'نژاد') }, { v: 'location', l: tx('Location', 'محل') }, { v: 'status', l: tx('Trust level', 'سطح اعتبار') }]} />
-        <Segmented<View> label="View" value={view} onChange={setView} phase="registry" items={[
+        <a href="#/horses/advanced" className="rounded-xl border border-line bg-field px-3 py-2 text-center text-xs font-bold text-fg-sky-700 transition hover:bg-surface-2 max-sm:col-span-2 sm:order-3 sm:text-[13px]">{tx('National search','جست‌وجوی سراسری')}</a>
+        <Segmented<View> label="View" value={view} onChange={setView} phase="registry" className="sm:order-5" items={[
           { v: 'table', l: tx('Table', 'جدول'), icon: <Table2 /> }, { v: 'list', l: tx('List', 'فهرست'), icon: <List /> },
           { v: 'cards', l: tx('Cards', 'کارت'), icon: <LayoutGrid /> }, { v: 'gallery', l: tx('Gallery', 'گالری'), icon: <GalleryVertical /> },
         ]} />

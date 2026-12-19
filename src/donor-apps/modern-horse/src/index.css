@@ -559,6 +559,155 @@ html[lang="fa"] body {
 /* ==========================================================================
    R157 — Semantically Color-Coded Sidebar Navigation (Distinct Domain Hues)
    ========================================================================== */
+
+/* ---------- Domain color palette & pastel section coding ---------- */
+:root {
+  --dom-home: #0f766e;
+  --dom-home-dark: #2dd4bf;
+  --dom-registry: #0284c7;
+  --dom-registry-dark: #38bdf8;
+  --dom-people: #4f46e5;
+  --dom-people-dark: #818cf8;
+  --dom-breeding: #9333ea;
+  --dom-breeding-dark: #c084fc;
+  --dom-sport: #d97706;
+  --dom-sport-dark: #fbbf24;
+  --dom-services: #0d9488;
+  --dom-services-dark: #2dd4bf;
+  --dom-news: #e11d48;
+  --dom-news-dark: #fb7185;
+  --dom-admin: #6d28d9;
+  --dom-admin-dark: #a78bfa;
+}
+.mh-page-shell[data-phase="home"] { --mh-accent: var(--dom-home); --mh-border: color-mix(in oklab, var(--dom-home) 22%, var(--color-line)); }
+.mh-page-shell[data-phase="registry"] { --mh-accent: var(--dom-registry); --mh-border: color-mix(in oklab, var(--dom-registry) 22%, var(--color-line)); }
+.mh-page-shell[data-phase="people"] { --mh-accent: var(--dom-people); --mh-border: color-mix(in oklab, var(--dom-people) 22%, var(--color-line)); }
+.mh-page-shell[data-phase="breeding"] { --mh-accent: var(--dom-breeding); --mh-border: color-mix(in oklab, var(--dom-breeding) 22%, var(--color-line)); }
+.mh-page-shell[data-phase="sport"] { --mh-accent: var(--dom-sport); --mh-border: color-mix(in oklab, var(--dom-sport) 22%, var(--color-line)); }
+.mh-page-shell[data-phase="services"] { --mh-accent: var(--dom-services); --mh-border: color-mix(in oklab, var(--dom-services) 22%, var(--color-line)); }
+.mh-page-shell[data-phase="news"] { --mh-accent: var(--dom-news); --mh-border: color-mix(in oklab, var(--dom-news) 22%, var(--color-line)); }
+.mh-page-shell[data-phase="admin"] { --mh-accent: var(--dom-admin); --mh-border: color-mix(in oklab, var(--dom-admin) 22%, var(--color-line)); }
+
+html.dark .mh-page-shell[data-phase="home"] { --mh-accent: var(--dom-home-dark); --mh-border: color-mix(in oklab, var(--dom-home-dark) 28%, var(--color-line)); }
+html.dark .mh-page-shell[data-phase="registry"] { --mh-accent: var(--dom-registry-dark); --mh-border: color-mix(in oklab, var(--dom-registry-dark) 28%, var(--color-line)); }
+html.dark .mh-page-shell[data-phase="people"] { --mh-accent: var(--dom-people-dark); --mh-border: color-mix(in oklab, var(--dom-people-dark) 28%, var(--color-line)); }
+html.dark .mh-page-shell[data-phase="breeding"] { --mh-accent: var(--dom-breeding-dark); --mh-border: color-mix(in oklab, var(--dom-breeding-dark) 28%, var(--color-line)); }
+html.dark .mh-page-shell[data-phase="sport"] { --mh-accent: var(--dom-sport-dark); --mh-border: color-mix(in oklab, var(--dom-sport-dark) 28%, var(--color-line)); }
+html.dark .mh-page-shell[data-phase="services"] { --mh-accent: var(--dom-services-dark); --mh-border: color-mix(in oklab, var(--dom-services-dark) 28%, var(--color-line)); }
+html.dark .mh-page-shell[data-phase="news"] { --mh-accent: var(--dom-news-dark); --mh-border: color-mix(in oklab, var(--dom-news-dark) 28%, var(--color-line)); }
+html.dark .mh-page-shell[data-phase="admin"] { --mh-accent: var(--dom-admin-dark); --mh-border: color-mix(in oklab, var(--dom-admin-dark) 28%, var(--color-line)); }
+
+[data-tint="home"] { --sec-hue: var(--dom-home); }
+[data-tint="registry"] { --sec-hue: var(--dom-registry); }
+[data-tint="people"] { --sec-hue: var(--dom-people); }
+[data-tint="breeding"] { --sec-hue: var(--dom-breeding); }
+[data-tint="sport"] { --sec-hue: var(--dom-sport); }
+[data-tint="services"] { --sec-hue: var(--dom-services); }
+[data-tint="news"] { --sec-hue: var(--dom-news); }
+[data-tint="admin"] { --sec-hue: var(--dom-admin); }
+html.dark [data-tint="home"] { --sec-hue: var(--dom-home-dark); }
+html.dark [data-tint="registry"] { --sec-hue: var(--dom-registry-dark); }
+html.dark [data-tint="people"] { --sec-hue: var(--dom-people-dark); }
+html.dark [data-tint="breeding"] { --sec-hue: var(--dom-breeding-dark); }
+html.dark [data-tint="sport"] { --sec-hue: var(--dom-sport-dark); }
+html.dark [data-tint="services"] { --sec-hue: var(--dom-services-dark); }
+html.dark [data-tint="news"] { --sec-hue: var(--dom-news-dark); }
+html.dark [data-tint="admin"] { --sec-hue: var(--dom-admin-dark); }
+
+.panel[data-tint] {
+  background: linear-gradient(150deg, color-mix(in oklab, var(--sec-hue) 10.5%, var(--color-surface)), color-mix(in oklab, var(--sec-hue) 4.5%, var(--color-surface)));
+  border-color: color-mix(in oklab, var(--sec-hue) 26%, var(--color-line));
+}
+html.dark .panel[data-tint] {
+  background: linear-gradient(150deg, color-mix(in oklab, var(--sec-hue) 12.5%, var(--color-surface)), color-mix(in oklab, var(--sec-hue) 5.5%, var(--color-surface)));
+  border-color: color-mix(in oklab, var(--sec-hue) 29%, var(--color-line));
+}
+.mh-group-tint[data-tint] {
+  background: color-mix(in oklab, var(--sec-hue) 8%, var(--color-surface));
+  border: 1px solid color-mix(in oklab, var(--sec-hue) 22%, var(--color-line));
+}
+html.dark .mh-group-tint[data-tint] {
+  background: color-mix(in oklab, var(--sec-hue) 9.5%, var(--color-surface));
+}
+.mh-page-head {
+  background: linear-gradient(130deg, color-mix(in oklab, var(--mh-accent) 16%, var(--color-surface)) 0%, color-mix(in oklab, var(--mh-accent) 8%, var(--color-surface)) 54%, var(--color-surface) 100%);
+  border-color: var(--mh-border);
+}
+html.dark .mh-page-head {
+  background: linear-gradient(130deg, color-mix(in oklab, var(--mh-accent) 18%, var(--color-surface)) 0%, color-mix(in oklab, var(--mh-accent) 9%, var(--color-surface)) 58%, var(--color-surface) 100%);
+}
+.mh-page-head .page-title { color: var(--mh-accent); text-wrap: balance; }
+html.dark .mh-page-head .page-title { color: var(--color-fg-navy-900); }
+
+[data-tab-phase="home"] { --tab-hue: var(--dom-home); }
+[data-tab-phase="registry"] { --tab-hue: var(--dom-registry); }
+[data-tab-phase="people"] { --tab-hue: var(--dom-people); }
+[data-tab-phase="breeding"] { --tab-hue: var(--dom-breeding); }
+[data-tab-phase="sport"] { --tab-hue: var(--dom-sport); }
+[data-tab-phase="services"] { --tab-hue: var(--dom-services); }
+[data-tab-phase="news"] { --tab-hue: var(--dom-news); }
+[data-tab-phase="admin"] { --tab-hue: var(--dom-admin); }
+
+.mh-tab-chip {
+  --t-hue: var(--tab-hue, var(--mh-accent));
+  background: color-mix(in oklab, var(--t-hue) 10.5%, var(--color-surface));
+  border-color: color-mix(in oklab, var(--t-hue) 26%, var(--color-line));
+  color: color-mix(in oklab, var(--t-hue) 86%, var(--color-fg-navy-900));
+}
+.mh-tab-chip:hover {
+  background: color-mix(in oklab, var(--t-hue) 18%, var(--color-surface));
+  border-color: color-mix(in oklab, var(--t-hue) 40%, var(--color-line));
+}
+.mh-tab-chip[aria-selected="true"] {
+  background: var(--t-hue);
+  border-color: var(--t-hue);
+  color: #ffffff;
+  box-shadow: 0 2px 8px color-mix(in oklab, var(--t-hue) 34%, transparent);
+}
+.mh-tab-chip[aria-selected="true"] .mh-tab-icon { opacity: 1; color: #ffffff; }
+.mh-tab-chip[aria-selected="true"] .mh-tab-badge { color: #ffffff; background: #ffffff3d; }
+html.dark .mh-tab-chip {
+  background: color-mix(in oklab, var(--t-hue) 14%, var(--color-surface));
+  border-color: color-mix(in oklab, var(--t-hue) 32%, var(--color-line));
+  color: color-mix(in oklab, var(--t-hue) 70%, #ffffff);
+}
+html.dark .mh-tab-chip[aria-selected="true"] {
+  background: var(--t-hue);
+  border-color: var(--t-hue);
+  color: #ffffff;
+}
+
+.mh-page-shell .panel:not([data-tint]) { border-color: color-mix(in oklab, var(--mh-accent) 18%, var(--color-line)); }
+.mh-page-shell fieldset > legend { color: var(--mh-accent); }
+.mh-horse-grid-mobile { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+@media (max-width: 639px) {
+  .mh-tabs .mh-tab-chip { min-height: 36px; padding-inline: 0.6rem; font-size: 12px; }
+  .bn { padding-inline: 0.25rem; }
+  .bn > :is(a, button) { flex-direction: column; min-height: 48px; padding-block: 0.3rem 0.25rem; }
+  .bn .bn-label { font-size: 10.5px; line-height: 1.1; }
+}
+[data-bn-phase="home"] { --bn-hue: var(--dom-home); }
+[data-bn-phase="registry"] { --bn-hue: var(--dom-registry); }
+[data-bn-phase="breeding"] { --bn-hue: var(--dom-breeding); }
+[data-bn-phase="sport"] { --bn-hue: var(--dom-sport); }
+[data-bn-phase="people"] { --bn-hue: var(--dom-people); }
+html.dark [data-bn-phase="home"] { --bn-hue: var(--dom-home-dark); }
+html.dark [data-bn-phase="registry"] { --bn-hue: var(--dom-registry-dark); }
+html.dark [data-bn-phase="breeding"] { --bn-hue: var(--dom-breeding-dark); }
+html.dark [data-bn-phase="sport"] { --bn-hue: var(--dom-sport-dark); }
+html.dark [data-bn-phase="people"] { --bn-hue: var(--dom-people-dark); }
+.bn-item[aria-current="page"] .bn-pill,
+.bn-item[data-active="true"] .bn-pill {
+  background: color-mix(in oklab, var(--bn-hue) 16%, var(--color-surface));
+  color: var(--bn-hue);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--bn-hue) 30%, transparent);
+}
+.bn-item[aria-current="page"],
+.bn-item[data-active="true"] { color: var(--bn-hue); }
+@keyframes mh-sheet-up { 0% { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+.mh-sheet-up { animation: 0.18s cubic-bezier(0.16, 1, 0.3, 1) both mh-sheet-up; }
+html[dir="rtl"] body, html[lang="fa"] body { font-family: Vazirmatn, Inter, ui-sans-serif, system-ui, sans-serif; }
+
 [data-sb-phase="home"]     { --sb-hue: #38bdf8; }
 [data-sb-phase="registry"] { --sb-hue: #10b981; }
 [data-sb-phase="people"]   { --sb-hue: #818cf8; }
