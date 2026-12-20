@@ -1,10 +1,28 @@
--- DB Audit Remediation Migration (safe, additive, idempotent)
--- Addresses all 6 verified feedback items:
+-- Migration 0131: DB Audit Remediation (safe, additive, idempotent)
+-- Matches the additive schema upgrades applied to live Cloudflare D1 (horse-registry):
 --   1 & 2. Bilingual name provenance on people + bilingual columns on racing_humans
 --   3. Bilingual Iranian provinces, cities, and place aliases lookup tables
 --   4. Separate co-owner records (horse_co_owners) with honest NULL share_percent
 --   5. Unified doping sanctions & race-linked doping cases table
 --   6. Normalized race media assets + primary Aparat video & photo-finish URLs
+
+ALTER TABLE horses ADD COLUMN birth_province_code TEXT;
+ALTER TABLE horses ADD COLUMN birth_city_code TEXT;
+ALTER TABLE horses ADD COLUMN keeping_province_code TEXT;
+ALTER TABLE horses ADD COLUMN keeping_city_code TEXT;
+
+ALTER TABLE people ADD COLUMN name_native_status TEXT;
+
+ALTER TABLE racing_humans ADD COLUMN name_native TEXT;
+ALTER TABLE racing_humans ADD COLUMN name_latin TEXT;
+
+ALTER TABLE racing_races ADD COLUMN location_city_code TEXT;
+ALTER TABLE racing_races ADD COLUMN primary_video_url TEXT;
+ALTER TABLE racing_races ADD COLUMN photo_finish_url TEXT;
+
+ALTER TABLE horse_ownership_periods ADD COLUMN share_status TEXT DEFAULT 'unknown_unreported';
+ALTER TABLE horse_ownership_periods ADD COLUMN group_index INTEGER;
+ALTER TABLE horse_ownership_periods ADD COLUMN owner_name_raw TEXT;
 
 CREATE TABLE IF NOT EXISTS geo_provinces (
   code TEXT PRIMARY KEY,
@@ -100,7 +118,7 @@ CREATE TABLE IF NOT EXISTS racing_doping_cases (
   source_url TEXT,
   url_verified INTEGER DEFAULT 0,
   match_method TEXT,
-  created_at TEXT DEFAULT (datetime('now'))
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_doping_cases_horse ON racing_doping_cases(registry_horse_id);
 CREATE INDEX IF NOT EXISTS idx_doping_cases_race ON racing_doping_cases(race_id);
