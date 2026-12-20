@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { enforceAccountLoginLimit, enforceRateLimit } from "../../src/security/rateLimit";
+import { isDatabaseQuotaError } from "../../src/worker";
 
 function makeCounterDb(options: { fail?: boolean; counts?: Record<string, number> } = {}): D1Database & { calls: string[] } {
   const calls: string[] = [];
@@ -96,5 +97,13 @@ describe("rate-limit durable store failover & canonical routing", () => {
     expect(supabasePrimary.calls.length).toBe(1);
     expect(d1.calls.length).toBe(0);
     expect(fallbackDb).not.toHaveBeenCalled();
+  });
+});
+
+describe("database quota error classification", () => {
+  it("recognizes D1 free-tier quota errors and ignores unrelated failures", () => {
+    expect(isDatabaseQuotaError(new Error("D1_ERROR: Your account has exceeded D1's free tier daily row read limit"))).toBe(true);
+    expect(isDatabaseQuotaError(new Error("Cloudflare D1 error code: 7500"))).toBe(true);
+    expect(isDatabaseQuotaError(new Error("connection reset by peer"))).toBe(false);
   });
 });

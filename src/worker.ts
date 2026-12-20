@@ -15,6 +15,12 @@ import { serviceRetentionSweep } from "./services/privacy";
 // for why the Gemini relay exists (deterministic US-East egress).
 export { GeminiRelay } from "./ai/providers/gemini/relay";
 
+/** Detect Cloudflare D1 free-tier daily quota errors so callers receive an honest 503 instead of 500. */
+export function isDatabaseQuotaError(cause: unknown): boolean {
+  const message = cause instanceof Error ? cause.message : String(cause ?? "");
+  return /exceeded d1['’]s free tier daily row|d1_error.*quota|code["']?\s*[:=]\s*7500/i.test(message);
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     try {
@@ -134,6 +140,16 @@ export default {
       return withSecurityHeaders(response, request, env);
     } catch (cause) {
       if (cause instanceof HttpError) return withSecurityHeaders(error(cause.status, cause.code, cause.message, cause.details), request, env);
+      if (isDatabaseQuotaError(cause)) {
+        console.warn("Database quota exceeded", { errorType: safeErrorCategory(cause) });
+        const quotaResponse = error(
+          503,
+          "database_quota_exceeded",
+          "The database temporarily reached its daily usage limit. Please try again shortly.",
+        );
+        quotaResponse.headers.set("retry-after", "3600");
+        return withSecurityHeaders(quotaResponse, request, env);
+      }
       // R146 ops: the category alone made production scan debugging blind —
       // include the error message (DB deadline errors name the statement head
       // and attempt count; workers tail is staff-only infrastructure logging).
@@ -199,6 +215,21 @@ export default {
       if (dueTasks.enqueued) console.log("workspace task reminders enqueued", dueTasks);
       const summary = await scheduledNotificationDrain(dbEnv as never);
       console.log("notification worker drain", summary);
+      // Keep rate-limit & expired-session tables lean across both D1 and Supabase.
+      try {
+        const rateCutoff = new Date(Date.now() - 2 * 3600_000).toISOString();
+        const prunedRates = await dbEnv.DB.prepare("DELETE FROM rate_limit_counters WHERE window_start < ?").bind(rateCutoff).run();
+        const sessionCutoff = new Date().toISOString().replace("T", " ").slice(0, 19);
+        const prunedSessions = await dbEnv.DB.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(sessionCutoff).run();
+        if ((prunedRates.meta?.changes ?? 0) > 0 || (prunedSessions.meta?.changes ?? 0) > 0) {
+          console.log("maintenance prune", {
+            rateLimitRows: prunedRates.meta?.changes ?? 0,
+            expiredSessions: prunedSessions.meta?.changes ?? 0,
+          });
+        }
+      } catch (pruneCause) {
+        console.warn("maintenance prune skipped", { errorType: safeErrorCategory(pruneCause) });
+      }
     } finally {
       await releaseDatabaseForRequest(resolved);
     }
