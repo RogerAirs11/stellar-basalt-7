@@ -55,6 +55,16 @@ const QUALIFIED_RESULT_COLUMNS = RESULT_COLUMNS.split(", ").map(column => `rr.${
 // Source-only/unlinked entries remain source records and never match by name.
 const VISIBLE_RESULT = RACING_VISIBLE_RESULT_SQL;
 
+// Public read-only race cards & archive listings carry zero user/session state
+// and may safely be cached at the edge and in browsers to protect free-tier DB
+// row-read quotas. Horse-scoped endpoints keep default `private, no-store` to
+// preserve immediate soft-delete/revocation boundaries.
+const PUBLIC_RACING_CACHE_INIT: ResponseInit = {
+  headers: {
+    "cache-control": "public, max-age=180, s-maxage=300, stale-while-revalidate=600",
+  },
+};
+
 function raceProvenance() {
   return { source: RACING_DATA_SOURCE, trust_level: RACING_TRUST_LEVEL, identity_crosswalk: RACING_IDENTITY_CROSSWALK_NOTE };
 }
@@ -209,7 +219,7 @@ export async function racesList(db: D1Database, url: URL): Promise<Response> {
     offset,
     races: rowsResult.results ?? [],
     provenance: raceProvenance(),
-  });
+  }, PUBLIC_RACING_CACHE_INIT);
 }
 
 /** GET /api/racing/races/:raceId — the race card with its ordered results. */
@@ -245,5 +255,5 @@ export async function raceDetail(db: D1Database, raceId: string): Promise<Respon
     media_assets: mediaResult.results ?? [],
     doping_cases: dopingResult.results ?? [],
     provenance: raceProvenance(),
-  });
+  }, PUBLIC_RACING_CACHE_INIT);
 }
