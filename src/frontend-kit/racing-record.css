@@ -68,3 +68,106 @@
 .race-meeting-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 0.75rem; padding-block-end: 0.4rem; border-block-end: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
 .race-meeting-head h2 { margin: 0; font-size: 0.95rem; font-weight: 750; }
 .race-meeting-meta { font-size: 0.76rem; opacity: 0.76; display: flex; flex-wrap: wrap; gap: 0.3rem 0.7rem; }
+
+/* Migration 0131 surfaces: doping alerts, Aparat video/photo-finish links, co-owners */
+.race-table tbody tr[data-doping="true"],
+.race-item[data-doping="true"] {
+  background: color-mix(in srgb, #f59e0b 14%, transparent);
+  border-color: color-mix(in srgb, #d97706 45%, transparent);
+}
+.race-table tbody tr[data-doping="true"]:hover {
+  background: color-mix(in srgb, #f59e0b 20%, transparent);
+}
+.race-doping-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  border-radius: 999px;
+  padding: 0.08rem 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: color-mix(in srgb, #ef4444 18%, transparent);
+  border: 1px solid color-mix(in srgb, #dc2626 38%, transparent);
+}
+.race-doping-detail {
+  margin-block-start: 0.2rem;
+  font-size: 0.74rem;
+  opacity: 0.9;
+}
+.race-media-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.75rem;
+  margin-block: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  background: color-mix(in srgb, currentColor 3%, transparent);
+}
+.race-media-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.82rem;
+  font-weight: 650;
+  text-decoration: underline;
+  padding: 0.2rem 0.55rem;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+.race-doping-panel,
+.race-coowners-panel {
+  margin-block: 0.95rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.75rem;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+}
+.race-doping-panel {
+  border-color: color-mix(in srgb, #dc2626 38%, transparent);
+  background: color-mix(in srgb, #ef4444 6%, transparent);
+}
+.race-doping-panel h3,
+.race-coowners-panel h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.92rem;
+  font-weight: 750;
+}
+.race-doping-list,
+.race-coowners-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+}
+.race-doping-list li,
+.race-coowners-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  padding-block-start: 0.45rem;
+  border-block-start: 1px solid color-mix(in srgb, currentColor 11%, transparent);
+}
+.race-doping-list li:first-child,
+.race-coowners-list li:first-child {
+  padding-block-start: 0;
+  border-block-start: none;
+}
+.race-media-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-block-start: 0.15rem;
+}
+.race-media-tag {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.08rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  opacity: 0.9;
+}

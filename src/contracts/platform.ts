@@ -2938,6 +2938,54 @@ export interface RacingRaceRecord {
   entries_count?: number;
   starters_count?: number;
   decided_count?: number;
+  /** Normalized geo & media fields added in migration 0131. */
+  location_city_code?: string | null;
+  primary_video_url?: string | null;
+  photo_finish_url?: string | null;
+}
+
+export interface RacingDopingCase {
+  case_id: string;
+  registry_horse_id?: number | null;
+  race_id?: string | null;
+  horse_name_fa?: string | null;
+  coach_name_fa?: string | null;
+  season?: string | null;
+  jalali_year?: number | null;
+  week_label?: string | null;
+  race_no_int?: number | null;
+  rank_label?: string | null;
+  race_date_iso?: string | null;
+  location_raw?: string | null;
+  location_city_code?: string | null;
+  drugs_fa?: string | null;
+  drugs_en?: string | null;
+  suspension_weeks?: number | null;
+  fine_rial?: number | null;
+  ethics_referral?: number | string | null;
+  doping_status?: string | null;
+  source_system?: string | null;
+  source_url?: string | null;
+  url_verified?: number | null;
+}
+
+export interface HorseCoOwnerRecord {
+  owner_order: number;
+  owner_name_native: string | null;
+  owner_name_latin: string | null;
+  share_percent: number | null;
+  share_status: string | null;
+  observed_date?: string | null;
+  source?: string | null;
+  raw_combined_text?: string | null;
+}
+
+export interface RaceMediaAsset {
+  asset_type: string;
+  provider: string | null;
+  url: string;
+  title?: string | null;
+  camera_name?: string | null;
 }
 
 export interface RacingResultRecord {
@@ -2997,6 +3045,15 @@ export interface RacingResultRecord {
   draw_gate?: number | null;
   prize_earned?: number | string | null;
   media_url?: string | null;
+  /** Optional race media, geo & doping fields joined in migration 0131. */
+  location_city_code?: string | null;
+  video_url?: string | null;
+  photo_finish_url?: string | null;
+  doping_status?: string | null;
+  doping_drugs_fa?: string | null;
+  doping_drugs_en?: string | null;
+  doping_suspension_weeks?: number | null;
+  doping_url_verified?: number | null;
 }
 
 export interface HorseRacingResponse {
@@ -3011,6 +3068,8 @@ export interface HorseRacingResponse {
     first_race_date: string | null; last_race_date: string | null; seasons_count: number;
   };
   results: RacingResultRecord[];
+  doping_cases?: RacingDopingCase[];
+  co_owners?: HorseCoOwnerRecord[];
   provenance: RacingProvenance;
 }
 
@@ -3025,6 +3084,8 @@ export interface RacingRacesResponse {
 export interface RacingRaceDetailResponse {
   race: RacingRaceRecord;
   results: RacingResultRecord[];
+  media_assets?: RaceMediaAsset[];
+  doping_cases?: RacingDopingCase[];
   provenance: RacingProvenance;
 }
 

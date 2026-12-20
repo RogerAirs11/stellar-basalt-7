@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { PlatformClient, RacingRaceRecord, RacingRacesResponse, RacingRaceDetailResponse } from '../../../contracts/platform';
-import { RaceHeading, RacePrizeTable, RacingEntries, RacingProvenanceNote } from '../../../frontend-kit/RacingRecord';
+import { RaceDopingPanel, RaceHeading, RaceMediaBar, RacePrizeTable, RacingEntries, RacingProvenanceNote } from '../../../frontend-kit/RacingRecord';
 import {
   KNOWN_RACING_LOCATIONS,
   RACING_BLOOD_LABELS,
@@ -171,6 +171,8 @@ export default function RaceArchive({ platform, raceId }: { platform: PlatformCl
                   {r.entries_count != null && <span>{n(r.entries_count)} {tx('entries', 'ورودی')}</span>}
                   {r.starters_count != null && <span>{n(r.starters_count)} {tx('starters', 'استارت‌کننده')}</span>}
                   {r.decided_count != null && r.decided_count > 0 && <span>{tx('Finalized', 'نهایی')}</span>}
+                  {r.primary_video_url && <span className="race-media-tag">▶ {tx('Video', 'ویدیو')}</span>}
+                  {r.photo_finish_url && <span className="race-media-tag">{tx('Photo finish', 'فتوفینیش')}</span>}
                 </span>
               )}
             </a>)}
@@ -183,9 +185,11 @@ export default function RaceArchive({ platform, raceId }: { platform: PlatformCl
         </nav>
       </> : <>
         <div className="race-heading rounded-xl border border-line p-3"><RaceHeading race={data.race} locale={lang} calendar={cal} /></div>
+        <RaceMediaBar race={data.race} assets={data.media_assets} locale={lang} />
+        <RaceDopingPanel cases={data.doping_cases} locale={lang} showHorse />
         <RacePrizeTable prizesJson={data.race.prizes} locale={lang} />
         {!data.results.length ? <p>{tx('No entries are available for this race.', 'ورودی‌ای برای این کورس در آرشیو موجود نیست.')}</p>
-          : <RacingEntries locale={lang} rows={data.results} horseHref={id => `#/horses/${id}`} />}
+          : <RacingEntries locale={lang} rows={data.results} horseHref={id => `#/horses/${id}`} dopingCases={data.doping_cases} />}
       </>}
   </section>;
 }
