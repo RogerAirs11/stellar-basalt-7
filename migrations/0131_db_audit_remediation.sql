@@ -1,5 +1,6 @@
 -- Migration 0131: DB Audit Remediation (safe, additive, idempotent)
--- Matches the additive schema upgrades applied to live Cloudflare D1 (horse-registry):
+-- Matches the additive schema upgrades applied to BOTH live Cloudflare D1 (horse-registry)
+-- AND Turso Canonical (horse-registry-canonical-20261122):
 --   1 & 2. Bilingual name provenance on people + bilingual columns on racing_humans
 --   3. Bilingual Iranian provinces, cities, and place aliases lookup tables
 --   4. Separate co-owner records (horse_co_owners) with honest NULL share_percent
@@ -13,6 +14,24 @@ ALTER TABLE horses ADD COLUMN keeping_city_code TEXT;
 
 ALTER TABLE people ADD COLUMN name_native_status TEXT;
 
+CREATE TABLE IF NOT EXISTS racing_humans (
+  human_id TEXT PRIMARY KEY,
+  name TEXT,
+  role TEXT,
+  certificates TEXT,
+  starts INTEGER,
+  p1 INTEGER,
+  p2 INTEGER,
+  p3 INTEGER,
+  weight NUMERIC,
+  nickname TEXT,
+  insurance_date TEXT,
+  last_weight_update TEXT,
+  has_permission TEXT,
+  iban_status TEXT,
+  source TEXT,
+  created_at TEXT
+);
 ALTER TABLE racing_humans ADD COLUMN name_native TEXT;
 ALTER TABLE racing_humans ADD COLUMN name_latin TEXT;
 
