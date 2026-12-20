@@ -6,7 +6,42 @@ import {createFetchPlatformTransport,createPlatformClient} from '../../../../fro
 
 const client=createPlatformClient({transport:createFetchPlatformTransport((url,init)=>fetch(url,{...init,cache:'no-store',credentials:'omit'}))});
 const digits=(s:string)=>s.replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)%16));
-const fields=[['name','Horse name','نام اسب'],['register','Registration number','شماره ثبت'],['id','Registry ID','شناسه سامانه'],['breed','Breed (exact)','نژاد (دقیق)'],['sex','Sex (exact)','جنس (دقیق)'],['color','Colour (exact)','رنگ (دقیق)'],['owner','Owner','مالک'],['breeder','Breeder','پرورش‌دهنده'],['sire','Sire','پدر'],['dam','Dam','مادر'],['yearFrom','Birth year from (Gregorian)','تولد از سال میلادی'],['yearTo','Birth year to (Gregorian)','تولد تا سال میلادی']] as const;
+const BREED_OPTIONS:[string,string,string][]=[
+ ['Arabian','Arabian','عرب'],
+ ['Part Bred','Part Bred','پارت‌برد (دوخون)'],
+ ['Thoroughbred','Thoroughbred','تروبرد'],
+ ['Turkoman','Turkoman','ترکمن'],
+ ['Sport Horses','Sport Horses','اسب ورزشی'],
+ ['Kurdish','Kurdish','کرد'],
+ ['Persian Plateau','Persian Plateau','فلات ایران'],
+ ['Caspian','Caspian','خزری'],
+ ['Darehshouri','Darehshouri','دره‌شوری'],
+ ['Friesian','Friesian','فریزین'],
+ ['legally Imported','Legally Imported','وارداتی قانونی'],
+];
+const SEX_OPTIONS:[string,string,string][]=[
+ ['Filly','Filly','مادیان (جوان)'],
+ ['Colt','Colt','نریان (جوان)'],
+ ['Mare','Mare','مادیان'],
+ ['Stallion','Stallion','نریان'],
+ ['Geld.','Gelding','اخته'],
+];
+const BREED_FA=Object.fromEntries(BREED_OPTIONS.map(([v,,fa])=>[v.toLowerCase(),fa]));
+const BREED_EN=Object.fromEntries(BREED_OPTIONS.map(([v,en])=>[v.toLowerCase(),en]));
+const SEX_FA=Object.fromEntries(SEX_OPTIONS.map(([v,,fa])=>[v.toLowerCase(),fa]));
+const SEX_EN=Object.fromEntries(SEX_OPTIONS.map(([v,en])=>[v.toLowerCase(),en]));
+const JUNK_VALS=new Set(['convert fanava','convertfromexcell','unknown','null','n/a','na','-']);
+function fmtBreed(raw:string|null|undefined,lang:string){
+ const t=(raw||'').trim();if(!t)return '';
+ const k=t.toLowerCase();if(JUNK_VALS.has(k))return lang==='fa'?'نامشخص':'Unspecified';
+ return (lang==='fa'?BREED_FA[k]:BREED_EN[k])||t;
+}
+function fmtSex(raw:string|null|undefined,lang:string){
+ const t=(raw||'').trim();if(!t)return '';
+ const k=t.toLowerCase();if(JUNK_VALS.has(k))return lang==='fa'?'نامشخص':'Unspecified';
+ return (lang==='fa'?SEX_FA[k]:SEX_EN[k])||t;
+}
+const fields=[['name','Horse name','نام اسب'],['register','Registration number','شماره ثبت'],['id','Registry ID','شناسه سامانه'],['breed','Breed','نژاد'],['sex','Sex','جنس'],['color','Colour (exact)','رنگ (دقیق)'],['owner','Owner','مالک'],['breeder','Breeder','پرورش‌دهنده'],['sire','Sire','پدر'],['dam','Dam','مادر'],['yearFrom','Birth year from (Gregorian)','تولد از سال میلادی'],['yearTo','Birth year to (Gregorian)','تولد تا سال میلادی']] as const;
 const flags=[['hasSire','Recorded sire','پدر ثبت‌شده'],['hasDam','Recorded dam','مادر ثبت‌شده'],['isSport','Sport horse','اسب ورزشی'],['isImported','Imported','وارداتی']] as const;
 const button='min-h-11 rounded-xl border border-line px-4 font-semibold disabled:opacity-40';
 export default function NationalSearch({query}:{query:URLSearchParams}){
@@ -40,6 +75,8 @@ export default function NationalSearch({query}:{query:URLSearchParams}){
   return ()=>{current=false;clearTimeout(timeout);controller.abort()};
  },[key,invalid,offset,attempt]);
  const data=result?.key===key?result.data:undefined;
+ const curBreed=params.get('breed')||'';
+ const curSex=params.get('sex')||'';
  function link(start:number){const p=new URLSearchParams(query);p.set('offset',String(start));return '#/horses/advanced?'+p}
  return <div className="thin-scroll h-full overflow-auto p-3 sm:p-5" key={key}>
   <div className="mx-auto max-w-6xl space-y-4">
@@ -50,7 +87,19 @@ export default function NationalSearch({query}:{query:URLSearchParams}){
     e.preventDefault();const next=new URLSearchParams();new FormData(e.currentTarget).forEach((v,k)=>{if(String(v).trim())next.set(k,String(v).trim())});
     const hash='#/horses/advanced?'+next;if(location.hash===hash)retry(i=>i+1);else location.hash=hash;
    }}>
-    {fields.map(([k,en,fa])=><label key={k} className="min-w-0 text-sm">{tx(en,fa)}<input className={inputCls} name={k} maxLength={k==='sex'?80:120} dir="auto" defaultValue={params.get(k)||''}/></label>)}
+    {fields.map(([k,en,fa])=>{
+     if(k==='breed')return <label key={k} className="min-w-0 text-sm">{tx(en,fa)}<select className={inputCls} name="breed" defaultValue={curBreed}>
+      <option value="">{tx('All breeds','همه نژادها')}</option>
+      {BREED_OPTIONS.map(([v,ben,bfa])=><option key={v} value={v}>{lang==='fa'?bfa:ben}</option>)}
+      {curBreed&&!BREED_OPTIONS.some(([v])=>v.toLowerCase()===curBreed.toLowerCase())&&<option value={curBreed}>{curBreed}</option>}
+     </select></label>;
+     if(k==='sex')return <label key={k} className="min-w-0 text-sm">{tx(en,fa)}<select className={inputCls} name="sex" defaultValue={curSex}>
+      <option value="">{tx('All sexes','همه جنس‌ها')}</option>
+      {SEX_OPTIONS.map(([v,sen,sfa])=><option key={v} value={v}>{lang==='fa'?sfa:sen}</option>)}
+      {curSex&&!SEX_OPTIONS.some(([v])=>v.toLowerCase()===curSex.toLowerCase())&&<option value={curSex}>{curSex}</option>}
+     </select></label>;
+     return <label key={k} className="min-w-0 text-sm">{tx(en,fa)}<input className={inputCls} name={k} maxLength={120} dir="auto" defaultValue={params.get(k)||''}/></label>;
+    })}
     {flags.map(([k,en,fa])=><label key={k} className="flex items-center gap-2 text-sm"><input type="checkbox" name={k} value="1" defaultChecked={params.get(k)==='1'}/>{tx(en,fa)}</label>)}
     <label>{tx('Sort by','مرتب‌سازی')}<select className={inputCls} name="sort" defaultValue={sort}><option value="name">{tx('Name','نام')}</option><option value="year">{tx('Birth year','سال تولد')}</option><option value="breed">{tx('Breed','نژاد')}</option><option value="id">ID</option></select></label>
     <label>{tx('Direction','ترتیب')}<select className={inputCls} name="dir" defaultValue={dir}><option value="asc">{tx('Ascending','صعودی')}</option><option value="desc">{tx('Descending','نزولی')}</option></select></label>
@@ -63,8 +112,7 @@ export default function NationalSearch({query}:{query:URLSearchParams}){
     {data.nextOffset!==null&&<a className={button} href={link(data.nextOffset)}>{tx('Next','بعدی')}</a>}</div>
     <ul className="panel divide-y divide-line">{data.rows.map(r=><li key={r.id}><a className="flex flex-wrap justify-between gap-2 p-4 hover:bg-surface-2" href={`#/horses/${r.id}`}>
     <strong dir="auto">{(lang==='fa'?r.name_native:r.name_latin)||r.name_native||r.name_latin||'—'} <bdi>#{r.id}</bdi></strong>
-    <span dir="auto">{[r.breed_desc,r.sex_desc,r.birth_year,r.register_no].filter(Boolean).join(' · ')}</span></a></li>)}</ul>
+    <span dir="auto">{[fmtBreed(r.breed_desc,lang),fmtSex(r.sex_desc,lang),r.birth_year,r.register_no].filter(Boolean).join(' · ')}</span></a></li>)}</ul>
    </>}
   </div>
- </div>;
-}
+ </div>;}

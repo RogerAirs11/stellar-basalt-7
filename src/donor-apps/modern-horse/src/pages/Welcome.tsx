@@ -94,9 +94,9 @@ function WelcomeModern() {
               <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] font-medium text-fg-navy-400">{tx('Quick browse:', 'مرور سریع:')}</span>
                 {quickBreeds.map((b) => (
-                  <button key={b.q} type="button" onClick={() => search(b.q)} className="rounded-full border border-line bg-surface-2/70 px-2.5 py-0.5 text-[11px] font-semibold text-fg-navy-700 transition hover:border-od-gold-300 hover:text-fg-navy-900">
+                  <a key={b.q} href={`#/horses/advanced?breed=${encodeURIComponent(b.q)}`} className="rounded-full border border-line bg-surface-2/70 px-2.5 py-0.5 text-[11px] font-semibold text-fg-navy-700 transition hover:border-od-gold-300 hover:text-fg-navy-900">
                     {b.label}
-                  </button>
+                  </a>
                 ))}
               </div>
               <dl className="mt-4 grid max-w-xl grid-cols-3 gap-3 border-t border-line pt-3 sm:mt-6 sm:gap-4 sm:pt-4" aria-label={tx('The registry in numbers', 'ثبت ملی در یک نگاه')}>
