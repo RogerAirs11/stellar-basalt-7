@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { HorseRacingResponse, RacingResultRecord } from "../contracts/platform";
+import type { HorseCoOwnerRecord, HorseRacingResponse, RaceMediaAsset, RacingDopingCase, RacingRaceRecord, RacingResultRecord } from "../contracts/platform";
 import type { HorseSection } from "./useHorseSection";
 import { formatPrizeToman, parseRacePrizes } from "./racingLabels";
 import {
@@ -61,13 +61,131 @@ export function RacePrizeTable({ prizesJson, locale }: { prizesJson: string | nu
   </section>;
 }
 
-export function RacingEntries({ rows, locale, calendar, raceHref, horseHref }: {
+function formatRialAmount(value: number | null | undefined, locale: RacingLocale): string | null {
+  if (value === null || value === undefined || !Number.isFinite(value) || value <= 0) return null;
+  const formatted = new Intl.NumberFormat(locale === "fa" ? "fa-IR" : locale === "ar" ? "ar-EG" : locale === "fr" ? "fr-FR" : "en-US").format(Math.trunc(value));
+  const unit = locale === "fa" ? "ریال" : locale === "ar" ? "ريال" : "IRR";
+  return `${formatted} ${unit}`;
+}
+
+function matchRunnerDoping(row: RacingResultRecord, dopingByHorse: Map<string, RacingDopingCase>): {
+  flagged: boolean;
+  drugs: string | null;
+  suspensionWeeks: number | null;
+} {
+  const fromRow = Boolean(row.doping_status || row.doping_drugs_fa || row.doping_drugs_en);
+  const fromList = (row.registry_horse_id ? dopingByHorse.get(`id:${row.registry_horse_id}`) : undefined)
+    ?? (row.horse_name ? dopingByHorse.get(`name:${row.horse_name.trim()}`) : undefined);
+  const drugsFa = row.doping_drugs_fa ?? fromList?.drugs_fa ?? null;
+  const drugsEn = row.doping_drugs_en ?? fromList?.drugs_en ?? null;
+  const drugs = [drugsFa, drugsEn].find(v => typeof v === "string" && v.trim().length > 0)?.trim() ?? null;
+  const susp = row.doping_suspension_weeks ?? fromList?.suspension_weeks ?? null;
+  return { flagged: fromRow || Boolean(fromList), drugs, suspensionWeeks: typeof susp === "number" && susp > 0 ? susp : null };
+}
+
+export function RaceMediaBar({ race, assets, locale }: {
+  race: RacingRaceRecord;
+  assets?: RaceMediaAsset[];
+  locale: RacingLocale;
+}) {
+  const L = copy(locale);
+  const links: Array<{ key: string; href: string; label: string }> = [];
+  const seen = new Set<string>();
+  const push = (key: string, raw: string | null | undefined, label: string) => {
+    const safe = safeExternalMediaUrl(raw);
+    if (!safe || seen.has(safe)) return;
+    seen.add(safe);
+    links.push({ key, href: safe, label });
+  };
+  push("primary", race.primary_video_url, `▶ ${L("Race video (Aparat)", "ویدیوی کورس (آپارات)", "فيديو السباق", "Vidéo de la course")}`);
+  push("photo", race.photo_finish_url, L("Photo finish", "فتوفینیش", "صورة خط النهاية", "Photo-finish"));
+  for (const [idx, asset] of (assets ?? []).entries()) {
+    const isPhoto = /photo/i.test(asset.asset_type);
+    const baseLabel = asset.title?.trim() || asset.camera_name?.trim()
+      || (isPhoto ? L("Photo finish", "فتوفینیش", "صورة خط النهاية", "Photo-finish") : L("Replay video", "ویدیوی بازپخش", "فيديو الإعادة", "Vidéo"));
+    push(`asset-${idx}`, asset.url, isPhoto ? baseLabel : `▶ ${baseLabel}`);
+  }
+  if (!links.length) return null;
+  return <div className="race-media-bar" role="region" aria-label={L("Race media", "رسانه‌های کورس", "وسائط السباق", "Médias de la course")}>
+    {links.map(link => <a key={link.key} className="race-media-link" href={link.href} target="_blank" rel="noopener noreferrer">{link.label} ↗</a>)}
+  </div>;
+}
+
+export function RaceDopingPanel({ cases, locale, showHorse = false }: {
+  cases?: RacingDopingCase[];
+  locale: RacingLocale;
+  showHorse?: boolean;
+}) {
+  if (!cases?.length) return null;
+  const L = copy(locale);
+  return <section className="race-doping-panel" aria-label={L("Doping sanctions", "احکام دوپینگ", "عقوبات المنشطات", "Sanctions antidopage")}>
+    <h3>{L("Doping sanctions", "احکام دوپینگ ثبت‌شده", "عقوبات المنشطات المسجّلة", "Sanctions antidopage enregistrées")} ({raceDigits(cases.length, locale)})</h3>
+    <ul className="race-doping-list">
+      {cases.map(item => {
+        const drugLabel = locale === "fa"
+          ? (item.drugs_fa || item.drugs_en || "—")
+          : (item.drugs_en || item.drugs_fa || "—");
+        const fine = formatRialAmount(item.fine_rial, locale);
+        const verifiedUrl = item.url_verified === 1 ? safeExternalMediaUrl(item.source_url) : null;
+        return <li key={item.case_id}>
+          <div>
+            <span className="race-doping-flag">{L("Doping", "دوپینگ", "منشطات", "Dopage")}</span>{" "}
+            {showHorse && item.horse_name_fa && <b dir="auto">{item.horse_name_fa} · </b>}
+            <span dir="auto">{drugLabel}</span>
+            <div className="race-submeta">
+              {[
+                item.race_date_iso || null,
+                item.location_raw || item.location_city_code || null,
+                item.suspension_weeks ? `${raceDigits(item.suspension_weeks, locale)} ${L("wk suspension", "هفته محرومیت", "أسبوع إيقاف", "sem. suspension")}` : null,
+                fine,
+              ].filter(Boolean).join(" · ")}
+            </div>
+          </div>
+          {verifiedUrl && <a className="race-card-link" href={verifiedUrl} target="_blank" rel="noopener noreferrer">{L("Official source", "منبع رسمی", "المصدر الرسمي", "Source officielle")} ↗</a>}
+        </li>;
+      })}
+    </ul>
+  </section>;
+}
+
+export function HorseCoOwnersPanel({ coOwners, locale }: {
+  coOwners?: HorseCoOwnerRecord[];
+  locale: RacingLocale;
+}) {
+  if (!coOwners?.length) return null;
+  const L = copy(locale);
+  return <section className="race-coowners-panel" aria-label={L("Recorded co-owners", "مالکان مشترک ثبت‌شده", "الملّاك المشتركون", "Copropriétaires enregistrés")}>
+    <h3>{L("Recorded co-owners", "مالکان مشترک ثبت‌شده", "الملّاك المشتركون المسجّلون", "Copropriétaires enregistrés")} ({raceDigits(coOwners.length, locale)})</h3>
+    <ul className="race-coowners-list">
+      {coOwners.map(owner => {
+        const displayName = locale === "fa"
+          ? (owner.owner_name_native || owner.owner_name_latin || "—")
+          : (owner.owner_name_latin || owner.owner_name_native || "—");
+        const secondary = locale === "fa" ? owner.owner_name_latin : owner.owner_name_native;
+        const shareText = owner.share_percent !== null && owner.share_percent !== undefined
+          ? `${raceDigits(owner.share_percent, locale)}%`
+          : L("Share unreported", "درصد سهم نامشخص", "نسبة الملكية غير معلنة", "Part non publiée");
+        return <li key={`${owner.owner_order}-${displayName}`}>
+          <div>
+            <b>{raceDigits(owner.owner_order, locale)}. </b>
+            <span dir="auto">{displayName}</span>
+            {secondary && secondary !== displayName && <span className="race-submeta" dir="auto"> ({secondary})</span>}
+          </div>
+          <span className="race-submeta">{shareText}</span>
+        </li>;
+      })}
+    </ul>
+  </section>;
+}
+
+export function RacingEntries({ rows, locale, calendar, raceHref, horseHref, dopingCases }: {
   rows: RacingResultRecord[];
   locale: RacingLocale;
   calendar?: RacingCalendar;
   /** Provide horseHref on a race card; otherwise show meeting details per row. */
   raceHref?: (id: string) => string;
   horseHref?: (id: string) => string;
+  dopingCases?: RacingDopingCase[];
 }) {
   const L = copy(locale);
   const entryNumber = (value: number) => raceDigits(value, locale);
@@ -81,6 +199,11 @@ export function RacingEntries({ rows, locale, calendar, raceHref, horseHref }: {
     const n = decimal(input);
     return n === null ? null : `${n} ${L("kg", "کیلوگرم", "كجم", "kg")}`;
   };
+  const dopingByHorse = new Map<string, RacingDopingCase>();
+  for (const c of dopingCases ?? []) {
+    if (c.registry_horse_id) dopingByHorse.set(`id:${c.registry_horse_id}`, c);
+    if (c.horse_name_fa) dopingByHorse.set(`name:${c.horse_name_fa.trim()}`, c);
+  }
   const hasAnyDraw = rows.some(r => raceInteger(r.draw_gate) !== null);
   const hasAnyEarnings = rows.some(r => (raceNumber(r.prize_earned) ?? 0) > 0);
   const finalized = rows.filter(row => startStatus(row) === "started" && !isPendingResult(row));
@@ -108,7 +231,9 @@ export function RacingEntries({ rows, locale, calendar, raceHref, horseHref }: {
     const number = raceInteger(row.number), rating = raceInteger(row.entrance_rating), draw = raceInteger(row.draw_gate);
     const earningNum = raceNumber(row.prize_earned);
     const earning = earningNum !== null && earningNum > 0 ? formatPrizeToman(earningNum, locale) : null;
-    const media = safeExternalMediaUrl(row.media_url);
+    const media = safeExternalMediaUrl(row.video_url || row.media_url);
+    const photoFinish = safeExternalMediaUrl(row.photo_finish_url);
+    const doping = matchRunnerDoping(row, dopingByHorse);
     const horseId = row.registry_horse_id;
     const title = row.horse_name || (horseId ? `#${horseId}` : L("Horse name unavailable", "نام اسب ثبت نشده", "اسم الحصان غير متاح", "Nom du cheval indisponible"));
     const pedigree = horseHref ? runnerPedigreeSummary(row) : null;
@@ -130,7 +255,9 @@ export function RacingEntries({ rows, locale, calendar, raceHref, horseHref }: {
       [L("Trainer", "مربی", "المدرّب", "Entraîneur"), row.coach_name?.trim()],
       [status === "started" && !pending ? L("Owner at the race", "مالک در زمان کورس", "المالك في السباق", "Propriétaire à la course") : L("Owner on the racecard", "مالک درج‌شده در جدول کورس", "المالك في بطاقة السباق", "Propriétaire sur le programme"), row.owner_text?.trim()],
       ...(earning ? [[L("Prize earned", "جایزه کسب‌شده", "الجائزة المكتسبة", "Gains"), earning] as [string, ReactNode]] : []),
-      ...(media ? [[L("Replay", "ویدیوی کورس", "إعادة السباق", "Rediffusion"), <a key="media" className="race-card-link" href={media} target="_blank" rel="noopener noreferrer">{L("Watch replay", "مشاهده ویدیو", "مشاهدة الإعادة", "Voir la course")} ↗</a>] as [string, ReactNode]] : []),
+      ...(media ? [[L("Replay", "ویدیوی کورس", "إعادة السباق", "Rediffusion"), <a key="media" className="race-card-link" href={media} target="_blank" rel="noopener noreferrer">▶ {L("Watch video", "مشاهده ویدیو", "مشاهدة الفيديو", "Voir la vidéo")} ↗</a>] as [string, ReactNode]] : []),
+      ...(photoFinish ? [[L("Photo finish", "فتوفینیش", "صورة خط النهاية", "Photo-finish"), <a key="pf" className="race-card-link" href={photoFinish} target="_blank" rel="noopener noreferrer">{L("View photo finish", "مشاهده فتوفینیش", "عرض صورة النهاية", "Voir photo-finish")} ↗</a>] as [string, ReactNode]] : []),
+      ...(doping.flagged ? [[L("Doping", "دوپینگ", "منشطات", "Dopage"), <span key="dop"><span className="race-doping-flag">{L("Positive", "مثبت", "إيجابي", "Positif")}</span>{doping.drugs ? ` ${doping.drugs}` : ""}{doping.suspensionWeeks ? ` (${entryNumber(doping.suspensionWeeks)} ${L("wk", "هفته", "أسبوع", "sem.")})` : ""}</span>] as [string, ReactNode]] : []),
     ];
     if (status === "started" && !pending) fields.unshift(
       [L("Recorded time", "زمان ثبت‌شده", "الزمن المسجّل", "Temps enregistré"), clock ? <span className="race-clock" dir="ltr">{clock}</span> : null],
@@ -138,7 +265,7 @@ export function RacingEntries({ rows, locale, calendar, raceHref, horseHref }: {
     );
     if (pedigree) fields.push([L("Pedigree", "شجره", "النسب", "Origines"), pedigree]);
     if (career) fields.push([L("Form (S: W-2-3)", "کارنامه (استارت: ۱-۲-۳)", "السجل (انطلاق: ١-٢-٣)", "Palmarès (D: 1-2-3)"), career]);
-    return { row, status, pending, rank, clock, gapText, number, rating, draw, earning, media, horseId, title, pedigree, profileMeta, career, weightSummary, fields };
+    return { row, status, pending, rank, clock, gapText, number, rating, draw, earning, media, photoFinish, doping, horseId, title, pedigree, profileMeta, career, weightSummary, fields };
   };
 
   return <>{groups.map(group => {
@@ -175,8 +302,8 @@ export function RacingEntries({ rows, locale, calendar, raceHref, horseHref }: {
           </thead>
           <tbody>
             {items.map(item => {
-              const { row, status, pending, rank, clock, gapText, number, rating, draw, earning, media, horseId, title, pedigree, profileMeta, career } = item;
-              return <tr key={row.racehorse_id}>
+              const { row, status, pending, rank, clock, gapText, number, rating, draw, earning, media, photoFinish, doping, horseId, title, pedigree, profileMeta, career } = item;
+              return <tr key={row.racehorse_id} data-doping={doping.flagged ? "true" : undefined}>
                 <td className="race-td-place">{renderPlace(status, pending, rank)}</td>
                 {horseHref ? (
                   <>
@@ -185,8 +312,11 @@ export function RacingEntries({ rows, locale, calendar, raceHref, horseHref }: {
                     <td className="race-td-main">
                       <div className="race-runner-title">
                         {horseId && /^[1-9]\d*$/.test(horseId) ? <a dir="auto" href={horseHref(horseId)}>{title}</a> : <b dir="auto">{title}</b>}
-                        {media && <a className="race-card-link race-replay-inline" href={media} target="_blank" rel="noopener noreferrer">▶ {L("Replay", "ویدیو", "إعادة", "Vidéo")}</a>}
+                        {media && <a className="race-card-link race-replay-inline" href={media} target="_blank" rel="noopener noreferrer">▶ {L("Video", "ویدیو", "فيديو", "Vidéo")}</a>}
+                        {photoFinish && <a className="race-card-link race-replay-inline" href={photoFinish} target="_blank" rel="noopener noreferrer">{L("Photo", "فتوفینیش", "صورة", "Photo")}</a>}
+                        {doping.flagged && <span className="race-doping-flag">{L("Doping", "دوپینگ", "منشطات", "Dopage")}</span>}
                       </div>
+                      {doping.flagged && (doping.drugs || doping.suspensionWeeks) && <div className="race-doping-detail" dir="auto">{[doping.drugs, doping.suspensionWeeks ? `${entryNumber(doping.suspensionWeeks)} ${L("wk", "هفته محرومیت", "أسبوع إيقاف", "sem.")}` : null].filter(Boolean).join(" · ")}</div>}
                       {(profileMeta || career) && <div className="race-submeta">{[profileMeta, career && `${L("Record", "کارنامه", "السجل", "Palmarès")} ${career}`].filter(Boolean).join(" · ")}</div>}
                       {pedigree && <div className="race-submeta" dir="auto">{pedigree}</div>}
                     </td>
@@ -197,8 +327,11 @@ export function RacingEntries({ rows, locale, calendar, raceHref, horseHref }: {
                       <RaceHeading race={row} locale={locale} calendar={calendar} />
                       <span className="race-inline-links">
                         {raceHref && /^[A-Za-z0-9_-]{4,64}$/.test(row.race_id) && <a className="race-card-link" href={raceHref(row.race_id)}>{L("Race card", "جدول کورس", "بطاقة السباق", "Programme")} ↗</a>}
-                        {media && <a className="race-card-link" href={media} target="_blank" rel="noopener noreferrer">▶ {L("Replay", "ویدیو", "إعادة", "Vidéo")}</a>}
+                        {media && <a className="race-card-link" href={media} target="_blank" rel="noopener noreferrer">▶ {L("Video", "ویدیو", "فيديو", "Vidéo")}</a>}
+                        {photoFinish && <a className="race-card-link" href={photoFinish} target="_blank" rel="noopener noreferrer">{L("Photo finish", "فتوفینیش", "صورة النهاية", "Photo-finish")}</a>}
+                        {doping.flagged && <span className="race-doping-flag">{L("Doping", "دوپینگ", "منشطات", "Dopage")}</span>}
                       </span>
+                      {doping.flagged && (doping.drugs || doping.suspensionWeeks) && <span className="race-doping-detail" dir="auto">{[doping.drugs, doping.suspensionWeeks ? `${entryNumber(doping.suspensionWeeks)} ${L("wk", "هفته محرومیت", "أسبوع إيقاف", "sem.")}` : null].filter(Boolean).join(" · ")}</span>}
                     </div>
                   </td>
                 )}
@@ -226,8 +359,8 @@ export function RacingEntries({ rows, locale, calendar, raceHref, horseHref }: {
       {/* Mobile / narrow-container card layout */}
       <ul className="race-items">
         {items.map(item => {
-          const { row, status, pending, rank, horseId, title, profileMeta, fields } = item;
-          return <li key={row.racehorse_id} className="race-item">
+          const { row, status, pending, rank, doping, horseId, title, profileMeta, fields } = item;
+          return <li key={row.racehorse_id} className="race-item" data-doping={doping.flagged ? "true" : undefined}>
             <div className="race-item-head">
               <div className="race-heading">
                 {horseHref ? <>
@@ -281,7 +414,9 @@ export function HorseRacingRecord({ read, locale, calendar, raceHref }: {
         {data.results.length ? <>
           <dl className="race-stats">{totals.map(([value, term]) => <div key={term}><dt>{term}</dt><dd>{raceDigits(value, locale)}</dd></div>)}</dl>
           {data.summary.entries != null && data.summary.entries > data.results.length && <p className="race-note">{L("Showing the most recent archive entries.", "جدیدترین ورودی‌های آرشیو نمایش داده می‌شوند.", "تُعرض أحدث سجلات الأرشيف.", "Affichage des entrées les plus récentes.")}</p>}
-          <RacingEntries rows={data.results} raceHref={raceHref} locale={locale} calendar={calendar} />
+          <HorseCoOwnersPanel coOwners={data.co_owners} locale={locale} />
+          <RaceDopingPanel cases={data.doping_cases} locale={locale} />
+          <RacingEntries rows={data.results} raceHref={raceHref} locale={locale} calendar={calendar} dopingCases={data.doping_cases} />
           <p className="race-note">{L("Date = archived meeting date. Recorded time uses minutes:seconds.milliseconds. dL is the finish-line gap behind the winner in horse lengths. IOR is the entry rating, not a placing; the saddlecloth number is not the starting gate.", "تاریخ، تاریخ جلسه در آرشیو است. زمان ثبت‌شده به‌صورت دقیقه:ثانیه.هزارم ثانیه است. dL فاصله تا نفر اول بر حسب طول اسب است. IOR ریتینگ ورودی است، نه مقام؛ شماره پیراهن هم شماره دپار (استارت‌باکس) نیست.", "التاريخ هو تاريخ حفل السباق في الأرشيف. الزمن المسجّل بصيغة دقيقة:ثانية.ملّي ثانية. dL هو الفارق خلف الفائز بأطوال الخيل. IOR تصنيف المشاركة وليس مركزًا؛ ورقم السرج ليس بوابة الانطلاق.", "La date correspond à la réunion archivée. Le temps est au format minutes:secondes.millisecondes. dL indique l’écart au vainqueur en longueurs. IOR est une valeur d’engagement, pas un classement ; le numéro de tapis n’est pas le numéro de corde.")}</p>
         </> : <p className="race-note">{L("No racing entries are linked in this archive.", "ورودی کورسی در این آرشیو به پرونده پیوند نخورده است.", "لا توجد مشاركات سباق مرتبطة بهذا السجل في الأرشيف.", "Aucune participation n’est liée à cette fiche dans l’archive.")}</p>}
       </>}
