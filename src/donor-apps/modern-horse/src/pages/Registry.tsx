@@ -2,7 +2,8 @@ import {registryWindow,normalizePublicQuery} from '../registryWindow';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Baby, Check, Dna, GalleryVertical, LayoutGrid, List, PanelLeft, Search, SearchX, ShieldCheck, SlidersHorizontal, Table2, Tag, X } from 'lucide-react';
-import { shownSex, BREEDS, COLOUR_HEX, COLOUR_L, DISCIPLINE_L, GENDER_L, HORSES, REGISTRY_TOTAL, ageOf, type Colour, type Discipline, type Gender, type Horse } from '../data';
+import { shownSex, COLOUR_HEX, COLOUR_L, DISCIPLINE_L, GENDER_L, HORSES, REGISTRY_TOTAL, ageOf, type Colour, type Discipline, type Gender, type Horse } from '../data';
+import { BREED_OPTIONS, breedToneColor, formatHorseBreed, useRegistryFacets, type RegistryFacetSummary } from '../registryOptions';
 import { aliasesOf, idsOf, lev, norm, offspringOf, parentsOf, primaryTrust, resultsOf, statusOf, TRUST_L, TRUST_ORDER, type TrustLevel } from '../records';
 import { completeness } from '../genetics';
 import { useI18n } from '../i18n';
@@ -146,7 +147,7 @@ function Facet({ title, children }: { title: string; children: ReactNode }) {
 function Opt({ on, onClick, label, count, lead }: { on: boolean; onClick: () => void; label: string; count: number; lead?: ReactNode }) {
   const { n } = useI18n();
   return (
-    <button type="button" role="checkbox" aria-checked={on} onClick={onClick} className={cn('flex w-full items-center gap-2 rounded-lg px-1.5 py-1 text-start text-[13px] transition', on ? 'bg-sky-100/80 font-semibold text-fg-sky-900' : 'text-fg-navy-700 hover:bg-surface-2')}>
+    <button type="button" role="checkbox" aria-checked={on} onClick={onClick} className={cn('flex min-h-9 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-start text-[13px] transition max-sm:min-h-10', on ? 'bg-sky-100/80 font-semibold text-fg-sky-900' : 'text-fg-navy-700 hover:bg-surface-2')}>
       <span className={cn('grid h-4 w-4 shrink-0 place-items-center rounded border transition', on ? 'border-sky-600 bg-sky-600 text-white' : 'border-navy-300 bg-field')}>{on && <Check className="h-3 w-3" strokeWidth={4} />}</span>
       {lead}
       <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -167,8 +168,19 @@ function useCounts(revision:number) {
   }, [revision]);
 }
 
-function Facets({ f, setF, counts }: { f: F; setF: (fn: (p: F) => F) => void; counts: ReturnType<typeof useCounts> }) {
-  const { tx, tr } = useI18n();
+function Facets({ f, setF, counts, liveFacets, onClose }: { f: F; setF: (fn: (p: F) => F) => void; counts: ReturnType<typeof useCounts>; liveFacets: RegistryFacetSummary; onClose?: () => void }) {
+  const { tx, tr, lang } = useI18n();
+  const buildAdvancedHref = () => {
+    const p = new URLSearchParams();
+    if (f.q.trim()) p.set('name', f.q.trim());
+    if (f.breed.length === 1) p.set('breed', f.breed[0]);
+    if (f.owner.trim()) p.set('owner', f.owner.trim());
+    if (f.breeder.trim()) p.set('breeder', f.breeder.trim());
+    if (f.sire.trim()) p.set('sire', f.sire.trim());
+    if (f.dam.trim()) p.set('dam', f.dam.trim());
+    const qs = p.toString();
+    return '#/horses/advanced' + (qs ? '?' + qs : '');
+  };
   const tog = (k: ArrKey, v: string) => setF((p) => ({ ...p, [k]: p[k].includes(v) ? p[k].filter((x) => x !== v) : [...p[k], v] }));
   const txt = (k: 'owner' | 'breeder' | 'sire' | 'dam', label: string) => (
     <label className="block"><span className="sr-only">{label}</span><input value={f[k]} onChange={(e) => setF((p) => ({ ...p, [k]: e.target.value }))} placeholder={label} className={cn(inputCls, '!py-1.5 !text-[13px]')} /></label>
@@ -183,10 +195,13 @@ function Facets({ f, setF, counts }: { f: F; setF: (fn: (p: F) => F) => void; co
         {([['photo', tx('Public photo', 'عکس عمومی'), <Check key="p1" className="h-3.5 w-3.5 text-fg-sky-600" />], ['vdoc', tx('Verified document', 'مدرک تأییدشده'), <Check key="p2" className="h-3.5 w-3.5 text-fg-emerald-600" />], ['pknown', tx('Both parents linked', 'هر دو والد پیوند دارند'), <Check key="p3" className="h-3.5 w-3.5 text-fg-sky-600" />], ['dnaPar', tx('DNA parentage verified', 'والدین با DNA تأیید'), <Dna key="a" className="h-3.5 w-3.5 text-fg-fuchsia-600" />], ['results', tx('Has competition results', 'دارای نتایج مسابقه'), <Check key="b" className="h-3.5 w-3.5 text-fg-gold-600" />], ['ped7', tx('Deep pedigree (7 gen.)', 'شجره عمیق (۷ نسل)'), <Check key="c" className="h-3.5 w-3.5 text-fg-sky-600" />], ['gen', tx('Genetic report', 'گزارش ژنتیکی'), <Dna key="d" className="h-3.5 w-3.5 text-fg-fuchsia-600" />], ['health', tx('Publishable health docs', 'مدارک سلامت قابل انتشار'), <ShieldCheck key="e" className="h-3.5 w-3.5 text-fg-emerald-600" />], ['kids', tx('Registered offspring', 'کره‌های ثبت‌شده'), <Baby key="f" className="h-3.5 w-3.5 text-fg-indigo-600" />], ['sale', tx('For sale', 'فروشی'), <Tag key="g" className="h-3.5 w-3.5 text-fg-gold-600" />]] as [string, string, ReactNode][]).filter(([k])=>k==='pknown'||!HORSES.some(h=>h.registryFacts)).map(([k, l, ic]) => <Opt key={k} on={f.rec.includes(k)} onClick={() => tog('rec', k)} label={l} count={counts.rec[k] || 0} lead={ic} />)}
       </Facet>
       <Facet title={tx('Sex', 'جنس')}>
-        {(Object.keys(GENDER_L) as Gender[]).map((g) => <Opt key={g} on={f.sex.includes(g)} onClick={() => tog('sex', g)} label={tr(GENDER_L[g])} count={counts.sex[g] || 0} lead={<span className={cn('text-[13px] font-bold leading-none', g === 'stallion' ? 'text-fg-blue-600' : g === 'mare' ? 'text-fg-rose-600' : 'text-slate-500')}>{g === 'stallion' ? '♂' : g === 'mare' ? '♀' : '⚲'}</span>} />)}
+        {(Object.keys(GENDER_L) as Gender[]).map((g) => <Opt key={g} on={f.sex.includes(g)} onClick={() => tog('sex', g)} label={tr(GENDER_L[g])} count={liveFacets.loaded ? (liveFacets.sexCounts[g] ?? 0) : (counts.sex[g] || 0)} lead={<span className={cn('inline-grid h-5 w-5 shrink-0 place-items-center rounded-full text-[12px] font-bold leading-none', g === 'stallion' ? 'bg-blue-100 text-[#2563a1] dark:bg-blue-950/60 dark:text-blue-300' : g === 'mare' ? 'bg-rose-100 text-[#b23d68] dark:bg-rose-950/60 dark:text-rose-300' : 'bg-amber-100 text-[#9a520c] dark:bg-amber-950/60 dark:text-amber-300')}>{g === 'stallion' ? '♂' : g === 'mare' ? '♀' : '◇'}</span>} />)}
       </Facet>
       <Facet title={tx('Breed', 'نژاد')}>
-        {BREEDS.map((b) => <Opt key={b.en} on={f.breed.includes(b.en)} onClick={() => tog('breed', b.en)} label={tr(b)} count={counts.breed[b.en] || 0} />)}
+        {BREED_OPTIONS.map(([val, en, fa]) => {
+          const totalCount = liveFacets.loaded ? (liveFacets.breedCounts[val.toLowerCase()] ?? 0) : (counts.breed[val] || counts.breed[en] || 0);
+          return <Opt key={val} on={f.breed.includes(val)} onClick={() => tog('breed', val)} label={lang === 'fa' ? fa : en} count={totalCount} lead={<span className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-black/10" style={{ background: breedToneColor(val) }} />} />;
+        })}
       </Facet>
       <Facet title={tx('Coat colour', 'رنگ پوشش')}>
         {(Object.keys(COLOUR_L) as Colour[]).map((c) => <Opt key={c} on={f.colour.includes(c)} onClick={() => tog('colour', c)} label={tr(COLOUR_L[c])} count={counts.colour[c] || 0} lead={<span className="h-3 w-3 shrink-0 rounded-full ring-1 ring-black/15" style={{ background: COLOUR_HEX[c] }} />} />)}
@@ -201,13 +216,19 @@ function Facets({ f, setF, counts }: { f: F; setF: (fn: (p: F) => F) => void; co
       <Facet title={tx('People & lineage', 'افراد و تبار')}>
         <div className="space-y-1.5">{txt('owner', tx('Owner…', 'مالک…'))}{txt('breeder', tx('Breeder…', 'پرورش‌دهنده…'))}{txt('sire', tx('Sire (father)…', 'پدر…'))}{txt('dam', tx('Dam (mother)…', 'مادر…'))}</div>
       </Facet>
+      <div className="mt-3 flex break-inside-avoid flex-wrap items-center gap-2 border-t border-line/80 pt-3">
+        <a href={buildAdvancedHref()} className="btn-gold inline-flex min-h-10 flex-1 items-center justify-center rounded-xl px-3 text-xs font-bold whitespace-nowrap">
+          {tx('Filter full registry', 'جست‌وجو در همه سوابق')}
+        </a>
+        {onClose && <button type="button" onClick={onClose} className="inline-flex min-h-10 items-center justify-center rounded-xl border border-line bg-surface px-3.5 text-xs font-semibold text-fg-navy-700 hover:bg-surface-2">{tx('Done', 'بستن')}</button>}
+      </div>
     </div>
   );
 }
 
 /* ---------- explorer ---------- */
 function Explorer({ qParam }: { qParam: string }) {
-  const { tx, tr, n, rtl } = useI18n();
+  const { tx, tr, n, rtl, lang } = useI18n();
   const dirAttr = rtl ? 'rtl' : 'ltr';
 
   const rail = useMedia('(min-width:1280px)');
@@ -235,6 +256,7 @@ function Explorer({ qParam }: { qParam: string }) {
   }, [style]);
   const [picked, setPicked] = useState<string | undefined>();
   const counts = useCounts(hydrated);
+  const liveFacets = useRegistryFacets();
   useEffect(() => setF((p) => ({ ...p, q: qParam })), [qParam]);
   useEffect(() => {setPage(0);setPicked(undefined)}, [f, sort, dir, size, view]);
   useEffect(()=>{setPicked(undefined)},[page]);
@@ -243,7 +265,7 @@ function Explorer({ qParam }: { qParam: string }) {
     const via = new Map<string, string>();
     const has = (l: { en: string; fa: string }, q: string) => !q.trim() || l.en.toLowerCase().includes(q.trim().toLowerCase()) || l.fa.includes(q.trim());
     const facetOk = (h: Horse, serverMatched=false) => {
-      if (f.breed.length && !f.breed.includes(h.breed.en)) return false;
+      if (f.breed.length && !f.breed.some((b) => b.toLowerCase() === h.breed.en.toLowerCase())) return false;
       if (f.sex.length && (!shownSex(h) || !f.sex.includes(h.gender))) return false;
       if (f.colour.length && (h.registryFacts?.simpleCoat===false || !f.colour.includes(h.colour))) return false;
       if (f.trust.length && (!!h.registryFacts || !f.trust.includes(primaryTrust(h)))) return false;
@@ -305,12 +327,13 @@ function Explorer({ qParam }: { qParam: string }) {
 
   const viaL = (id: string) => { const v = via.get(id); return v ? tx(...(VIA[v] as [string, string])) : undefined; };
   const active = (f.q.trim() ? 1 : 0) + f.breed.length + f.sex.length + f.colour.length + f.trust.length + f.life.length + f.disc.length + f.age.length + f.rec.length + [f.owner, f.breeder, f.sire, f.dam].filter(Boolean).length;
-  const windowPlan=active ? null : registryWindow(sort,dir,rtl?'fa':'en',page,size);
+  const onlySingleBreed = f.breed.length === 1 && active === 1;
+  const windowPlan = (active === 0 || onlySingleBreed) ? registryWindow(sort,dir,rtl?'fa':'en',page,size, onlySingleBreed ? f.breed[0] : undefined) : null;
   const remote=!!windowPlan && windowPlan.url!==firstWindow.url;
   const batch=useRegistryWindow(remote ? windowPlan!.url : '',windowPlan?.offset??0);
   const waiting=remote && !batch.data;
   const failed=remote && batch.data?.failed;
-  const total=windowPlan ? (batch.data && !failed ? batch.data.total : REGISTRY_TOTAL) : results.length;
+  const total=windowPlan ? (batch.data && !failed ? batch.data.total : (onlySingleBreed ? (liveFacets.breedCounts[f.breed[0].toLowerCase()] ?? 0) : REGISTRY_TOTAL)) : results.length;
   const pages=Math.max(1,Math.ceil(total/size));
   const index=page*size-(windowPlan?.offset??0);
   const rows=(remote ? batch.data?.rows??[] : results).slice(index,index+size);
@@ -328,7 +351,7 @@ function Explorer({ qParam }: { qParam: string }) {
   const chips: { k: string; l: string; clear: () => void }[] = [];
   const arr = (k: ArrKey, label: (v: string) => string) => f[k].forEach((v) => chips.push({ k: k + v, l: label(v), clear: () => setF((p) => ({ ...p, [k]: p[k].filter((x) => x !== v) })) }));
   arr('trust', (v) => tr(TRUST_L[v as TrustLevel].short)); arr('rec', (v) => ({ dnaPar: 'DNA ✓', photo: tx('Photo', 'عکس'), vdoc: tx('Verified doc', 'مدرک تأییدشده'), pknown: tx('Parents known', 'والدین معلوم'), results: tx('Results', 'نتایج'), ped7: tx('7 gen.', '۷ نسل'), gen: tx('Genetic report', 'گزارش ژنتیک'), health: tx('Health docs', 'مدارک سلامت'), kids: tx('Offspring', 'کره‌ها'), sale: tx('For sale', 'فروشی') } as Record<string, string>)[v]);
-  arr('breed', (v) => tr(BREEDS.find((x) => x.en === v)!)); arr('sex', (v) => tr(GENDER_L[v as Gender])); arr('colour', (v) => tr(COLOUR_L[v as Colour]));
+  arr('breed', (v) => formatHorseBreed(v, lang) || v); arr('sex', (v) => tr(GENDER_L[v as Gender])); arr('colour', (v) => tr(COLOUR_L[v as Colour]));
   arr('life', (v) => ({ alive: tx('Alive', 'زنده'), deceased: tx('Deceased', 'تلف‌شده'), missing: tx('Missing', 'مفقود') } as Record<string, string>)[v]); arr('disc', (v) => tr(DISCIPLINE_L[v as Discipline]));
   arr('age', (v) => ({ young: tx('≤3 yrs', '≤۳ سال'), mid: tx('4–7 yrs', '۴–۷ سال'), senior: tx('8+ yrs', '۸+ سال') } as Record<string, string>)[v]);
   (['owner', 'breeder', 'sire', 'dam'] as const).forEach((k) => f[k] && chips.push({ k, l: `${({ owner: tx('Owner', 'مالک'), breeder: tx('Breeder', 'پرورش‌دهنده'), sire: tx('Sire', 'پدر'), dam: tx('Dam', 'مادر') })[k]}: ${f[k]}`, clear: () => setF((p) => ({ ...p, [k]: '' })) }));
@@ -349,7 +372,7 @@ function Explorer({ qParam }: { qParam: string }) {
 
   return (
     <div className="flex min-h-0 flex-col gap-2.5 lg:flex-1">
-      <div className="flex flex-wrap gap-2 text-xs"><span>{tx('Quick filters cover the first 96 records and top search matches.', 'فیلترهای سریع روی ۹۶ رکورد نخست و نتایج برتر جست‌وجو اعمال می‌شوند.')}</span><a href="#/horses/advanced" className="underline">{tx('Filter all public records','فیلتر همه سوابق عمومی')}</a></div>
+      <div className="flex flex-wrap gap-2 text-xs"><span>{tx('Breed counts cover the full registry. Combine advanced filters in National search.', 'تعداد نژادها مربوط به کل سامانه است. برای فیلترهای ترکیبی از جست‌وجوی سراسری استفاده کنید.')}</span><a href="#/horses/advanced" className="underline">{tx('Filter all public records','فیلتر همه سوابق عمومی')}</a></div>
       {normalizePublicQuery(f.q).length===1 && <p role="status" className="text-sm">{tx('Type at least two characters for national search. Use advanced search for single-digit IDs.', 'برای جست‌وجوی سراسری حداقل دو نویسه وارد کنید. برای شناسهٔ تک‌رقمی از جست‌وجوی پیشرفته استفاده کنید.')}</p>}
       {live.failed && results.length > 0 && <p role="status" className="text-sm">{tx('National search unavailable. Showing matches from loaded records only.', 'جست‌وجوی سراسری در دسترس نیست. فقط نتایج پرونده‌های بارگذاری‌شده نمایش داده می‌شود.')}</p>}
       <div className="panel flex shrink-0 flex-wrap items-center gap-2 p-2 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:[&>div:first-child]:col-span-2 max-sm:[&>[role=group]]:col-span-2 max-sm:[&>[role=group]]:grid max-sm:[&>[role=group]]:grid-cols-4 max-sm:[&>[role=group]>button]:justify-center max-sm:[&>[role=group]>button]:px-0" data-tint="registry">
@@ -381,9 +404,9 @@ function Explorer({ qParam }: { qParam: string }) {
             {selected ? <HorsePreviewPane horse={selected} /> : <div className="panel grid place-items-center p-8 text-center text-sm text-fg-navy-500">{tx('Select a horse to preview it here.', 'برای پیش‌نمایش یک اسب را انتخاب کنید.')}</div>}
           </div>
         )}
-        {railOn && <aside dir={dirAttr} aria-label="Filters" className="thin-scroll panel min-h-0 overflow-y-auto p-3"><Facets f={f} setF={setF} counts={counts} /></aside>}
+        {railOn && <aside dir={dirAttr} aria-label="Filters" className="thin-scroll panel min-h-0 overflow-y-auto p-3"><Facets f={f} setF={setF} counts={counts} liveFacets={liveFacets} /></aside>}
         <div dir={dirAttr} className="flex min-h-0 min-w-0 flex-col">
-          {panelOn && <div className="panel mb-2.5 animate-enter p-3"><Facets f={f} setF={setF} counts={counts} /></div>}
+          {panelOn && <div className="panel mb-2.5 animate-enter p-3"><Facets f={f} setF={setF} counts={counts} liveFacets={liveFacets} onClose={() => setShowF(false)} /></div>}
           <div className="mb-2 flex shrink-0 flex-wrap items-center gap-1.5 px-0.5 text-[13px] text-fg-navy-600">
             {/* R159 phone: the pager's "1–24 of 89,872" already carries the total — the duplicate count row collapses on phones, leaving only filter chips when they exist */}
             <span className="max-sm:hidden"><b className="text-base text-fg-navy-900">{n(total)}</b> {tx('horses', 'اسب')}</span>
