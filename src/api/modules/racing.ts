@@ -45,7 +45,7 @@ function safeOffset(value: string | null): number {
   return Math.min(RACING_MAX_OFFSET, Math.trunc(n));
 }
 
-const RACE_COLUMNS = "race_id, week_id, week_name, week_date, week_number, league_id, season, location, round_no, race_name, status, plan_id, plan_name, distance_m, age_class, blood, breed, condition_name, condition_type, prize_name, prizes, data_origin";
+const RACE_COLUMNS = "race_id, week_id, week_name, week_date, week_number, league_id, season, location, location_city_code, round_no, race_name, status, plan_id, plan_name, distance_m, age_class, blood, breed, condition_name, condition_type, prize_name, prizes, primary_video_url, photo_finish_url, data_origin";
 
 const RESULT_COLUMNS = "racehorse_id, race_id, week_id, week_date, season, location, round_no, plan_name, distance_m, number, rank, is_run, time_s, weight, carried_weight, tools_weight, entrance_rating, dl, registration_cost, owner_text, horse_id, horse_name, horse_sex, horse_birthdate, horse_starts, horse_p1, horse_p2, horse_p3, sire_id, sire_name, dam_id, dam_name, rider_id, rider_name, coach_id, coach_name, data_origin, registry_horse_id";
 
@@ -61,7 +61,7 @@ function raceProvenance() {
 
 /** GET /api/horses/:id/racing — one horse's served racing history + honest summary. */
 export async function horseRacing(db: D1Database, horseId: number): Promise<Response> {
-  const [horseResult, summaryResult, rowsResult] = await db.batch([
+  const [horseResult, summaryResult, rowsResult, dopingResult, coOwnersResult] = await db.batch([
     db.prepare("SELECT id,name_latin,name_native FROM horses WHERE id=? AND deleted_at IS NULL AND is_active=1").bind(horseId),
     db.prepare(`
       SELECT COUNT(*) AS entries,
@@ -79,12 +79,35 @@ export async function horseRacing(db: D1Database, horseId: number): Promise<Resp
       FROM racing_results WHERE registry_horse_id=?
     `).bind(String(horseId)),
     db.prepare(`
-      SELECT ${QUALIFIED_RESULT_COLUMNS}, r.week_number, r.week_name, r.race_name, r.condition_name, r.status AS race_status, r.age_class, r.blood, r.breed, r.condition_type, r.prize_name, r.prizes
-      FROM racing_results rr LEFT JOIN racing_races r ON r.race_id=rr.race_id
+      SELECT ${QUALIFIED_RESULT_COLUMNS},
+             r.week_number, r.week_name, r.race_name, r.condition_name, r.status AS race_status,
+             r.age_class, r.blood, r.breed, r.condition_type, r.prize_name, r.prizes,
+             r.location_city_code, r.primary_video_url AS video_url, r.photo_finish_url,
+             d.doping_status, d.drugs_fa AS doping_drugs_fa, d.drugs_en AS doping_drugs_en,
+             d.suspension_weeks AS doping_suspension_weeks, d.url_verified AS doping_url_verified
+      FROM racing_results rr
+      LEFT JOIN racing_races r ON r.race_id=rr.race_id
+      LEFT JOIN racing_doping_cases d ON d.race_id=rr.race_id AND d.registry_horse_id=?
       WHERE rr.registry_horse_id=?
       ORDER BY rr.week_date DESC, rr.race_id DESC, rr.rank ASC, rr.racehorse_id ASC
       LIMIT ${RACING_MAX_RESULTS_PER_HORSE}
-    `).bind(String(horseId)),
+    `).bind(horseId, String(horseId)),
+    db.prepare(`
+      SELECT case_id, race_id, season, jalali_year, week_label, race_no_int, rank_label,
+             race_date_iso, location_raw, location_city_code, drugs_fa, drugs_en,
+             suspension_weeks, fine_rial, ethics_referral, doping_status, source_system,
+             source_url, url_verified
+      FROM racing_doping_cases
+      WHERE registry_horse_id=?
+      ORDER BY COALESCE(race_date_iso, '') DESC, case_id ASC
+    `).bind(horseId),
+    db.prepare(`
+      SELECT owner_order, owner_name_native, owner_name_latin, share_percent, share_status,
+             observed_date, source, raw_combined_text
+      FROM horse_co_owners
+      WHERE horse_id=?
+      ORDER BY owner_order ASC
+    `).bind(horseId),
   ]);
   const horse = horseResult.results?.[0];
   if (!horse) throw new HttpError(404, "not_found", "Horse not found");
@@ -106,6 +129,8 @@ export async function horseRacing(db: D1Database, horseId: number): Promise<Resp
       seasons_count: Number(summary.seasons_count ?? 0),
     },
     results: rowsResult.results ?? [],
+    doping_cases: dopingResult.results ?? [],
+    co_owners: coOwnersResult.results ?? [],
     provenance: raceProvenance(),
   });
 }
@@ -190,7 +215,7 @@ export async function racesList(db: D1Database, url: URL): Promise<Response> {
 /** GET /api/racing/races/:raceId — the race card with its ordered results. */
 export async function raceDetail(db: D1Database, raceId: string): Promise<Response> {
   if (!/^[A-Za-z0-9_-]{4,64}$/.test(raceId)) throw new HttpError(400, "invalid_race_id", "The race id has an unexpected shape");
-  const [raceResult, rowsResult] = await db.batch([
+  const [raceResult, rowsResult, mediaResult, dopingResult] = await db.batch([
     db.prepare(`SELECT ${RACE_COLUMNS} FROM racing_races WHERE race_id=?`).bind(raceId),
     db.prepare(`
       SELECT ${RESULT_COLUMNS}
@@ -198,8 +223,27 @@ export async function raceDetail(db: D1Database, raceId: string): Promise<Respon
       ORDER BY CASE WHEN rank IS NULL THEN 1 ELSE 0 END ASC, rank ASC, number ASC
       LIMIT ${RACING_MAX_RESULTS_PER_RACE}
     `).bind(raceId),
+    db.prepare(`
+      SELECT asset_type, provider, url, title, camera_name
+      FROM race_media_assets
+      WHERE race_id=?
+      ORDER BY id ASC
+    `).bind(raceId),
+    db.prepare(`
+      SELECT case_id, registry_horse_id, horse_name_fa, coach_name_fa, drugs_fa, drugs_en,
+             suspension_weeks, fine_rial, ethics_referral, doping_status, source_url, url_verified
+      FROM racing_doping_cases
+      WHERE race_id=?
+      ORDER BY case_id ASC
+    `).bind(raceId),
   ]);
   const race = raceResult.results?.[0];
   if (!race) throw new HttpError(404, "not_found", "Race not found");
-  return json({ race, results: rowsResult.results ?? [], provenance: raceProvenance() });
+  return json({
+    race,
+    results: rowsResult.results ?? [],
+    media_assets: mediaResult.results ?? [],
+    doping_cases: dopingResult.results ?? [],
+    provenance: raceProvenance(),
+  });
 }
