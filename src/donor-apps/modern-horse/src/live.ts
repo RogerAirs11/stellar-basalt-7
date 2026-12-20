@@ -211,14 +211,15 @@ export async function hydrateRegistry(): Promise<void> {
   try {
     // Resilient fetch with backoff — handles slow VPN/mobile edges without saturating D1.
     const fetchFirst = async (): Promise<Response> => {
+      const delays = [1200, 2500, 4000];
       let lastErr: unknown = null;
-      for (let attempt = 0; attempt < 3; attempt++) {
+      for (let attempt = 0; attempt < 4; attempt++) {
         try {
           const res = await fetch(firstWindow.url, {credentials:'omit',cache:'no-store',signal: AbortSignal.timeout(25000), headers: { accept: 'application/json' } });
-          if (res.ok || (res.status >= 400 && res.status < 500)) return res;
+          if (res.ok || (res.status >= 400 && res.status < 500 && res.status !== 429)) return res;
           lastErr = new Error(`browse ${res.status}`);
         } catch (e) { lastErr = e; }
-        if (attempt < 2) await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
+        if (attempt < 3) await new Promise((r) => setTimeout(r, delays[attempt]));
       }
       throw lastErr instanceof Error ? lastErr : new Error('browse failed');
     };
