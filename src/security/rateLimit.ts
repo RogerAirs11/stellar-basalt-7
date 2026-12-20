@@ -55,17 +55,54 @@ function currentWindowStart(): string {
   return new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString();
 }
 
-async function enforceD1Window(db: D1Database, env: Env, key: string, limit: number, kind: "auth" | "expensive" | "write"): Promise<void> {
-  let count: number;
+export interface RateLimitDbOptions {
+  /** Primary durable counter store (defaults to env.DB). */
+  db?: D1Database;
+  /** Optional lazy secondary durable counter store tried if primary fails. */
+  fallbackDb?: () => Promise<D1Database | null> | D1Database | null;
+}
+
+async function runWindowCounterUpsert(db: D1Database, key: string): Promise<number> {
+  const row = await db.prepare(RATE_LIMIT_UPSERT_SQL).bind(key, currentWindowStart()).first<{ count: number }>();
+  const raw = row?.count;
+  if (typeof raw !== "number" && typeof raw !== "bigint" && typeof raw !== "string") {
+    throw new Error("Invalid rate-limit counter result");
+  }
+  const count = Number(raw);
+  if (!Number.isSafeInteger(count) || count < 1) throw new Error("Invalid rate-limit counter result");
+  return count;
+}
+
+async function enforceD1Window(
+  db: D1Database,
+  env: Env,
+  key: string,
+  limit: number,
+  kind: "auth" | "expensive" | "write",
+  dbOptions?: RateLimitDbOptions,
+): Promise<void> {
+  let count: number | undefined;
+  let primaryCause: unknown;
   try {
-    const row = await db.prepare(RATE_LIMIT_UPSERT_SQL).bind(key, currentWindowStart()).first<{ count: number }>();
-    const raw = row?.count;
-    if (typeof raw !== "number" && typeof raw !== "bigint" && typeof raw !== "string") {
-      throw new Error("Invalid rate-limit counter result");
-    }
-    count = Number(raw);
-    if (!Number.isSafeInteger(count) || count < 1) throw new Error("Invalid rate-limit counter result");
+    count = await runWindowCounterUpsert(dbOptions?.db ?? db, key);
   } catch (cause) {
+    primaryCause = cause;
+    if (dbOptions?.fallbackDb) {
+      try {
+        const fallback = await dbOptions.fallbackDb();
+        if (fallback) {
+          count = await runWindowCounterUpsert(fallback, key);
+          console.warn("Rate-limit counter failed over to secondary store", {
+            kind,
+            errorType: safeErrorCategory(cause),
+          });
+        }
+      } catch (fallbackCause) {
+        primaryCause = fallbackCause;
+      }
+    }
+  }
+  if (count === undefined) {
     // F18: the credential surface stays fail-closed in production.
     const mode = env.DB_PROVIDER_MODE ?? "";
     const expensiveReadFailoverAdmit =
@@ -77,10 +114,10 @@ async function enforceD1Window(db: D1Database, env: Env, key: string, limit: num
     // Secondary-store availability exception requires an explicit non-D1
     // canonical mode. It is not a blanket production fail-open policy.
     if (isProductionAuth(env)) {
-      console.warn("D1 rate-limit counter unavailable — admitting (binding limiter still active)", { kind, errorType: safeErrorCategory(cause) });
+      console.warn("D1 rate-limit counter unavailable — admitting (binding limiter still active)", { kind, errorType: safeErrorCategory(primaryCause) });
       return;
     }
-    console.warn("D1 rate-limit counter failed (non-production: admitting request)", { errorType: safeErrorCategory(cause) });
+    console.warn("D1 rate-limit counter failed (non-production: admitting request)", { errorType: safeErrorCategory(primaryCause) });
     return;
   }
   if (count > limit) {
@@ -88,7 +125,12 @@ async function enforceD1Window(db: D1Database, env: Env, key: string, limit: num
   }
 }
 
-export async function enforceRateLimit(request: Request, env: Env, kind: "public" | "auth" | "expensive" | "write"): Promise<void> {
+export async function enforceRateLimit(
+  request: Request,
+  env: Env,
+  kind: "public" | "auth" | "expensive" | "write",
+  dbOptions?: RateLimitDbOptions,
+): Promise<void> {
   const limiter = kind === "auth" ? env.AUTH_RATE_LIMITER
     : kind === "expensive" ? env.EXPENSIVE_RATE_LIMITER
     : kind === "write" ? env.WRITE_RATE_LIMITER
@@ -121,9 +163,9 @@ export async function enforceRateLimit(request: Request, env: Env, kind: "public
     const limit = kind === "auth" ? D1_RATE_LIMITS.auth
       : kind === "write" ? D1_RATE_LIMITS.write
       : D1_RATE_LIMITS.expensive;
-    // env.DB is still the D1 binding here: the worker enforces rate limits
-    // BEFORE resolveDatabaseForRequest swaps DB for the request's provider.
-    await enforceD1Window(env.DB, env, `d1:${key}`, limit, kind);
+    // env.DB is still the D1 binding here unless the worker supplies the
+    // canonical/fallback rate-limit store via dbOptions.
+    await enforceD1Window(env.DB, env, `d1:${key}`, limit, kind, dbOptions);
   }
 }
 
@@ -136,7 +178,11 @@ export async function enforceRateLimit(request: Request, env: Env, kind: "public
  * uses the same generic 429 envelope as the IP limiter. A durable database
  * counter is also written; its key contains a hash, never the raw identity.
  */
-export async function enforceAccountLoginLimit(request: Request, env: Env): Promise<void> {
+export async function enforceAccountLoginLimit(
+  request: Request,
+  env: Env,
+  dbOptions?: RateLimitDbOptions,
+): Promise<void> {
   const limiter = env.ACCOUNT_RATE_LIMITER;
   if (!limiter) {
     // Same fail-closed doctrine as enforceRateLimit (F18): production without
@@ -169,8 +215,8 @@ export async function enforceAccountLoginLimit(request: Request, env: Env): Prom
   if (!success) throw new HttpError(429, "rate_limited", "Too many requests. Try again shortly.");
 
   // Enforcement layer (P05 live finding): the account binding also currently
-  // no-ops on this account, so the same D1 window guards each identity.
-  await enforceD1Window(env.DB, env, `d1:${accountKind}:${hashed}`, accountKind === "otp-account" ? D1_RATE_LIMITS.accountOtp : D1_RATE_LIMITS.accountLogin, "auth");
+  // no-ops on this account, so the same durable window guards each identity.
+  await enforceD1Window(env.DB, env, `d1:${accountKind}:${hashed}`, accountKind === "otp-account" ? D1_RATE_LIMITS.accountOtp : D1_RATE_LIMITS.accountLogin, "auth", dbOptions);
 }
 
 /** Normalize an email (trim + lowercase) and hash it; the raw address never leaves this function. */

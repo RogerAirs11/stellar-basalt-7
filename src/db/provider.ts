@@ -567,3 +567,72 @@ async function releaseProviderDatabase(db: D1Database): Promise<void> {
 export async function releaseDatabaseForRequest(resolvedEnv: Env | undefined): Promise<void> {
   if (resolvedEnv) await releaseProviderDatabase(resolvedEnv.DB);
 }
+
+/**
+ * Resolve the primary & fallback durable stores for fixed-window rate-limit
+ * counters. Keeps supabase_full / supabase_primary modes completely off D1
+ * (zero D1 quota dependency) while letting D1-primary modes fail over to
+ * Supabase or Turso if D1 hits its daily row quota (error 7500) or outage.
+ * Any lazily created non-D1 adapter is released by calling `release()`.
+ */
+export function resolveRateLimitDatabases(env: Env): {
+  db?: D1Database;
+  fallbackDb: () => D1Database | null;
+  release: () => Promise<void>;
+} {
+  let mode: DatabaseProviderMode;
+  try {
+    mode = parseMode(env.DB_PROVIDER_MODE);
+  } catch {
+    return { db: env.DB, fallbackDb: () => null, release: async () => {} };
+  }
+  const spec = specFor(mode);
+  const owned: D1Database[] = [];
+  const cachedByProvider = new Map<DatabaseProviderName, D1Database | null>();
+
+  const tryOpenProvider = (provider: DatabaseProviderName): D1Database | null => {
+    if (cachedByProvider.has(provider)) return cachedByProvider.get(provider) ?? null;
+    try {
+      const adapter = providerDb(provider, env, { write: true });
+      if (provider !== "d1") owned.push(adapter);
+      cachedByProvider.set(provider, adapter);
+      return adapter;
+    } catch {
+      cachedByProvider.set(provider, null);
+      return null;
+    }
+  };
+
+  const preferSupabase =
+    spec.primary === "supabase" || spec.write === "supabase";
+  const preferTurso =
+    spec.primary === "turso" || spec.write === "turso";
+
+  let primaryDb: D1Database | undefined = env.DB;
+  let fallbackCandidates: DatabaseProviderName[] = ["supabase", "turso"];
+
+  if (preferSupabase) {
+    primaryDb = tryOpenProvider("supabase") ?? env.DB;
+    fallbackCandidates = primaryDb === env.DB ? ["turso"] : ["d1", "turso"];
+  } else if (preferTurso) {
+    primaryDb = tryOpenProvider("turso") ?? env.DB;
+    fallbackCandidates = primaryDb === env.DB ? ["supabase"] : ["supabase", "d1"];
+  }
+
+  return {
+    db: primaryDb,
+    fallbackDb: () => {
+      for (const candidate of fallbackCandidates) {
+        const opened = tryOpenProvider(candidate);
+        if (opened && opened !== primaryDb) return opened;
+      }
+      return null;
+    },
+    release: async () => {
+      while (owned.length) {
+        const adapter = owned.pop()!;
+        await releaseProviderDatabase(adapter);
+      }
+    },
+  };
+}

@@ -5,7 +5,7 @@ import { routeApi } from "./api/routes";
 import { error, HttpError } from "./api/http";
 import { enforceAccountLoginLimit, enforceRateLimit } from "./security/rateLimit";
 import { classifyApiRateLimit } from "./security/classify";
-import { releaseDatabaseForRequest, resolveDatabaseForRequest, resolveReadFallbackAfterFailure } from "./db/provider";
+import { releaseDatabaseForRequest, resolveDatabaseForRequest, resolveRateLimitDatabases, resolveReadFallbackAfterFailure } from "./db/provider";
 import { scheduledNotificationDrain } from "./notifications/worker";
 import { enqueueDueTaskReminders } from "./workspaces/reminders";
 import { serviceRetentionSweep } from "./services/privacy";
@@ -56,11 +56,20 @@ export default {
           }
         }
         const kind = classifyApiRateLimit(url.pathname, request.method);
-        if (kind === "auth") {
-          await enforceRateLimit(request, env, "auth");
-          await enforceAccountLoginLimit(request, env);
+        if (kind !== "public") {
+          const rateLimitStores = resolveRateLimitDatabases(env);
+          try {
+            if (kind === "auth") {
+              await enforceRateLimit(request, env, "auth", rateLimitStores);
+              await enforceAccountLoginLimit(request, env, rateLimitStores);
+            } else {
+              await enforceRateLimit(request, env, kind, rateLimitStores);
+            }
+          } finally {
+            await rateLimitStores.release();
+          }
         } else {
-          await enforceRateLimit(request, env, kind);
+          await enforceRateLimit(request, env, "public");
         }
         let databaseEnv: Env | undefined;
         let fallbackEnv: Env | undefined;

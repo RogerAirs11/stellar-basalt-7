@@ -1899,7 +1899,7 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
             {can("audit.read") && <ProfessionalGrantWorkbench platform={platform} locale={locale} scope={scope} canRead={can("audit.read")} canManage={can("maintenance.run")} />}
             {can("content.manage") && <HeritageAdminAiSettings platform={platform} user={user} permissions={activePermissions} />}
             {(can("horse.edit") || can("quality.read")) && <HeritageDuplicateWorkbench key={scope} platform={platform} permissions={activePermissions} />}
-            {user.role === "admin" && <HeritagePrivacyRedactionPanel platform={platform} user={user} />}
+            {(user.role === "admin" || user.role === "super_admin") && <HeritagePrivacyRedactionPanel platform={platform} user={user} />}
           </React.Suspense>
         </div>
       )}
