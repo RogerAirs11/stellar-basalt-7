@@ -280,6 +280,14 @@ def main():
     if SYNC_TO_TURSO and TURSO_URL and TURSO_TOKEN and sqlite_stmts:
         for i in range(0, len(sqlite_stmts), 25):
             tq(" ".join(sqlite_stmts[i:i+25]))
+        try:
+            tq(
+                "INSERT INTO registry_public_racing_state (id, total_races, updated_at) "
+                "SELECT 1, COUNT(*), CURRENT_TIMESTAMP FROM racing_races "
+                "ON CONFLICT(id) DO UPDATE SET total_races = excluded.total_races, updated_at = excluded.updated_at;"
+            )
+        except Exception as exc:
+            print(f"  skip registry_public_racing_state refresh: {exc}", file=sys.stderr)
         print(f"Synced {len(sqlite_stmts)} statements directly into Turso.")
 
 if __name__ == "__main__":
