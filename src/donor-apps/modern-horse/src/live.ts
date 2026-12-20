@@ -3,7 +3,8 @@ import { registryRole, type RegistryRole } from '../../../frontend-kit/horsePeop
 import { checkedHorseHistory, fetchPublicProfileJson } from '../../../frontend-kit/publicHorseReads';
 import {WINDOW_SIZE, registryWindow, normalizePublicQuery, validWindow} from './registryWindow';
 import { parseRegistryDate } from '../../../registry/dates';
-import { breedEncoding, coatColorEncoding } from '../../../frontend-kit/registryEncoding';
+import { coatColorEncoding } from '../../../frontend-kit/registryEncoding';
+import { formatHorseBreed, formatHorseSex } from './registryOptions';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { HORSES, setRegistryTotal, registerHorse, ALL_BY_ID, type Horse } from './data';
 import type { L } from './i18n';
@@ -40,13 +41,12 @@ const colourOf = (desc: string | null | undefined): Horse['colour'] => {
 
 const genderOf = (sex: string | null | undefined): Horse['gender'] => {
   const key = (sex ?? '').trim().toLowerCase();
-  if (key === 'mare' || key === 'filly') return 'mare';
-  if (key === 'female') return 'mare';
-  if (key === 'geld.' || key === 'gelding') return 'gelding';
+  if (key === 'mare' || key === 'filly' || key === 'female' || key === 'مادیان') return 'mare';
+  if (key === 'geld.' || key === 'gelding' || key === 'اخته' || key === 'اسب اخته') return 'gelding';
   return 'stallion';
 };
 
-const breedOf = (desc: string | null | undefined): L => l(desc, breedEncoding(desc,'fa')?.label ?? desc);
+const breedOf = (desc: string | null | undefined): L => l(formatHorseBreed(desc, 'en') || desc, formatHorseBreed(desc, 'fa') || desc);
 
 export type RegistryRow = {
   id: number | string;
@@ -86,7 +86,7 @@ const birthOf = (row:RegistryRow) => {
 export function mapRow(row: RegistryRow): Horse {
   const id = String(row.id);
   const birth=birthOf(row), raw=row.color_desc?.trim(), sex=row.sex_desc?.trim(), en=coatColorEncoding(raw,'en'), fa=coatColorEncoding(raw,'fa');
-  const sexFa:Record<string,string>={stallion:'نریان',mare:'مادیان',filly:'کره مادیان',colt:'کره نریان',gelding:'اخته',male:'نریان',female:'مادیان'};
+  const birthYearNum = typeof row.birth_year === 'number' ? row.birth_year : null;
   noteExtras(row);
   const strain = [row.main_strain_desc, row.sub_strain_desc].filter(Boolean).join(' · ');
   return {
@@ -96,7 +96,7 @@ export function mapRow(row: RegistryRow): Horse {
     breed: breedOf(row.breed_desc),
     gender: genderOf(row.sex_desc),
     birth: birth?.value ?? '',
-    registryFacts:{birth,recordedSex: /^(colt|filly|male|female|mare|stallion|geld\.|gelding)$/i.test(sex??'')?genderOf(sex):undefined,deceased:row.is_dead==null?null:!!row.is_dead,coat:l(en?.label??raw,fa?.label??raw),swatch:en?.swatch??'transparent',sex:l(sex,sexFa[(sex??'').toLowerCase()]??sex),breedingSex:/^(stallion|mare)$/i.test(sex??''),simpleCoat:/^(bay|black|grey|gray|chestnut|sorrel)$/i.test(raw??'')},
+    registryFacts:{birth,recordedSex: /^(colt|filly|male|female|mare|stallion|geld\.|gelding|مادیان|نریان)$/i.test(sex??'')?genderOf(sex):undefined,deceased:row.is_dead==null?null:!!row.is_dead,coat:l(en?.label??raw,fa?.label??raw),swatch:en?.swatch??'transparent',sex:l(sex,formatHorseSex(sex,birthYearNum,'fa')||sex),breedingSex:/^(stallion|mare)$/i.test(sex??''),simpleCoat:/^(bay|black|grey|gray|chestnut|sorrel)$/i.test(raw??'')},
     colour: colourOf(row.color_desc),
     photo: 0,
     owner: l(row.owner_name, row.owner_name_native),

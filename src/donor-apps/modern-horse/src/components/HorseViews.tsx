@@ -2,6 +2,7 @@ import { formatRegistryDate } from '../../../../registry/dates';
 import { ArrowDown, ArrowUp, ArrowUpRight, GitBranch, HeartHandshake, AlertTriangle, Link2, Tag, Workflow } from 'lucide-react';
 import { useState } from 'react';
 import { shownSex, px, type Horse, ageText, coatLabel, coatSwatch, sexDisplay } from '../data';
+import { breedToneColor } from '../registryOptions';
 import { idsOf, primaryTrust } from '../records';
 import { useI18n } from '../i18n';
 import { Img, PanelHeader, Segmented, SexDot, TrustBadge, trustBar } from './ui';
@@ -113,7 +114,7 @@ export function HorseList({ rows, selId, onPick, via }: { rows: Horse[]; selId?:
             <Img src={px(h.photo, 80, 80)} alt="" pos={h.pos} className="h-10 w-10 shrink-0 rounded-lg max-sm:h-9 max-sm:w-9" />
             <span className="min-w-0 flex-1 leading-tight">
               <span className="flex items-center gap-1.5"><span className="text-[13px] font-bold text-fg-navy-900">{tr(h.name)}</span>{h.sale && <Tag className="h-3 w-3 shrink-0 text-fg-gold-600" />}</span>
-              <span className="block text-[11px] text-fg-navy-500"><span dir="ltr">{h.regId}</span> · {tr(h.breed)} · {n(ageText(h))}{via?.(h.id) && <i className="ms-1 font-semibold not-italic text-fg-gold-700">· {via(h.id)}</i>}</span>
+              <span className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-fg-navy-500"><span className="inline-flex items-center gap-1 font-semibold text-fg-navy-700"><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: breedToneColor(h.breed.en) }} />{tr(h.breed)}</span>{h.regId && <><span>·</span><span className="font-mono tabular-nums" dir="ltr">{h.regId}</span></>}<span>·</span><span className="tabular-nums">{n(ageText(h))}</span>{via?.(h.id) && <i className="font-semibold not-italic text-fg-gold-700">· {via(h.id)}</i>}</span>
             </span>
             <SexDot sex={shownSex(h)} />
             <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', statusDot(h))} />

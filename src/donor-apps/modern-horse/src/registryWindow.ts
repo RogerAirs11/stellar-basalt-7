@@ -1,14 +1,15 @@
 // A single network window covers 1, 2, 4 or 8 full UI pages. Never fetch
 // the entire registry just because a visitor opens the explorer.
 export const WINDOW_SIZE = 96;
-export function registryWindow(sort:string, direction:1|-1, lang:string, page:number, size:number) {
+export function registryWindow(sort:string, direction:1|-1, lang:string, page:number, size:number, breed?:string) {
   const column = ({completeness:'completeness',recent:'id',age:'year',name:'name',breed:'breed',location:'place'} as Record<string,string>)[sort];
   if (!column) return null;
   const descending = column==='completeness'||column==='id'||column==='year';
   const dir = descending === (direction===1) ? 'desc' : 'asc';
   const offset = Math.floor(page*size/WINDOW_SIZE)*WINDOW_SIZE;
   const language = column==='name' && lang==='fa' ? '&lang=fa' : '';
-  return {offset, url:`/api/horses?sort=${column}&dir=${dir}&limit=${WINDOW_SIZE}&offset=${offset}${language}`};
+  const breedParam = breed && breed.trim() ? `&breed=${encodeURIComponent(breed.trim())}` : '';
+  return {offset, url:`/api/horses?sort=${column}&dir=${dir}&limit=${WINDOW_SIZE}&offset=${offset}${language}${breedParam}`};
 }
 export function normalizePublicQuery(text:string) {
   return text.trim().replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)%16)).replace(/^#(?=\d+$)/,'');

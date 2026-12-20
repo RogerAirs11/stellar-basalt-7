@@ -306,15 +306,15 @@ export function Pager({ page, pages, total, size, sizes, onPage, onSize, phase =
           <select value={size} onChange={(e) => onSize(+e.target.value)} className="rounded-lg border border-line bg-field px-1.5 py-1 text-xs font-semibold outline-none">{sizes.map((x) => <option key={x} value={x}>{n(x)}</option>)}</select>
         </label>
       </div>
-      <div className="flex items-center gap-1">
-        <button disabled={page === 0} onClick={() => onPage(page - 1)} className="grid h-8 w-8 place-items-center rounded-lg border border-line bg-surface font-bold transition hover:bg-surface-2 disabled:opacity-40" aria-label="Previous"><span className="rtl:rotate-180">‹</span></button>
+      <div className="flex items-center gap-1.5">
+        <button disabled={page === 0} onClick={() => onPage(page - 1)} className="inline-flex h-10 min-w-10 items-center justify-center gap-1 rounded-xl border border-line bg-surface px-2.5 text-xs font-semibold text-fg-navy-800 transition hover:bg-surface-2 active:scale-95 disabled:opacity-35 sm:h-9 sm:min-w-9" aria-label={tx('Previous', 'قبلی')}><span className="text-base leading-none rtl:rotate-180">‹</span><span className="sm:hidden">{tx('Prev', 'قبلی')}</span></button>
         {/* R159 phone: numbered page buttons collapse below sm — prev/next + the range text stay */}
         <span className="flex items-center gap-1 max-sm:hidden">
         {nums.map((x, i) => x === '…' ? <span key={i} className="px-1">…</span> : (
-          <button key={i} onClick={() => onPage(x)} aria-current={x === page} className={cn('h-8 min-w-8 rounded-lg px-2 font-semibold transition', x === page ? cn(PHASE[phase].solid, 'shadow') : 'border border-line bg-surface hover:bg-surface-2')}>{n(x + 1)}</button>
+          <button key={i} onClick={() => onPage(x)} aria-current={x === page} className={cn('h-9 min-w-9 rounded-lg px-2 font-semibold tabular-nums transition', x === page ? cn(PHASE[phase].solid, 'shadow') : 'border border-line bg-surface hover:bg-surface-2')}>{n(x + 1)}</button>
         ))}
         </span>
-        <button disabled={page >= pages - 1} onClick={() => onPage(page + 1)} className="grid h-8 w-8 place-items-center rounded-lg border border-line bg-surface font-bold transition hover:bg-surface-2 disabled:opacity-40" aria-label="Next"><span className="rtl:rotate-180">›</span></button>
+        <button disabled={page >= pages - 1} onClick={() => onPage(page + 1)} className="inline-flex h-10 min-w-10 items-center justify-center gap-1 rounded-xl border border-line bg-surface px-2.5 text-xs font-semibold text-fg-navy-800 transition hover:bg-surface-2 active:scale-95 disabled:opacity-35 sm:h-9 sm:min-w-9" aria-label={tx('Next', 'بعدی')}><span className="sm:hidden">{tx('Next', 'بعدی')}</span><span className="text-base leading-none rtl:rotate-180">›</span></button>
       </div>
     </div>
   );
@@ -322,8 +322,14 @@ export function Pager({ page, pages, total, size, sizes, onPage, onSize, phase =
 
 /* ---------- Sex badge ---------- */
 export function SexDot({ sex, className }: { sex: 'stallion' | 'mare' | 'gelding' | undefined; className?: string }) {
-  const c = sex === 'stallion' ? 'bg-blue-100 text-fg-blue-600' : sex === 'mare' ? 'bg-rose-100 text-fg-rose-600' : 'bg-slate-200 text-fg-slate-600';
-  const g = sex === 'stallion' ? '♂' : sex === 'mare' ? '♀' : sex === 'gelding' ? '⚲' : '—';
+  const c = sex === 'stallion'
+    ? 'bg-blue-100 text-[#2563a1] ring-1 ring-blue-500/20 dark:bg-blue-950/60 dark:text-blue-300'
+    : sex === 'mare'
+      ? 'bg-rose-100 text-[#b23d68] ring-1 ring-rose-500/20 dark:bg-rose-950/60 dark:text-rose-300'
+      : sex === 'gelding'
+        ? 'bg-amber-100 text-[#9a520c] ring-1 ring-amber-500/25 dark:bg-amber-950/60 dark:text-amber-300'
+        : 'bg-slate-200 text-fg-slate-600';
+  const g = sex === 'stallion' ? '♂' : sex === 'mare' ? '♀' : sex === 'gelding' ? '◇' : '·';
   return <span className={cn('inline-grid h-5 w-5 shrink-0 place-items-center rounded-full text-xs font-bold leading-none', c, className)}>{g}</span>;
 }
 

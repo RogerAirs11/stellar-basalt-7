@@ -814,3 +814,31 @@ html[data-style="classic"]:not(.dark) .sb-phase-leaf-ico {
 html[data-style="classic"]:not(.dark) .sb-phase-leaf-ico.is-on {
   color: #7a5c28;
 }
+
+/* ---------- Core semantic horse encoding tokens (mirrors heritage.tokens.css) ---------- */
+:root {
+  --enc-sex-male: #2e78b7;
+  --enc-sex-female: #c25279;
+  --enc-sex-gelding: #b45309;
+  --enc-sex-unknown: #7c8b90;
+  --enc-life-inactive: #b45309;
+  --enc-life-deceased: #7b6c94;
+}
+html.dark {
+  --enc-sex-male: #60a5fa;
+  --enc-sex-female: #f472b6;
+  --enc-sex-gelding: #fbbf24;
+  --enc-sex-unknown: #94a3b8;
+  --enc-life-inactive: #fbbf24;
+  --enc-life-deceased: #c4b5fd;
+}
+.ns-card {
+  transition: transform 160ms cubic-bezier(.16,1,.3,1), border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+.ns-card:hover {
+  border-color: color-mix(in srgb, var(--ns-breed, #c9a227) 48%, var(--color-line));
+  box-shadow: 0 6px 18px -12px rgb(11 31 35 / 0.22);
+}
+html.dark .ns-card:hover {
+  box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.65);
+}
