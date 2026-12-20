@@ -96,7 +96,7 @@ export function mapRow(row: RegistryRow): Horse {
     breed: breedOf(row.breed_desc),
     gender: genderOf(row.sex_desc),
     birth: birth?.value ?? '',
-    registryFacts:{birth,recordedSex: /^(colt|filly|male|female|mare|stallion|geld\.|gelding|مادیان|نریان)$/i.test(sex??'')?genderOf(sex):undefined,deceased:row.is_dead==null?null:!!row.is_dead,coat:l(en?.label??raw,fa?.label??raw),swatch:en?.swatch??'transparent',sex:l(formatHorseSex(sex,birthYearNum,'en')||sex,formatHorseSex(sex,birthYearNum,'fa')||sex),breedingSex:/^(stallion|mare)$/i.test(sex??''),simpleCoat:/^(bay|black|grey|gray|chestnut|sorrel)$/i.test(raw??'')},
+    registryFacts:{birth,recordedSex: /^(colt|filly|male|female|mare|stallion|geld\.|gelding|مادیان|نریان)$/i.test(sex??'')?genderOf(sex):undefined,deceased:row.is_dead==null?null:!!row.is_dead,coat:l(en?.label??raw,fa?.label??raw),swatch:en?.swatch??'transparent',sex:l(sex,formatHorseSex(sex,birthYearNum,'fa')||sex),breedingSex:/^(stallion|mare)$/i.test(sex??''),simpleCoat:/^(bay|black|grey|gray|chestnut|sorrel)$/i.test(raw??'')},
     colour: colourOf(row.color_desc),
     photo: 0,
     owner: l(row.owner_name, row.owner_name_native),
