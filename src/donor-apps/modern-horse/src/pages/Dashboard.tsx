@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import {
   AlertTriangle, ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, Crown, Dna, FileCheck2, Hourglass, MapPin, Medal, Newspaper, Search, ShieldAlert, ShieldCheck, Tag, Users,
 } from 'lucide-react';
-import { EVENTS, HORSES, IMG, REGISTRY_TOTAL, RESULTS, DISCIPLINE_L, px, type Horse } from '../data';
+import { EVENTS, HORSES, IMG, REGISTRY_TOTAL, RESULTS, DISCIPLINE_L, horsePhotoSrc, px, type Horse } from '../data';
 import { QUEUE } from '../admin-data';
 import { useRole } from '../role';
 import { primaryTrust, TRUST_L, type TrustLevel } from '../records';
@@ -128,7 +128,7 @@ export function Dashboard() {
               {list.map((h, i) => (
                 <li key={h.id} style={{ animation: `enter .35s ${i * 40}ms both` }}>
                   <a href={`#/horses/${h.id}`} className="flex items-center gap-2.5 rounded-lg p-1 transition hover:bg-sky-50">
-                    <Img src={px(h.photo, 80, 80)} alt="" pos={h.pos} className="h-8 w-8 shrink-0 rounded-lg" />
+                    <Img src={horsePhotoSrc(h, 80, 80)} placeholder={h.photo <= 0} alt="" pos={h.pos} className="h-8 w-8 shrink-0 rounded-lg" />
                     <span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[13px] font-bold">{tr(h.name)}</span><span className="block truncate text-[11px] text-fg-navy-500">{tr(h.breed)} · {tr(h.location)}</span></span>
                     {tab === 'sale' ? <span className="text-[13px] font-bold text-fg-gold-700">{n(h.sale!.priceM)}<span className="ms-0.5 text-[11px] font-normal text-fg-navy-500">{tx('M', 'م')}</span></span>
                       : tab === 'top' ? <Pill tone="gold" icon={<Medal className="h-3 w-3" />}>{n(podiums(h))}</Pill>

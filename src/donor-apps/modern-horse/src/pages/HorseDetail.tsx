@@ -12,7 +12,7 @@ import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import {
   AlertTriangle, ArrowRight, BadgeCheck, Baby, BookOpen, Building2, CalendarDays, ChevronRight, Cpu, Dna, FileText, Heart, House, Link2, MapPin, Medal, Palette, Ruler, ShieldCheck, Sparkles, Stethoscope, Tag, Trophy, Users, X,
 } from 'lucide-react';
-import { DISCIPLINE_L, horseById, px, type Horse, ageText, coatLabel, coatSwatch, sexDisplay, shownSex } from '../data';
+import { DISCIPLINE_L, horseById, horsePhotoSrc, type Horse, ageText, coatLabel, coatSwatch, sexDisplay, shownSex } from '../data';
 import { aliasesOf, birthEstimated, conflictOf, documentsOf, idsOf, markingsOf, offspringOf, primaryTrust, provenanceOf, resultsOf, statusOf, TRUST_L } from '../records';
 import { useI18n } from '../i18n';
 import { useRole } from '../role';
@@ -107,7 +107,7 @@ export function HorseDetail({ id, tab }: { id: string; tab: string }) {
     <Page
       phase="registry"
       fill={tab === 'pedigree'}
-      leading={<Img eager src={px(horse.photo, 160, 160)} alt="" pos={horse.pos} className="h-12 w-12 shrink-0 rounded-2xl ring-2 ring-surface sm:h-14 sm:w-14" />}
+      leading={<Img eager src={horsePhotoSrc(horse, 160, 160)} placeholder={horse.photo <= 0} alt="" pos={horse.pos} className="h-12 w-12 shrink-0 rounded-2xl ring-2 ring-surface sm:h-14 sm:w-14" />}
       title={<span className="flex flex-wrap items-center gap-x-2 gap-y-1">{tr(horse.name)}{!horse.registryFacts && <TrustBadge level={primaryTrust(horse)} />}{st.s !== 'alive' && <Pill tone={st.s === 'deceased' ? 'slate' : 'red'}>{st.s === 'deceased' ? tx('Deceased', 'تلف‌شده') : tx('Missing', 'مفقود')}</Pill>}{st.s === 'alive' && liveExtraOf(horse.id)?.deceased && <Pill tone="slate">{tx('Deceased', 'تلف‌شده')}</Pill>}{horse.sale && <Pill tone="gold" icon={<Tag className="h-3 w-3" />}>{tx('For sale', 'فروشی')}</Pill>}</span>}
       subtitle={<span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">{isLiveRecord(horse.id)&&<><a className="underline" href={`#/dashboard/claim/${horse.id}`}>{tx('Ownership claim','درخواست مالکیت')}</a><a className="underline" href={`#/dashboard/pairing/${horse.id}`}>{tx('Analyze pairing','تحلیل آمیزش')}</a></>}<span className="font-mono text-fg-navy-800" dir="ltr">{horse.regId}</span>{sep()}{tr(horse.breed)}{sep('max-sm:hidden')}<span className="max-sm:hidden">{tr(sexDisplay(horse))}</span>{sep('max-sm:hidden')}<span className="max-sm:hidden">{ageText(horse)==='—' ? tx('Age not recorded','سن ثبت نشده') : `${n(ageText(horse))} ${tx('years','ساله')}`} </span>{al.previous[0] && <>{sep('max-sm:hidden')}<span className="max-sm:hidden">{tx('formerly', 'پیشتر')} {tr(al.previous[0])}</span></>}</span>}
       actions={(horse.registryFacts ? horse.registryFacts.breedingSex && !liveExtraOf(horse.id)?.deceased : horse.gender !== 'gelding') && st.s === 'alive' ? <button onClick={plan} aria-label={tx('Plan a mating', 'برنامه‌ریزی کشش')} className="inline-flex items-center gap-2 rounded-xl bg-fuchsia-600 px-3.5 py-2 text-[13px] font-semibold text-white shadow-md shadow-fuchsia-600/20 transition hover:bg-fuchsia-700 max-sm:h-10 max-sm:w-10 max-sm:justify-center max-sm:px-0"><Heart className="h-4 w-4" /><span className="max-sm:hidden">{tx('Plan a mating', 'برنامه‌ریزی کشش')}</span></button> : undefined}
@@ -165,7 +165,7 @@ function LiveOffspring({ read }: { read: ProfileSections['offspring'] }) {
       </div>
       {kids.map((k) => (
         <a key={k.id} href={`#/horses/${k.id}`} className="flex items-center gap-2.5 px-3 py-2 transition hover:bg-surface-2">
-          <Img src={px(k.photo, 60, 60)} alt="" pos={k.pos} className="h-8 w-8 shrink-0 rounded-lg" />
+          <Img src={horsePhotoSrc(k, 60, 60)} placeholder={k.photo <= 0} alt="" pos={k.pos} className="h-8 w-8 shrink-0 rounded-lg" />
           <span className="min-w-0 flex-1 leading-tight"><b className="block truncate text-[13px] font-semibold text-fg-navy-900">{tr(k.name)}</b><span className="text-[11px] text-fg-navy-500">{k.regId ? <span className="font-mono" dir="ltr">{k.regId}</span> : null}{k.regId ? ' · ' : ''}{tr(k.breed)} · {date(k.birth, 'year')}</span></span>
           <ChevronRight className="h-4 w-4 shrink-0 text-fg-navy-300 rtl:rotate-180" />
         </a>
@@ -325,7 +325,7 @@ function Overview({ horse, sections, roles }: { horse: Horse; sections: ProfileS
         ? <span className="text-fg-navy-700">{horse.carrier ? <b className="text-fg-red-800">{tx(`Carrier: ${horse.carrier.join(', ')}`, `ناقل: ${horse.carrier.join('، ')}`)}</b> : tx('Vaccinations up to date', 'واکسن به‌روز')} · {date(horse.lastVet)}</span>
         : <span className="text-fg-navy-700">{horse.verified.passport ? tx('Documents reviewed', 'مدارک بررسی شد') : tx('Not reviewed', 'بررسی نشده')} <VisPill vis="private" /></span> },
     { to: 'offspring', tile: 'bg-fuchsia-100 text-fg-fuchsia-700', icon: <Baby />, label: tx('Offspring', 'کره‌ها'), body: horse.gender === 'gelding' && !live ? <span className="text-fg-navy-500">{tx('Not applicable', 'قابل اعمال نیست')}</span> : live ? <LiveKidCount read={sections.offspring} /> : kids.length ? (
-      <span className="flex items-center gap-1.5"><span className="flex -space-x-2 rtl:space-x-reverse">{kids.slice(0, 3).map((k) => <Img key={k.id} src={px(k.photo, 40, 40)} alt="" pos={k.pos} className="h-5 w-5 rounded-full ring-2 ring-surface" />)}</span><b className="text-fg-navy-800">{n(kids.length)}</b> <span className="text-fg-navy-600">{tx('registered', 'ثبت‌شده')}</span></span>
+      <span className="flex items-center gap-1.5"><span className="flex -space-x-2 rtl:space-x-reverse">{kids.slice(0, 3).map((k) => <Img key={k.id} src={horsePhotoSrc(k, 40, 40)} placeholder={k.photo <= 0} alt="" pos={k.pos} className="h-5 w-5 rounded-full ring-2 ring-surface" />)}</span><b className="text-fg-navy-800">{n(kids.length)}</b> <span className="text-fg-navy-600">{tx('registered', 'ثبت‌شده')}</span></span>
     ) : <span className="text-fg-navy-500">{tx('None registered yet', 'هنوز ثبت نشده')}</span> },
     { to: 'genetics', tile: 'bg-fuchsia-100 text-fg-fuchsia-700', icon: <Dna />, label: tx('Genetics', 'ژنتیک'), body: horse.dna ? <span className="flex items-center gap-1.5"><TrustBadge level="dna" /></span> : <span className="text-fg-navy-500">{tx('View public tests','مشاهده آزمایش‌های عمومی')}</span> },
     { to: 'documents', tile: 'bg-sky-100 text-fg-sky-700', icon: <FileText />, label: tx('Documents', 'مدارک'), body: live ? <span className="text-fg-navy-500">{tx('Not displayed here','اینجا نمایش داده نمی‌شود')}</span> : <span className="text-fg-navy-700"><b>{n(docsHave)}</b> / {n(docs.length)} {tx('on file', 'موجود')}</span> },
@@ -341,12 +341,20 @@ function Overview({ horse, sections, roles }: { horse: Horse; sections: ProfileS
         ]} />
       </div>
 
-      <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-12">
+      <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:gap-4 md:grid-cols-12 md:items-start">
         {/* A — who: photo + colour-coded facts */}
-        <div className={cn(card, vis('details'), 'md:col-span-1 xl:col-span-3 xl:row-span-2')}>
+        <div className={cn(card, vis('details'), 'flex flex-col gap-3 md:col-span-5 xl:col-span-3')}>
           <div className="panel overflow-hidden" data-tint="registry">
             <div className="relative">
-              <Img eager src={px(horse.photo, 640, 400)} alt={tr(horse.name)} pos={horse.pos} className={cn('h-[200px] w-full sm:h-[224px] md:h-auto md:aspect-[16/10]', st.s === 'deceased' && 'grayscale')} />
+              <Img
+                eager
+                src={horsePhotoSrc(horse, 640, 400)}
+                placeholder={horse.photo <= 0}
+                placeholderLabel={tx('Breed illustration', 'تصویر نمونه نژاد')}
+                alt={tr(horse.name)}
+                pos={horse.pos}
+                className={cn('h-[192px] w-full sm:h-[208px] md:h-auto md:aspect-[16/10]', st.s === 'deceased' && 'grayscale')}
+              />
               {horse.sale && <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-full bg-gold-500 px-2 py-0.5 text-[11px] font-bold text-white shadow"><Tag className="h-3 w-3" />{n(horse.sale.priceM)} {tx('M', 'م')}</span>}
             </div>
             <div className={cn('h-1', (shownSex(horse)?SEXBAR[horse.gender]:'bg-slate-300'))} />
@@ -354,7 +362,7 @@ function Overview({ horse, sections, roles }: { horse: Horse; sections: ProfileS
               <div className="flex flex-col gap-2.5 p-2.5 sm:p-3">
                 {groups.map((g) => (
                   <section key={g.title} data-tint={g.tint} className="mh-group-tint mh-fact-card rounded-xl p-3">
-                    <h3 data-gh="" className={cn('mb-2.5 flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.08em] rtl:tracking-normal', g.head)}>
+                    <h3 data-gh="" className={cn('mb-2 flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.08em] rtl:tracking-normal', g.head)}>
                       <span data-dot="" className={cn('h-2.5 w-2.5 rounded-full ring-2 ring-white/80 dark:ring-black/30', g.dot)} />
                       {g.title}
                     </h3>
@@ -383,54 +391,57 @@ function Overview({ horse, sections, roles }: { horse: Horse; sections: ProfileS
               </dl>
             )}
           </div>
-          {live && <SourceNotes read={sections.notes} fa={lang==='fa'}/>}
+          {live && <div className="xl:hidden"><SourceNotes read={sections.notes} fa={lang==='fa'}/></div>}
         </div>
 
-        {/* B — lineage */}
-        <div className={cn(card, vis('pedigree'), 'space-y-3 xl:col-span-6 xl:col-start-4 xl:row-start-1')}>
-          {st.s !== 'alive' && <Notice tone={st.s === 'deceased' ? 'slate' : 'red'} icon={<AlertTriangle />} title={st.s === 'deceased' ? tx(`Deceased on ${date(st.date!)}`, `تلف‌شده در ${date(st.date!)}`) : tx(`Reported missing on ${date(st.date!)}`, `مفقود شده در ${date(st.date!)}`)}>{tx('Future events are blocked until the status is officially corrected.', 'رویدادهای آینده تا اصلاح رسمی وضعیت مسدود است.')}</Notice>}
-          {conflict && !dismissed && (
-            <div className="flex items-center gap-2.5 rounded-xl border border-red-300 bg-red-100/60 px-3 py-2 text-fg-red-900">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-red-600" />
-              <div className="min-w-0 flex-1 text-xs leading-snug">{tr(conflict.msg)}</div>
-              {can('verify') && <a href="#/admin/queue" className="shrink-0 rounded-lg bg-field px-2.5 py-1 text-xs font-semibold shadow-sm">{tx('Open case', 'باز کردن پرونده')}</a>}
-              <button onClick={() => setDismissed(true)} className="shrink-0 text-red-500 hover:text-red-700" aria-label="Dismiss"><X className="h-4 w-4" /></button>
-            </div>
-          )}
-          <Card tint="breeding" className="p-3">
-            <PanelHeader phase="breeding" icon={<Link2 />} title={tx('Pedigree', 'شجره‌نامه')} sub={<span className="max-sm:hidden">{tx('Tap an ancestor to open their profile', 'برای باز کردن پروفایل روی نیا بزنید')}</span>}
-              action={<a href={`#/horses/${horse.id}/pedigree`} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-700">{tx('Full view', 'نمای کامل')}<ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" /></a>} />
-            <Pedigree horse={horse} depth={3} compact dense={short} />
-          </Card>
+        {/* Center column (B + C stacked directly without vertical voids) */}
+        <div className={cn(card, (sec === 'pedigree' || sec === 'activity') ? '' : 'max-md:hidden', 'flex flex-col gap-3 sm:gap-4 md:col-span-7 xl:col-span-6')}>
+          {/* B — lineage */}
+          <div className={cn(card, vis('pedigree'), 'space-y-3')}>
+            {st.s !== 'alive' && <Notice tone={st.s === 'deceased' ? 'slate' : 'red'} icon={<AlertTriangle />} title={st.s === 'deceased' ? tx(`Deceased on ${date(st.date!)}`, `تلف‌شده در ${date(st.date!)}`) : tx(`Reported missing on ${date(st.date!)}`, `مفقود شده در ${date(st.date!)}`)}>{tx('Future events are blocked until the status is officially corrected.', 'رویدادهای آینده تا اصلاح رسمی وضعیت مسدود است.')}</Notice>}
+            {conflict && !dismissed && (
+              <div className="flex items-center gap-2.5 rounded-xl border border-red-300 bg-red-100/60 px-3 py-2 text-fg-red-900">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-red-600" />
+                <div className="min-w-0 flex-1 text-xs leading-snug">{tr(conflict.msg)}</div>
+                {can('verify') && <a href="#/admin/queue" className="shrink-0 rounded-lg bg-field px-2.5 py-1 text-xs font-semibold shadow-sm">{tx('Open case', 'باز کردن پرونده')}</a>}
+                <button onClick={() => setDismissed(true)} className="shrink-0 text-red-500 hover:text-red-700" aria-label="Dismiss"><X className="h-4 w-4" /></button>
+              </div>
+            )}
+            <Card tint="breeding" className="p-3">
+              <PanelHeader phase="breeding" icon={<Link2 />} title={tx('Pedigree', 'شجره‌نامه')} sub={<span className="max-sm:hidden">{tx('Tap an ancestor to open their profile', 'برای باز کردن پروفایل روی نیا بزنید')}</span>}
+                action={<a href={`#/horses/${horse.id}/pedigree`} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-700">{tx('Full view', 'نمای کامل')}<ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" /></a>} />
+              <Pedigree horse={horse} depth={3} compact dense={short} />
+            </Card>
+          </div>
+
+          {/* C — activity: results + at a glance sits directly under pedigree */}
+          <div className={cn(card, vis('activity'), 'grid content-start gap-3 sm:grid-cols-2 sm:gap-4')}>
+            <Card tint="sport" className="p-3">
+              <PanelHeader phase="sport" icon={<Trophy />} title={tx('Sport record', 'سوابق ورزشی')} action={<a href={`#/horses/${horse.id}/competitions`} className="text-xs font-semibold text-fg-gold-700 hover:underline">{tx('All', 'همه')} →</a>} />
+              {live ? <LiveCompetitionMini horseId={horse.id} competitions={sections.competitions} racing={sections.racing} /> : <>
+                <div className="mb-2 grid grid-cols-3 gap-2 text-center">{stat.map(([v, l]) => <div key={String(l)} className="stat-tile rounded-lg bg-gold-100/70 py-1"><div className="stat-num font-display text-base font-semibold leading-none text-fg-gold-700">{n(v as number)}</div><div className="mt-0.5 text-[11px] font-semibold text-fg-navy-500">{l}</div></div>)}</div>
+                {results.length ? <div className="-mx-1">{results.slice(0, 2).map((r) => <ResultRow key={r.id} r={r} compact />)}</div> : <p className="flex items-center gap-2 text-[13px] text-fg-navy-500"><Medal className="h-4 w-4" />{tx('No recorded results yet.', 'هنوز نتیجه‌ای ثبت نشده است.')}</p>}
+              </>}
+            </Card>
+            <Card tint="home" className="p-3">
+              <PanelHeader phase="home" icon={<Sparkles />} title={tx('At a glance', 'در یک نگاه')} />
+              <ul className="-mx-1">
+                {glance.map((g) => (
+                  <li key={g.to}>
+                    <a href={`#/horses/${horse.id}/${g.to}`} className="group flex items-center gap-2.5 rounded-xl px-1.5 py-1.5 transition hover:bg-surface-2">
+                      <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-lg [&>svg]:h-3.5 [&>svg]:w-3.5', g.tile)}>{g.icon}</span>
+                      <span className="min-w-0 flex-1 leading-tight"><b className="block text-xs text-fg-navy-500">{g.label}</b><span className="text-[13px] font-semibold">{g.body}</span></span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-fg-navy-300 transition group-hover:text-fg-navy-600 rtl:rotate-180" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          </div>
         </div>
 
-        {/* C — activity: results + a one-line summary of every other tab */}
-        <div className={cn(card, vis('activity'), 'grid content-start gap-3 sm:grid-cols-2 sm:gap-4 md:col-span-2 xl:col-span-9 xl:col-start-4 xl:row-start-2')}>
-          <Card tint="sport" className="p-3">
-            <PanelHeader phase="sport" icon={<Trophy />} title={tx('Sport record', 'سوابق ورزشی')} action={<a href={`#/horses/${horse.id}/competitions`} className="text-xs font-semibold text-fg-gold-700 hover:underline">{tx('All', 'همه')} →</a>} />
-            {live ? <LiveCompetitionMini horseId={horse.id} competitions={sections.competitions} racing={sections.racing} /> : <>
-              <div className="mb-2 grid grid-cols-3 gap-2 text-center">{stat.map(([v, l]) => <div key={String(l)} className="stat-tile rounded-lg bg-gold-100/70 py-1"><div className="stat-num font-display text-base font-semibold leading-none text-fg-gold-700">{n(v as number)}</div><div className="mt-0.5 text-[11px] font-semibold text-fg-navy-500">{l}</div></div>)}</div>
-              {results.length ? <div className="-mx-1">{results.slice(0, 2).map((r) => <ResultRow key={r.id} r={r} compact />)}</div> : <p className="flex items-center gap-2 text-[13px] text-fg-navy-500"><Medal className="h-4 w-4" />{tx('No recorded results yet.', 'هنوز نتیجه‌ای ثبت نشده است.')}</p>}
-            </>}
-          </Card>
-          <Card tint="home" className="p-3">
-            <PanelHeader phase="home" icon={<Sparkles />} title={tx('At a glance', 'در یک نگاه')} />
-            <ul className="-mx-1">
-              {glance.map((g) => (
-                <li key={g.to}>
-                  <a href={`#/horses/${horse.id}/${g.to}`} className="group flex items-center gap-2.5 rounded-xl px-1.5 py-1.5 transition hover:bg-surface-2">
-                    <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-lg [&>svg]:h-3.5 [&>svg]:w-3.5', g.tile)}>{g.icon}</span>
-                    <span className="min-w-0 flex-1 leading-tight"><b className="block text-xs text-fg-navy-500">{g.label}</b><span className="text-[13px] font-semibold">{g.body}</span></span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-fg-navy-300 transition group-hover:text-fg-navy-600 rtl:rotate-180" />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        </div>
-
-        {/* D — how far it can be trusted */}
-        <div className={cn(card, vis('trust'), 'grid content-start gap-3 self-start sm:grid-cols-2 md:col-span-2 xl:col-span-3 xl:col-start-10 xl:row-start-1 xl:grid-cols-1')}>
+        {/* D — how far it can be trusted + identifiers + source notes */}
+        <div className={cn(card, vis('trust'), 'grid content-start gap-3 self-start sm:grid-cols-2 md:col-span-12 xl:col-span-3 xl:grid-cols-1')}>
           <Card tint="services" className="p-3">
             <PanelHeader phase="services" icon={<ShieldCheck />} title={tx('Trust', 'اعتبار')} sub={tx('Each line covers only itself', 'هر خط فقط خودش را پوشش می‌دهد')} />
             <ul className="space-y-2">
@@ -449,6 +460,7 @@ function Overview({ horse, sections, roles }: { horse: Horse; sections: ProfileS
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5">{idRows.map(([k, v]) => <Fragment key={k}><dt className="text-xs font-semibold text-fg-navy-500">{k}</dt><dd className="break-all text-end font-mono text-xs font-semibold" dir="ltr">{v}</dd></Fragment>)}</dl>
             {!live && <p className="mt-2.5 flex items-start gap-1.5 text-[11px] text-fg-navy-500"><BookOpen className="mt-0.5 h-3 w-3 shrink-0" />{tr(ids!.book)}</p>}
           </Card>
+          {live && <div className="hidden xl:block"><SourceNotes read={sections.notes} fa={lang==='fa'}/></div>}
         </div>
       </div>
     </div>

@@ -3,6 +3,7 @@ import { AlertTriangle, Check, ChevronDown, Dna, FileSearch, FileUp, Lock, PenLi
 import { TRUST_L, TRUST_ORDER, type TrustLevel } from '../records';
 import { useCountUp, useInView } from '../lib';
 import { useI18n } from '../i18n';
+import { horseFallbackPhoto } from '../../../../frontend-kit/horseFallbackPhoto';
 import { PHASE, type PhaseKey } from '../theme';
 import { cn } from '../utils/cn';
 
@@ -157,29 +158,67 @@ export function Avatar({ src, name, size = 48, className }: { src?: string; name
   );
 }
 
-export function Img({ src, alt, className, pos, eager }: { src: string; alt: string; className?: string; pos?: string; eager?: boolean }) {
+export function Img({
+  src,
+  alt,
+  className,
+  pos = 'center',
+  eager = false,
+  placeholder = false,
+  placeholderLabel,
+  fallback,
+}: {
+  src: string;
+  alt: string;
+  className?: string;
+  pos?: string;
+  eager?: boolean;
+  placeholder?: boolean;
+  placeholderLabel?: string;
+  fallback?: string;
+}) {
+  const { tx } = useI18n();
+  const isMissing = src === '/f/modern-horse/img/0.jpg';
+  const isPlaceholder = placeholder || isMissing;
+  const resolvedSrc = !isMissing
+    ? src
+    : (fallback || horseFallbackPhoto(alt, alt.split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 0)));
+  const [imgSrc, setImgSrc] = useState(resolvedSrc);
   const imgRef = useRef<HTMLImageElement>(null);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
+    setImgSrc(resolvedSrc);
+  }, [resolvedSrc]);
+  useEffect(() => {
     const el = imgRef.current;
     setLoaded(Boolean(el && el.complete && el.naturalWidth > 0));
-  }, [src]);
-  const {tx}=useI18n();
-  if(src==='/f/modern-horse/img/0.jpg')return <div data-photo-placeholder role="img" aria-label={tx('No photo in this view','در این نما عکسی ارائه نشده است')} className={cn('grid place-items-center bg-gradient-to-br from-navy-100 to-navy-50 text-fg-navy-500',className)}>
-    <svg aria-hidden="true" viewBox="0 0 48 48" width="45%" height="45%" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><rect x="7" y="9" width="34" height="30" rx="5"/><circle cx="18" cy="19" r="4"/><path d="m8 34 10-8 6 5 9-12 8 10"/></svg></div>;
+  }, [imgSrc]);
   return (
-    <div className={cn('relative overflow-hidden bg-gradient-to-br from-navy-100 to-navy-50', className)}>
+    <div
+      data-photo-placeholder={isPlaceholder ? '' : undefined}
+      aria-label={isPlaceholder && !alt ? tx('Sample horse photo', 'تصویر نمونه اسب') : undefined}
+      className={cn('relative overflow-hidden bg-surface-2', className)}
+    >
       <img
         ref={imgRef}
-        src={src}
+        src={imgSrc}
         alt={alt}
         loading={eager ? 'eager' : 'lazy'}
         decoding="async"
         onLoad={() => setLoaded(true)}
-        onError={() => setLoaded(true)}
+        onError={() => {
+          const fb = fallback || horseFallbackPhoto(alt, 0);
+          if (imgSrc !== fb) setImgSrc(fb);
+          else setLoaded(true);
+        }}
         style={{ objectPosition: pos }}
         className={cn('h-full w-full object-cover transition-all duration-500', loaded ? 'scale-100 opacity-100' : 'scale-[1.03] opacity-0')}
       />
+      {isPlaceholder && placeholderLabel && (
+        <span className="pointer-events-none absolute bottom-2 end-2 rounded-md border border-white/15 bg-navy-950/75 px-2 py-0.5 text-[11px] font-semibold text-white/95 backdrop-blur-sm">
+          {placeholderLabel}
+        </span>
+      )}
     </div>
   );
 }

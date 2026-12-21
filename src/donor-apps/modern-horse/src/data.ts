@@ -1,5 +1,6 @@
 import { registryAgeRange, type RegistryDate } from '../../../registry/dates';
 import { L } from './i18n';
+import { horseFallbackPhoto } from '../../../frontend-kit/horseFallbackPhoto';
 
 export type Colour = 'grey' | 'bay' | 'chestnut' | 'black';
 export type Gender = 'stallion' | 'mare' | 'gelding';
@@ -12,6 +13,16 @@ export const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.l
  * The donor's crop sizes are honoured by CSS object-cover as before. */
 export const px = (id: number, _w = 800, _h = 600) =>
   `/f/modern-horse/img/${id}.jpg`;
+
+export const horsePhotoSrc = (
+  horse: { id?: string; photo?: number; breed?: { en?: string; fa?: string } } | null | undefined,
+  w = 800,
+  h = 600,
+) => {
+  if (horse?.photo && horse.photo > 0) return px(horse.photo, w, h);
+  const seed = horse?.id ? (Number(horse.id) || hash(String(horse.id))) : 0;
+  return horseFallbackPhoto(horse?.breed?.en || horse?.breed?.fa || '', seed);
+};
 
 export const IMG = {
   hero: 28505285,

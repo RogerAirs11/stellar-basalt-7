@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Link2, Minus, Plus, Sparkles, GitBranch, Orbit, Table2, AlignVerticalJustifyEnd } from 'lucide-react';
-import { COLOUR_HEX, COLOUR_L, px, type Colour, type Horse } from '../data';
+import { COLOUR_HEX, COLOUR_L, horsePhotoSrc, type Colour, type Horse } from '../data';
 import { useI18n } from '../i18n';
 import { buildPedigree, flatten, layoutTree, positionLabel, repeatedKeys, type LNode, type PNode } from '../genetics';
 import { go, useElementSize, useMedia } from '../lib';
@@ -288,7 +288,7 @@ const NodeCard = memo(function NodeCard({ l, w, h, vertical, angled = false, com
       }}
       title={unknown ? tx('Unknown ancestor', 'نیای نامشخص') : tr(node.name!)}
     >
-      {isRoot && showAvatar && <img src={px(horse.photo, 120, 120)} alt="" className="shrink-0 rounded-md object-cover ring-1 ring-gold-300/70" style={{ width: av, height: av, objectPosition: horse.pos }} />}
+      {isRoot && showAvatar && <img src={horsePhotoSrc(horse, 120, 120)} alt="" className="shrink-0 rounded-md object-cover ring-1 ring-gold-300/70" style={{ width: av, height: av, objectPosition: horse.pos }} />}
       {!isRoot && !unknown && showAvatar && (
         <span className="grid shrink-0 place-items-center rounded-full font-bold ring-1 ring-black/10" style={{ width: av, height: av, background: node.colour ? COLOUR_HEX[node.colour] : '#ccc', color: node.colour === 'grey' ? '#49525e' : '#ffffffcc', fontSize: av * 0.5 }}>
           {node.sex === 'U' ? '—' : node.sex === 'M' ? '♂' : '♀'}
@@ -373,7 +373,7 @@ function FanChart({ root, depth, mode, horse, repeats, stateOf, hover, select, s
         );
       })}
       <circle cx={cx} cy={cy} r={r0 - 2} fill="var(--color-navy-900)" stroke="var(--color-od-gold-400)" strokeWidth="3" />
-      <image href={px(horse.photo, 240, 240)} x={cx - r0 + 6} y={cy - r0 + 6} width={(r0 - 6) * 2} height={(r0 - 6) * 2} clipPath="url(#fanroot)" preserveAspectRatio="xMidYMid slice" />
+      <image href={horsePhotoSrc(horse, 240, 240)} x={cx - r0 + 6} y={cy - r0 + 6} width={(r0 - 6) * 2} height={(r0 - 6) * 2} clipPath="url(#fanroot)" preserveAspectRatio="xMidYMid slice" />
       <text x={cx} y={cy - 12} textAnchor="middle" fontSize="17" fontWeight={700} fill="#fff" stroke="rgba(0,0,0,.6)" strokeWidth="4" paintOrder="stroke">{tr(horse.name)}</text>
       {sel != null && null}
     </svg>
@@ -420,7 +420,7 @@ function ClassicTable({ root, depth, mode, horse, repeats, stateOf, hover, selec
                   className={cn('relative cursor-pointer overflow-hidden rounded-md border px-2 align-middle transition-all duration-300', unknown ? 'border-dashed border-line text-od-navy-300' : 'border-line', x.isRoot && 'text-white', st === 'focus' && '!border-gold-400 shadow-lg shadow-gold-500/25', st === 'path' && '!border-gold-300', st === 'dim' && 'opacity-30', sel === id && 'ring-2 ring-gold-500', rep && !x.isRoot && 'ring-2 ring-gold-400')}
                   style={{ background: bg, borderInlineStartWidth: unknown ? 1 : 4, borderInlineStartColor: unknown ? undefined : accent, animation: `enter .5s ${x.gen * 110}ms both` }}>
                   <div className={cn('flex gap-1.5 py-0.5', x.isRoot ? 'flex-col items-start sm:flex-row sm:items-center sm:gap-2' : 'items-center gap-2')}>
-                    {x.isRoot && <img src={px(horse.photo, 120, 120)} alt="" className="h-9 w-9 shrink-0 rounded-md object-cover" style={{ objectPosition: horse.pos }} />}
+                    {x.isRoot && <img src={horsePhotoSrc(horse, 120, 120)} alt="" className="h-9 w-9 shrink-0 rounded-md object-cover" style={{ objectPosition: horse.pos }} />}
                     <div className="min-w-0 flex-1 leading-tight">
                       <div className={cn(x.isRoot ? 'line-clamp-2 break-normal font-bold' : 'truncate font-bold', x.gen <= 1 ? 'text-[13px] sm:text-[14px]' : x.gen <= 3 ? 'text-[13px]' : 'text-[11px]')}>{unknown ? tx('Unknown', 'نامشخص') : tr(x.name!)}</div>
                       {!unknown && span >= 2 && x.year != null && x.colour != null && <div className={cn('truncate text-[11px]', x.isRoot ? 'text-od-gold-200' : 'text-fg-navy-500')}>{n(String(x.year))} · {tr(COLOUR_L[x.colour])}</div>}

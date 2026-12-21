@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Award, Building2, ChevronRight, Globe, MapPin, Search, ShieldCheck, Users, X } from 'lucide-react';
-import { px } from '../data';
+import { horsePhotoSrc } from '../data';
 import { useI18n } from '../i18n';
 import { Avatar, Card, Img, Kpi, PanelHeader, Pill, Select, SexDot, Split, inputCls } from '../components/ui';
 import { Page } from '../components/Shell';
@@ -181,7 +181,7 @@ function LivePersonProfileView({ id }: { id: string }) {
             {data.horses.map(({ horse, role }) => (
               <li key={horse.id}>
                 <a href={`#/horses/${horse.id}`} className="flex items-center gap-2.5 rounded-lg p-1 transition hover:bg-sky-50">
-                  <Img src={px(horse.photo, 80, 80)} alt="" pos={horse.pos} className="h-9 w-9 shrink-0 rounded-lg" />
+                  <Img src={horsePhotoSrc(horse, 80, 80)} placeholder={horse.photo <= 0} alt="" pos={horse.pos} className="h-9 w-9 shrink-0 rounded-lg" />
                   <span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[13px] font-bold">{tr(horse.name)}</span><span className="block truncate text-[11px] text-fg-navy-500">{horse.regId ? <span className="font-mono" dir="ltr">{horse.regId}</span> : tr(horse.breed)}</span></span>
                   {role && <Pill tone="indigo">{roleLabel(role, tx)}</Pill>}
                   <SexDot sex={horse.gender} />

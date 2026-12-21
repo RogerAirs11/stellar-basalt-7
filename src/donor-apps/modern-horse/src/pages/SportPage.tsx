@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Award, BadgeCheck, CalendarDays, Check, CircleCheck, CircleX, Crown, Database, FileUp, Gavel, Link2, MapPin, Medal, Plug, Search, Target, TrendingDown, TrendingUp, Trophy, Users } from 'lucide-react';
-import { RIDERS as BASE_RIDERS, DISCIPLINE_L, HORSES, ageOf, horseById, perfFor, px, type Discipline, type Horse, ageText } from '../data';
+import { RIDERS as BASE_RIDERS, DISCIPLINE_L, HORSES, ageOf, horseById, horsePhotoSrc, perfFor, px, type Discipline, type Horse, ageText } from '../data';
 import { ALL_RIDERS, type Rider } from '../people';
 import { CALENDAR, MATCHES, entriesOf, eventResults, type CalEvent } from '../sport-data';
 import { SOURCES } from '../admin-data';
@@ -288,7 +288,7 @@ function Sources() {
                   return (
                     <tr key={m.id} className="border-t border-line align-top" style={{ animation: `enter .3s ${i * 40}ms both` }}>
                       <td className="py-2 pe-2"><div className="font-semibold leading-tight">{m.raw}</div><div className="text-[11px] text-fg-navy-500">{m.src} · {tr(m.sub)}</div></td>
-                      <td className="py-2 pe-2">{h ? <a href={`#/horses/${h.id}`} className="flex items-center gap-2 hover:underline"><Img src={px(h.photo, 60, 60)} alt="" pos={h.pos} className="h-7 w-7 shrink-0 rounded-md" /><span className="font-semibold text-fg-sky-700">{tr(h.name)}</span></a> : <span className="text-navy-400">{tx('No candidate', 'بدون کاندید')}</span>}</td>
+                      <td className="py-2 pe-2">{h ? <a href={`#/horses/${h.id}`} className="flex items-center gap-2 hover:underline"><Img src={horsePhotoSrc(h, 60, 60)} placeholder={h.photo <= 0} alt="" pos={h.pos} className="h-7 w-7 shrink-0 rounded-md" /><span className="font-semibold text-fg-sky-700">{tr(h.name)}</span></a> : <span className="text-navy-400">{tx('No candidate', 'بدون کاندید')}</span>}</td>
                       <td className="py-2 pe-2"><Pill tone={strong ? 'green' : 'amber'}>{m.by === 'microchip' ? tx('Microchip', 'میکروچیپ') : m.by === 'passport' ? tx('Passport', 'پاسپورت') : m.by === 'registry' ? tx('Registry no.', 'شماره ثبت') : tx('Name only', 'فقط نام')}</Pill><div className="mt-0.5 text-[11px] text-fg-navy-500">{n(m.conf)}%</div></td>
                       <td className="py-2 text-end">
                         {state === 'linked' ? <Pill tone="green" icon={<Check className="h-3 w-3" />}>{tx('Linked', 'متصل')}</Pill> : state === 'rejected' ? <Pill tone="slate">{tx('Rejected', 'رد شد')}</Pill> : can('verify') && h ? (

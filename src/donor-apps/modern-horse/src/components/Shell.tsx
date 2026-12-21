@@ -4,7 +4,7 @@ import { Feather, LayoutGrid, Layers as LayersIcon } from 'lucide-react';
 import {
   ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Home as HomeIcon, Menu, SlidersHorizontal, SwatchBook, Sun, Moon, Monitor, Search, X, CalendarDays, Check,
 } from 'lucide-react';
-import { horseById, px } from '../data';
+import { horseById, horsePhotoSrc } from '../data';
 import { SCHEMES, swatch, useAppearance, type Mode, type Style } from '../appearance';
 import { useLiveSearch } from '../live';
 import { L, useI18n } from '../i18n';
@@ -258,7 +258,7 @@ function QuickSearch() {
         <div className="thin-scroll absolute end-0 top-full z-50 mt-2 max-h-[70vh] w-96 animate-enter overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-lg shadow-black/12">
           {s.length<2?<p className="p-3">{tx('Enter at least two characters','حداقل دو حرف وارد کنید')}</p>:result.loading?<p role="status" className="p-3">{tx('Searching…','در حال جست‌وجو…')}</p>:result.failed?<p role="alert" className="p-3">{tx('Search unavailable','جست‌وجو در دسترس نیست')}</p>:!horses.length && <div className="p-4 text-center text-sm text-fg-navy-500">{tx('No results', 'نتیجه‌ای یافت نشد')}</div>}
           <Head l={tx('Horses', 'اسب‌ها')} c={horses.length} tint="bg-sky-500" />
-          {horses.slice(0, 4).map((h) => <Row key={h.id} href={`#/horses/${h.id}`} tint="bg-sky-500" icon={<Img src={px(h.photo, 60, 60)} alt="" pos={h.pos} className="h-8 w-8 shrink-0 rounded-lg" />} title={tr(h.name)} sub={`${h.regId} · ${tr(h.breed)}`} />)}
+          {horses.slice(0, 4).map((h) => <Row key={h.id} href={`#/horses/${h.id}`} tint="bg-sky-500" icon={<Img src={horsePhotoSrc(h, 60, 60)} placeholder={h.photo <= 0} alt="" pos={h.pos} className="h-8 w-8 shrink-0 rounded-lg" />} title={tr(h.name)} sub={`${h.regId} · ${tr(h.breed)}`} />)}
           <a className="block p-3 underline" href="#/horses/advanced">{tx('Advanced search','جست‌وجوی پیشرفته')}</a>
         </div>
       )}

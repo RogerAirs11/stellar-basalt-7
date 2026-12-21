@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AlertTriangle, ArrowLeft, ArrowRight, Check, CircleCheck, CircleX, ClipboardPlus, Dna, FileText, History, Info, Loader2, MapPin, Save, Search, ShieldCheck, Trash2, Upload, UserRound, X,
 } from 'lucide-react';
-import { BREEDS, COLOUR_L, GENDER_L, HORSES, hash, horseById, px, type Colour, type Gender, type Horse } from '../data';
+import { BREEDS, COLOUR_L, GENDER_L, HORSES, hash, horseById, horsePhotoSrc, type Colour, type Gender, type Horse } from '../data';
 import { norm, TODAY } from '../records';
 import { runChecks, useRules, type Draft } from '../qc';
 import { asciiDigits } from '../platform-data';
@@ -86,7 +86,7 @@ function ParentLookup({ label, sex, id, mode, no, nm, onId, onMode, onNo, onNm, 
       {mode === 'registry' ? (
         sel ? (
           <div className="flex items-center gap-2.5 rounded-lg bg-surface p-2 ring-1 ring-line">
-            <Img src={px(sel.photo, 80, 80)} alt="" pos={sel.pos} className="h-10 w-10 shrink-0 rounded-lg" />
+            <Img src={horsePhotoSrc(sel, 80, 80)} placeholder={sel.photo <= 0} alt="" pos={sel.pos} className="h-10 w-10 shrink-0 rounded-lg" />
             <div className="min-w-0 flex-1 leading-tight"><b className="block text-[13px]">{tr(sel.name)}</b><span className="font-mono text-[11px] text-fg-navy-500" dir="ltr">{sel.regId} · {sel.birth.slice(0, 4)}</span></div>
             <TrustBadge level="reviewed" compact />
             <a href={`#/horses/${sel.id}`} className="rounded-lg px-2 py-1 text-xs font-semibold text-fg-sky-700 hover:bg-surface-2" title={tx('Your form is kept while you look', 'فرم شما هنگام مشاهده حفظ می‌شود')}>{tx('Open', 'باز کردن')}</a>
@@ -103,7 +103,7 @@ function ParentLookup({ label, sex, id, mode, no, nm, onId, onMode, onNo, onNm, 
               <ul className="mt-1.5 max-h-52 space-y-0.5 overflow-y-auto rounded-lg border border-line bg-surface p-1" data-results={res.length}>
                 {res.map((h) => (
                   <li key={h.id}><button type="button" onClick={() => { onId(h.id); setRes(null); setQ(''); }} className="flex w-full items-center gap-2.5 rounded-md p-1.5 text-start transition hover:bg-surface-2">
-                    <Img src={px(h.photo, 60, 60)} alt="" pos={h.pos} className="h-8 w-8 shrink-0 rounded-md" /><span className="min-w-0 flex-1 leading-tight"><b className="block text-[13px]">{tr(h.name)}</b><span className="text-[11px] text-fg-navy-500">{tr(h.breed)}</span></span><span className="font-mono text-[11px] text-fg-navy-400" dir="ltr">{h.regId}</span>
+                    <Img src={horsePhotoSrc(h, 60, 60)} placeholder={h.photo <= 0} alt="" pos={h.pos} className="h-8 w-8 shrink-0 rounded-md" /><span className="min-w-0 flex-1 leading-tight"><b className="block text-[13px]">{tr(h.name)}</b><span className="text-[11px] text-fg-navy-500">{tr(h.breed)}</span></span><span className="font-mono text-[11px] text-fg-navy-400" dir="ltr">{h.regId}</span>
                   </button></li>
                 ))}
                 {!res.length && <li className="px-2 py-2.5 text-xs text-fg-navy-500">{tx('No matching horse. You can enter a number instead.', 'اسبی یافت نشد. می‌توانید شماره وارد کنید.')}</li>}

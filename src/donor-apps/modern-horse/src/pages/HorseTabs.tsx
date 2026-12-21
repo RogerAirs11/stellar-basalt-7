@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import {
   AlertTriangle, Baby, Check, CircleCheck, Download, Dna, Eye, FileText, FlaskConical, HeartPulse, Info, Lock, Medal, Pencil, Plus, ShieldCheck, Stethoscope, Syringe, Trophy, Upload, UsersRound,
 } from 'lucide-react';
-import { COLOUR_HEX, COLOUR_L, DISCIPLINE_L, RIDERS, perfFor, px, type Horse } from '../data';
+import { COLOUR_HEX, COLOUR_L, DISCIPLINE_L, RIDERS, horsePhotoSrc, perfFor, px, type Horse } from '../data';
 import { AUTH, addDays, documentsOf, historyOf, idsOf, offspringOf, parentsOf, primaryTrust, provenanceOf, reproductionOf, resultsOf, statusOf, strProfile, testsOf, type TrustLevel } from '../records';
 import { DISEASES, diseaseStatus, genotypeOf } from '../genetics';
 import { useI18n } from '../i18n';
@@ -93,7 +93,7 @@ export function OffspringTab({ horse }: { horse: Horse }) {
               {kids.map((k, i) => (
                 <li key={k.id} style={{ animation: `enter .35s ${i * 40}ms both` }}>
                   <a href={`#/horses/${k.id}`} className="flex items-center gap-2.5 rounded-xl border border-line bg-surface-2/50 p-1.5 transition hover:border-sky-300 hover:bg-sky-50">
-                    <Img src={px(k.photo, 80, 80)} alt="" pos={k.pos} className="h-10 w-10 shrink-0 rounded-lg" />
+                    <Img src={horsePhotoSrc(k, 80, 80)} placeholder={k.photo <= 0} alt="" pos={k.pos} className="h-10 w-10 shrink-0 rounded-lg" />
                     <span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[13px] font-bold">{tr(k.name)}</span><span className="block truncate text-[11px] text-fg-navy-500">{n(k.birth.slice(0, 4))} · {tr(COLOUR_L[k.colour])}</span></span>
                     <SexDot sex={k.gender} />
                   </a>
@@ -352,7 +352,7 @@ export function DocumentsTab({ horse }: { horse: Horse }) {
             <PanelHeader phase="registry" icon={<Eye />} title={tx('Standard photo set', 'مجموعه عکس استاندارد')} action={<TrustBadge level={horse.verified.passport ? 'reviewed' : 'uploaded'} />} />
             <div className="grid grid-cols-2 gap-1.5">
               {slots.map((s, i) => (
-                <div key={s} className="relative aspect-[4/3] overflow-hidden rounded-lg border border-line"><img src={px(horse.photo, 360, 270)} alt={s} loading="lazy" className="h-full w-full object-cover" style={{ objectPosition: crops[i], transform: i === 1 ? 'scaleX(-1)' : undefined }} /><span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-950/80 to-transparent px-2 py-1 text-[11px] font-bold text-white">{s}</span></div>
+                <div key={s} className="relative aspect-[4/3] overflow-hidden rounded-lg border border-line"><img src={horsePhotoSrc(horse, 360, 270)} alt={s} loading="lazy" className="h-full w-full object-cover" style={{ objectPosition: crops[i], transform: i === 1 ? 'scaleX(-1)' : undefined }} /><span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-950/80 to-transparent px-2 py-1 text-[11px] font-bold text-white">{s}</span></div>
               ))}
             </div>
           </Card>

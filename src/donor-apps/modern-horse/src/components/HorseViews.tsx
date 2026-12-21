@@ -1,7 +1,7 @@
 import { formatRegistryDate } from '../../../../registry/dates';
 import { ArrowDown, ArrowUp, ArrowUpRight, GitBranch, HeartHandshake, AlertTriangle, Link2, Tag, Workflow } from 'lucide-react';
 import { useState } from 'react';
-import { shownSex, px, type Horse, ageText, coatLabel, coatSwatch, sexDisplay } from '../data';
+import { shownSex, horsePhotoSrc, type Horse, ageText, coatLabel, coatSwatch, sexDisplay } from '../data';
 import { breedToneColor } from '../registryOptions';
 import { idsOf, primaryTrust } from '../records';
 import { useI18n } from '../i18n';
@@ -58,7 +58,7 @@ export function HorseTable({ rows, sort, dir, onSort, via, selId, onPick }: Tabl
                 className={cn('group cursor-pointer border-b border-line/70 transition-colors last:border-0', on ? 'bg-sky-100/70' : 'hover:bg-sky-50/70')} style={{ animation: `enter .35s ${Math.min(i, 14) * 18}ms both` }}>
                 <td className={cn('relative py-1.5 ps-3', on && 'before:absolute before:inset-y-1 before:start-0 before:w-[3px] before:rounded-full before:bg-sky-500')}>
                   <a href={`#/horses/${h.id}`} className="flex items-center gap-2.5" onClick={(e) => { if (onPick) e.preventDefault(); else e.stopPropagation(); }}>
-                    <Img src={px(h.photo, 80, 80)} alt="" pos={h.pos} className="h-8 w-8 shrink-0 rounded-lg" />
+                    <Img src={horsePhotoSrc(h, 80, 80)} placeholder={h.photo <= 0} alt="" pos={h.pos} className="h-8 w-8 shrink-0 rounded-lg" />
                     <span className="flex min-w-0 items-center gap-1.5 leading-tight">
                       <span className="truncate font-bold text-fg-navy-900 group-hover:text-fg-sky-800">{tr(h.name)}</span>
                       {h.sale && <Tag className="h-3 w-3 shrink-0 text-fg-gold-600" />}
@@ -91,7 +91,7 @@ export function HorseGallery({ rows, selId, onPick }: { rows: Horse[]; selId?: s
       {rows.map((h, i) => (
         <a key={h.id} href={`#/horses/${h.id}`} onClick={(e) => { if (onPick) { e.preventDefault(); onPick(h.id); } }} aria-current={selId === h.id}
           className={cn('group relative aspect-square overflow-hidden rounded-xl border shadow-sm', selId === h.id ? 'border-sky-500 ring-2 ring-sky-500/60' : 'border-line')} style={{ animation: `enter .4s ${Math.min(i, 20) * 20}ms both` }}>
-          <Img src={px(h.photo, 400, 400)} alt={tr(h.name)} pos={h.pos} className="absolute inset-0 h-full w-full transition-transform duration-700 group-hover:scale-110" />
+          <Img src={horsePhotoSrc(h, 400, 400)} placeholder={h.photo <= 0} alt={tr(h.name)} pos={h.pos} className="absolute inset-0 h-full w-full transition-transform duration-700 group-hover:scale-110" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/5 to-transparent" />
           <span className={cn('absolute start-2 top-2 h-2.5 w-2.5 rounded-full ring-2 ring-white/70', statusDot(h))} />
           <SexDot sex={shownSex(h)} className="absolute end-2 top-2 !h-5 !w-5 shadow" />
@@ -111,7 +111,7 @@ export function HorseList({ rows, selId, onPick, via }: { rows: Horse[]; selId?:
       {rows.map((h, i) => (
         <li key={h.id}>
           <button onClick={() => onPick(h.id)} aria-current={selId === h.id} className={cn('flex h-full w-full items-center gap-2.5 rounded-xl border p-2 text-start transition-all duration-200 max-sm:gap-2 max-sm:p-1.5', selId === h.id ? 'border-sky-400 bg-sky-100/70 shadow-sm' : 'border-line bg-surface hover:border-sky-300 hover:bg-sky-50/60')} style={{ animation: `enter .3s ${Math.min(i, 12) * 14}ms both` }}>
-            <Img src={px(h.photo, 80, 80)} alt="" pos={h.pos} className="h-10 w-10 shrink-0 rounded-lg max-sm:h-9 max-sm:w-9" />
+            <Img src={horsePhotoSrc(h, 80, 80)} placeholder={h.photo <= 0} alt="" pos={h.pos} className="h-10 w-10 shrink-0 rounded-lg max-sm:h-9 max-sm:w-9" />
             <span className="min-w-0 flex-1 leading-tight">
               <span className="flex items-center gap-1.5"><span className="text-[13px] font-bold text-fg-navy-900">{tr(h.name)}</span>{h.sale && <Tag className="h-3 w-3 shrink-0 text-fg-gold-600" />}</span>
               <span className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-fg-navy-500"><span className="inline-flex items-center gap-1 font-semibold text-fg-navy-700"><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: breedToneColor(h.breed.en) }} />{tr(h.breed)}</span>{h.regId && <><span>·</span><span className="font-mono tabular-nums" dir="ltr">{h.regId}</span></>}<span>·</span><span className="tabular-nums">{n(ageText(h))}</span>{via?.(h.id) && <i className="font-semibold not-italic text-fg-gold-700">· {via(h.id)}</i>}</span>
@@ -147,7 +147,7 @@ export function HorsePreviewPane({ horse }: { horse: Horse }) {
       <div className="panel relative shrink-0 overflow-hidden p-2.5" data-tint="registry">
         <span className={cn('absolute inset-y-0 start-0 w-[3px]', (shownSex(horse)?SEXBAR[horse.gender]:'bg-slate-300'))} />
         <div className="flex items-start gap-2.5 ps-1">
-          <Img src={px(horse.photo, 120, 120)} alt={tr(horse.name)} pos={horse.pos} className="h-12 w-12 shrink-0 rounded-lg" />
+          <Img src={horsePhotoSrc(horse, 120, 120)} placeholder={horse.photo <= 0} alt={tr(horse.name)} pos={horse.pos} className="h-12 w-12 shrink-0 rounded-lg" />
           <div className="min-w-0 flex-1">
             <h3 className="font-display text-[15px] font-semibold leading-tight text-fg-navy-900">{tr(horse.name)}</h3>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-fg-navy-500"><span className="font-mono" dir="ltr">{horse.regId}</span><span>{tr(horse.breed)}</span></div>

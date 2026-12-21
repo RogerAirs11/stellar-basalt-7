@@ -331,7 +331,11 @@ main .truncate { overflow: visible; text-overflow: clip; white-space: normal; ov
 main [class*="line-clamp-"] { display: block; overflow: visible; -webkit-line-clamp: unset; }
 
 /* Symmetric responsive grid: as many equal columns as fit */
-.auto-grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--min, 220px)), 1fr)); }
+@utility auto-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--min, 220px)), 1fr));
+}
 
 /* ---- dark mode refinements (colour variables themselves are remapped in appearance.tsx / tokens.generated.css) ---- */
 html { transition: background-color .3s ease; }
@@ -702,7 +706,12 @@ html.dark .mh-tab-chip[aria-selected="true"] .mh-tab-icon { color: #0b1b3d; }
 
 .mh-page-shell .panel:not([data-tint]) { border-color: color-mix(in oklab, var(--mh-accent) 18%, var(--color-line)); }
 .mh-page-shell fieldset > legend { color: var(--mh-accent); }
-.mh-horse-grid-mobile { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+@media (max-width: 639px) {
+  .mh-horse-grid-mobile { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
+}
+@media (min-width: 640px) {
+  .mh-horse-grid-mobile { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--min, 212px)), 1fr)); gap: 0.85rem; }
+}
 @media (max-width: 639px) {
   .mh-tabs .mh-tab-chip { min-height: 36px; padding-inline: 0.6rem; font-size: 12px; }
   .bn { padding-inline: 0.25rem; }
