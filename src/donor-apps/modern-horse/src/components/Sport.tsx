@@ -32,7 +32,7 @@ export function ResultRow({ r, index = 0, compact = false, meta = false }: { r: 
           {tr(DISCIPLINE_L[r.discipline])}{!compact && <> · {tr(r.venue)}</>}
           {rider && !compact && <span className="hidden sm:inline"> · {tx('Rider', 'سوارکار')}: {tr(rider.name)}</span>}
         </div>
-        {m && <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-bold"><ResStatusPill status={m.status} source={m.source} /><span className="font-medium text-navy-400">{tx('matched by', 'تطبیق با')} {m.matchedBy === 'microchip' ? tx('microchip', 'میکروچیپ') : m.matchedBy === 'passport' ? tx('passport', 'پاسپورت') : tx('name only', 'فقط نام')}</span></div>}
+        {m && <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] font-bold"><ResStatusPill status={m.status} source={m.source} /><span className="font-medium text-navy-400">{tx('matched by', 'تطبیق با')} {m.matchedBy === 'microchip' ? tx('microchip', 'میکروچیپ') : m.matchedBy === 'passport' ? tx('passport', 'پاسپورت') : tx('name only', 'فقط نام')}</span></div>}
       </div>
       <span className={cn('grid h-7 min-w-[2.6rem] place-items-center rounded-full px-2.5 text-[11px] font-bold', placeStyle(r.place))}>{place(r.place)}</span>
     </div>
@@ -91,5 +91,5 @@ export function ResStatusPill({ status, source }: { status: 'verified' | 'import
     imported: ['bg-sky-100 text-fg-sky-800 ring-sky-200', `${tx('Imported from', 'دریافت‌شده از')} ${source ?? ''}`],
     pending: ['bg-amber-100 text-fg-amber-800 ring-amber-200', tx('Pending verification', 'در انتظار تأیید')],
   }[status];
-  return <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ring-inset', m[0])}>{m[1]}</span>;
+  return <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ring-inset', m[0])}>{m[1]}</span>;
 }

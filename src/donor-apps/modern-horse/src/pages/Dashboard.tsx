@@ -130,7 +130,7 @@ export function Dashboard() {
                   <a href={`#/horses/${h.id}`} className="flex items-center gap-2.5 rounded-lg p-1 transition hover:bg-sky-50">
                     <Img src={px(h.photo, 80, 80)} alt="" pos={h.pos} className="h-8 w-8 shrink-0 rounded-lg" />
                     <span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[13px] font-bold">{tr(h.name)}</span><span className="block truncate text-[11px] text-fg-navy-500">{tr(h.breed)} · {tr(h.location)}</span></span>
-                    {tab === 'sale' ? <span className="text-[13px] font-bold text-fg-gold-700">{n(h.sale!.priceM)}<span className="ms-0.5 text-[10px] font-normal text-fg-navy-500">{tx('M', 'م')}</span></span>
+                    {tab === 'sale' ? <span className="text-[13px] font-bold text-fg-gold-700">{n(h.sale!.priceM)}<span className="ms-0.5 text-[11px] font-normal text-fg-navy-500">{tx('M', 'م')}</span></span>
                       : tab === 'top' ? <Pill tone="gold" icon={<Medal className="h-3 w-3" />}>{n(podiums(h))}</Pill>
                         : <TrustBadge level={primaryTrust(h)} compact />}
                   </a>
@@ -145,7 +145,7 @@ export function Dashboard() {
               {riders.map((r, i) => (
                 <li key={r.id}>
                   <a href={`#/people?r=${r.id}`} className="flex items-center gap-2.5 rounded-lg p-1 transition hover:bg-indigo-50">
-                    <span className={cn('grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] font-bold', i === 0 ? 'bg-gold-500 text-white' : i === 1 ? 'bg-slate-400 text-white' : i === 2 ? 'bg-amber-700 text-white' : 'bg-surface-2 text-fg-navy-600 ring-1 ring-line')}>{n(i + 1)}</span>
+                    <span className={cn('grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-bold', i === 0 ? 'bg-gold-500 text-white' : i === 1 ? 'bg-slate-400 text-white' : i === 2 ? 'bg-amber-700 text-white' : 'bg-surface-2 text-fg-navy-600 ring-1 ring-line')}>{n(i + 1)}</span>
                     <Avatar src={r.photo ? px(r.photo, 60, 60) : undefined} name={r.name.en} size={28} />
                     <span className="min-w-0 flex-1 leading-tight"><span className="flex justify-between gap-2 text-[13px]"><span className="truncate font-bold">{tr(r.name)}</span><span className="font-bold tabular-nums text-fg-gold-700">{n(r.pts)}</span></span><span className="mt-1 block h-1 overflow-hidden rounded-full bg-surface-2"><span className="block h-full rounded-full bg-gold-500" style={{ width: `${(r.pts / riders[0].pts) * 100}%` }} /></span></span>
                   </a>
@@ -167,7 +167,7 @@ export function Dashboard() {
               {EVENTS.map((e, i) => (
                 <li key={e.id} style={{ animation: `enter .4s ${i * 70}ms both` }}>
                   <a href="#/sport/events" className="flex items-center gap-3 rounded-lg p-1 transition hover:bg-gold-50">
-                    <span className="stat-tile grid h-10 w-10 shrink-0 place-items-center rounded-md bg-gold-100/80 text-center tabular-nums leading-none text-fg-gold-800"><span><span className="block text-base font-bold">{date(e.date).split(' ')[0]}</span><span className="block text-[10px] font-bold uppercase">{date(e.date, 'month')}</span></span></span>
+                    <span className="stat-tile grid h-10 w-10 shrink-0 place-items-center rounded-md bg-gold-100/80 text-center tabular-nums leading-none text-fg-gold-800"><span><span className="block text-base font-bold">{date(e.date).split(' ')[0]}</span><span className="block text-[11px] font-bold uppercase">{date(e.date, 'month')}</span></span></span>
                     <span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[13px] font-bold">{tr(e.name)}</span><span className="flex items-center gap-1 truncate text-[11px] text-fg-navy-500"><MapPin className="h-3 w-3" />{tr(e.venue)}</span></span>
                     <span className="hidden flex-col items-end gap-0.5 text-[11px] sm:flex"><Pill tone="gold">{tr(DISCIPLINE_L[e.discipline])}</Pill><span className="flex items-center gap-1 text-fg-navy-500"><Users className="h-3 w-3" />{n(e.entries)}</span></span>
                   </a>
@@ -184,7 +184,7 @@ export function Dashboard() {
                   <li key={x.id} style={{ animation: `enter .4s ${i * 70}ms both` }}>
                     <a href={`#/news?n=${x.id}`} className="flex gap-3 rounded-lg p-1 transition hover:bg-slate-100">
                       <img src={px(x.photo, 160, 120)} alt="" loading="lazy" className="h-11 w-16 shrink-0 rounded-lg object-cover" />
-                      <span className="min-w-0 flex-1 leading-tight"><span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider"><span className={cn('h-1.5 w-1.5 rounded-full', ph.dot)} /><span className={ph.text}>{tr(NEWS_CAT[x.cat].l)}</span><span className="font-medium normal-case tracking-normal text-navy-400">· {date(x.date)}</span></span><span className="line-clamp-1 text-[13px] font-bold">{tr(x.title)}</span></span>
+                      <span className="min-w-0 flex-1 leading-tight"><span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider"><span className={cn('h-1.5 w-1.5 rounded-full', ph.dot)} /><span className={ph.text}>{tr(NEWS_CAT[x.cat].l)}</span><span className="font-medium normal-case tracking-normal text-navy-400">· {date(x.date)}</span></span><span className="line-clamp-1 text-[13px] font-bold">{tr(x.title)}</span></span>
                     </a>
                   </li>
                 );
@@ -229,7 +229,7 @@ function RegistryAnalyticsBlock() {
         sub={tx(`Live analysis of ${n(a.horseCount)} records`, `تحلیل زنده ${n(a.horseCount)} رکورد`)} />
       <div className="grid gap-4 md:grid-cols-3">
         <div>
-          <h4 className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Birth decades', 'دهه‌های تولد')}</h4>
+          <h4 className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Birth decades', 'دهه‌های تولد')}</h4>
           <div className="space-y-1">
             {a.birthDecades.slice(-8).map((d) => (
               <div key={d.decade} className="flex items-center gap-2 text-[11px]">
@@ -241,7 +241,7 @@ function RegistryAnalyticsBlock() {
           </div>
         </div>
         <div>
-          <h4 className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Top breeds', 'نژادهای برتر')}</h4>
+          <h4 className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Top breeds', 'نژادهای برتر')}</h4>
           <div className="space-y-1">
             {a.topBreeds.slice(0, 8).map((d) => (
               <div key={d.label} className="flex items-center gap-2 text-[11px]">
@@ -254,7 +254,7 @@ function RegistryAnalyticsBlock() {
         </div>
         <div className="space-y-3">
           <div>
-            <h4 className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Sex distribution', 'توزیع جنس')}</h4>
+            <h4 className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Sex distribution', 'توزیع جنس')}</h4>
             <div className="space-y-1">
               {a.sexDistribution.map((d) => (
                 <div key={d.label} className="flex items-center gap-2 text-[11px]">
@@ -267,7 +267,7 @@ function RegistryAnalyticsBlock() {
           </div>
           {a.parentage && (
             <div>
-              <h4 className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Parentage on record', 'والدین در پرونده')}</h4>
+              <h4 className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Parentage on record', 'والدین در پرونده')}</h4>
               <div className="flex h-2.5 overflow-hidden rounded-full bg-surface-2">
                 <span className="h-full bg-emerald-500" style={{ width: pct(a.parentage.bothParentsPercent) }} />
                 <span className="h-full bg-amber-400" style={{ width: pct(a.parentage.oneParentPercent) }} />

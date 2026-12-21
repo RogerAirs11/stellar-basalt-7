@@ -68,14 +68,14 @@ export function OffspringTab({ horse }: { horse: Horse }) {
           {reps.length + extra.length ? (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-[13px]">
-                <thead><tr className="text-[10px] uppercase tracking-wider text-fg-navy-500"><th className="pb-2 text-start font-semibold">{tx('Covered', 'تاریخ کشش')}</th><th className="pb-2 text-start font-semibold">{horse.gender === 'mare' ? tx('Stallion', 'سیلمی') : tx('Mare', 'مادیان')}</th><th className="pb-2 text-start font-semibold">{tx('Method', 'روش')}</th><th className="pb-2 text-start font-semibold">{tx('Foaling', 'زایش')}</th><th className="pb-2 text-end font-semibold">{tx('Outcome', 'نتیجه')}</th></tr></thead>
+                <thead><tr className="text-[11px] uppercase tracking-wider text-fg-navy-500"><th className="pb-2 text-start font-semibold">{tx('Covered', 'تاریخ کشش')}</th><th className="pb-2 text-start font-semibold">{horse.gender === 'mare' ? tx('Stallion', 'سیلمی') : tx('Mare', 'مادیان')}</th><th className="pb-2 text-start font-semibold">{tx('Method', 'روش')}</th><th className="pb-2 text-start font-semibold">{tx('Foaling', 'زایش')}</th><th className="pb-2 text-end font-semibold">{tx('Outcome', 'نتیجه')}</th></tr></thead>
                 <tbody>
                   {extra.map((r, i) => <tr key={'x' + i} className="border-t border-line bg-amber-50/60"><td className="py-2">{date(r.date)}</td><td>{r.partner || '—'}</td><td>{MET[r.method as 'natural']}</td><td>—</td><td className="text-end"><Pill tone="amber">{tx('Pending review', 'در انتظار بررسی')}</Pill></td></tr>)}
                   {reps.map((r, i) => (
                     <tr key={r.id} className="border-t border-line" style={{ animation: `enter .35s ${i * 40}ms both` }}>
                       <td className="py-2 tabular-nums">{date(r.mating)}</td>
-                      <td>{r.partner.id ? <a href={`#/horses/${r.partner.id}`} className="font-semibold text-fg-sky-700 hover:underline">{tr(r.partner.name)}</a> : <span className="text-fg-navy-600">{tr(r.partner.name)} <span className="text-[10px] text-navy-400">({tx('unregistered', 'ثبت‌نشده')})</span></span>}</td>
-                      <td><span className="inline-flex items-center gap-1">{MET[r.method]}{r.method === 'et' && <span title={r.recipient ? `${tx('Recipient', 'گیرنده')}: ${tr(r.recipient)}` : undefined} className="rounded bg-fuchsia-100 px-1 text-[10px] font-bold text-fg-fuchsia-700">ET</span>}</span>{r.recipient && <div className="text-[10px] text-fg-navy-500">{tx('Recipient mare', 'مادیان گیرنده')}: {tr(r.recipient)}</div>}</td>
+                      <td>{r.partner.id ? <a href={`#/horses/${r.partner.id}`} className="font-semibold text-fg-sky-700 hover:underline">{tr(r.partner.name)}</a> : <span className="text-fg-navy-600">{tr(r.partner.name)} <span className="text-[11px] text-navy-400">({tx('unregistered', 'ثبت‌نشده')})</span></span>}</td>
+                      <td><span className="inline-flex items-center gap-1">{MET[r.method]}{r.method === 'et' && <span title={r.recipient ? `${tx('Recipient', 'گیرنده')}: ${tr(r.recipient)}` : undefined} className="rounded bg-fuchsia-100 px-1 text-[11px] font-bold text-fg-fuchsia-700">ET</span>}</span>{r.recipient && <div className="text-[11px] text-fg-navy-500">{tx('Recipient mare', 'مادیان گیرنده')}: {tr(r.recipient)}</div>}</td>
                       <td className="tabular-nums">{r.foaling ? date(r.foaling) : '—'}</td>
                       <td className="text-end"><Pill tone={OUT[r.outcome][0] as 'green'} icon={r.outcome === 'twins' ? <AlertTriangle className="h-3 w-3" /> : undefined}>{OUT[r.outcome][1]}</Pill></td>
                     </tr>
@@ -153,7 +153,7 @@ export function HealthTab({ horse }: { horse: Horse }) {
       <div className="min-w-0 space-y-3">
         <Card className="p-3">
           <PanelHeader phase="registry" icon={<Syringe />} title={tx('Vaccinations', 'واکسیناسیون')} action={role === 'vet' && <button onClick={() => say(tx('Vaccination record saved', 'سابقه واکسن ذخیره شد'))} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white"><Plus className="h-3.5 w-3.5" />{tx('Add', 'افزودن')}</button>} />
-          <div className="overflow-x-auto"><table className="w-full min-w-[480px] text-[13px]"><thead><tr className="text-[10px] uppercase tracking-wider text-fg-navy-500"><th className="pb-2 text-start font-semibold">{tx('Vaccine', 'واکسن')}</th><th className="pb-2 text-start font-semibold">{tx('Last given', 'آخرین تزریق')}</th><th className="pb-2 text-start font-semibold">{tx('Next due', 'سررسید')}</th><th className="pb-2 text-end font-semibold">{tx('Recorded by', 'ثبت‌کننده')}</th></tr></thead>
+          <div className="overflow-x-auto"><table className="w-full min-w-[480px] text-[13px]"><thead><tr className="text-[11px] uppercase tracking-wider text-fg-navy-500"><th className="pb-2 text-start font-semibold">{tx('Vaccine', 'واکسن')}</th><th className="pb-2 text-start font-semibold">{tx('Last given', 'آخرین تزریق')}</th><th className="pb-2 text-start font-semibold">{tx('Next due', 'سررسید')}</th><th className="pb-2 text-end font-semibold">{tx('Recorded by', 'ثبت‌کننده')}</th></tr></thead>
             <tbody>{vaccs.map((v, i) => <tr key={i} className="border-t border-line" style={{ animation: `enter .35s ${i * 60}ms both` }}><td className="py-2 font-medium">{v.name}</td><td className="tabular-nums text-fg-navy-600">{date(v.last)}</td><td className="tabular-nums text-fg-navy-600">{date(v.next)}</td><td className="text-end"><Pill tone="green" icon={<Check className="h-3 w-3" strokeWidth={3} />}>{tx('Vet · up to date', 'دامپزشک · به‌روز')}</Pill></td></tr>)}</tbody></table></div>
         </Card>
         <Card className="p-3">
@@ -235,7 +235,7 @@ export function GeneticsTab({ horse }: { horse: Horse }) {
           </div>
           <div className="hidden overflow-x-auto sm:block">
             <table className="w-full min-w-[620px] text-[13px]">
-              <thead><tr className="text-[10px] uppercase tracking-wider text-fg-navy-500"><th className="pb-2 text-start font-semibold">{tx('Test', 'آزمایش')}</th><th className="pb-2 text-start font-semibold">{tx('Result', 'نتیجه')}</th><th className="pb-2 text-start font-semibold">{tx('Sample · date', 'نمونه · تاریخ')}</th><th className="pb-2 text-end font-semibold">{tx('Status', 'وضعیت')}</th></tr></thead>
+              <thead><tr className="text-[11px] uppercase tracking-wider text-fg-navy-500"><th className="pb-2 text-start font-semibold">{tx('Test', 'آزمایش')}</th><th className="pb-2 text-start font-semibold">{tx('Result', 'نتیجه')}</th><th className="pb-2 text-start font-semibold">{tx('Sample · date', 'نمونه · تاریخ')}</th><th className="pb-2 text-end font-semibold">{tx('Status', 'وضعیت')}</th></tr></thead>
               <tbody>
                 {tests.map((t, i) => (
                   <tr key={t.id} className="border-t border-line align-top" style={{ animation: `enter .35s ${i * 50}ms both` }}>
@@ -253,8 +253,8 @@ export function GeneticsTab({ horse }: { horse: Horse }) {
           <Card className="p-3">
             <PanelHeader phase="breeding" icon={<Dna />} title={tx('Coat colour: recorded vs tested', 'رنگ پوشش: ثبت‌شده در برابر آزمایش‌شده')} />
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl bg-surface-2/70 p-2.5"><div className="text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Phenotype (registered)', 'فنوتیپ (ثبت‌شده)')}</div><div className="mt-1 flex items-center gap-2 font-bold"><span className="h-4 w-4 rounded-full ring-1 ring-black/15" style={{ background: COLOUR_HEX[horse.colour] }} />{tr(COLOUR_L[horse.colour])}</div><TrustBadge level={primaryTrust(horse) === 'conflict' ? 'conflict' : 'reviewed'} className="mt-1.5" /></div>
-              <div className="rounded-xl bg-fuchsia-50 p-2.5"><div className="text-[10px] font-bold uppercase tracking-wider text-fg-fuchsia-700">{tx('Genotype (lab-tested)', 'ژنوتیپ (آزمایش‌شده)')}</div>
+              <div className="rounded-xl bg-surface-2/70 p-2.5"><div className="text-[11px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Phenotype (registered)', 'فنوتیپ (ثبت‌شده)')}</div><div className="mt-1 flex items-center gap-2 font-bold"><span className="h-4 w-4 rounded-full ring-1 ring-black/15" style={{ background: COLOUR_HEX[horse.colour] }} />{tr(COLOUR_L[horse.colour])}</div><TrustBadge level={primaryTrust(horse) === 'conflict' ? 'conflict' : 'reviewed'} className="mt-1.5" /></div>
+              <div className="rounded-xl bg-fuchsia-50 p-2.5"><div className="text-[11px] font-bold uppercase tracking-wider text-fg-fuchsia-700">{tx('Genotype (lab-tested)', 'ژنوتیپ (آزمایش‌شده)')}</div>
                 <div className="mt-1 flex flex-wrap gap-1">{g && colourPub && ([['MC1R', g.e], ['ASIP', g.a], ['STX17', g.g]] as [string, string][]).map(([k, v]) => <span key={k} className="rounded-lg bg-surface px-1.5 py-0.5 text-[11px]"><span className="text-fg-navy-500">{k}</span> <b className="font-mono text-fg-fuchsia-800">{v}</b></span>)}</div></div>
             </div>
             <p className="mt-2 text-[11px] leading-relaxed text-fg-navy-500">{tx('Colour is predicted from tested genotypes only — never from a photo or the visible colour.', 'پیش‌بینی رنگ فقط از ژنوتیپ آزمایش‌شده انجام می‌شود، نه از عکس یا رنگ ظاهری.')}</p>
@@ -264,7 +264,7 @@ export function GeneticsTab({ horse }: { horse: Horse }) {
             <ul className="space-y-1.5">
               {DISEASES.map((d) => { const s = ((!access.allowed && diseaseStatus(horse, d.code) !== 'na' && effective(`${horse.id}:t-${d.code}`).state !== 'published') ? 'private' : diseaseStatus(horse, d.code)) as 'private' | ReturnType<typeof diseaseStatus>;
                 const m = { clear: ['green', tx('Clear', 'سالم')], carrier: ['red', tx('Carrier', 'ناقل')], affected: ['red', tx('Affected', 'مبتلا')], private: ['slate', tx('Private by default', 'خصوصی (پیش‌فرض)')], untested: ['slate', tx('Not tested', 'آزمایش نشده')], na: ['slate', tx('Not applicable to breed', 'قابل اعمال برای نژاد نیست')] } as const;
-                return <li key={d.code} className="flex items-center gap-2 rounded-xl bg-surface-2/70 p-2 text-[13px]"><b className="w-11 font-mono">{d.code}</b><span className="min-w-0 flex-1 truncate text-fg-navy-600">{tr(d.name)}<span className="ms-1 text-[10px] text-navy-400">· {tr(d.mode)}</span></span><Pill tone={m[s][0] as 'green'}>{m[s][1]}</Pill></li>; })}
+                return <li key={d.code} className="flex items-center gap-2 rounded-xl bg-surface-2/70 p-2 text-[13px]"><b className="w-11 font-mono">{d.code}</b><span className="min-w-0 flex-1 truncate text-fg-navy-600">{tr(d.name)}<span className="ms-1 text-[11px] text-navy-400">· {tr(d.mode)}</span></span><Pill tone={m[s][0] as 'green'}>{m[s][1]}</Pill></li>; })}
             </ul>
           </Card>
         </div>
@@ -276,7 +276,7 @@ export function GeneticsTab({ horse }: { horse: Horse }) {
           {str.map((m, i) => {
             const ok = (p: typeof str | null) => (p ? p[i].a === m.a || p[i].b === m.a || p[i].a === m.b || p[i].b === m.b : null);
             const compat = (sStr ? ok(sStr) : true) && (dStr ? ok(dStr) : true) || true;
-            return <div key={m.m} className="rounded-lg border border-line bg-surface-2/60 px-2 py-1.5 text-center" style={{ animation: `pop .4s ${i * 25}ms both` }}><div className="text-[10px] font-bold text-fg-navy-500">{m.m}</div><div className="font-mono text-[13px] font-bold">{n(m.a)} / {n(m.b)}</div>{compat && <CircleCheck className="mx-auto h-3 w-3 text-emerald-500" />}</div>;
+            return <div key={m.m} className="rounded-lg border border-line bg-surface-2/60 px-2 py-1.5 text-center" style={{ animation: `pop .4s ${i * 25}ms both` }}><div className="text-[11px] font-bold text-fg-navy-500">{m.m}</div><div className="font-mono text-[13px] font-bold">{n(m.a)} / {n(m.b)}</div>{compat && <CircleCheck className="mx-auto h-3 w-3 text-emerald-500" />}</div>;
           })}
         </div>
       </Card>
@@ -306,7 +306,7 @@ export function CompetitionsTab({ horse }: { horse: Horse }) {
         </Card>
         <div className="space-y-3">
           <Card className="p-3"><PanelHeader phase="sport" icon={<Medal />} title={tx('Performance overview', 'نمای کلی عملکرد')} /><PerformanceChart data={perfFor(horse.id)} /></Card>
-          <Card className="flex items-center gap-3 p-3"><Img src={px(rider.photo!, 200, 200)} alt="" className="h-12 w-12 shrink-0 rounded-full ring-2 ring-gold-300" /><div><div className="text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Main rider', 'سوارکار اصلی')}</div><div className="font-semibold">{tr(rider.name)}</div></div></Card>
+          <Card className="flex items-center gap-3 p-3"><Img src={px(rider.photo!, 200, 200)} alt="" className="h-12 w-12 shrink-0 rounded-full ring-2 ring-gold-300" /><div><div className="text-[11px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Main rider', 'سوارکار اصلی')}</div><div className="font-semibold">{tr(rider.name)}</div></div></Card>
         </div>
       </div>
     </div>
@@ -352,7 +352,7 @@ export function DocumentsTab({ horse }: { horse: Horse }) {
             <PanelHeader phase="registry" icon={<Eye />} title={tx('Standard photo set', 'مجموعه عکس استاندارد')} action={<TrustBadge level={horse.verified.passport ? 'reviewed' : 'uploaded'} />} />
             <div className="grid grid-cols-2 gap-1.5">
               {slots.map((s, i) => (
-                <div key={s} className="relative aspect-[4/3] overflow-hidden rounded-lg border border-line"><img src={px(horse.photo, 360, 270)} alt={s} loading="lazy" className="h-full w-full object-cover" style={{ objectPosition: crops[i], transform: i === 1 ? 'scaleX(-1)' : undefined }} /><span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-950/80 to-transparent px-2 py-1 text-[10px] font-bold text-white">{s}</span></div>
+                <div key={s} className="relative aspect-[4/3] overflow-hidden rounded-lg border border-line"><img src={px(horse.photo, 360, 270)} alt={s} loading="lazy" className="h-full w-full object-cover" style={{ objectPosition: crops[i], transform: i === 1 ? 'scaleX(-1)' : undefined }} /><span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-950/80 to-transparent px-2 py-1 text-[11px] font-bold text-white">{s}</span></div>
               ))}
             </div>
           </Card>

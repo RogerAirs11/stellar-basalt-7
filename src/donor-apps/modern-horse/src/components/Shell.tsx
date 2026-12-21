@@ -94,7 +94,7 @@ export function Sidebar({ path, collapsed, onCollapse, open, onClose }: { path: 
               </a>
             );
           })}
-          {rail ? <div className="sb-rule mx-auto my-2 h-px w-8" /> : <div className="mt-2.5 flex items-center gap-2 px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] sb-fg3"><span>{tx('Modules', 'بخش‌ها')}</span><span className="h-px flex-1 bg-white/10" /></div>}
+          {rail ? <div className="sb-rule mx-auto my-2 h-px w-8" /> : <div className="mt-2.5 flex items-center gap-2 px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.12em] sb-fg3"><span>{tx('Modules', 'بخش‌ها')}</span><span className="h-px flex-1 bg-white/10" /></div>}
 
           {groups.map((g) => (
             <Group key={g.key} g={g} rail={rail} isOpen={!!openG[g.key]} isCurrent={active === g.key} toggle={() => setOpenG((o) => ({ ...o, [g.key]: !o[g.key] }))}>
@@ -130,7 +130,7 @@ export function Sidebar({ path, collapsed, onCollapse, open, onClose }: { path: 
           </a>
           <div className={cn('flex items-center gap-2.5 rounded-lg sb-card p-1.5', rail && 'justify-center')}>
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-od-gold-300 to-gold-500 text-[11px] font-bold text-black/80">{tr(def.person).split(' ').map((w) => w[0]).join('').slice(0, 2)}</span>
-            {!rail && <div className="min-w-0 leading-tight"><div className="truncate text-[13px] font-semibold sb-fg">{tx('Preview: ', 'پیش‌نمایش: ')}{tr(def.person)}</div><div className="truncate text-[10px] sb-fg3">{tr(def.title)}</div></div>}
+            {!rail && <div className="min-w-0 leading-tight"><div className="truncate text-[13px] font-semibold sb-fg">{tx('Preview: ', 'پیش‌نمایش: ')}{tr(def.person)}</div><div className="truncate text-[11px] sb-fg3">{tr(def.title)}</div></div>}
           </div>
           <button onClick={onCollapse} className="mt-1 hidden w-full items-center justify-center gap-2 rounded-lg py-1.5 text-[11px] sb-fg3 sb-hv transition lg:flex">
             {rail ? (rtl ? <ChevronsLeft className="h-4 w-4" /> : <ChevronsRight className="h-4 w-4" />) : (rtl ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />)}
@@ -244,7 +244,7 @@ function QuickSearch() {
   const Row = ({ href, icon, title, sub, tint }: { href: string; icon: ReactNode; title: string; sub: string; tint: string }) => (
     <a href={href} className="flex items-center gap-2.5 rounded-lg p-1.5 transition hover:bg-surface-2">{icon}<div className="min-w-0 flex-1"><div className="text-[13px] font-semibold leading-tight">{title}</div><div className="text-[11px] leading-tight text-fg-navy-500">{sub}</div></div><span className={cn('h-1.5 w-1.5 rounded-full', tint)} /></a>
   );
-  const Head = ({ l, c, tint }: { l: string; c: number; tint: string }) => c ? <div className="flex items-center gap-1.5 px-1.5 pb-0.5 pt-2 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500"><span className={cn('h-1.5 w-1.5 rounded-full', tint)} />{l}<span className="ms-auto font-semibold">{n(c)}</span></div> : null;
+  const Head = ({ l, c, tint }: { l: string; c: number; tint: string }) => c ? <div className="flex items-center gap-1.5 px-1.5 pb-0.5 pt-2 text-[11px] font-bold uppercase tracking-wider text-fg-navy-500"><span className={cn('h-1.5 w-1.5 rounded-full', tint)} />{l}<span className="ms-auto font-semibold">{n(c)}</span></div> : null;
   return (
     <div className="relative hidden md:block">
       <form onSubmit={(e) => { e.preventDefault(); go('/horses' + (q ? `?q=${encodeURIComponent(q)}` : '')); setFocus(false); ref.current?.blur(); }}>
@@ -252,7 +252,7 @@ function QuickSearch() {
         <input ref={ref} value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 160)}
           placeholder={tx('Search public horses…', 'جست‌وجوی عمومی اسب‌ها…')}
           className="w-52 rounded-full border border-line bg-surface py-1.5 pe-8 ps-9 text-[13px] outline-none transition-all duration-300 placeholder:text-navy-400 focus:w-80 focus:border-gold-400 focus:ring-4 focus:ring-gold-400/15 xl:w-72 xl:focus:w-96" />
-        <kbd className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 rounded border border-line px-1.5 text-[10px] text-navy-400">/</kbd>
+        <kbd className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 rounded border border-line px-1.5 text-[11px] text-navy-400">/</kbd>
       </form>
       {focus && s && (
         <div className="thin-scroll absolute end-0 top-full z-50 mt-2 max-h-[70vh] w-96 animate-enter overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-lg shadow-black/12">
@@ -270,7 +270,7 @@ function KeyContent() {
   const { tx, tr } = useI18n();
   const mods: [PhaseKey, string][] = [['registry', tx('Registry · identity & records', 'ثبت · هویت و سوابق')], ['people', tx('People & studs', 'افراد و مزارع و مراکز پرورش')], ['breeding', tx('Breeding & genetics', 'پرورش و ژنتیک')], ['sport', tx('Competitions · accent colour', 'مسابقات · رنگ تأکید')], ['services', tx('Services & market', 'خدمات و بازار')], ['news', tx('News & editorial', 'اخبار و تحریریه')], ['admin', tx('Administration', 'مدیریت')]];
   const status: [string, string][] = [['bg-emerald-500', tx('Verified · safe · healthy', 'تأیید شده · امن · سالم')], ['bg-amber-500', tx('Pending · caution · review', 'در انتظار · احتیاط · بررسی')], ['bg-red-500', tx('Risk · carrier · critical', 'خطر · ناقل · بحرانی')], ['bg-blue-500', tx('Information', 'اطلاعات')]];
-  const h = 'mb-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500';
+  const h = 'mb-1.5 text-[11px] font-bold uppercase tracking-wider text-fg-navy-500';
   return (
     <div className="space-y-3 text-xs font-medium">
       <div><div className={h}>{tx('Areas', 'بخش‌ها')}</div><ul className="grid grid-cols-2 gap-x-3 gap-y-1">{mods.map(([k, l]) => <li key={k} className="flex items-center gap-2"><span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', PHASE[k].dot)} />{l}</li>)}</ul></div>
@@ -298,7 +298,7 @@ function AppearanceMenu({ inSheet }: { inSheet?: boolean } = {}) {
         <>
           <div className={cn('fixed inset-0', inSheet ? 'z-[65]' : 'z-40')} onClick={() => setOpen(false)} />
           <div className={cn('thin-scroll animate-enter overflow-y-auto rounded-xl border border-line bg-surface p-3 shadow-lg shadow-black/12 max-sm:fixed max-sm:start-2 max-sm:end-2 max-sm:top-14 max-sm:mt-0 max-sm:w-auto max-sm:max-h-[78dvh]', inSheet ? 'z-[70]' : 'absolute end-0 top-full z-50 mt-2 max-h-[82vh] w-[min(340px,92vw)]')}>
-                        <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Interface style', 'سبک رابط')}</div>
+                        <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Interface style', 'سبک رابط')}</div>
             <div role="radiogroup" aria-label={tx('Interface style', 'سبک رابط')} className="grid grid-cols-2 gap-1.5">
               {([['modern', tx('Modern', 'مدرن'), tx('Data-rich, app-like', 'پرجزئیات و شبیه اپلیکیشن')], ['classic', tx('Classic', 'کلاسیک'), tx('Quiet, editorial, hand-set', 'آرام، ادبی و سنتی')]] as [Style, string, string][]).map(([k, l, d]) => (
                 <button key={k} role="radio" aria-checked={style === k} onClick={() => setStyle(k)} className={cn('overflow-hidden rounded-xl border text-start transition', style === k ? 'border-od-gold-400 ring-2 ring-od-gold-300/50' : 'border-line hover:bg-surface-2')}>
@@ -310,11 +310,11 @@ function AppearanceMenu({ inSheet }: { inSheet?: boolean } = {}) {
             {style === 'classic' && scheme !== 'rosewood' && (
               <button onClick={() => setScheme('rosewood')} className="mt-1.5 w-full rounded-lg bg-surface-2 px-2.5 py-1.5 text-start text-[11px] font-semibold leading-snug text-fg-navy-700 transition hover:bg-line">{tx('A softer, warmer palette suits this style: Rosewood & Sage →', 'پالت نرم‌تر و گرم‌تر برای این سبک: رز‌وود و مریم‌گلی ←')}</button>
             )}
-            <div className="mb-1.5 mt-3.5 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Mode', 'حالت')}</div>
+            <div className="mb-1.5 mt-3.5 text-[11px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Mode', 'حالت')}</div>
             <div role="radiogroup" aria-label={tx('Mode', 'حالت')} className="grid grid-cols-3 gap-1 rounded-xl bg-surface-2 p-1">
               {modes.map((m) => <button key={m.v} role="radio" aria-checked={mode === m.v} onClick={() => setMode(m.v)} className={cn('flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition', mode === m.v ? 'bg-surface text-fg-navy-900 shadow-sm ring-1 ring-line' : 'text-fg-navy-500 hover:text-fg-navy-800')}>{m.ic}{m.l}</button>)}
             </div>
-            <div className="mb-1.5 mt-3.5 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Colour scheme', 'طرح رنگ')}</div>
+            <div className="mb-1.5 mt-3.5 text-[11px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Colour scheme', 'طرح رنگ')}</div>
             <div role="radiogroup" aria-label={tx('Colour scheme', 'طرح رنگ')} className="grid grid-cols-2 gap-1.5">
               {SCHEMES.map((sc) => { const w = swatch(sc); const on = sc.key === scheme; return (
                 <button key={sc.key} role="radio" aria-checked={on} onClick={() => setScheme(sc.key)} title={tr(sc.theory)} className={cn('flex flex-col items-start gap-2 rounded-xl border p-2.5 text-start transition', on ? 'border-od-gold-300 bg-surface-2 ring-2 ring-od-gold-300/50' : 'border-line hover:bg-surface-2')}>
@@ -323,12 +323,12 @@ function AppearanceMenu({ inSheet }: { inSheet?: boolean } = {}) {
                 </button>); })}
             </div>
             <p className="mt-2 text-[11px] leading-snug text-fg-navy-500">{tr(cur.theory)}</p>
-            <div className="mb-1.5 mt-3.5 flex items-baseline justify-between"><span className="text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Display size', 'اندازه نمایش')}</span><span className="hidden text-[11px] font-semibold text-fg-navy-500 lg:inline">{Math.round(zoom * 100)}%</span></div>
+            <div className="mb-1.5 mt-3.5 flex items-baseline justify-between"><span className="text-[11px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Display size', 'اندازه نمایش')}</span><span className="hidden text-[11px] font-semibold text-fg-navy-500 lg:inline">{Math.round(zoom * 100)}%</span></div>
             <div role="radiogroup" aria-label={tx('Display size', 'اندازه نمایش')} className="grid grid-cols-3 gap-1 rounded-xl bg-surface-2 p-1">
               {([['auto', tx('Auto-fit', 'خودکار')], ['compact', tx('Compact', 'فشرده')], ['comfort', tx('Roomy', 'راحت')]] as const).map(([v, l]) => <button key={v} role="radio" aria-checked={density === v} onClick={() => setDensity(v)} className={cn('rounded-lg py-1.5 text-xs font-semibold transition', density === v ? 'bg-field text-fg-navy-900 shadow-sm ring-1 ring-line' : 'text-fg-navy-500 hover:text-fg-navy-800')}>{l}</button>)}
             </div>
             <p className="mt-1.5 hidden text-[11px] leading-snug text-fg-navy-500 lg:block">{tx('Auto-fit scales the interface to your window so common laptop screens show more without scrolling.', 'خودکار، رابط را با اندازه پنجره تنظیم می‌کند تا در لپ‌تاپ‌های رایج بدون اسکرول بیشتر دیده شود.')}</p>
-            <div className="mb-1.5 mt-3.5 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Calendar', 'تقویم')}</div>
+            <div className="mb-1.5 mt-3.5 text-[11px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Calendar', 'تقویم')}</div>
             <div role="radiogroup" aria-label={tx('Calendar', 'تقویم')} className="grid grid-cols-2 gap-1 rounded-xl bg-surface-2 p-1">
               {([['jalali', tx('Shamsi', 'شمسی')], ['greg', tx('Gregorian', 'میلادی')]] as const).map(([v, l]) => <button key={v} role="radio" aria-checked={cal === v} onClick={() => { if (cal !== v) toggleCal(); }} className={cn('rounded-lg py-1.5 text-xs font-semibold transition', cal === v ? 'bg-field text-fg-navy-900 shadow-sm ring-1 ring-line' : 'text-fg-navy-500 hover:text-fg-navy-800')}>{l}</button>)}
             </div>
@@ -383,7 +383,7 @@ function RoleMenu({ inSheet }: { inSheet?: boolean } = {}) {
         <>
           <div className={cn('fixed inset-0', inSheet ? 'z-[65]' : 'z-40')} onClick={() => setOpen(false)} />
           <div className={cn('animate-enter rounded-xl border border-line bg-surface p-1.5 shadow-lg shadow-black/12 max-sm:fixed max-sm:start-2 max-sm:end-2 max-sm:top-14 max-sm:mt-0 max-sm:w-auto max-sm:max-h-[76dvh] max-sm:overflow-y-auto', inSheet ? 'z-[70]' : 'absolute end-0 top-full z-50 mt-2 w-[min(350px,92vw)]')}>
-            <div className="px-2.5 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Preview the platform as…', 'پیش‌نمایش پلتفرم به عنوان…')}</div>
+            <div className="px-2.5 pb-1 pt-1.5 text-[11px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Preview the platform as…', 'پیش‌نمایش پلتفرم به عنوان…')}</div>
             <ul className="thin-scroll max-h-[70vh] overflow-y-auto">
               {ROLES.map((r) => (
                 <li key={r.key}>
@@ -442,7 +442,7 @@ function InterfaceMenu({ inSheet }: { inSheet?: boolean } = {}) {
         <>
           <div className={cn('fixed inset-0', inSheet ? 'z-[65]' : 'z-40')} onClick={() => setOpen(false)} />
           <div className={cn('thin-scroll animate-enter overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-lg shadow-black/12 max-sm:fixed max-sm:start-2 max-sm:end-2 max-sm:top-14 max-sm:mt-0 max-sm:w-auto max-sm:max-h-[78dvh]', inSheet ? 'z-[70]' : 'absolute end-0 top-full z-50 mt-2 max-h-[82vh] w-[min(330px,92vw)]')}>
-            <div className="px-2.5 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Choose an interface', 'انتخاب رابط کاربری')}</div>
+            <div className="px-2.5 pb-1 pt-1.5 text-[11px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Choose an interface', 'انتخاب رابط کاربری')}</div>
             <div className="px-2.5 pb-2 text-[11px] leading-snug text-fg-navy-500">{tx('Your records and permissions stay the same — only the look changes.', 'پرونده‌ها و دسترسی‌های شما تغییری نمی‌کنند — فقط ظاهر عوض می‌شود.')}</div>
             <ul>
               {INTERFACES.map((f) => {
@@ -533,7 +533,7 @@ export function BottomNav({ path, open, onMore }: { path: string; open:boolean; 
     { to: '/sport', on: g === 'sport', label: tx('Compete', 'مسابقات'), icon: <TrophyChaliceIcon className="h-5 w-5" />, phase: 'sport' },
   ];
   const moreOn = ['people', 'services', 'news', 'admin'].includes(g) || path === '/roadmap' || path === '/platform';
-  const cell = 'bn-item flex flex-1 flex-col items-center gap-0.5 px-0.5 pb-1 pt-1 text-[10px] font-semibold leading-none transition-colors';
+  const cell = 'bn-item flex flex-1 flex-col items-center gap-0.5 px-0.5 pb-1 pt-1 text-[11px] font-semibold leading-none transition-colors';
   const pill = (on: boolean) => cn('bn-pill grid h-[26px] w-12 place-items-center rounded-full transition-all duration-300', !on && 'text-fg-navy-500');
   return (
     <nav aria-label={tx('Primary navigation','پیمایش اصلی')} className="bn safe-b relative z-30 flex shrink-0 border-t border-line bg-surface/98 shadow-[0_-4px_16px_rgb(0_0_0/0.04)] lg:hidden">
@@ -571,7 +571,7 @@ export function TabPills({ tabs, phase, className }: { tabs: TabItem[]; phase: P
             className="mh-tab-chip group relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors">
             {t.icon && <span className={cn('mh-tab-icon [&>svg]:h-3.5 [&>svg]:w-3.5', on ? '' : 'opacity-85 group-hover:opacity-100')}>{t.icon}</span>}
             {t.label}
-            {t.badge && <span className={cn('mh-tab-badge rounded px-1.5 text-[10px] font-semibold tabular-nums leading-4', on ? '' : 'bg-surface text-fg-navy-600')}>{t.badge}</span>}
+            {t.badge && <span className={cn('mh-tab-badge rounded px-1.5 text-[11px] font-semibold tabular-nums leading-4', on ? '' : 'bg-surface text-fg-navy-600')}>{t.badge}</span>}
           </a>
         );
       })}

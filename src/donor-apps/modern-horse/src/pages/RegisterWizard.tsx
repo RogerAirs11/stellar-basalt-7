@@ -220,7 +220,7 @@ export function RegisterWizard() {
         <div className="mt-4 flex flex-wrap items-center justify-center gap-3 rounded-xl bg-surface-2 px-4 py-2"><span className="font-mono text-sm" dir="ltr">{done.ref}</span><TrustBadge level="self" long /></div>
         <dl className="mt-3 grid w-full max-w-md grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-start text-xs"><dt className="font-semibold text-fg-navy-500">{tx('Horse', 'اسب')}</dt><dd className="font-semibold">{done.name}</dd><dt className="font-semibold text-fg-navy-500">{tx('Idempotency key', 'کلید یکتایی')}</dt><dd className="break-all font-mono" dir="ltr" data-receipt-key={done.key}>{done.key}</dd></dl>
         <p className="mt-1 max-w-md text-[11px] text-fg-navy-400">{tx('Retrying this exact submission with the same key replays this receipt; a different horse always gets a fresh key.', 'تلاش دوباره همین ارسال با همان کلید همین رسید را بازمی‌گرداند؛ اسب دیگر همیشه کلید تازه می‌گیرد.')}</p>
-        <ol className="mt-5 grid w-full gap-2 text-start sm:grid-cols-4">{[tx('Submitted', 'ارسال شد'), tx('Document review', 'بررسی مدارک'), tx('Authority review', 'بررسی مرجع'), tx('Certified', 'صدور گواهی')].map((l, i) => <li key={l} className={cn('rounded-xl border p-2 text-xs font-semibold', i === 0 ? 'border-emerald-300 bg-emerald-100/60 text-fg-emerald-800' : 'border-line bg-surface-2 text-fg-navy-500')}><span className="block text-[10px] uppercase tracking-wider opacity-70">{tx('Step', 'گام')} {n(i + 1)}</span>{l}</li>)}</ol>
+        <ol className="mt-5 grid w-full gap-2 text-start sm:grid-cols-4">{[tx('Submitted', 'ارسال شد'), tx('Document review', 'بررسی مدارک'), tx('Authority review', 'بررسی مرجع'), tx('Certified', 'صدور گواهی')].map((l, i) => <li key={l} className={cn('rounded-xl border p-2 text-xs font-semibold', i === 0 ? 'border-emerald-300 bg-emerald-100/60 text-fg-emerald-800' : 'border-line bg-surface-2 text-fg-navy-500')}><span className="block text-[11px] uppercase tracking-wider opacity-70">{tx('Step', 'گام')} {n(i + 1)}</span>{l}</li>)}</ol>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button onClick={reset} className="rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-700">{tx('Register another horse', 'ثبت اسب دیگر')}</button>
           <button onClick={() => go('/horses')} className="rounded-xl border border-line px-4 py-2.5 text-sm font-semibold hover:bg-surface-2">{tx('Back to registry', 'بازگشت به ثبت')}</button>
@@ -266,7 +266,7 @@ export function RegisterWizard() {
           {drafts.length ? (
             <ul className="mt-2 space-y-1.5">{drafts.map((s) => (
               <li key={s.id} className={cn('flex items-center gap-1.5 rounded-lg border p-1.5 text-xs', s.id === work.id ? 'border-sky-300 bg-sky-50' : 'border-line bg-surface-2/50')}>
-                <button onClick={() => resume(s)} className="min-w-0 flex-1 text-start leading-tight"><b className="block truncate text-[12px]">{s.d.name || s.d.nameFa || tx('Untitled horse', 'اسب بدون نام')}</b><span className="text-[10px] text-fg-navy-500">{tx('Step', 'گام')} {n(s.step + 1)} · {s.at.slice(5, 10)}</span></button>
+                <button onClick={() => resume(s)} className="min-w-0 flex-1 text-start leading-tight"><b className="block truncate text-[12px]">{s.d.name || s.d.nameFa || tx('Untitled horse', 'اسب بدون نام')}</b><span className="text-[11px] text-fg-navy-500">{tx('Step', 'گام')} {n(s.step + 1)} · {s.at.slice(5, 10)}</span></button>
                 <button onClick={() => saveDrafts(drafts.filter((x) => x.id !== s.id))} aria-label={tx('Delete draft', 'حذف پیش‌نویس')} className="grid h-6 w-6 place-items-center rounded text-fg-navy-400 hover:bg-surface-2 hover:text-fg-red-700"><Trash2 className="h-3.5 w-3.5" /></button>
               </li>))}</ul>
           ) : <p className="mt-1.5 text-[11px] leading-snug text-fg-navy-500">{tx('Nothing saved yet. Use “Save draft” at any step.', 'هنوز چیزی ذخیره نشده. در هر گام «ذخیره پیش‌نویس» را بزنید.')}</p>}
@@ -349,7 +349,7 @@ export function RegisterWizard() {
                 <div className="flex items-center justify-between"><h3 className="text-[13px] font-bold">{tx('Review your application', 'درخواست خود را بازبینی کنید')}</h3><TrustBadge level="self" /></div>
                 {review.map((g) => (
                   <section key={g.title} className="rounded-xl border border-line bg-surface-2/40 p-2.5">
-                    <div className="mb-1.5 flex items-center justify-between"><span className="text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{g.title}</span><button onClick={() => goStep(g.to)} className="text-[11px] font-semibold text-fg-sky-700 hover:underline">{tx('Edit', 'ویرایش')}</button></div>
+                    <div className="mb-1.5 flex items-center justify-between"><span className="text-[11px] font-bold uppercase tracking-wider text-fg-navy-500">{g.title}</span><button onClick={() => goStep(g.to)} className="text-[11px] font-semibold text-fg-sky-700 hover:underline">{tx('Edit', 'ویرایش')}</button></div>
                     <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-[13px]">{g.rows.map(([k, v]) => <div key={k} className="contents"><dt className="text-xs text-fg-navy-500">{k}</dt><dd className="min-w-0 text-end font-medium" dir="auto">{v}</dd></div>)}</dl>
                   </section>
                 ))}
@@ -359,7 +359,7 @@ export function RegisterWizard() {
                 {checkList(true)}
                 {warns.length > 0 && !blocks.length && <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-100/50 p-2.5 text-xs font-semibold text-fg-amber-900"><input type="checkbox" checked={d.ack} onChange={(e) => set('ack', e.target.checked)} className="mt-0.5 h-4 w-4 accent-amber-600" />{tx('I have reviewed the warnings; send the record for human review anyway.', 'هشدارها را بررسی کردم؛ رکورد به هر حال برای بازبینی انسانی ارسال شود.')}</label>}
                 {blocks.length > 0 && <Notice tone="red" icon={<CircleX />}>{tx('Final registration is blocked. Fix the blocking items — or save a draft; a review case opens automatically if you submit one.', 'ثبت قطعی مسدود است. موارد مسدودکننده را رفع کنید — یا پیش‌نویس ذخیره کنید؛ در صورت ارسال، پرونده بررسی خودکار باز می‌شود.')}</Notice>}
-                <p className="font-mono text-[10px] text-fg-navy-400" dir="ltr">{tx('Idempotency key', 'کلید یکتایی')}: {work.key}</p>
+                <p className="font-mono text-[11px] text-fg-navy-400" dir="ltr">{tx('Idempotency key', 'کلید یکتایی')}: {work.key}</p>
               </div>
             </div>
           )}

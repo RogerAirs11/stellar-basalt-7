@@ -27,11 +27,11 @@ export function Platform() {
   ];
 
   return (
-    <Page phase="home" title={tx('Platform & capabilities', 'پلتفرم و قابلیت‌ها')} subtitle={tx('What the registry backend provides, and how much of it this front end already covers', 'آنچه بک‌اند ثبت ارائه می‌دهد و میزان پوشش آن در این رابط')}>
+    <Page phase="home" hideHeadDesktop title={tx('Platform & capabilities', 'پلتفرم و قابلیت‌ها')} subtitle={tx('What the registry backend provides, and how much of it this front end already covers', 'آنچه بک‌اند ثبت ارائه می‌دهد و میزان پوشش آن در این رابط')}>
       <div className="mx-auto max-w-[1680px] space-y-3 pb-6">
         <div className="panel flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
           {([[tx('App', 'برنامه'), PLATFORM.app], [tx('Contract', 'قرارداد'), PLATFORM.contract], [tx('Round', 'دور'), `${PLATFORM.round} · ${PLATFORM.date}`], [tx('Migrations', 'مهاجرت‌ها'), `0${PLATFORM.migrations}`], [tx('API routes', 'مسیرهای API'), n(PLATFORM.routes)], [tx('Data structures', 'ساختارهای داده'), n(PLATFORM.structures)], [tx('Frontends', 'رابط‌ها'), n(PLATFORM.frontends)]] as [string, string][]).map(([k, v]) => (
-            <div key={k} className="min-w-0"><div className="text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{k}</div><div className="font-mono text-[13px] font-semibold text-fg-navy-900" dir="ltr">{v}</div></div>
+            <div key={k} className="min-w-0"><div className="text-[11px] font-bold uppercase tracking-wider text-fg-navy-500">{k}</div><div className="text-start"><span className="inline-block font-mono text-[13px] font-semibold tabular-nums text-fg-navy-900" dir="ltr">{v}</span></div></div>
           ))}
           <div className="ms-auto flex flex-wrap gap-1.5"><Pill tone="green">{tx('Worker live', 'در دسترس')}</Pill><Pill tone="amber">{tx('Payments: demo only', 'پرداخت: نمایشی')}</Pill><Pill tone="slate">iraho.ir · DNS pending</Pill></div>
         </div>
@@ -88,7 +88,7 @@ export function Platform() {
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {incs.map((i) => (
             <div key={i.k} className={cn('panel p-3', i.done && 'border-emerald-300')}>
-              <div className="flex items-center justify-between"><span className="text-[10px] font-bold uppercase tracking-[0.16em] text-fg-navy-500">{tx('Increment', 'گام')} {n(i.k)}</span>{i.done ? <Pill tone="green" icon={<Check className="h-3 w-3" strokeWidth={3} />}>{tx('Built', 'ساخته شد')}</Pill> : <Pill tone={i.k === '2b' ? 'amber' : 'slate'}>{i.k === '2b' ? tx('Next', 'بعدی') : tx('Planned', 'برنامه‌ریزی')}</Pill>}</div>
+              <div className="flex items-center justify-between"><span className="text-[11px] font-bold uppercase tracking-[0.16em] text-fg-navy-500">{tx('Increment', 'گام')} {n(i.k)}</span>{i.done ? <Pill tone="green" icon={<Check className="h-3 w-3" strokeWidth={3} />}>{tx('Built', 'ساخته شد')}</Pill> : <Pill tone={i.k === '2b' ? 'amber' : 'slate'}>{i.k === '2b' ? tx('Next', 'بعدی') : tx('Planned', 'برنامه‌ریزی')}</Pill>}</div>
               <h3 className="mt-1.5 font-display text-lg font-semibold leading-tight">{i.t}</h3>
               <p className="mt-1 text-xs leading-relaxed text-fg-navy-600">{i.d}</p>
             </div>

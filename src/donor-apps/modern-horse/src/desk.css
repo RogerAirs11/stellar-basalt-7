@@ -656,24 +656,14 @@ html.dark .mh-desk .mh-desk-subnav a[aria-current="page"] {
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 0.85rem;
 }
+/* Structural layout only; surface/elevation lives in the unified tokenized layer below. */
 .mh-desk .h-mod-listing {
   display: block;
   width: 100%;
   padding: 0;
-  border-radius: 1rem;
-  border: 1px solid var(--dk-line);
-  border-inline-start: 4px solid color-mix(in oklab, #d97706 55%, var(--dk-line));
-  background: linear-gradient(155deg, color-mix(in oklab, #d97706 5%, var(--dk-surface)) 0%, var(--dk-surface) 60%);
   text-align: start;
   cursor: pointer;
   overflow: hidden;
-  box-shadow: 0 2px 6px -4px rgb(15 23 42 / 0.12);
-  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
-}
-.mh-desk .h-mod-listing:hover {
-  transform: translateY(-2px);
-  border-color: var(--dk-gold-bd);
-  box-shadow: 0 12px 24px -14px rgb(15 23 42 / 0.28);
 }
 .mh-desk .h-mod-listing.selected {
   border-color: var(--dk-teal);

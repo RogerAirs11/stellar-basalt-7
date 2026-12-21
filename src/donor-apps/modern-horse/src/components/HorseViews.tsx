@@ -26,10 +26,10 @@ interface TableProps { rows: Horse[]; sort: SortKey; dir: 1 | -1; onSort: (k: So
 
 export function HorseTable({ rows, sort, dir, onSort, via, selId, onPick }: TableProps) {
   const { tr, tx, n } = useI18n();
-  const th = 'whitespace-nowrap py-2 text-start align-middle text-[10px] font-bold uppercase leading-4 tracking-wider text-fg-navy-500';
+  const th = 'whitespace-nowrap py-2 text-start align-middle text-[11px] font-bold uppercase leading-4 tracking-wider text-fg-navy-500';
   const Th = ({ k, label, cls }: { k: SortKey; label: string; cls?: string }) => (
     <th className={cn('whitespace-nowrap px-2 py-2 text-start align-middle', cls)} aria-sort={sort === k ? (dir === 1 ? 'ascending' : 'descending') : 'none'}>
-      <button onClick={() => onSort(k)} className={cn('inline-flex items-center gap-1 text-[10px] font-bold uppercase leading-4 tracking-wider transition hover:text-fg-sky-700', sort === k ? 'text-fg-sky-700' : 'text-fg-navy-500')}>
+      <button onClick={() => onSort(k)} className={cn('inline-flex items-center gap-1 text-[11px] font-bold uppercase leading-4 tracking-wider transition hover:text-fg-sky-700', sort === k ? 'text-fg-sky-700' : 'text-fg-navy-500')}>
         {label}{sort === k && (dir === 1 ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />)}
       </button>
     </th>
@@ -62,7 +62,7 @@ export function HorseTable({ rows, sort, dir, onSort, via, selId, onPick }: Tabl
                     <span className="flex min-w-0 items-center gap-1.5 leading-tight">
                       <span className="truncate font-bold text-fg-navy-900 group-hover:text-fg-sky-800">{tr(h.name)}</span>
                       {h.sale && <Tag className="h-3 w-3 shrink-0 text-fg-gold-600" />}
-                      {via?.(h.id) && <i className="shrink-0 font-sans text-[10px] font-semibold not-italic text-fg-gold-700" title={via(h.id)}>· {via(h.id)}</i>}
+                      {via?.(h.id) && <i className="shrink-0 font-sans text-[11px] font-semibold not-italic text-fg-gold-700" title={via(h.id)}>· {via(h.id)}</i>}
                     </span>
                   </a>
                 </td>
@@ -96,7 +96,7 @@ export function HorseGallery({ rows, selId, onPick }: { rows: Horse[]; selId?: s
           <span className={cn('absolute start-2 top-2 h-2.5 w-2.5 rounded-full ring-2 ring-white/70', statusDot(h))} />
           <SexDot sex={shownSex(h)} className="absolute end-2 top-2 !h-5 !w-5 shadow" />
           {h.sale && <Tag className="absolute end-2 bottom-9 h-3.5 w-3.5 text-od-gold-300" />}
-          <div className="absolute inset-x-2 bottom-1.5 text-white"><div className="text-[13px] font-bold leading-tight drop-shadow">{tr(h.name)}</div><div className="text-[10px] text-white/75">{tr(h.breed)} · {n(ageText(h))}</div></div>
+          <div className="absolute inset-x-2 bottom-1.5 text-white"><div className="text-[13px] font-bold leading-tight drop-shadow">{tr(h.name)}</div><div className="text-[11px] text-white/75">{tr(h.breed)} · {n(ageText(h))}</div></div>
         </a>
       ))}
     </div>
@@ -152,7 +152,7 @@ export function HorsePreviewPane({ horse }: { horse: Horse }) {
             <h3 className="font-display text-[15px] font-semibold leading-tight text-fg-navy-900">{tr(horse.name)}</h3>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-fg-navy-500"><span className="font-mono" dir="ltr">{horse.regId}</span><span>{tr(horse.breed)}</span></div>
           </div>
-          {horse.sale && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gold-100 px-2 py-0.5 text-[10px] font-bold text-fg-gold-800" title={tx('For sale', 'فروشی')}><Tag className="h-3 w-3" />{n(horse.sale.priceM)}</span>}
+          {horse.sale && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gold-100 px-2 py-0.5 text-[11px] font-bold text-fg-gold-800" title={tx('For sale', 'فروشی')}><Tag className="h-3 w-3" />{n(horse.sale.priceM)}</span>}
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-1.5 ps-1">
           {!horse.registryFacts && <TrustBadge level={primaryTrust(horse)} />}
@@ -163,7 +163,7 @@ export function HorsePreviewPane({ horse }: { horse: Horse }) {
           <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-line pt-2 ps-1">
             {shown.map(([k, v, wide]) => (
               <div key={k} className={cn('min-w-0', wide && 'col-span-2')}>
-                <dt className="text-[10px] font-semibold uppercase tracking-wider text-fg-navy-500">{k}</dt>
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-fg-navy-500">{k}</dt>
                 <dd className="text-xs font-semibold leading-snug text-fg-navy-900">{v}</dd>
               </div>
             ))}

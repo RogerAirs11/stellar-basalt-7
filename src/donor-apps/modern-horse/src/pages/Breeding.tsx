@@ -36,7 +36,7 @@ function LivePairingCard({ stallion, mare }: { stallion: Horse; mare: Horse }) {
   };
   const stat = (label: string, value: string) => (
     <div key={label} className="stat-tile rounded-lg bg-fuchsia-100/60 px-2.5 py-1.5">
-      <div className="text-[10px] font-semibold text-fg-navy-500">{label}</div>
+      <div className="text-[11px] font-semibold text-fg-navy-500">{label}</div>
       <div className="font-display text-base font-semibold leading-tight text-fg-navy-900">{value}</div>
     </div>
   );
@@ -59,7 +59,7 @@ function LivePairingCard({ stallion, mare }: { stallion: Horse; mare: Horse }) {
       <p className="mt-2 text-[11px] text-fg-navy-500">{tx('Pedigree completeness', 'کامل بودن شجره')}: {tx('sire', 'پدر')} {v.sireCompleteness==null?'—':`${n(v.sireCompleteness)}%`} · {tx('dam', 'مادر')} {v.damCompleteness==null?'—':`${n(v.damCompleteness)}%`}{v.foalAvkPercent != null ? ` · ${tx('AVK (projected foal)', 'AVK (کره پیش‌بینی‌شده)')} ${n(v.foalAvkPercent)}%` : ''}</p>
       {v.commonAncestors.length > 0 && (
         <div className="mt-2.5">
-          <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Common ancestors', 'نیاکان مشترک')}</div>
+          <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Common ancestors', 'نیاکان مشترک')}</div>
           <ul className="grid gap-1 sm:grid-cols-2">
             {v.commonAncestors.map((c,i) => (
               <li key={`${c.id}:${i}`}>

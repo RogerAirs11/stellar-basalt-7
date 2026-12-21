@@ -297,7 +297,7 @@ export default function NationalSearch({ query }: { query: URLSearchParams }) {
 
   return (
     <div ref={scrollerRef} className="thin-scroll h-full overflow-auto p-3 pb-24 sm:p-5 sm:pb-10" key={key}>
-      <div className="mx-auto max-w-6xl space-y-3 sm:space-y-4">
+      <div className="mx-auto max-w-[1680px] space-y-3 sm:space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <a className="inline-flex items-center gap-1 text-xs font-semibold text-fg-sky-700 hover:underline" href="#/horses">
@@ -576,7 +576,7 @@ export default function NationalSearch({ query }: { query: URLSearchParams }) {
                                   <ArrowUpRight className="h-3 w-3 opacity-50 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
                                 </span>
                                 {r.register_no && (
-                                  <span dir="ltr" className="font-mono text-[10px] text-fg-navy-400 tabular-nums">
+                                  <span dir="ltr" className="font-mono text-[11px] text-fg-navy-400 tabular-nums">
                                     {r.register_no}
                                   </span>
                                 )}

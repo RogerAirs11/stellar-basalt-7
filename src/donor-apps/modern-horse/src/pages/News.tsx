@@ -1,3 +1,4 @@
+import { editorialFallbackPhoto } from '../../../../frontend-kit/horseFallbackPhoto';
 import '../news.css';
 import React, { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Calendar, Clock, ExternalLink, MessageSquare, Newspaper, Search, Send, Tag, User, X } from 'lucide-react';
@@ -16,27 +17,6 @@ function kindKeyOf(raw: string): KindKey {
   if (k === 'article' || k === 'feature' || k === 'guide') return 'article';
   if (k === 'update' || k === 'release' || k === 'changelog') return 'update';
   return 'other';
-}
-
-const LOCAL_HORSE_THUMBS = [
-  '/images/horses/arabian-0.webp',
-  '/images/horses/racing-0.webp',
-  '/images/horses/turkoman-0.webp',
-  '/images/horses/caspian-0.webp',
-  '/images/horses/kurdish-0.webp',
-  '/images/horses/arabian-2.webp',
-  '/images/horses/racing-2.webp',
-  '/images/horses/turkoman-2.webp',
-  '/images/horses/arabian-4.webp',
-  '/images/horses/racing-4.webp',
-  '/images/horses/caspian-2.webp',
-  '/images/horses/kurdish-2.webp',
-] as const;
-
-function fallbackCoverFor(postId: string): string {
-  let h = 0;
-  for (let i = 0; i < postId.length; i++) h = (h * 31 + postId.charCodeAt(i)) >>> 0;
-  return LOCAL_HORSE_THUMBS[h % LOCAL_HORSE_THUMBS.length]!;
 }
 
 function readingMinutes(text: string): number {
@@ -278,7 +258,7 @@ export function NewsPage({ sel }: { sel: string | null }) {
   }[k.toLowerCase()] || k);
 
   const hasSel = Boolean(sel);
-  const curCover = curLive ? (curLive.cover || fallbackCoverFor(curLive.id)) : '';
+  const curCover = curLive ? (curLive.cover || editorialFallbackPhoto(curLive.id)) : '';
   const curHasCustomCover = Boolean(curLive?.cover);
   const related = useMemo(() => {
     if (!curLive) return [];
@@ -358,7 +338,7 @@ export function NewsPage({ sel }: { sel: string | null }) {
                 {liveList.map((x, i) => {
                   const kk = kindKeyOf(x.kind);
                   const active = curLive?.id === x.id;
-                  const thumb = x.cover || fallbackCoverFor(x.id);
+                  const thumb = x.cover || editorialFallbackPhoto(x.id);
                   const mins = readingMinutes(tr(x.body));
                   return (
                     <li key={x.id}>
@@ -508,7 +488,7 @@ export function NewsPage({ sel }: { sel: string | null }) {
                             return (
                               <a key={x.id} href={`#/news?n=${x.id}`} data-kind={rk} className="news-related-card">
                                 <div className="news-related-thumb">
-                                  <img src={x.cover || fallbackCoverFor(x.id)} alt="" loading="lazy" />
+                                  <img src={x.cover || editorialFallbackPhoto(x.id)} alt="" loading="lazy" />
                                 </div>
                                 <div className="p-2">
                                   <span className="news-kind-pill" data-kind={rk}>

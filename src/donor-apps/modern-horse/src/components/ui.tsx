@@ -78,7 +78,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
       {!compact && (
         <div className="min-w-0 leading-tight">
           <div className="font-display text-[14.5px] font-semibold tracking-tight sb-fg whitespace-nowrap">{tx('Equine Platform', 'پلتفرم ملی اسب')}</div>
-          <div className="mt-0.5 text-[10px] font-medium tracking-[0.12em] uppercase sb-fg3 whitespace-nowrap">{tx('Iran National', 'ثبت ملی ایران')}</div>
+          <div className="mt-0.5 text-[11px] font-medium tracking-[0.12em] uppercase sb-fg3 whitespace-nowrap">{tx('Iran National', 'ثبت ملی ایران')}</div>
         </div>
       )}
     </div>
@@ -395,7 +395,7 @@ export function VisPill({ vis }: { vis: 'public' | 'restricted' | 'private' }) {
   const { tx } = useI18n();
   const m = { public: ['bg-emerald-100/70 text-fg-emerald-800', <Globe key="g" />, tx('Public', 'عمومی')], restricted: ['bg-amber-100/70 text-fg-amber-800', <UsersRound key="u" />, tx('Authorised', 'مجازان')], private: ['bg-slate-200/80 text-fg-slate-700', <Lock key="l" />, tx('Private', 'خصوصی')] } as const;
   const [cls, ic, l] = m[vis];
-  return <span className={cn('inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold [&>svg]:h-3 [&>svg]:w-3', cls)}>{ic}{l}</span>;
+  return <span className={cn('inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold [&>svg]:h-3 [&>svg]:w-3', cls)}>{ic}{l}</span>;
 }
 
 /* ---------- meter ---------- */

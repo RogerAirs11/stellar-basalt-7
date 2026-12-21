@@ -217,7 +217,7 @@ export function Pedigree({ horse, depth: d0 = 4, compact = false, controls = fal
 
 const Leg = ({ c, l }: { c: string; l: string }) => <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full ring-1 ring-black/10" style={{ background: c }} />{l}</span>;
 const Meta = ({ k, v, dot }: { k: string; v: string; dot?: string }) => (
-  <span className="flex items-center gap-1.5"><span className="text-[10px] font-bold uppercase tracking-wider text-navy-400">{k}</span><span className="flex items-center gap-1 font-semibold text-fg-navy-800">{dot && <span className="h-2.5 w-2.5 rounded-full ring-1 ring-black/10" style={{ background: dot }} />}{v}</span></span>
+  <span className="flex items-center gap-1.5"><span className="text-[11px] font-bold uppercase tracking-wider text-navy-400">{k}</span><span className="flex items-center gap-1 font-semibold text-fg-navy-800">{dot && <span className="h-2.5 w-2.5 rounded-full ring-1 ring-black/10" style={{ background: dot }} />}{v}</span></span>
 );
 
 /* =====================================================================
@@ -302,7 +302,7 @@ const NodeCard = memo(function NodeCard({ l, w, h, vertical, angled = false, com
           </span>
         )}
         {big && !isRoot && node.gen <= 2 && !unknown && h >= 66 && (
-          <span className="mt-0.5 block whitespace-nowrap text-[10px] font-semibold uppercase tracking-wider" style={{ color: accent }}>{positionLabel(node.id, tx)}</span>
+          <span className="mt-0.5 block whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider" style={{ color: accent }}>{positionLabel(node.id, tx)}</span>
         )}
       </span>
       {repeatCount > 0 && !isRoot && <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-gold-500 text-white"><Link2 className="h-2.5 w-2.5" /></span>}
@@ -400,7 +400,7 @@ function ClassicTable({ root, depth, mode, horse, repeats, stateOf, hover, selec
   return (
     <table className="h-full w-full min-w-[540px] table-fixed border-separate border-spacing-[3px] p-1" onMouseLeave={() => hover(null)} style={{ minHeight: leaves * 30 }}>
       <thead>
-        <tr className="text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">
+        <tr className="text-[11px] font-bold uppercase tracking-wider text-fg-navy-500">
           <th className="w-[22%] sm:w-[19%] text-start">{tx('Subject', 'اسب')}</th>
           {Array.from({ length: depth }, (_, g) => <th key={g} className="text-start">{g === 0 ? tx('Parents', 'والدین') : g === 1 ? tx('Grandparents', 'نیاکان نسل ۲') : `${tx('Gen', 'نسل')} ${n(g + 1)}`}</th>)}
         </tr>

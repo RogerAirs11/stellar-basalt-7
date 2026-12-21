@@ -178,7 +178,7 @@ function SectionNotice({ phase, retry }: Pick<HorseSection<unknown>, 'phase' | '
   const { tx } = useI18n();
   return phase === 'error' ? <div role="alert" className="text-[13px]">
     {tx('Could not load this section.', 'این بخش بارگذاری نشد.')} <button type="button" className="min-h-11 underline" onClick={retry}>{tx('Try again', 'تلاش دوباره')}</button>
-  </div> : <p role="status" className="text-[13px]">{tx('Loading…', 'در حال بارگذاری…')}</p>;
+  </div> : <div role="status" aria-label={tx('Loading…', 'در حال بارگذاری…')} className="space-y-2 py-1"><div className="h-3 w-3/4 animate-pulse rounded bg-surface-2" /><div className="h-3 w-1/2 animate-pulse rounded bg-surface-2" /></div>;
 }
 
 /** The two sport feeds can succeed, fail or be empty independently. */
@@ -201,7 +201,7 @@ function LiveCompetitionMini({ horseId, competitions, racing }: { horseId: strin
 
 function LiveKidCount({ read }: { read: ProfileSections['offspring'] }) {
   const { tx, n } = useI18n();
-  if (!read.data) return <span className="text-fg-navy-500">{read.phase === 'error' ? tx('Unavailable', 'در دسترس نیست') : tx('Loading…', 'در حال بارگذاری…')}</span>;
+  if (!read.data) return read.phase === 'error' ? <span className="text-fg-navy-500">{tx('Unavailable', 'در دسترس نیست')}</span> : <span role="status" aria-label={tx('Loading…', 'در حال بارگذاری…')} className="inline-block h-3.5 w-16 animate-pulse rounded bg-surface-2 align-middle" />;
   const count = read.data.kids.length;
   if (!count) return <span className="text-fg-navy-500">{tx('None registered yet', 'هنوز ثبت نشده')}</span>;
   return <span><b>{n(count)}{read.data.truncated ? '+' : ''}</b> {tx('registered', 'ثبت‌شده')}</span>;
@@ -247,7 +247,7 @@ function RegistryRoleNames({ value }: { value?: RegistryRole }) {
 
 const MiniStat = ({ label, value, gold, warn }: { label: string; value: string; gold?: boolean; warn?: boolean }) => (
   <div className="flex items-baseline gap-2">
-    <span className="text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{label}</span>
+    <span className="text-[11px] font-bold uppercase tracking-wider text-fg-navy-500">{label}</span>
     <span className={cn('font-display text-lg font-semibold leading-none', gold ? 'text-fg-gold-700' : warn ? 'text-amber-600' : 'text-fg-navy-900')}>{value}</span>
   </div>
 );
@@ -347,7 +347,7 @@ function Overview({ horse, sections, roles }: { horse: Horse; sections: ProfileS
           <div className="panel overflow-hidden" data-tint="registry">
             <div className="relative">
               <Img eager src={px(horse.photo, 640, 400)} alt={tr(horse.name)} pos={horse.pos} className={cn('h-[200px] w-full sm:h-[224px] md:h-auto md:aspect-[16/10]', st.s === 'deceased' && 'grayscale')} />
-              {horse.sale && <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-full bg-gold-500 px-2 py-0.5 text-[10px] font-bold text-white shadow"><Tag className="h-3 w-3" />{n(horse.sale.priceM)} {tx('M', 'م')}</span>}
+              {horse.sale && <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-full bg-gold-500 px-2 py-0.5 text-[11px] font-bold text-white shadow"><Tag className="h-3 w-3" />{n(horse.sale.priceM)} {tx('M', 'م')}</span>}
             </div>
             <div className={cn('h-1', (shownSex(horse)?SEXBAR[horse.gender]:'bg-slate-300'))} />
             {wide ? (
@@ -377,7 +377,7 @@ function Overview({ horse, sections, roles }: { horse: Horse; sections: ProfileS
                 {groups.flatMap((g) => g.rows.map(([ic, k, v]) => (
                   <div key={k} className="flex min-w-0 items-start gap-2">
                     <span data-ico="" className={cn('mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md [&>svg]:h-3.5 [&>svg]:w-3.5', g.tile)}>{ic}</span>
-                    <div className="min-w-0"><dt className="text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{k}</dt><dd className="text-[13px] font-semibold leading-snug text-fg-navy-900">{v}</dd></div>
+                    <div className="min-w-0"><dt className="text-[11px] font-bold uppercase tracking-wider text-fg-navy-500">{k}</dt><dd className="text-[13px] font-semibold leading-snug text-fg-navy-900">{v}</dd></div>
                   </div>
                 )))}
               </dl>
@@ -409,7 +409,7 @@ function Overview({ horse, sections, roles }: { horse: Horse; sections: ProfileS
           <Card tint="sport" className="p-3">
             <PanelHeader phase="sport" icon={<Trophy />} title={tx('Sport record', 'سوابق ورزشی')} action={<a href={`#/horses/${horse.id}/competitions`} className="text-xs font-semibold text-fg-gold-700 hover:underline">{tx('All', 'همه')} →</a>} />
             {live ? <LiveCompetitionMini horseId={horse.id} competitions={sections.competitions} racing={sections.racing} /> : <>
-              <div className="mb-2 grid grid-cols-3 gap-2 text-center">{stat.map(([v, l]) => <div key={String(l)} className="stat-tile rounded-lg bg-gold-100/70 py-1"><div className="stat-num font-display text-base font-semibold leading-none text-fg-gold-700">{n(v as number)}</div><div className="mt-0.5 text-[10px] font-semibold text-fg-navy-500">{l}</div></div>)}</div>
+              <div className="mb-2 grid grid-cols-3 gap-2 text-center">{stat.map(([v, l]) => <div key={String(l)} className="stat-tile rounded-lg bg-gold-100/70 py-1"><div className="stat-num font-display text-base font-semibold leading-none text-fg-gold-700">{n(v as number)}</div><div className="mt-0.5 text-[11px] font-semibold text-fg-navy-500">{l}</div></div>)}</div>
               {results.length ? <div className="-mx-1">{results.slice(0, 2).map((r) => <ResultRow key={r.id} r={r} compact />)}</div> : <p className="flex items-center gap-2 text-[13px] text-fg-navy-500"><Medal className="h-4 w-4" />{tx('No recorded results yet.', 'هنوز نتیجه‌ای ثبت نشده است.')}</p>}
             </>}
           </Card>

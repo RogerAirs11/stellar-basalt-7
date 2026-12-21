@@ -16,7 +16,7 @@ export function HorseCard({ horse, index = 0, via }: { horse: Horse; index?: num
           <div className="relative h-full w-full overflow-hidden">
             <Img src={px(horse.photo, 560, 700)} alt={tr(horse.name)} pos={horse.pos} className="absolute inset-0 h-full w-full transition-transform duration-[900ms] group-hover:scale-[1.035]" />
           </div>
-          {horse.sale && <span className="absolute start-3 top-3 bg-surface/95 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-fg-gold-700">{tx('For sale', 'فروشی')}</span>}
+          {horse.sale && <span className="absolute start-3 top-3 bg-surface/95 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-fg-gold-700">{tx('For sale', 'فروشی')}</span>}
         </div>
         <div className="pt-2.5 text-center">
           <div className="font-display text-[1.35rem] font-semibold leading-[1.1] text-fg-navy-900">{tr(horse.name)}</div>
@@ -39,7 +39,7 @@ export function HorseCard({ horse, index = 0, via }: { horse: Horse; index?: num
       <div className="relative aspect-[16/9] overflow-hidden sm:aspect-[4/3]">
         <Img src={px(horse.photo, 560, 420)} alt={tr(horse.name)} pos={horse.pos} className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-[1.03]" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
-        {horse.sale && <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-md bg-gold-600/95 px-1.5 py-0.5 text-[10px] font-semibold text-white"><Tag className="h-2.5 w-2.5" />{tx('For sale', 'فروشی')}</span>}
+        {horse.sale && <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-md bg-gold-600/95 px-1.5 py-0.5 text-[11px] font-semibold text-white"><Tag className="h-2.5 w-2.5" />{tx('For sale', 'فروشی')}</span>}
         <div className="absolute inset-x-3 bottom-2 font-display text-[15.5px] font-semibold leading-snug tracking-tight text-white">{tr(horse.name)}</div>
       </div>
       <div className="flex flex-1 flex-col gap-1.5 p-3 max-sm:gap-1 max-sm:p-2.5">

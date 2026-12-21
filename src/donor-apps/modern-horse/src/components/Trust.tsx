@@ -144,7 +144,7 @@ export function GrantsPanel({ horse }: { horse: Horse }) {
                 <Pill tone={g.revoked ? 'red' : live ? 'green' : 'slate'}>{g.revoked ? tx('Revoked', 'لغو شده') : live ? tx('Active', 'فعال') : tx('Expired / not yet valid', 'منقضی / هنوز معتبر نیست')}</Pill>
                 {manage && live && <button onClick={() => setRev({ id: g.id, reason: '' })} className="rounded-lg border border-line bg-field px-2.5 py-1 text-xs font-semibold text-fg-red-700 transition hover:bg-surface-2">{tx('Revoke', 'لغو')}</button>}
               </div>
-              <div className="mt-1.5 flex flex-wrap gap-1">{g.perms.map((p) => <span key={p} className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-fg-sky-800">{tr(PERM_L[p].l)}</span>)}</div>
+              <div className="mt-1.5 flex flex-wrap gap-1">{g.perms.map((p) => <span key={p} className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-fg-sky-800">{tr(PERM_L[p].l)}</span>)}</div>
               <div className="mt-1 text-[11px] text-fg-navy-500">{date(g.from)} → {date(g.to)}{g.revoked && <> · {tx('revoked', 'لغو')} {g.revoked.at.slice(0, 10)} — {g.revoked.reason}</>}</div>
               {rev?.id === g.id && (
                 <div className="mt-2 flex animate-enter flex-wrap items-end gap-2"><div className="min-w-[180px] flex-1"><Field label={tx('Reason for revoking', 'دلیل لغو')}><input className={inputCls} value={rev.reason} onChange={(e) => setRev({ id: g.id, reason: e.target.value })} /></Field></div>
@@ -229,7 +229,7 @@ export function ExactLookup() {
             {res && (res.length ? (
               <ul className="mt-2 space-y-1">{res.map((h) => <li key={h.id}><a href={`#/horses/${h.id}`} className="flex items-center justify-between gap-2 rounded-lg bg-surface-2 px-2.5 py-1.5 text-xs transition hover:bg-line"><span className="font-bold">{tr(h.name)}</span><span className="font-mono text-fg-navy-500" dir="ltr">{h.regId} · {h.birth.slice(0, 4)}</span></a></li>)}</ul>
             ) : <p className="mt-2 rounded-lg bg-surface-2 px-2.5 py-2 text-xs text-fg-navy-600">{tx('No record matches. (A miss is indistinguishable from a concealed record.)', 'رکوردی مطابقت ندارد. (عدم یافتن با رکورد پنهان تفاوتی ندارد.)')}</p>)}
-            <p className="mt-2 text-[10px] text-fg-navy-400">{tx('Minimal projection · at most 10 rows · audited', 'نمایش حداقلی · حداکثر ۱۰ ردیف · ممیزی‌شده')}</p>
+            <p className="mt-2 text-[11px] text-fg-navy-400">{tx('Minimal projection · at most 10 rows · audited', 'نمایش حداقلی · حداکثر ۱۰ ردیف · ممیزی‌شده')}</p>
           </div>
         </>
       )}

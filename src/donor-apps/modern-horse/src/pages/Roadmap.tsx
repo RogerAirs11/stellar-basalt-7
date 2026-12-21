@@ -26,7 +26,7 @@ export function Roadmap() {
   const decisions = [tx('Legal custodian of the database and the official confirming authority for each data type', 'متولی حقوقی پایگاه و مرجع تأیید رسمی هر نوع داده'), tx('Breeds and studbooks covered in Phase 1', 'نژادها و دفاتر تبارنامه‌ای که در فاز ۱ پوشش داده می‌شوند'), tx('Sample data: studbooks, Excel files, STR reports for quality assessment', 'نمونه داده: تبارنامه، اکسل، گزارش STR برای ارزیابی کیفیت'), tx('API availability and terms for racing / results systems', 'وضعیت API و شرایط سامانه‌های کورس و نتایج'), tx('Public vs confidential policy for health, ownership and documents', 'سیاست عمومی/محرمانه برای سلامت، مالکیت و مدارک'), tx('Expected users, data volume, hosting level and security needs', 'تعداد کاربران، حجم داده، سطح میزبانی و نیازهای امنیتی'), tx('Final budget from detailed design and contractor quotes', 'بودجه نهایی بر اساس طراحی تفصیلی و پیشنهاد پیمانکاران')];
   const refs = ['Irish Horse Register', 'WorldFengur', 'HorseTelex', 'IFCE / SIRE', 'UC Davis VGL', 'FEI Horse Search', 'Asb Davani', 'Sheyhe', 'Kasilor'];
   return (
-    <Page phase="home" title={tx('Scope & roadmap', 'دامنه و نقشه راه')} subtitle={tx('How the proposal maps to this demo — every ✓ item opens the page that shows it.', 'نگاشت پیشنهاد به این نمونه — هر مورد ✓ صفحه مربوط را باز می‌کند.')}>
+    <Page phase="home" hideHeadDesktop title={tx('Scope & roadmap', 'دامنه و نقشه راه')} subtitle={tx('How the proposal maps to this demo — every ✓ item opens the page that shows it.', 'نگاشت پیشنهاد به این نمونه — هر مورد ✓ صفحه مربوط را باز می‌کند.')}>
       <div className="space-y-3">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
           {P.map((p, i) => {
@@ -35,7 +35,7 @@ export function Roadmap() {
               <div key={p.id} className="panel flex flex-col overflow-hidden" style={{ animation: `enter .45s ${i * 70}ms both` }}>
                 <div className={cn('h-1.5', p.bar)} />
                 <div className={cn('p-3', p.soft)}>
-                  <div className="flex items-center justify-between"><span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-fg-navy-600"><span className={cn('h-2 w-2 rounded-full', p.dot)} />{p.k}</span><Pill tone={p.id === '0' ? 'slate' : 'green'}>{p.id === '0' ? tx('Planned', 'برنامه‌ریزی') : `${n(demo)}/${n(p.items.length)} ${tx('in demo', 'در نمونه')}`}</Pill></div>
+                  <div className="flex items-center justify-between"><span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-fg-navy-600"><span className={cn('h-2 w-2 rounded-full', p.dot)} />{p.k}</span><Pill tone={p.id === '0' ? 'slate' : 'green'}>{p.id === '0' ? tx('Planned', 'برنامه‌ریزی') : `${n(demo)}/${n(p.items.length)} ${tx('in demo', 'در نمونه')}`}</Pill></div>
                   <h3 className="mt-1 font-display text-[17px] font-semibold leading-tight">{p.title}</h3><p className="mt-0.5 text-[11px] text-fg-navy-600">{p.sub}</p>
                   <div className="mt-2"><Meter value={p.id === '0' ? 0 : (demo / p.items.length) * 100} color={p.bar} /></div>
                 </div>
@@ -43,7 +43,7 @@ export function Roadmap() {
                   {p.items.map((it) => it.to && !it.later ? (
                     <li key={it.l}><a href={'#' + it.to} className="group flex items-start gap-2 rounded-lg px-2 py-1.5 text-[13px] font-medium transition hover:bg-surface-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-fg-emerald-600" strokeWidth={3} /><span className="flex-1 leading-snug">{it.l}</span><ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-od-navy-300 transition group-hover:text-fg-sky-600 rtl:-scale-x-100" /></a></li>
                   ) : (
-                    <li key={it.l} className="flex items-start gap-2 px-2 py-1.5 text-[13px] text-fg-navy-500"><CircleDashed className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span className="flex-1 leading-snug">{it.l}</span>{it.later && it.to && <a href={'#' + it.to} className="text-[10px] font-bold text-fg-gold-700 hover:underline">{tx('preview', 'پیش‌نمایش')}</a>}</li>
+                    <li key={it.l} className="flex items-start gap-2 px-2 py-1.5 text-[13px] text-fg-navy-500"><CircleDashed className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span className="flex-1 leading-snug">{it.l}</span>{it.later && it.to && <a href={'#' + it.to} className="text-[11px] font-bold text-fg-gold-700 hover:underline">{tx('preview', 'پیش‌نمایش')}</a>}</li>
                   ))}
                 </ul>
                 <div className="border-t border-line bg-surface-2/60 p-2.5 text-[11px] leading-snug text-fg-navy-600"><b className="text-fg-navy-800">{tx('Acceptance', 'پذیرش')}:</b> {p.accept}</div>

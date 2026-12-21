@@ -318,7 +318,7 @@ function CredentialRow({ c }: { c: LiveDirectoryCredential }) {
     <div className="flex items-start gap-2.5 py-2">
       <span className={cn('mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold', c.isActive ? 'bg-emerald-100 text-fg-emerald-700' : 'bg-surface-2 text-fg-navy-500')}>✓</span>
       <span className="min-w-0 flex-1 leading-tight"><b className="block text-[13px] font-semibold">{c.role ? roleLabel(c.role, tx) : tx('Credential', 'مدرک')} — {c.issuerName}</b><span className="block text-[11px] text-fg-navy-500">{c.identifier}{c.issuedAt ? ` · ${date(c.issuedAt, 'short')}` : ''}{c.expiresAt ? ` → ${date(c.expiresAt, 'short')}` : ''}</span></span>
-      {state && <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-bold text-fg-navy-600">{state}</span>}
+      {state && <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-bold text-fg-navy-600">{state}</span>}
     </div>
   );
 }

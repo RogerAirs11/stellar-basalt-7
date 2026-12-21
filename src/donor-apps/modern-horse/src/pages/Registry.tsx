@@ -115,7 +115,7 @@ export function Registry({ tab, query }: { tab: 'search' | 'register'; query: UR
 function Facet({ title, children }: { title: string; children: ReactNode }) {
   return (
     <fieldset className="break-inside-avoid border-b border-line/80 pb-2.5 last:border-0 last:pb-0 max-xl:mb-2.5">
-      <legend className="mb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-fg-navy-500">{title}</legend>
+      <legend className="mb-1 text-[11px] font-bold uppercase tracking-[0.16em] text-fg-navy-500">{title}</legend>
       <div className="space-y-0.5">{children}</div>
     </fieldset>
   );

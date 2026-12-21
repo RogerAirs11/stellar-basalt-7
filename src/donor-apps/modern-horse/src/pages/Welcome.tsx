@@ -56,7 +56,7 @@ function WelcomeModern() {
 
   return (
     <Page phase="home">
-      <div className="mx-auto max-w-6xl space-y-3 pb-4 pt-0.5 sm:space-y-6 sm:pb-8 sm:pt-1">
+      <div className="mx-auto max-w-[1680px] space-y-3 pb-4 pt-0.5 sm:space-y-6 sm:pb-8 sm:pt-1">
         {/* ============ hero ============ */}
         <section data-tint="home" className="panel relative isolate overflow-hidden rounded-xl">
           <GeoPattern />
@@ -72,7 +72,7 @@ function WelcomeModern() {
               <div className="flex items-center justify-between gap-2.5">
                 <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
                   <img src="/f/modern-horse/logo.webp" alt="" className="h-11 w-11 shrink-0 rounded-full object-cover ring-1 ring-[#cfb07a]/65 shadow-sm sm:h-12 sm:w-12" />
-                  <div className="flex min-w-0 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-fg-gold-700 sm:gap-3 sm:text-[11px] sm:tracking-[0.3em]">
+                  <div className="flex min-w-0 items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-fg-gold-700 sm:gap-3 sm:text-[11px] sm:tracking-[0.3em]">
                     <span className="h-px w-6 shrink-0 bg-od-gold-400 sm:w-8" /><span className="truncate">{tx('National Equine Registry', 'ثبت ملی اسب')}</span>
                   </div>
                 </div>
@@ -106,7 +106,7 @@ function WelcomeModern() {
                 {stats.map(([v, l], i) => (
                   <div key={l} className={cn('min-w-0', i > 0 && 'border-s border-line ps-3 sm:ps-4')}>
                     <dd className="font-display text-xl font-semibold leading-none tracking-tight tabular-nums text-fg-navy-900 sm:text-[1.65rem]">{i===0&&!meta?'—':<CountUp value={v} />}</dd>
-                    <dt className="mt-1 text-[10.5px] font-medium leading-tight text-fg-navy-500 sm:mt-1.5 sm:text-[11px]">{l}</dt>
+                    <dt className="mt-1 text-[11px] font-medium leading-tight text-fg-navy-500 sm:mt-1.5 sm:text-[11px]">{l}</dt>
                   </div>
                 ))}
               </dl>
