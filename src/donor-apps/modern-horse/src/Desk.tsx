@@ -23,9 +23,24 @@ function local(path:string){
   if(path==='/')return '/';
   if(path.startsWith('/horse/'))return path.replace('/horse/','/horses/');
   if(path==='/browse')return '/horses';
+  if(path==='/horses'||path.startsWith('/horses/')||path.startsWith('/horses?'))return path;
+  if(path==='/people'||path.startsWith('/people/')||path.startsWith('/people?'))return path;
+  if(path.startsWith('/person/')){
+    const id=path.slice('/person/'.length).split(/[?#]/)[0];
+    return id?'/people?r='+encodeURIComponent(id):'/people';
+  }
+  if(path==='/competitions'||path.startsWith('/competitions?')){
+    const id=new URLSearchParams(path.split('?')[1]||'').get('id');
+    return id?'/sport/events/'+encodeURIComponent(id):'/sport/events';
+  }
   if(path==='/login')return '/dashboard';
   if(path==='/newsroom/studio')return '/admin/editor';
+  if(path.startsWith('/newsroom/')){
+    const slug=path.slice('/newsroom/'.length).split(/[?#]/)[0];
+    return slug?'/news?n='+encodeURIComponent(slug):'/news';
+  }
   if(path.startsWith('/newsroom'))return '/news';
+  if(path==='/news'||path.startsWith('/news?'))return path;
   if(path==='/admin'||path.startsWith('/admin/')||path==='/dashboard'||path.startsWith('/dashboard/')||path==='/sport'||path.startsWith('/sport/'))return path;
   if(path==='/workspaces'||path.startsWith('/workspaces/'))return '/dashboard'+path;
   return '/dashboard'+path.replace('/f/heritage/desk','/requests');
@@ -41,6 +56,7 @@ export default function Desk({path}:{path:string}){
   const {lang,tx}=useI18n();
   const [session,setSession]=useState<PlatformAuthState|null>(null);
   const [metaFailed,setMetaFailed]=useState(false);
+  const [metaRetry,setMetaRetry]=useState(0);
   const [meta,setMeta]=useState<PlatformMetaResponse|null>(null);
   const [notice,setNotice]=useState<HeritageAuthNotice>(null);
 
@@ -56,12 +72,13 @@ export default function Desk({path}:{path:string}){
   const masked=recheck!=='ready';
   useEffect(()=>{
     let alive=true;
+    setMetaFailed(false);
     platform.meta().then(m=>{
       if(!m?.capabilities)throw new Error('Missing platform capabilities');
       if(alive){setMeta(m);setMetaFailed(false)}
     }).catch(()=>{if(alive)setMetaFailed(true)});
     return ()=>{alive=false};
-  },[platform]);
+  },[platform,metaRetry]);
   if(!session||recheck==='failed')return recheck==='failed'?<button className="panel m-4 p-4" onClick={()=>location.reload()}>{tx('Session unavailable. Retry','نشست در دسترس نیست. تلاش مجدد')}</button>:<p role="status" className="p-4">{tx('Checking session…','بررسی نشست…')}</p>;
   const {user,permissions}=session;
   const shared={user,permissions,platform,navigate,platformMeta:meta};
@@ -81,7 +98,7 @@ export default function Desk({path}:{path:string}){
     route==='/directory'?<HeritageDirectoryPage {...shared}/>:
     !user?<HeritageAuthPage modern {...shared} authNotice={notice} setAuthNotice={setNotice}/>:
     !meta&&(horseRoute||route==='/requests'||route==='/requests/submit'||route==='/admin/catalogue')?
-      metaFailed?<button onClick={()=>location.reload()}>{tx('Could not check registry availability. Retry','وضعیت سامانه ثبت در دسترس نیست. تلاش دوباره')}</button>:<p role="status">{tx('Checking registry availability…','بررسی وضعیت سامانه ثبت…')}</p>:
+      metaFailed?<button onClick={()=>setMetaRetry(r=>r+1)}>{tx('Could not check registry availability. Retry','وضعیت سامانه ثبت در دسترس نیست. تلاش دوباره')}</button>:<p role="status">{tx('Checking registry availability…','بررسی وضعیت سامانه ثبت…')}</p>:
     horseRoute?<HorseDesk {...shared} id={Number(horseRoute[2])} section={horseRoute[1]} key={route}/>:
     route==='/workspaces'?<HeritageWorkspacesPage {...shared}/>:
     route==='/directory/claims'?<HeritageProfileWorkbench personId={null} platform={platform}/>:

@@ -187,13 +187,35 @@ export function useRegistryWindow(url:string,offset:number){
     const controller=new AbortController();let active=true;
     const timeout=setTimeout(()=>controller.abort(),25000);
     async function read(){
+      const delays=[900,2000,3500];
       try{
-        const response=await fetch(url,{credentials:'omit',cache:'no-store',signal:controller.signal,headers:{accept:'application/json'}});
-        if(!response.ok)throw Error('Page unavailable');
-        const data=await response.json() as {rows:RegistryRow[];total:number;offset:number};
-        if(!active)return;
-        if(!validWindow(data,offset))throw Error('Invalid page');
-        setResult({url,rows:prepareRows(data.rows),total:data.total,failed:false});
+        let lastErr:unknown=null;
+        for(let attempt=0;attempt<=delays.length;attempt++){
+          if(!active||controller.signal.aborted)return;
+          try{
+            const response=await fetch(url,{credentials:'omit',cache:'no-store',signal:controller.signal,headers:{accept:'application/json'}});
+            if(response.ok){
+              const data=await response.json() as {rows:RegistryRow[];total:number;offset:number};
+              if(!active)return;
+              if(!validWindow(data,offset))throw Error('Invalid page');
+              setResult({url,rows:prepareRows(data.rows),total:data.total,failed:false});
+              return;
+            }
+            if(response.status>=400&&response.status<500&&response.status!==429)throw Error('Page unavailable');
+            lastErr=Error('Page unavailable');
+          }catch(err){
+            if(!active||controller.signal.aborted)return;
+            lastErr=err;
+            if(err instanceof Error&&err.message==='Invalid page')throw err;
+          }
+          if(attempt<delays.length){
+            await new Promise<void>(resolve=>{
+              const t=setTimeout(resolve,delays[attempt]);
+              controller.signal.addEventListener('abort',()=>{clearTimeout(t);resolve()},{once:true});
+            });
+          }
+        }
+        throw lastErr??Error('Page unavailable');
       }catch{if(active)setResult({url,rows:[],total:0,failed:true})}
       finally{clearTimeout(timeout)}
     }
@@ -245,18 +267,18 @@ async function hydrateMeta(): Promise<void> {
   if (metaStarted) return;
   metaStarted = true;
   try {
-    const res = await fetch('/api/platform/meta', { headers: { accept: 'application/json' } });
-    if (!res.ok) return;
+    const res = await fetch('/api/platform/meta', { signal: AbortSignal.timeout(15000), headers: { accept: 'application/json' } });
+    if (!res.ok) { metaStarted = false; return; }
     const body = await res.json() as { stats?: Record<string, number> };
     const s = body.stats;
-    if (!s) return;
+    if (!s) { metaStarted = false; return; }
     platformMeta = {
       horses: s.horses ?? 0, people: s.people ?? 0, ownerLinks: s.ownerLinks ?? 0, breederLinks: s.breederLinks ?? 0,
       horsesWithBothParents: s.horsesWithBothParents ?? 0, horsesWithDnaData: s.horsesWithDnaData ?? 0,
     };
     if (platformMeta.horses > 0) setRegistryTotal(platformMeta.horses);
     metaSubs.forEach((fn) => fn());
-  } catch { /* Leave the public count unavailable. */ }
+  } catch { metaStarted = false; /* Leave the public count unavailable until next retry. */ }
 }
 export function usePlatformMeta(): PlatformMeta | null {
   const [v, setV] = useState<PlatformMeta | null>(platformMeta);
@@ -443,7 +465,7 @@ export function useLiveHorse(id: string | null): Horse | undefined {
 
 async function getJSON<T>(url: string): Promise<T | null> {
   try {
-    const res = await fetch(url, { headers: { accept: 'application/json' } });
+    const res = await fetch(url, { signal: AbortSignal.timeout(15000), headers: { accept: 'application/json' } });
     if (!res.ok) return null;
     return (await res.json()) as T;
   } catch { return null; }
@@ -583,7 +605,16 @@ export function useRegistryAnalytics(): LiveAnalytics | null {
     if (!analyticsStarted) {
       analyticsStarted = true;
       (async () => {
-        const body = await getJSON<Record<string, unknown>>('/api/analytics/registry');
+        let body: Record<string, unknown> | null = null;
+        try {
+          const res = await fetch('/api/analytics/registry', { signal: AbortSignal.timeout(15000), headers: { accept: 'application/json' } });
+          if (res.status === 409) return;
+          if (!res.ok) { analyticsStarted = false; return; }
+          body = await res.json() as Record<string, unknown>;
+        } catch {
+          analyticsStarted = false;
+          return;
+        }
         if (!body || typeof body.horseCount !== 'number') return;
         const parentage = body.parentage as { bothParentsPercent?: number; oneParentPercent?: number; noParentsPercent?: number } | undefined;
         liveAnalytics = {
