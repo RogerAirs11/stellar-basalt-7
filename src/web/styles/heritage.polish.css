@@ -36,3 +36,73 @@ html:root[data-frontend="heritage"] .h102-content :is(.hero-summary,.hero-copy>p
   html:root[data-frontend="heritage"] .theme-studio-header { gap:8px!important; }
   html:root[data-frontend="heritage"] .frontend-switcher-panel { width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto; }
 }
+
+/* Compact phone density & semantic accent polish (Heritage-scoped). */
+html:root[data-frontend="heritage"] .form-error {
+  border-inline-start: 3px solid #dc2626;
+  border-radius: 10px;
+}
+html:root[data-frontend="heritage"] .stats-load-card.is-error {
+  border-inline-start: 3px solid #d97706;
+}
+html:root[data-frontend="heritage"] :is(.h-mod-event, .admin-access-card) {
+  border-inline-start: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+}
+@media (max-width: 640px) {
+  html:root[data-frontend="heritage"] .h102-content {
+    padding-inline: 8px;
+    gap: 8px;
+  }
+  html:root[data-frontend="heritage"] :is(.stats-page, .admin-page, .registry-page, .horse-detail-page) {
+    padding-inline: 6px;
+    gap: 8px;
+  }
+  html:root[data-frontend="heritage"] :is(.stats-page, .admin-page) .panel {
+    padding: 10px 11px;
+    border-radius: 12px;
+  }
+  html:root[data-frontend="heritage"] .login-stage {
+    gap: 10px;
+    padding: 8px;
+  }
+  html:root[data-frontend="heritage"] .login-card {
+    padding: 16px 14px;
+    border-radius: 14px;
+  }
+  html:root[data-frontend="heritage"] .login-art {
+    padding: 14px;
+    min-height: 0;
+  }
+  html:root[data-frontend="heritage"] .login-art-copy p {
+    display: none;
+  }
+  html:root[data-frontend="heritage"] :is(.as-tabs-desktop, .h-mod-chip-rail) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px;
+    padding-bottom: 4px;
+  }
+  html:root[data-frontend="heritage"] :is(.as-tabs-desktop, .h-mod-chip-rail)::-webkit-scrollbar {
+    display: none;
+  }
+  html:root[data-frontend="heritage"] :is(.as-tabs-desktop, .h-mod-chip-rail) > * {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  html:root[data-frontend="heritage"] .h-mod-page-head {
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    gap: 6px;
+  }
+  html:root[data-frontend="heritage"] .h-mod-event-inner {
+    padding: 10px;
+    gap: 8px;
+  }
+  html:root[data-frontend="heritage"] .h102-content :is(td, th) {
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+}

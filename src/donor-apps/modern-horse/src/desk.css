@@ -117,3 +117,137 @@
 .mh-desk .h-mod-place.bronze { background: #fed7aa; color: #9a3412; }
 .mh-desk .h-mod-event-body { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.55rem; min-width: 0; }
 .mh-desk .h-mod-tier { display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid var(--color-line); padding: 0.1rem 0.5rem; font-size: 0.74rem; font-weight: 600; background: var(--color-surface-2); }
+
+/* ---------- Zero-waste phone polish & color-coded Desk chrome ---------- */
+.mh-desk .mh-account-nav a[href="#/admin"] {
+  border-color: color-mix(in oklab, #d97706 45%, var(--line));
+  background: color-mix(in oklab, #d97706 11%, var(--surface));
+  font-weight: 700;
+}
+.mh-desk .as-tab-btn[aria-selected="true"],
+.mh-desk .as-tab-btn.active {
+  background: linear-gradient(135deg, color-mix(in oklab, var(--accent) 18%, var(--surface)), color-mix(in oklab, var(--accent) 9%, var(--surface)));
+  border-color: color-mix(in oklab, var(--accent) 55%, var(--line));
+  color: var(--accent);
+  font-weight: 700;
+}
+.mh-desk [role="alert"],
+.mh-desk .form-error {
+  border-inline-start: 3px solid #dc2626;
+  background: color-mix(in oklab, #dc2626 8%, var(--surface));
+  border-radius: 10px;
+  padding: 0.55rem 0.7rem;
+}
+.mh-desk .h-mod-event {
+  border-inline-start: 3px solid color-mix(in oklab, var(--dom-sport, #d97706) 65%, transparent);
+  border-radius: 12px;
+  background: var(--surface);
+  transition: border-color 140ms ease, background 140ms ease;
+}
+.mh-desk .h-mod-event:hover {
+  background: color-mix(in oklab, var(--dom-sport, #d97706) 6%, var(--surface));
+}
+.mh-desk .h-mod-table thead th {
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  background: color-mix(in oklab, var(--surface) 92%, var(--line));
+}
+@media (max-width: 639px) {
+  .mh-desk {
+    padding: 0.35rem 0.4rem 0.6rem;
+  }
+  .mh-desk:has(>.h-mod-auth):not([hidden]) {
+    padding: 0.4rem;
+  }
+  .mh-desk .h-mod-auth {
+    border-radius: 16px;
+  }
+  .mh-desk :where(section, form, fieldset) {
+    padding: 0.55rem 0.6rem;
+  }
+  .mh-desk :where(h1, h2, h3) {
+    margin-block: 0.4rem 0.35rem;
+  }
+  .mh-desk :where(nav a, button, input, textarea, select) {
+    padding: 0.4rem 0.65rem;
+    min-height: 40px;
+    border-radius: 9px;
+  }
+  .mh-desk .mh-account-nav,
+  .mh-desk .as-tabs-desktop,
+  .mh-desk > nav {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    gap: 0.3rem !important;
+    padding-bottom: 0.35rem !important;
+    margin-bottom: 0.25rem;
+    scroll-snap-type: x proximity;
+  }
+  .mh-desk .mh-account-nav::-webkit-scrollbar,
+  .mh-desk .as-tabs-desktop::-webkit-scrollbar,
+  .mh-desk > nav::-webkit-scrollbar {
+    display: none;
+  }
+  .mh-desk .mh-account-nav a,
+  .mh-desk .as-tabs-desktop .as-tab-btn,
+  .mh-desk > nav a {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-height: 36px;
+    padding: 0.3rem 0.62rem;
+    font-size: 0.78rem;
+    scroll-snap-align: start;
+  }
+  .mh-desk .h-mod-page-head {
+    padding: 0.5rem 0.65rem;
+    border-radius: 11px;
+    margin-bottom: 0.45rem;
+    gap: 0.4rem;
+  }
+  .mh-desk .h-mod-event-inner,
+  .mh-desk .h-mod-market-panel,
+  .mh-desk .h-mod-panel {
+    padding: 0.5rem;
+    gap: 0.5rem;
+  }
+  .mh-desk :where(td, th) {
+    padding: 0.42rem 0.5rem;
+    font-size: 0.82rem;
+  }
+  .mh-desk .h-mod-chip-rail {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-bottom: 0.45rem;
+  }
+  .mh-desk .h-mod-chip-rail::-webkit-scrollbar { display: none; }
+  .mh-desk .h-mod-chip {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 0.25rem 0.6rem;
+    font-size: 0.76rem;
+  }
+  .mh-desk .h-mod-auth-stage {
+    padding: 16px 14px !important;
+  }
+  .mh-desk .h-mod-auth-tabs {
+    margin: 12px 0 !important;
+  }
+  .mh-desk .h-mod-auth-form {
+    gap: 10px !important;
+  }
+  .mh-desk .h-mod-auth-form :is(input, select) {
+    height: 44px;
+    padding: 8px 12px;
+  }
+  .mh-member-art {
+    min-height: 112px !important;
+    gap: 1.5rem !important;
+    padding: 12px 14px !important;
+  }
+}

@@ -534,8 +534,8 @@ export function BottomNav({ path, open, onMore }: { path: string; open:boolean; 
     { to: '/sport', on: g === 'sport', label: tx('Compete', 'مسابقات'), icon: <TrophyChaliceIcon className="h-5 w-5" />, phase: 'sport' },
   ];
   const moreOn = ['people', 'services', 'news', 'admin'].includes(g) || path === '/roadmap' || path === '/platform';
-  const cell = 'bn-item flex flex-1 flex-col items-center gap-0.5 px-1 pb-1 pt-1.5 text-[10px] font-semibold transition-colors';
-  const pill = (on: boolean) => cn('bn-pill grid h-7 w-14 place-items-center rounded-full transition-all duration-300', !on && 'text-fg-navy-500');
+  const cell = 'bn-item flex flex-1 flex-col items-center gap-0.5 px-0.5 pb-1 pt-1 text-[10px] font-semibold leading-none transition-colors';
+  const pill = (on: boolean) => cn('bn-pill grid h-[26px] w-12 place-items-center rounded-full transition-all duration-300', !on && 'text-fg-navy-500');
   return (
     <nav aria-label={tx('Primary navigation','پیمایش اصلی')} className="bn safe-b relative z-30 flex shrink-0 border-t border-line bg-surface/98 shadow-[0_-4px_16px_rgb(0_0_0/0.04)] lg:hidden">
       {items.map((i) => (
@@ -569,7 +569,7 @@ export function TabPills({ tabs, phase, className }: { tabs: TabItem[]; phase: P
         const on = path === t.to;
         return (
           <a key={t.to} role="tab" aria-selected={on} href={'#' + t.to} data-tab-phase={t.phase ?? phase}
-            className="mh-tab-chip group relative flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-[13px] font-semibold transition-all">
+            className="mh-tab-chip group relative flex items-center gap-1 whitespace-nowrap rounded-lg border px-2 py-1 text-xs font-semibold transition-all sm:gap-1.5 sm:px-2.5 sm:py-1.5 sm:text-[13px]">
             {t.icon && <span className={cn('mh-tab-icon [&>svg]:h-3.5 [&>svg]:w-3.5', on ? '' : 'opacity-85 group-hover:opacity-100')}>{t.icon}</span>}
             {t.label}
             {t.badge && <span className={cn('mh-tab-badge rounded-full px-1.5 text-[10px] font-bold leading-4', on ? '' : 'bg-surface/75 text-fg-navy-700')}>{t.badge}</span>}
@@ -585,15 +585,15 @@ export function Page({ phase, title, subtitle, leading, actions, tabs, toolbar, 
 }) {
   const path = useRoute().split('?')[0];
   return (
-    <div className="mh-page-shell flex flex-col gap-2 px-2 pb-2.5 pt-1 sm:gap-3 sm:px-4 sm:pb-3 sm:pt-1.5 lg:h-full lg:min-h-0" data-phase={phase}>
+    <div className="mh-page-shell flex flex-col gap-1.5 px-1.5 pb-1.5 pt-0.5 sm:gap-3 sm:px-4 sm:pb-3 sm:pt-1.5 lg:h-full lg:min-h-0" data-phase={phase}>
       {title && (
-        <header className="mh-page-head page-head flex shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-xl border px-3 py-2 sm:gap-x-3 sm:px-4 sm:py-3" data-phase={phase}>
+        <header className="mh-page-head page-head flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-2.5 py-1.5 sm:gap-x-3 sm:gap-y-1.5 sm:px-4 sm:py-2.5" data-phase={phase}>
           {leading}
-          <div className={cn('min-w-0 flex-1 basis-40', !leading && 'mh-title-bar border-s-[4px] ps-2.5 sm:ps-3')}>
-            <h1 className="page-title font-display text-lg font-bold leading-tight tracking-tight sm:text-xl">{title}</h1>
-            {subtitle && <div className="mt-0.5 text-xs text-fg-navy-600">{subtitle}</div>}
+          <div className={cn('min-w-0 flex-1 basis-36', !leading && 'mh-title-bar border-s-[3px] ps-2 sm:border-s-[4px] sm:ps-3')}>
+            <h1 className="page-title font-display text-[1.02rem] font-bold leading-snug tracking-tight sm:text-xl sm:leading-tight">{title}</h1>
+            {subtitle && <div className="mt-0.5 line-clamp-1 text-[11px] text-fg-navy-600 sm:line-clamp-none sm:text-xs">{subtitle}</div>}
           </div>
-          {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+          {actions && <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">{actions}</div>}
           {tabs && <TabPills tabs={tabs} phase={phase} className="order-last w-full" />}
         </header>
       )}

@@ -56,7 +56,7 @@ function WelcomeModern() {
 
   return (
     <Page phase="home">
-      <div className="mx-auto max-w-6xl space-y-5 pb-6 pt-0.5 sm:space-y-6 sm:pb-8 sm:pt-1">
+      <div className="mx-auto max-w-6xl space-y-3 pb-4 pt-0.5 sm:space-y-6 sm:pb-8 sm:pt-1">
         {/* ============ hero ============ */}
         <section data-tint="home" className="panel relative isolate overflow-hidden rounded-[18px]">
           <GeoPattern />
@@ -67,7 +67,7 @@ function WelcomeModern() {
           </div>
           <a href="#/horses/advanced" className="absolute bottom-4 end-4 hidden rounded-lg bg-surface/95 px-4 py-2 shadow md:block">{tx('National search','جست‌وجوی سراسری')}</a>
 
-          <div className="relative px-4 py-4 sm:px-10 sm:py-9 md:pe-[47%] lg:pe-[45%]">
+          <div className="relative px-3 py-3 sm:px-10 sm:py-9 md:pe-[47%] lg:pe-[45%]">
             <div className="min-w-0">
               <div className="flex items-center justify-between gap-2.5">
                 <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
@@ -81,12 +81,12 @@ function WelcomeModern() {
                   <span className="max-w-[96px] truncate">{tx('Search','جست‌وجو')}</span>
                 </a>
               </div>
-              <h1 className="mt-3 text-balance font-display text-[1.8rem] font-semibold leading-[1.12] text-fg-navy-900 sm:mt-3.5 sm:text-[2.2rem] lg:text-[2.6rem] xl:text-[2.9rem]">
+              <h1 className="mt-2 text-balance font-display text-[1.45rem] font-semibold leading-[1.14] text-fg-navy-900 sm:mt-3.5 sm:text-[2.2rem] lg:text-[2.6rem] xl:text-[2.9rem]">
                 {tx('The national home of', 'خانه ملی')}
                 <span className={cn('block text-fg-gold-700', nast)} style={nastStyle}>{tx('Iran’s horses', 'اسب‌های ایران')}</span>
               </h1>
-              <p className="mt-2 max-w-xl text-[14px] leading-relaxed text-fg-navy-600 sm:mt-3 sm:text-[15px]">{tx('Find any horse, trace its bloodline and trust what you see — registered, verified and preserved in one place.', 'هر اسبی را بیابید، تبار آن را دنبال کنید و به آنچه می‌بینید اعتماد کنید — ثبت، تأیید و نگهداری در یک‌جا.')}</p>
-              <form onSubmit={(e) => { e.preventDefault(); search(q.trim()); }} className="mt-3.5 flex w-full max-w-xl items-center gap-1.5 rounded-xl border border-line bg-field p-1 shadow-sm focus-within:border-od-gold-300 focus-within:ring-4 focus-within:ring-od-gold-300/25 sm:mt-5 sm:p-1.5">
+              <p className="mt-1.5 max-w-xl text-[13px] leading-snug text-fg-navy-600 sm:mt-3 sm:text-[15px] sm:leading-relaxed">{tx('Find any horse, trace its bloodline and trust what you see — registered, verified and preserved in one place.', 'هر اسبی را بیابید، تبار آن را دنبال کنید و به آنچه می‌بینید اعتماد کنید — ثبت، تأیید و نگهداری در یک‌جا.')}</p>
+              <form onSubmit={(e) => { e.preventDefault(); search(q.trim()); }} className="mt-2.5 flex w-full max-w-xl items-center gap-1 rounded-xl border border-line bg-field p-1 shadow-sm focus-within:border-od-gold-300 focus-within:ring-4 focus-within:ring-od-gold-300/25 sm:mt-5 sm:gap-1.5 sm:p-1.5">
                 <Search className="ms-2 h-4 w-4 shrink-0 text-fg-navy-400 sm:ms-2.5 sm:h-5 sm:w-5" />
                 <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={tx('Search horses', 'جست‌وجوی اسب')} placeholder={tx('Search by name or ID', 'جست‌وجو با نام یا شناسه')} className="min-w-0 flex-1 bg-transparent py-2 text-[14px] text-fg-navy-900 outline-none placeholder:text-fg-navy-400 sm:py-2.5 sm:text-[15px]" />
                 <button className="btn-gold inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold text-white transition active:scale-95 sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm">{tx('Search', 'جست‌وجو')}<ArrowRight className="h-3.5 w-3.5 rtl:rotate-180 sm:h-4 sm:w-4" /></button>

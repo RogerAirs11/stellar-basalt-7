@@ -842,3 +842,50 @@ html.dark {
 html.dark .ns-card:hover {
   box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.65);
 }
+
+/* ==========================================================================
+   Compact phone density & semantic domain color-coding across Modern views
+   ========================================================================== */
+.panel[data-tint] {
+  border-inline-start: 3px solid color-mix(in oklab, var(--sec-hue) 70%, transparent);
+}
+.mh-page-head[data-phase] {
+  box-shadow: 0 1px 0 var(--hl) inset, 0 6px 18px -16px rgb(var(--shadow-rgb) / .35);
+}
+.mh-tabs {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+}
+.mh-tabs::-webkit-scrollbar { display: none; }
+.mh-tab-chip { scroll-snap-align: start; }
+.mh-page-shell .panel {
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+@media (max-width: 639px) {
+  .mh-horse-grid-mobile {
+    gap: 0.42rem;
+  }
+  .mh-page-shell .panel {
+    border-radius: 12px;
+  }
+  .mh-page-shell .panel:is(.p-4, .p-5, .p-6) {
+    padding: 0.65rem;
+  }
+  .mh-page-shell .panel.p-3 {
+    padding: 0.55rem;
+  }
+  .mh-page-shell .stat-tile {
+    border-radius: 10px;
+  }
+  .mh-tab-chip {
+    min-height: 36px;
+    padding-block: 0.25rem;
+  }
+  .mh-page-head .mh-tabs {
+    padding-top: 0.15rem;
+  }
+  .mh-page-head {
+    border-radius: 10px;
+  }
+}
