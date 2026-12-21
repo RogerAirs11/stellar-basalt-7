@@ -4,6 +4,7 @@ import { checkedHorseHistory, fetchPublicProfileJson } from '../../../frontend-k
 import {WINDOW_SIZE, registryWindow, normalizePublicQuery, validWindow} from './registryWindow';
 import { parseRegistryDate } from '../../../registry/dates';
 import { coatColorEncoding } from '../../../frontend-kit/registryEncoding';
+import { localizeIranPlace } from '../../../frontend-kit/iranPlaceLabels';
 import { formatHorseBreed, formatHorseSex } from './registryOptions';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { HORSES, setRegistryTotal, registerHorse, ALL_BY_ID, type Horse } from './data';
@@ -101,7 +102,7 @@ export function mapRow(row: RegistryRow): Horse {
     photo: 0,
     owner: l(row.owner_name, row.owner_name_native),
     breeder: l(row.breeder_name, row.breeder_name_native),
-    location: l(row.birth_place_desc, row.birth_place_desc),
+    location: l(localizeIranPlace(row.birth_place_desc, 'en'), localizeIranPlace(row.birth_place_desc, 'fa')),
     height: 0,
     discipline: 'endurance',
     sire: null,

@@ -2,6 +2,7 @@ import { WorkbenchLink } from "../shared/WorkbenchLink";
 import { HERITAGE_DECORATION } from "../assetCatalog";
 import { type UiLocale, uiText } from "../../shared/uiLocale";
 import { horseSexLabel } from "../../frontend-kit/horseDisplay";
+import { localizeBreedLabel, localizeIranPlace } from "../../frontend-kit/iranPlaceLabels";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { MarketListingRecord, PlatformClient, PlatformUser } from "../../contracts/platform";
 import { listingLifecycleView, LISTING_LIFECYCLE, MARKETPLACE_DISCLOSURE, useMyMarketplace, useSentInquiries, useWatchlist, useMarketplaceLifecycleCommands, useInquiryConversation, conversationThread, usePrincipalScope, type ListingLifecycleView } from "../../frontend-kit";
@@ -72,7 +73,7 @@ export function HeritageMarketplacePage({ navigate, platform, user }: { navigate
       <input aria-label={L("Search listings", "جست‌وجوی آگهی‌ها")} value={q} onChange={(e) => { setQ(e.target.value); setOffset(0); }} placeholder={L("Search name or register no…", "جست‌وجوی نام یا شماره ثبت…")} dir="auto"/>
       <select aria-label={L("Breed", "نژاد")} value={breed} onChange={(e) => { setBreed(e.target.value); setOffset(0); }}>
         <option value="">{L("All breeds", "همه نژادها")}</option>
-        {["Arabian", "Part Bred", "Thoroughbred", "Turkoman", "Kurdish", "Sport Horses", "Caspian", "Persian Plateau", "Darehshouri", "Friesian"].map((b) => <option key={b} value={b}>{b}</option>)}
+        {["Arabian", "Part Bred", "Thoroughbred", "Turkoman", "Kurdish", "Sport Horses", "Caspian", "Persian Plateau", "Darehshouri", "Friesian"].map((b) => <option key={b} value={b}>{localizeBreedLabel(b, locale)}</option>)}
       </select>
       <select aria-label={L("Sort listings", "مرتب‌سازی آگهی‌ها")} value={sort} onChange={(e) => { setSort(e.target.value as typeof sort); setOffset(0); }}>
         <option value="newest">{L("Newest", "جدیدترین")}</option>
@@ -87,7 +88,7 @@ export function HeritageMarketplacePage({ navigate, platform, user }: { navigate
     <div className="h-mod-listings">
       {rows === null && <div className="h-mod-loading">{L("Loading listings…", "در حال بارگذاری آگهی‌ها…")}</div>}
       {!listError && rows?.length === 0 && <div className="h-mod-empty">{L("No listings match these filters.", "آگهی‌ای با این فیلترها یافت نشد.")}</div>}
-      {rows?.map((row) => <button key={row.id} className={`h-mod-listing ${selected === row.id ? "selected" : ""}`} onClick={() => setSelected(row.id)}>
+      {rows?.map((row) => <button key={row.id} className={`h-mod-listing ${selected === row.id ? "selected" : ""}`} data-breed={(row.breed_desc ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-")} data-negotiable={Number(row.negotiable) === 1 ? "true" : undefined} onClick={() => setSelected(row.id)}>
         {/* R136: Chromium quirk — a <button> grid container's content does not
             contribute to grid track sizing, collapsing card rows. The button
             is a plain block; one inner wrapper carries the card grid. */}
@@ -96,10 +97,10 @@ export function HeritageMarketplacePage({ navigate, platform, user }: { navigate
           <strong dir="auto">{locale === "fa" && row.name_native ? row.name_native : row.name_latin}</strong>
           <small>#{localizedDigits(row.horse_id, locale)}</small>
         </div>
-        <div className="h-mod-listing-meta" dir="auto">
-          <span>{row.breed_desc ?? "—"}</span>
-          <span>{horseSexLabel(row.sex_desc,locale,"—")}{row.birth_year ? ` · ${localizedDigits(new Date().getFullYear() - row.birth_year, locale)} ${L("y", "سال")}` : ""}</span>
-          <span>{row.seller_city ?? "—"}</span>
+        <div className="h-mod-listing-meta">
+          <span className="h-mod-meta-chip breed"><bdi>{localizeBreedLabel(row.breed_desc, locale)}</bdi></span>
+          <span className="h-mod-meta-chip sex"><bdi>{horseSexLabel(row.sex_desc,locale,"—")}{row.birth_year ? ` · ${localizedDigits(new Date().getFullYear() - row.birth_year, locale)} ${L("y", "سال")}` : ""}</bdi></span>
+          <span className="h-mod-meta-chip city"><bdi>{localizeIranPlace(row.seller_city, locale) || "—"}</bdi></span>
         </div>
         <div className="h-mod-listing-price">
           <b>{Number(row.price_visible) === 1 ? priceLabel(row.asking_price_toman, locale, L) : L("contact seller", "تماس با فروشنده")}</b>
@@ -389,7 +390,7 @@ function HeritageListingDetail({ listing, detail, navigate, platform, user, onCl
           <h2 dir="auto">{locale === "fa" && listing.name_native ? listing.name_native : listing.name_latin} <small>#{n(listing.horse_id)}</small></h2>
           {statusBadge && <p className="h-mod-status-badge" role="status">{statusBadge}</p>}
           <div className="h-mod-listing-meta" dir="auto">
-            <span>{listing.breed_desc ?? "—"}</span>
+            <span><bdi>{localizeBreedLabel(listing.breed_desc, locale)}</bdi></span>
             <span>{horseSexLabel(listing.sex_desc,locale,"—")}</span>
             <span>{listing.birth_year ? localizedDigits(listing.birth_year, locale) : "—"}</span>
             <span>{listing.color_desc ?? "—"}</span>
@@ -403,7 +404,7 @@ function HeritageListingDetail({ listing, detail, navigate, platform, user, onCl
           <h3>{L("Price & seller", "قیمت و فروشنده")}</h3>
           <dl className="h-mod-sheet-list">
             <div><dt>{L("Asking price", "قیمت")}</dt><dd>{Number(listing.price_visible) === 1 ? priceLabel(listing.asking_price_toman, locale, L) : L("on request", "تماس")}{Number(listing.negotiable) === 1 ? ` · ${L("negotiable", "قابل مذاکره")}` : ""}</dd></div>
-            <div><dt>{L("City", "شهر")}</dt><dd dir="auto">{listing.seller_city ?? "—"}</dd></div>
+            <div><dt>{L("City", "شهر")}</dt><dd dir="auto"><bdi>{localizeIranPlace(listing.seller_city, locale) || "—"}</bdi></dd></div>
             <div><dt>{L("Seller", "فروشنده")}</dt><dd dir="auto">{listing.seller_contact_name}</dd></div>
             <div><dt>{L("Listed", "تاریخ آگهی")}</dt><dd>{localizedDigits(String(listing.listed_at).slice(0, 10), locale)}</dd></div>
           </dl>

@@ -165,13 +165,13 @@ export function HorseCoOwnersPanel({ coOwners, locale }: {
         const shareText = owner.share_percent !== null && owner.share_percent !== undefined
           ? `${raceDigits(owner.share_percent, locale)}%`
           : L("Share unreported", "درصد سهم نامشخص", "نسبة الملكية غير معلنة", "Part non publiée");
-        return <li key={`${owner.owner_order}-${displayName}`}>
-          <div>
-            <b>{raceDigits(owner.owner_order, locale)}. </b>
+        return <li key={`${owner.owner_order}-${displayName}`} className="race-coowner-row">
+          <div className="race-coowner-name">
+            <span className="race-coowner-idx">{raceDigits(owner.owner_order, locale)}</span>
             <span dir="auto">{displayName}</span>
-            {secondary && secondary !== displayName && <span className="race-submeta" dir="auto"> ({secondary})</span>}
+            {secondary && secondary !== displayName && <span className="race-submeta" dir="auto">({secondary})</span>}
           </div>
-          <span className="race-submeta">{shareText}</span>
+          <span className="race-share-pill" data-known={owner.share_percent != null ? "true" : "false"}>{shareText}</span>
         </li>;
       })}
     </ul>
@@ -303,7 +303,7 @@ export function RacingEntries({ rows, locale, calendar, raceHref, horseHref, dop
           <tbody>
             {items.map(item => {
               const { row, status, pending, rank, clock, gapText, number, rating, draw, earning, media, photoFinish, doping, horseId, title, pedigree, profileMeta, career } = item;
-              return <tr key={row.racehorse_id} data-doping={doping.flagged ? "true" : undefined}>
+              return <tr key={row.racehorse_id} data-doping={doping.flagged ? "true" : undefined} data-rank={rank !== null ? (rank <= 3 ? rank : "other") : undefined} data-status={pending ? "pending" : status}>
                 <td className="race-td-place">{renderPlace(status, pending, rank)}</td>
                 {horseHref ? (
                   <>
@@ -326,23 +326,23 @@ export function RacingEntries({ rows, locale, calendar, raceHref, horseHref, dop
                     <div className="race-heading">
                       <RaceHeading race={row} locale={locale} calendar={calendar} />
                       <span className="race-inline-links">
-                        {raceHref && /^[A-Za-z0-9_-]{4,64}$/.test(row.race_id) && <a className="race-card-link" href={raceHref(row.race_id)}>{L("Race card", "جدول کورس", "بطاقة السباق", "Programme")} ↗</a>}
-                        {media && <a className="race-card-link" href={media} target="_blank" rel="noopener noreferrer">▶ {L("Video", "ویدیو", "فيديو", "Vidéo")}</a>}
-                        {photoFinish && <a className="race-card-link" href={photoFinish} target="_blank" rel="noopener noreferrer">{L("Photo finish", "فتوفینیش", "صورة النهاية", "Photo-finish")}</a>}
+                        {raceHref && /^[A-Za-z0-9_-]{4,64}$/.test(row.race_id) && <a className="race-card-link race-action-pill" data-kind="card" href={raceHref(row.race_id)}>{L("Race card", "جدول کورس", "بطاقة السباق", "Programme")} ↗</a>}
+                        {media && <a className="race-card-link race-action-pill" data-kind="video" href={media} target="_blank" rel="noopener noreferrer">▶ {L("Video", "ویدیو", "فيديو", "Vidéo")}</a>}
+                        {photoFinish && <a className="race-card-link race-action-pill" data-kind="photo" href={photoFinish} target="_blank" rel="noopener noreferrer">{L("Photo finish", "فتوفینیش", "صورة النهاية", "Photo-finish")}</a>}
                         {doping.flagged && <span className="race-doping-flag">{L("Doping", "دوپینگ", "منشطات", "Dopage")}</span>}
                       </span>
                       {doping.flagged && (doping.drugs || doping.suspensionWeeks) && <span className="race-doping-detail" dir="auto">{[doping.drugs, doping.suspensionWeeks ? `${entryNumber(doping.suspensionWeeks)} ${L("wk", "هفته محرومیت", "أسبوع إيقاف", "sem.")}` : null].filter(Boolean).join(" · ")}</span>}
                     </div>
                   </td>
                 )}
-                <td className="race-td-num">{rating === null ? "—" : entryNumber(rating)}</td>
+                <td className="race-td-num">{rating === null ? <span className="race-muted">—</span> : <span className="race-ior-pill">{entryNumber(rating)}</span>}</td>
                 <td className="race-td-num">
                   <div>{item.weightSummary || "—"}</div>
                   {status === "started" && !pending && kilos(row.tools_weight) && <div className="race-submeta">{L("Tack", "لوازم", "العتاد", "Harn.")}: {kilos(row.tools_weight)}</div>}
                 </td>
                 {group.isFinal && <>
                   <td className="race-td-num">{clock ? <span className="race-clock" dir="ltr">{clock}</span> : "—"}</td>
-                  <td className="race-td-num">{gapText || "—"}</td>
+                  <td className="race-td-num">{gapText ? <span className={rank === 1 ? "race-gap-pill leader" : "race-gap-text"}>{gapText}</span> : <span className="race-muted">—</span>}</td>
                 </>}
                 <td>
                   <div dir="auto">{row.rider_name?.trim() || "—"}</div>
@@ -360,7 +360,7 @@ export function RacingEntries({ rows, locale, calendar, raceHref, horseHref, dop
       <ul className="race-items">
         {items.map(item => {
           const { row, status, pending, rank, doping, horseId, title, profileMeta, fields } = item;
-          return <li key={row.racehorse_id} className="race-item" data-doping={doping.flagged ? "true" : undefined}>
+          return <li key={row.racehorse_id} className="race-item" data-doping={doping.flagged ? "true" : undefined} data-rank={rank !== null ? (rank <= 3 ? rank : "other") : undefined} data-status={pending ? "pending" : status}>
             <div className="race-item-head">
               <div className="race-heading">
                 {horseHref ? <>
@@ -398,12 +398,12 @@ export function HorseRacingRecord({ read, locale, calendar, raceHref }: {
   const { data } = read;
   const shownStarts = data ? (data.summary.finalized_starts ?? data.summary.starts) : 0;
   const pendingCount = data?.summary.pending_entries ?? 0;
-  const totals: Array<[number, string]> = data ? [
-    [shownStarts, L("Confirmed starts", "استارت‌های دارای نتیجه", "الانطلاقات المؤكدة", "Départs confirmés")],
-    ...(pendingCount > 0 ? [[pendingCount, L("Pending / unresulted", "در انتظار نتیجه", "قيد الانتظار", "En attente")] as [number, string]] : []),
-    [data.summary.wins, L("Wins", "مقام اول", "الانتصارات", "Victoires")],
-    [data.summary.second_places, L("Second", "مقام دوم", "المركز الثاني", "2e place")],
-    [data.summary.third_places, L("Third", "مقام سوم", "المركز الثالث", "3e place")],
+  const totals: Array<[string, number, string]> = data ? [
+    ["starts", shownStarts, L("Confirmed starts", "استارت‌های دارای نتیجه", "الانطلاقات المؤكدة", "Départs confirmés")],
+    ...(pendingCount > 0 ? [["pending", pendingCount, L("Pending / unresulted", "در انتظار نتیجه", "قيد الانتظار", "En attente")] as [string, number, string]] : []),
+    ["wins", data.summary.wins, L("Wins", "مقام اول", "الانتصارات", "Victoires")],
+    ["second", data.summary.second_places, L("Second", "مقام دوم", "المركز الثاني", "2e place")],
+    ["third", data.summary.third_places, L("Third", "مقام سوم", "المركز الثالث", "3e place")],
   ] : [];
   return <section className="race-record" data-surface="horse-racing" aria-label={L("Racing record", "کارنامهٔ کورس", "سجل السباقات", "Palmarès de courses")}>
     <header className="race-record-head"><h2>{L("Racing record", "کارنامهٔ کورس", "سجل السباقات", "Palmarès de courses")}</h2></header>
@@ -412,7 +412,7 @@ export function HorseRacingRecord({ read, locale, calendar, raceHref }: {
       : <>
         <RacingProvenanceNote locale={locale} />
         {data.results.length ? <>
-          <dl className="race-stats">{totals.map(([value, term]) => <div key={term}><dt>{term}</dt><dd>{raceDigits(value, locale)}</dd></div>)}</dl>
+          <dl className="race-stats">{totals.map(([kind, value, term]) => <div key={term} data-stat={kind}><dt>{term}</dt><dd>{raceDigits(value, locale)}</dd></div>)}</dl>
           {data.summary.entries != null && data.summary.entries > data.results.length && <p className="race-note">{L("Showing the most recent archive entries.", "جدیدترین ورودی‌های آرشیو نمایش داده می‌شوند.", "تُعرض أحدث سجلات الأرشيف.", "Affichage des entrées les plus récentes.")}</p>}
           <HorseCoOwnersPanel coOwners={data.co_owners} locale={locale} />
           <RaceDopingPanel cases={data.doping_cases} locale={locale} />

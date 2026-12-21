@@ -251,3 +251,650 @@
     padding: 12px 14px !important;
   }
 }
+
+/* ==========================================================================
+   Unified Desk Navigation, Directory & Marketplace Design System
+   Matches Modern Horse semantic tokens across light & dark modes + RTL/LTR.
+   ========================================================================== */
+.mh-desk {
+  --dk-surface: var(--color-surface, #ffffff);
+  --dk-surface-2: var(--color-surface-2, #f4f6f8);
+  --dk-line: var(--color-line, #d7e0e6);
+  --dk-ink: var(--color-fg-navy-900, #132235);
+  --dk-muted: var(--color-fg-navy-500, #5c6c7c);
+  --dk-teal: #0f766e;
+  --dk-teal-bg: color-mix(in oklab, #0d9488 11%, var(--dk-surface));
+  --dk-teal-bd: color-mix(in oklab, #0d9488 28%, var(--dk-line));
+  --dk-gold: #b45309;
+  --dk-gold-bg: color-mix(in oklab, #d97706 11%, var(--dk-surface));
+  --dk-gold-bd: color-mix(in oklab, #d97706 30%, var(--dk-line));
+  --dk-indigo: #4338ca;
+  --dk-indigo-bg: color-mix(in oklab, #4f46e5 10%, var(--dk-surface));
+  --dk-indigo-bd: color-mix(in oklab, #4f46e5 28%, var(--dk-line));
+  --dk-emerald: #047857;
+  --dk-emerald-bg: color-mix(in oklab, #10b981 11%, var(--dk-surface));
+  --dk-emerald-bd: color-mix(in oklab, #059669 28%, var(--dk-line));
+  --dk-amber: #b45309;
+  --dk-amber-bg: color-mix(in oklab, #f59e0b 12%, var(--dk-surface));
+  --dk-amber-bd: color-mix(in oklab, #d97706 32%, var(--dk-line));
+  --dk-rose: #be123c;
+  --dk-rose-bg: color-mix(in oklab, #e11d48 10%, var(--dk-surface));
+  --dk-rose-bd: color-mix(in oklab, #e11d48 28%, var(--dk-line));
+  color: var(--dk-ink);
+  padding: clamp(0.75rem, 2vw, 1.35rem);
+}
+
+html.dark .mh-desk {
+  --dk-surface: var(--color-surface, #131c24);
+  --dk-surface-2: var(--color-surface-2, #1b2630);
+  --dk-line: var(--color-line, #2a3946);
+  --dk-ink: var(--color-fg-navy-900, #edf2f7);
+  --dk-muted: var(--color-fg-navy-500, #94a3b8);
+  --dk-teal: #5eead4;
+  --dk-gold: #fbbf24;
+  --dk-indigo: #a5b4fc;
+  --dk-emerald: #6ee7b7;
+  --dk-amber: #fde68a;
+  --dk-rose: #fda4af;
+}
+
+/* Unified top account & services sub-navigation bars */
+.mh-desk .mh-account-nav,
+.mh-desk .mh-desk-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem;
+  margin-block-end: 0.75rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--dk-line);
+  background: var(--dk-surface);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+}
+.mh-desk .mh-account-nav a,
+.mh-desk .mh-desk-subnav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0.35rem 0.85rem;
+  border-radius: 0.65rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--dk-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.mh-desk .mh-account-nav a:hover,
+.mh-desk .mh-desk-subnav a:hover {
+  background: var(--dk-surface-2);
+  color: var(--dk-ink);
+  border-color: var(--dk-line);
+}
+.mh-desk .mh-desk-subnav a[aria-current="page"] {
+  background: var(--dk-teal);
+  color: #ffffff;
+  border-color: var(--dk-teal);
+  box-shadow: 0 2px 6px color-mix(in oklab, #0f766e 28%, transparent);
+}
+html.dark .mh-desk .mh-desk-subnav a[aria-current="page"] {
+  background: #0d9488;
+  color: #06211f;
+  border-color: #14b8a6;
+}
+.mh-desk .mh-account-nav a[href="#/dashboard"] {
+  background: var(--dk-indigo-bg);
+  color: var(--dk-indigo);
+  border-color: var(--dk-indigo-bd);
+}
+
+/* Shared page container inside Desk */
+.mh-desk .page {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: 0;
+}
+
+/* ---- DIRECTORY PAGE (.heritage-operations-page) ---- */
+.mh-desk .heritage-operations-page .section-title {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  border-radius: 1.1rem;
+  border: 1px solid var(--dk-teal-bd);
+  border-inline-start: 4px solid var(--dk-teal);
+  background: linear-gradient(
+    130deg,
+    color-mix(in oklab, #0d9488 14%, var(--dk-surface)) 0%,
+    color-mix(in oklab, #4f46e5 6%, var(--dk-surface)) 60%,
+    var(--dk-surface) 100%
+  );
+  box-shadow: 0 6px 20px -16px rgb(15 23 42 / 0.25);
+}
+.mh-desk .heritage-operations-page .section-title span {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.62rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: var(--dk-teal-bg);
+  color: var(--dk-teal);
+  border: 1px solid var(--dk-teal-bd);
+  margin-block-end: 0.45rem;
+}
+.mh-desk .heritage-operations-page .section-title h1 {
+  margin: 0.15rem 0 0.35rem;
+  font-size: clamp(1.3rem, 2.2vw, 1.72rem);
+  font-weight: 850;
+  line-height: 1.25;
+  color: var(--dk-ink);
+}
+.mh-desk .heritage-operations-page .section-title p {
+  margin: 0;
+  max-width: 62ch;
+  font-size: 0.88rem;
+  line-height: 1.7;
+  color: var(--dk-muted);
+}
+
+.mh-desk .directory-toolbar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  align-items: end;
+  gap: 0.85rem;
+  padding: 1rem;
+  border-radius: 1rem;
+  border: 1px solid var(--dk-line);
+  background: var(--dk-surface);
+  box-shadow: 0 2px 8px -6px rgb(15 23 42 / 0.12);
+}
+.mh-desk .directory-field {
+  display: grid;
+  gap: 0.38rem;
+  min-width: 0;
+}
+.mh-desk .directory-field > span {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--dk-muted);
+}
+.mh-desk .directory-field :is(select, input) {
+  width: 100%;
+  min-height: 42px;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--dk-line);
+  background: var(--dk-surface-2);
+  color: var(--dk-ink);
+  font-size: 0.86rem;
+  font-weight: 600;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+.mh-desk .directory-field :is(select, input):focus {
+  outline: none;
+  border-color: var(--dk-teal);
+  background: var(--dk-surface);
+  box-shadow: 0 0 0 3px color-mix(in oklab, #0d9488 18%, transparent);
+}
+.mh-desk .directory-clear {
+  min-height: 42px;
+  padding: 0.45rem 0.9rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--dk-rose-bd);
+  background: var(--dk-rose-bg);
+  color: var(--dk-rose);
+  font-size: 0.82rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+.mh-desk .heritage-operations-page > section {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem;
+  border-radius: 1rem;
+  border: 1px solid var(--dk-line);
+  background: var(--dk-surface);
+}
+.mh-desk .h-mod-state-note {
+  margin: 0;
+  padding: 0.9rem 1.05rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--dk-indigo-bd);
+  border-inline-start: 4px solid var(--dk-indigo);
+  background: linear-gradient(135deg, var(--dk-indigo-bg), var(--dk-surface) 80%);
+  color: var(--dk-ink);
+  font-size: 0.86rem;
+  line-height: 1.75;
+}
+.mh-desk .h-mod-table-wrap {
+  border-radius: 0.85rem;
+  border: 1px solid var(--dk-line);
+  overflow-x: auto;
+  background: var(--dk-surface);
+}
+.mh-desk .h-mod-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.mh-desk .h-mod-table thead th {
+  padding: 0.7rem 0.85rem;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--dk-muted);
+  background: color-mix(in oklab, var(--dk-teal) 5%, var(--dk-surface-2));
+  border-block-end: 1.5px solid var(--dk-line);
+  text-align: start;
+  white-space: nowrap;
+}
+.mh-desk .h-mod-table tbody td {
+  padding: 0.72rem 0.85rem;
+  border-block-end: 1px solid color-mix(in oklab, var(--dk-line) 75%, transparent);
+}
+.mh-desk .h-mod-table tbody tr:hover {
+  background: color-mix(in oklab, var(--dk-teal) 4%, var(--dk-surface));
+}
+.mh-desk .registry-row-clickable {
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  background: transparent;
+  color: var(--dk-teal);
+  font-weight: 800;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- MARKETPLACE PAGE (.h-mod-market) ---- */
+.mh-desk .h-mod-market .h-mod-page-head {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.25rem;
+  padding: clamp(1.05rem, 2.5vw, 1.55rem);
+  border-radius: 1.15rem;
+  border: 1px solid var(--dk-gold-bd);
+  border-inline-start: 4px solid var(--dk-gold);
+  background: linear-gradient(
+    130deg,
+    color-mix(in oklab, #d97706 14%, var(--dk-surface)) 0%,
+    color-mix(in oklab, #0d9488 8%, var(--dk-surface)) 58%,
+    var(--dk-surface) 100%
+  );
+  box-shadow: 0 6px 20px -16px rgb(15 23 42 / 0.25);
+  overflow: hidden;
+}
+.mh-desk .h-mod-market .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--dk-gold);
+}
+.mh-desk .h-mod-market .eyebrow-rule {
+  display: inline-block;
+  width: 1.4rem;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--dk-gold);
+}
+.mh-desk .h-mod-market .h-mod-page-head h1 {
+  margin: 0.25rem 0 0.35rem;
+  font-size: clamp(1.35rem, 2.4vw, 1.8rem);
+  font-weight: 850;
+  line-height: 1.25;
+  color: var(--dk-ink);
+}
+.mh-desk .h-mod-market .h-mod-page-head p {
+  margin: 0;
+  max-width: 58ch;
+  font-size: 0.88rem;
+  line-height: 1.7;
+  color: var(--dk-muted);
+}
+.mh-desk .h-mod-market .h-mod-count {
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  padding: 0.7rem 1.25rem;
+  border-radius: 1rem;
+  background: var(--dk-surface);
+  border: 1px solid var(--dk-gold-bd);
+  box-shadow: 0 4px 12px -8px color-mix(in oklab, #b45309 35%, transparent);
+  min-width: 7.2rem;
+}
+.mh-desk .h-mod-market .h-mod-count small {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--dk-muted);
+}
+.mh-desk .h-mod-market .h-mod-count strong {
+  font-size: 1.7rem;
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--dk-gold);
+  font-variant-numeric: tabular-nums;
+}
+.mh-desk .h-mod-market .h-mod-count span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--dk-gold);
+}
+.mh-desk .h-mod-market .page-head-ornament {
+  display: none;
+}
+
+.mh-desk .h-mod-provenance {
+  margin: 0;
+  padding: 0.7rem 0.95rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--dk-amber-bd);
+  border-inline-start: 4px solid #d97706;
+  background: var(--dk-amber-bg);
+  color: var(--dk-ink);
+  font-size: 0.82rem;
+  line-height: 1.7;
+}
+
+.mh-desk .h-mod-market-panel {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(0.85rem, 2vw, 1.25rem);
+  border-radius: 1.1rem;
+  border: 1px solid var(--dk-line);
+  background: var(--dk-surface);
+}
+
+.mh-desk .h-mod-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.65rem;
+}
+@media (max-width: 720px) {
+  .mh-desk .h-mod-filters {
+    grid-template-columns: 1fr;
+  }
+}
+.mh-desk .h-mod-filters :is(input, select) {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.52rem 0.82rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--dk-line);
+  background: var(--dk-surface-2);
+  color: var(--dk-ink);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.mh-desk .h-mod-filters :is(input, select):focus {
+  outline: none;
+  border-color: var(--dk-gold);
+  background: var(--dk-surface);
+  box-shadow: 0 0 0 3px color-mix(in oklab, #d97706 18%, transparent);
+}
+
+/* Responsive Marketplace Card Grid */
+.mh-desk .h-mod-listings {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.85rem;
+}
+.mh-desk .h-mod-listing {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border-radius: 1rem;
+  border: 1px solid var(--dk-line);
+  border-inline-start: 4px solid color-mix(in oklab, #d97706 55%, var(--dk-line));
+  background: linear-gradient(155deg, color-mix(in oklab, #d97706 5%, var(--dk-surface)) 0%, var(--dk-surface) 60%);
+  text-align: start;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow: 0 2px 6px -4px rgb(15 23 42 / 0.12);
+  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+.mh-desk .h-mod-listing:hover {
+  transform: translateY(-2px);
+  border-color: var(--dk-gold-bd);
+  box-shadow: 0 12px 24px -14px rgb(15 23 42 / 0.28);
+}
+.mh-desk .h-mod-listing.selected {
+  border-color: var(--dk-teal);
+  border-inline-start-color: var(--dk-teal);
+  background: linear-gradient(155deg, var(--dk-teal-bg) 0%, var(--dk-surface) 70%);
+  box-shadow: 0 0 0 2px color-mix(in oklab, #0d9488 26%, transparent);
+}
+/* Breed color-coded accent rails */
+.mh-desk .h-mod-listing[data-breed*="arabian"] { border-inline-start-color: #d97706; }
+.mh-desk .h-mod-listing[data-breed*="thoroughbred"] { border-inline-start-color: #2563eb; }
+.mh-desk .h-mod-listing[data-breed*="turkoman"] { border-inline-start-color: #0d9488; }
+.mh-desk .h-mod-listing[data-breed*="kurdish"] { border-inline-start-color: #7c3aed; }
+.mh-desk .h-mod-listing[data-breed*="caspian"] { border-inline-start-color: #059669; }
+.mh-desk .h-mod-listing[data-breed*="darehshouri"] { border-inline-start-color: #c2410c; }
+.mh-desk .h-mod-listing[data-breed*="friesian"] { border-inline-start-color: #334155; }
+
+.mh-desk .h-mod-listing-inner {
+  display: grid;
+  gap: 0.72rem;
+  padding: 0.95rem 1rem;
+}
+.mh-desk .h-mod-listing-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.mh-desk .h-mod-listing-head strong {
+  font-size: 1.02rem;
+  font-weight: 850;
+  color: var(--dk-ink);
+  line-height: 1.3;
+}
+.mh-desk .h-mod-listing-head small {
+  flex-shrink: 0;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: var(--dk-surface-2);
+  color: var(--dk-muted);
+  border: 1px solid var(--dk-line);
+  unicode-bidi: isolate;
+}
+.mh-desk .h-mod-listing-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.mh-desk .h-mod-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.55rem;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border: 1px solid var(--dk-line);
+  background: var(--dk-surface-2);
+  color: var(--dk-ink);
+}
+.mh-desk .h-mod-meta-chip.breed {
+  background: var(--dk-indigo-bg);
+  border-color: var(--dk-indigo-bd);
+  color: var(--dk-indigo);
+}
+.mh-desk .h-mod-meta-chip.sex {
+  background: var(--dk-surface-2);
+  color: var(--dk-muted);
+}
+.mh-desk .h-mod-meta-chip.city {
+  background: var(--dk-teal-bg);
+  border-color: var(--dk-teal-bd);
+  color: var(--dk-teal);
+}
+.mh-desk .h-mod-listing-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding-block-start: 0.58rem;
+  border-block-start: 1px solid color-mix(in oklab, var(--dk-line) 75%, transparent);
+}
+.mh-desk .h-mod-listing-price b {
+  font-size: 0.96rem;
+  font-weight: 900;
+  color: var(--dk-emerald);
+  font-variant-numeric: tabular-nums;
+}
+.mh-desk .h-mod-listing-price small {
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  background: var(--dk-gold-bg);
+  color: var(--dk-gold);
+  border: 1px solid var(--dk-gold-bd);
+}
+.mh-desk .h-mod-listing-trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.mh-desk .h-mod-listing-trust:empty {
+  display: none;
+}
+.mh-desk .h-mod-trust-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.mh-desk .h-mod-trust-chip.starts {
+  background: var(--dk-gold-bg);
+  color: var(--dk-gold);
+  border: 1px solid var(--dk-gold-bd);
+}
+.mh-desk .h-mod-trust-chip.docs {
+  background: var(--dk-teal-bg);
+  color: var(--dk-teal);
+  border: 1px solid var(--dk-teal-bd);
+}
+.mh-desk .h-mod-empty,
+.mh-desk .h-mod-loading {
+  grid-column: 1 / -1;
+  padding: 1.5rem;
+  text-align: center;
+  border-radius: 0.9rem;
+  border: 1px dashed var(--dk-line);
+  background: var(--dk-surface-2);
+  color: var(--dk-muted);
+  font-weight: 600;
+}
+.mh-desk .h-mod-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding-block-start: 0.5rem;
+  border-block-start: 1px solid var(--dk-line);
+}
+.mh-desk .h-mod-pager button {
+  min-height: 40px;
+  padding: 0.4rem 1rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--dk-line);
+  background: var(--dk-surface-2);
+  color: var(--dk-ink);
+  font-size: 0.84rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+.mh-desk .h-mod-pager button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+.mh-desk .h-mod-pager span {
+  padding: 0.32rem 0.85rem;
+  border-radius: 999px;
+  background: var(--dk-surface-2);
+  border: 1px solid var(--dk-line);
+  font-size: 0.84rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Detail drawer / sheet styling inside Marketplace */
+.mh-desk .h-mod-listing-sheet {
+  margin-block-start: 0.75rem;
+  border-radius: 1.15rem;
+  border: 1px solid var(--dk-teal-bd);
+  background: var(--dk-surface);
+  box-shadow: 0 18px 40px -20px rgb(15 23 42 / 0.35);
+  overflow: hidden;
+}
+.mh-desk .h-mod-sheet-grid {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+}
+@media (min-width: 820px) {
+  .mh-desk .h-mod-sheet-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.mh-desk .h-mod-sheet-block {
+  padding: 0.9rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--dk-line);
+  background: var(--dk-surface-2);
+}
+.mh-desk .h-mod-sheet-inquiry {
+  padding: 1rem;
+  border-block-start: 1px solid var(--dk-line);
+  background: color-mix(in oklab, var(--dk-teal) 4%, var(--dk-surface));
+}
+.mh-desk .h-mod-inquiry-form {
+  display: grid;
+  gap: 0.6rem;
+  margin-block-start: 0.65rem;
+}
+.mh-desk .h-mod-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0.5rem 1.1rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--dk-teal);
+  background: var(--dk-teal);
+  color: #ffffff;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mh-desk .h-mod-action.ghost {
+  background: transparent;
+  color: var(--dk-teal);
+  border-color: var(--dk-teal-bd);
+}

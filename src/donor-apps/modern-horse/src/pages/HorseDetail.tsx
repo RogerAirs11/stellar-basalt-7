@@ -2,6 +2,7 @@ import { SourceNotes, useSourceNotes } from '../../../../frontend-kit/SourceNote
 import { HorseRacingRecord } from '../../../../frontend-kit/RacingRecord';
 import { raceMeetingDate } from '../../../../frontend-kit/racingPresentation';
 import { competitionDisciplineLabel } from '../../../../frontend-kit/racingLabels';
+import { isLatinOnlyText, localizeIranPlace } from '../../../../frontend-kit/iranPlaceLabels';
 import { useHorseSection, type HorseSection } from '../../../../frontend-kit/useHorseSection';
 import type { HorseCompetitionsResponse, HorseRacingResponse } from '../../../../contracts/platform';
 import type { RegistryRole } from '../../../../frontend-kit/horsePeople';
@@ -230,10 +231,17 @@ function LiveCompetitionsTab({ horse, read }: { horse: Horse; read: ProfileSecti
 }
 
 function RegistryRoleNames({ value }: { value?: RegistryRole }) {
-  const { tx, tr } = useI18n();
-  return <span className="block min-w-0 break-words">
-    {value?.names.length ? value.names.map((label, i) => <bdi key={i} className="block">{tr(label)}</bdi>) : '—'}
-    {value?.ambiguous && <small className="block font-normal">{tx('Multiple or incomplete registry records.', 'اطلاعات پرونده چندگانه یا ناقص است.')}</small>}
+  const { tx, tr, lang } = useI18n();
+  return <span className="flex flex-col items-start gap-1 min-w-0 break-words text-start">
+    {value?.names.length ? value.names.map((label, i) => {
+      const txt = tr(label);
+      const latinOnly = lang === 'fa' && isLatinOnlyText(txt);
+      return <span key={i} className="inline-flex max-w-full flex-wrap items-center gap-1.5 text-start">
+        <bdi dir={latinOnly ? 'ltr' : 'auto'} className={cn('max-w-full break-words', latinOnly && 'mh-latin-name')}>{txt}</bdi>
+        {latinOnly && <span className="mh-latin-tag" title={tx('Persian spelling is not recorded in the registry', 'نام فارسی در پروندهٔ ثبت موجود نیست')}>EN</span>}
+      </span>;
+    }) : <span className="text-fg-navy-400">—</span>}
+    {value?.ambiguous && <small className="block font-normal text-fg-amber-700">{tx('Multiple or incomplete registry records.', 'اطلاعات پرونده چندگانه یا ناقص است.')}</small>}
   </span>;
 }
 
@@ -292,7 +300,14 @@ function Overview({ horse, sections, roles }: { horse: Horse; sections: ProfileS
     ] },
     { title: tx('Role & place', 'نقش و محل'), tint: 'people', dot: 'bg-indigo-500', head: 'text-fg-indigo-700', tile: 'bg-indigo-100 text-fg-indigo-700', rows: [
       ...(live ? [] : [[<Trophy key="g" />, tx('Discipline', 'رشته'), pill(DISC[horse.discipline], tr(DISCIPLINE_L[horse.discipline]))]] as Row[]),
-      [<MapPin key="h" />, live ? tx('Birthplace','محل تولد') : tx('Kept at','محل نگهداری'), tr(horse.location)],
+      [<MapPin key="h" />, live ? tx('Birthplace','محل تولد') : tx('Kept at','محل نگهداری'), (() => {
+        const loc = localizeIranPlace(tr(horse.location), lang) || '—';
+        const latinOnly = lang === 'fa' && isLatinOnlyText(loc);
+        return <span className="inline-flex max-w-full flex-wrap items-center gap-1.5 text-start">
+          <bdi dir={latinOnly ? 'ltr' : 'auto'} className={cn(latinOnly && 'mh-latin-name')}>{loc}</bdi>
+          {latinOnly && <span className="mh-latin-tag" title={tx('Persian name is not recorded in the registry', 'نام فارسی در پروندهٔ ثبت موجود نیست')}>EN</span>}
+        </span>;
+      })()],
       [<Building2 key="i" />, (live ? tx('Owner on registry record', 'مالک در پروندهٔ ثبت') : tx('Owner', 'مالک')), live ? <RegistryRoleNames value={roles?.owner} /> : tr(horse.owner)],
       [<House key="j" />, tx('Breeder', 'پرورش‌دهنده'), live ? <RegistryRoleNames value={roles?.breeder} /> : tr(horse.breeder)],
     ] },
@@ -336,16 +351,22 @@ function Overview({ horse, sections, roles }: { horse: Horse; sections: ProfileS
             </div>
             <div className={cn('h-1', (shownSex(horse)?SEXBAR[horse.gender]:'bg-slate-300'))} />
             {wide ? (
-              <div className="space-y-1.5 p-2 sm:space-y-0 sm:divide-y sm:divide-line sm:p-0">
+              <div className="flex flex-col gap-2.5 p-2.5 sm:p-3">
                 {groups.map((g) => (
-                  <section key={g.title} data-tint={g.tint} className="mh-group-tint rounded-xl p-2.5 sm:rounded-none sm:border-0 sm:bg-transparent sm:px-3 sm:py-2.5">
-                    <h3 data-gh="" className={cn('mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em]', g.head)}><span data-dot="" className={cn('h-2 w-2 rounded-full', g.dot)} />{g.title}</h3>
-                    <dl className="grid grid-cols-[92px_minmax(0,1fr)] items-start gap-x-3 gap-y-2">
+                  <section key={g.title} data-tint={g.tint} className="mh-group-tint mh-fact-card rounded-xl p-3">
+                    <h3 data-gh="" className={cn('mb-2.5 flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.08em] rtl:tracking-normal', g.head)}>
+                      <span data-dot="" className={cn('h-2.5 w-2.5 rounded-full ring-2 ring-white/80 dark:ring-black/30', g.dot)} />
+                      {g.title}
+                    </h3>
+                    <dl className="mh-fact-list">
                       {g.rows.map(([ic, k, v]) => (
-                        <Fragment key={k}>
-                          <dt className="flex items-center gap-1.5 text-xs font-semibold text-fg-navy-500"><span data-ico="" className={cn('grid h-5 w-5 shrink-0 place-items-center rounded-md [&>svg]:h-3 [&>svg]:w-3', g.tile)}>{ic}</span>{k}</dt>
-                          <dd className="min-w-0 pt-px text-[13px] font-semibold leading-snug text-fg-navy-900">{v}</dd>
-                        </Fragment>
+                        <div key={k} className="mh-fact-row">
+                          <dt className="flex min-w-0 items-center gap-2 text-xs font-semibold text-fg-navy-600">
+                            <span data-ico="" className={cn('grid h-6 w-6 shrink-0 place-items-center rounded-lg shadow-xs [&>svg]:h-3.5 [&>svg]:w-3.5', g.tile)}>{ic}</span>
+                            <span className="leading-tight">{k}</span>
+                          </dt>
+                          <dd className="min-w-0 text-start text-[13px] font-bold leading-snug text-fg-navy-900">{v}</dd>
+                        </div>
                       ))}
                     </dl>
                   </section>
