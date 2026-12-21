@@ -120,22 +120,31 @@ export async function adminDuplicateCandidates(request: Request, env: { DB: D1Da
   }
 
   if (reasons.includes("name_year_match")) {
+    // Use a grouped subquery (backed by idx_horses_name_norm) instead of an
+    // O(N^2) correlated EXISTS self-join that can stall SQLite/Turso writers.
     const rows = (await env.DB.prepare(
       `SELECT ${MEMBER_COLUMNS} FROM horses
        WHERE deleted_at IS NULL AND TRIM(COALESCE(name_latin,''))<>''
-         AND id IN (
-           SELECT id FROM horses h2 WHERE h2.deleted_at IS NULL AND EXISTS (
-             SELECT 1 FROM horses h3
-             WHERE h3.deleted_at IS NULL
-               AND h3.id<>h2.id
-               AND LOWER(REPLACE(TRIM(h3.name_latin),'  ',' ')) = LOWER(REPLACE(TRIM(h2.name_latin),'  ',' '))
-               AND (h3.birth_year IS NULL OR h2.birth_year IS NULL OR ABS(h3.birth_year-h2.birth_year)<=1)
-             LIMIT 1
-           )
+         AND LOWER(REPLACE(TRIM(name_latin),'  ',' ')) IN (
+           SELECT LOWER(REPLACE(TRIM(name_latin),'  ',' ')) FROM horses
+           WHERE deleted_at IS NULL AND TRIM(COALESCE(name_latin,''))<>''
+           GROUP BY LOWER(REPLACE(TRIM(name_latin),'  ',' '))
+           HAVING COUNT(*)>1
+           LIMIT 200
          )
-       ORDER BY id LIMIT 400`
+       ORDER BY LOWER(REPLACE(TRIM(name_latin),'  ',' ')), id LIMIT 400`
     ).all()).results as Array<Record<string, unknown>>;
-    groups.push(...collectGroups("name_year_match", rows));
+    const nameGroups = collectGroups("name_year_match", rows)
+      .map((group) => ({
+        ...group,
+        members: group.members.filter((m, idx, all) =>
+          all.some((other, oIdx) =>
+            oIdx !== idx && (m.birth_year === null || other.birth_year === null || Math.abs(m.birth_year - other.birth_year) <= 1),
+          ),
+        ),
+      }))
+      .filter((group) => group.members.length > 1);
+    groups.push(...nameGroups);
   }
 
   groups.sort((a, b) => b.members.length - a.members.length || a.reason.localeCompare(b.reason) || a.key.localeCompare(b.key));
@@ -147,7 +156,7 @@ export async function adminDuplicateCandidates(request: Request, env: { DB: D1Da
     total_groups: groups.length,
     truncated: groups.length > limit,
     note: "Read-only candidate mining over live canonical rows. Review each group through the merge preview before any versioned merge; candidates are hints, not verdicts.",
-  });
+  }, { headers: { "Cache-Control": "no-store" } });
 }
 
 function collectGroups(reason: DuplicateReason, rows: Array<Record<string, unknown>>): CandidateGroup[] {
