@@ -417,7 +417,11 @@ async function eligibleFallback(
         );
       }
       return cloneEnvWithDb(env, fallback.db, runtime(mode, spec, candidate, true, true, reason));
-    } catch {
+    } catch (cause) {
+      console.warn("Database fallback candidate skipped", {
+        provider: candidate,
+        errorType: safeErrorCategory(cause),
+      });
       if (fallback) await releaseProviderDatabase(fallback.db);
     }
   }
