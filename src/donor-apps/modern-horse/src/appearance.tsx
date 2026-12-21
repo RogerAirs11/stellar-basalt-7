@@ -56,11 +56,11 @@ export function buildVars(sc: Scheme, dark: boolean, style: Style = 'modern'): R
       if (s >= 500) { set(`--color-fg-navy-${s}`, nav[i]); set(`--color-fg-gold-${s}`, acc[i]); set(`--color-fg-comp-${s}`, cmp[i]); }
       if (s === 300 || s === 400) set(`--color-fg-navy-${s}`, nav[i]);
     });
-    // page → panel → inset → field : four steps, each a touch lighter and a few degrees warmer
-    set('--color-canvas', hsl(bh - 5, 11, 88)); set('--color-surface', hsl(bh, 12, 97)); set('--color-surface-2', hsl(bh + 7, 10, 92.5)); set('--color-line', hsl(bh + 3, 10, 80.5));
+    // Architectural light surface ramp (≤4% canvas→surface delta, <8% neutral saturation)
+    set('--color-canvas', hsl(bh - 4, 8, 96.2)); set('--color-surface', hsl(bh, 8, 99.6)); set('--color-surface-2', hsl(bh + 4, 8, 94.0)); set('--color-line', hsl(bh + 2, 7, 87.5));
     set('--color-sidebar', nav[9]); set('--color-sidebar-2', nav[10]);
     set('--tint-male', 'color-mix(in oklab, #3b82f6 9%, var(--color-surface))'); set('--tint-female', 'color-mix(in oklab, #f43f5e 9%, var(--color-surface))');
-    set('--color-field', hsl(bh + 2, 18, 99.8)); set('--shadow-rgb', '11 27 61'); set('--hl', 'rgba(255,255,255,.75)');
+    set('--color-field', '#ffffff'); set('--shadow-rgb', '15 23 42'); set('--hl', 'rgba(255,255,255,.88)');
   } else {
     // pale tints (backgrounds, borders, rings) become deep tinted surfaces
     const nt = [12, 15.5, 20, 27], at = [12.5, 16.5, 22, 30];
@@ -73,10 +73,11 @@ export function buildVars(sc: Scheme, dark: boolean, style: Style = 'modern'): R
     ([[500, 10, 62], [600, 10, 70], [700, 10, 78], [800, 11, 86], [900, 12, 94], [950, 14, 97]] as const).forEach(([s, sat, l]) => set(`--color-fg-navy-${s}`, hsl(bh, sat, l)));
     ([[500, 40, 56], [600, 42, 62], [700, 44, 68], [800, 46, 75], [900, 48, 83], [950, 50, 90]] as const).forEach(([s, sat, l]) => set(`--color-fg-comp-${s}`, hsl(ch, Math.min(100, (sat * cs) / 52), l)));
     ([[500, 55, 60], [600, 58, 64], [700, 60, 70], [800, 62, 76], [900, 64, 84], [950, 66, 90]] as const).forEach(([s, sat, l]) => set(`--color-fg-gold-${s}`, hsl(ah, Math.min(100, (sat * as_) / 52), l)));
-    set('--color-canvas', hsl(bh - 5, 13, 7.5)); set('--color-surface', hsl(bh, 12, 11.5)); set('--color-surface-2', hsl(bh + 7, 11, 16)); set('--color-line', hsl(bh + 3, 10, 25));
-    set('--color-sidebar', hsl(bh - 3, 22, 5.5)); set('--color-sidebar-2', hsl(bh - 3, 24, 3.5));
+    // Architectural dark elevation ramp (~4% crisp step, subtle low-chroma tint)
+    set('--color-canvas', hsl(bh - 4, 12, 6.2)); set('--color-surface', hsl(bh, 11, 10.2)); set('--color-surface-2', hsl(bh + 4, 10, 14.5)); set('--color-line', hsl(bh + 2, 9, 21.5));
+    set('--color-sidebar', hsl(bh - 3, 18, 5.2)); set('--color-sidebar-2', hsl(bh - 3, 20, 3.6));
     set('--tint-male', 'color-mix(in oklab, #3b82f6 16%, var(--color-surface))'); set('--tint-female', 'color-mix(in oklab, #f43f5e 16%, var(--color-surface))');
-    set('--color-field', hsl(bh + 2, 12, 19.5)); set('--shadow-rgb', '0 0 0'); set('--hl', 'rgba(255,255,255,.04)');
+    set('--color-field', hsl(bh + 2, 11, 13.0)); set('--shadow-rgb', '0 0 0'); set('--hl', 'rgba(255,255,255,.045)');
   }
   // sidebar tokens (dark navy panel in Modern)
   set('--sb-bg1', v['--color-sidebar']); set('--sb-bg2', v['--color-sidebar-2']); set('--sb-fg', '#ffffff'); set('--sb-fg2', nav[2]); set('--sb-fg3', nav[4]);

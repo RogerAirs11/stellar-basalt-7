@@ -76,10 +76,9 @@ export function Logo({ compact = false }: { compact?: boolean }) {
     <div className="flex items-center gap-2.5">
       <Emblem size={42} className="shrink-0 drop-shadow-[0_2px_6px_rgba(0,0,0,.25)]" />
       {!compact && (
-        <div className="min-w-0 leading-none">
-          <div className="gold-text text-[10px] font-bold uppercase tracking-[0.36em]">{tx('Iran National', 'ایران')}</div>
-          <div className="mt-1.5 font-display text-[16px] font-semibold tracking-wide sb-fg">{tx('Equine Platform', 'پلتفرم ملی اسب')}</div>
-          <div className="mt-1.5 h-px w-full bg-gradient-to-r from-od-gold-300/70 via-od-gold-300/20 to-transparent" />
+        <div className="min-w-0 leading-tight">
+          <div className="font-display text-[14.5px] font-semibold tracking-tight sb-fg whitespace-nowrap">{tx('Equine Platform', 'پلتفرم ملی اسب')}</div>
+          <div className="mt-0.5 text-[10px] font-medium tracking-[0.12em] uppercase sb-fg3 whitespace-nowrap">{tx('Iran National', 'ثبت ملی ایران')}</div>
         </div>
       )}
     </div>
@@ -131,7 +130,7 @@ const tones = {
 export type Tone = keyof typeof tones;
 export function Pill({ children, tone = 'navy', className, icon }: { children: ReactNode; tone?: Tone; className?: string; icon?: ReactNode }) {
   return (
-    <span className={cn('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 font-sans text-xs font-medium ring-1 ring-inset', tones[tone], className)}>
+    <span className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 font-sans text-[11px] font-semibold tabular-nums ring-1 ring-inset', tones[tone], className)}>
       {icon}
       {children}
     </span>
@@ -194,7 +193,7 @@ export function PanelHeader({ icon, title, action, phase = 'home', sub }: { icon
   return (
     <div className="ph mb-2.5 flex items-center justify-between gap-2">
       <div className="flex min-w-0 items-center gap-2">
-        <span data-ico="" className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-lg [&>svg]:h-3.5 [&>svg]:w-3.5', PHASE[phase].soft, PHASE[phase].text)}>{icon}</span>
+        <span data-ico="" className={cn('grid h-6 w-6 shrink-0 place-items-center rounded-md [&>svg]:h-3.5 [&>svg]:w-3.5', PHASE[phase].soft, PHASE[phase].text)}>{icon}</span>
         <div className="min-w-0 leading-tight">
           <h3 className="ph-title truncate text-[13px] font-bold text-fg-navy-900">{title}</h3>
           {sub && <div className="truncate text-[11px] text-fg-navy-500">{sub}</div>}
@@ -311,7 +310,7 @@ export function Pager({ page, pages, total, size, sizes, onPage, onSize, phase =
         {/* R159 phone: numbered page buttons collapse below sm — prev/next + the range text stay */}
         <span className="flex items-center gap-1 max-sm:hidden">
         {nums.map((x, i) => x === '…' ? <span key={i} className="px-1">…</span> : (
-          <button key={i} onClick={() => onPage(x)} aria-current={x === page} className={cn('h-9 min-w-9 rounded-lg px-2 font-semibold tabular-nums transition', x === page ? cn(PHASE[phase].solid, 'shadow') : 'border border-line bg-surface hover:bg-surface-2')}>{n(x + 1)}</button>
+          <button key={i} onClick={() => onPage(x)} aria-current={x === page} className={cn('h-8 min-w-8 rounded-md px-2 text-xs font-semibold tabular-nums transition', x === page ? cn(PHASE[phase].solid) : 'border border-line bg-surface hover:bg-surface-2')}>{n(x + 1)}</button>
         ))}
         </span>
         <button disabled={page >= pages - 1} onClick={() => onPage(page + 1)} className="inline-flex h-10 min-w-10 items-center justify-center gap-1 rounded-xl border border-line bg-surface px-2.5 text-xs font-semibold text-fg-navy-800 transition hover:bg-surface-2 active:scale-95 disabled:opacity-35 sm:h-9 sm:min-w-9" aria-label={tx('Next', 'بعدی')}><span className="sm:hidden">{tx('Next', 'بعدی')}</span><span className="text-base leading-none rtl:rotate-180">›</span></button>
@@ -371,7 +370,7 @@ export function TrustBadge({ level, compact, long, className }: { level: TrustLe
   const { tr } = useI18n();
   const s = TRUST_STYLE[level], t = TRUST_L[level];
   return (
-    <span title={`${tr(t.l)} — ${tr(t.hint)}`} className={cn('trust-badge inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 font-sans text-[11px] font-semibold [&>svg]:h-3 [&>svg]:w-3 [&>svg]:shrink-0', s.cls, compact && 'trust-compact px-1.5', className)}>
+    <span title={`${tr(t.l)} — ${tr(t.hint)}`} className={cn('trust-badge inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5 font-sans text-[11px] font-semibold tabular-nums [&>svg]:h-3 [&>svg]:w-3 [&>svg]:shrink-0', s.cls, compact && 'trust-compact px-1.5', className)}>
       {s.icon}
       {!compact && tr(long ? t.l : t.short)}
     </span>
@@ -396,7 +395,7 @@ export function VisPill({ vis }: { vis: 'public' | 'restricted' | 'private' }) {
   const { tx } = useI18n();
   const m = { public: ['bg-emerald-100/70 text-fg-emerald-800', <Globe key="g" />, tx('Public', 'عمومی')], restricted: ['bg-amber-100/70 text-fg-amber-800', <UsersRound key="u" />, tx('Authorised', 'مجازان')], private: ['bg-slate-200/80 text-fg-slate-700', <Lock key="l" />, tx('Private', 'خصوصی')] } as const;
   const [cls, ic, l] = m[vis];
-  return <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold [&>svg]:h-3 [&>svg]:w-3', cls)}>{ic}{l}</span>;
+  return <span className={cn('inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold [&>svg]:h-3 [&>svg]:w-3', cls)}>{ic}{l}</span>;
 }
 
 /* ---------- meter ---------- */

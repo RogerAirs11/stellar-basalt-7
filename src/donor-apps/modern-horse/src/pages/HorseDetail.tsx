@@ -70,7 +70,7 @@ export function HorseDetail({ id, tab }: { id: string; tab: string }) {
         <Page phase="registry">
           <div className="panel space-y-4 p-5 sm:p-6" aria-busy="true" aria-label={tx('Loading horse record…', 'در حال بارگذاری پرونده اسب…')}>
             <div className="flex items-center gap-3.5">
-              <div className="h-14 w-14 shrink-0 animate-pulse rounded-2xl bg-surface-2" />
+              <div className="h-14 w-14 shrink-0 animate-pulse rounded-lg bg-surface-2" />
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="h-5 w-48 max-w-full animate-pulse rounded-md bg-surface-2" />
                 <div className="h-3.5 w-64 max-w-full animate-pulse rounded-md bg-surface-2" />
@@ -78,7 +78,7 @@ export function HorseDetail({ id, tab }: { id: string; tab: string }) {
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {[0, 1, 2, 3].map((k) => (
-                <div key={k} className="h-20 animate-pulse rounded-xl bg-surface-2/80" />
+                <div key={k} className="h-20 animate-pulse rounded-lg bg-surface-2/80" />
               ))}
             </div>
           </div>
@@ -285,7 +285,7 @@ function Overview({ horse, sections, roles }: { horse: Horse; sections: ProfileS
   const SEXBAR = { stallion: 'bg-blue-500', mare: 'bg-rose-500', gelding: 'bg-slate-500' } as const;
   const {lang,cal}=useI18n();
   const born = horse.registryFacts ? horse.registryFacts.birth ? formatRegistryDate(horse.registryFacts.birth,cal==='jalali'?'solar_hijri':'gregorian',lang).text : '—' : birthEstimated(horse) ? tx(`c. ${y0} (est. ${y0 - 1}–${y0 + 1})`, `حدود ${n(String(y0))} (تخمین ${n(String(y0 - 1))}–${n(String(y0 + 1))})`) : date(horse.birth, 'long');
-  const pill = (cls: string, t: string) => <span className={cn('inline-flex rounded-full px-2 py-0.5 text-xs font-bold', cls)}>{t}</span>;
+  const pill = (cls: string, t: string) => <span className={cn('inline-flex rounded-md px-2 py-0.5 text-[11px] font-semibold tabular-nums', cls)}>{t}</span>;
   type Row = [ReactNode, string, ReactNode];
   const groups: { title: string; tint: 'registry' | 'sport' | 'people'; dot: string; head: string; tile: string; rows: Row[] }[] = [
     { title: tx('Identity', 'هویت'), tint: 'registry', dot: 'bg-sky-500', head: 'text-fg-sky-700', tile: 'bg-sky-100 text-fg-sky-700', rows: [

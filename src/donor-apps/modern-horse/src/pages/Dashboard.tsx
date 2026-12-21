@@ -71,7 +71,7 @@ export function Dashboard() {
     <Page phase="home">
       <div className="space-y-3">
         {/* hero strip */}
-        <section className="relative isolate overflow-hidden rounded-2xl bg-navy-950 text-white shadow-lg shadow-navy-900/20">
+        <section className="relative isolate overflow-hidden rounded-xl border border-navy-800/60 bg-navy-950 text-white">
           <img src={px(IMG.hero, 1800, 500)} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" />
           <div className="absolute inset-0 -z-10 bg-gradient-to-r from-navy-950/95 via-navy-900/80 to-navy-900/40 rtl:bg-gradient-to-l" />
           <div className="grid gap-3 p-3.5 sm:p-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-center">
@@ -80,7 +80,7 @@ export function Dashboard() {
                 {words.map(([w], i) => <span key={w} className="flex items-center gap-2.5"><span className={i === 3 ? 'text-od-gold-200' : 'text-white'}>{w}</span>{i < 3 && <span className="h-1.5 w-1.5 rotate-45 bg-od-gold-300" />}</span>)}
               </h1>
               <p className="mt-0.5 text-[13px] text-od-navy-200">{tx('Iran’s unified, trusted and intelligent equine system.', 'سامانه یکپارچه، قابل اعتماد و هوشمند اسب ایران.')}</p>
-              <a href="#/horses" className="mt-2.5 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-[13px] font-bold text-navy-950 shadow-md shadow-navy-900/30 transition hover:bg-od-gold-200">
+              <a href="#/horses" className="mt-3 inline-flex items-center gap-2 rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-navy-950 transition-colors hover:bg-od-gold-100 whitespace-nowrap">
                 <Search className="h-4 w-4" strokeWidth={2.5} />
                 {tx('Open the Registry Explorer', 'کاوشگر ثبت را باز کنید')}
                 <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
@@ -167,7 +167,7 @@ export function Dashboard() {
               {EVENTS.map((e, i) => (
                 <li key={e.id} style={{ animation: `enter .4s ${i * 70}ms both` }}>
                   <a href="#/sport/events" className="flex items-center gap-3 rounded-lg p-1 transition hover:bg-gold-50">
-                    <span className="stat-tile grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-gold-100 text-center leading-none text-fg-gold-800"><span><span className="block text-base font-bold">{date(e.date).split(' ')[0]}</span><span className="block text-[10px] font-bold uppercase">{date(e.date, 'month')}</span></span></span>
+                    <span className="stat-tile grid h-10 w-10 shrink-0 place-items-center rounded-md bg-gold-100/80 text-center tabular-nums leading-none text-fg-gold-800"><span><span className="block text-base font-bold">{date(e.date).split(' ')[0]}</span><span className="block text-[10px] font-bold uppercase">{date(e.date, 'month')}</span></span></span>
                     <span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[13px] font-bold">{tr(e.name)}</span><span className="flex items-center gap-1 truncate text-[11px] text-fg-navy-500"><MapPin className="h-3 w-3" />{tr(e.venue)}</span></span>
                     <span className="hidden flex-col items-end gap-0.5 text-[11px] sm:flex"><Pill tone="gold">{tr(DISCIPLINE_L[e.discipline])}</Pill><span className="flex items-center gap-1 text-fg-navy-500"><Users className="h-3 w-3" />{n(e.entries)}</span></span>
                   </a>
@@ -205,7 +205,7 @@ function Pipeline() {
   const seg: TrustLevel[] = ['official', 'reviewed', 'uploaded', 'self', 'conflict'];
   return (
     <div className="mt-auto border-t border-line pt-3">
-      <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-fg-navy-500"><span>{tx('Trust pipeline', 'خط اعتبار')}</span><span>{n(total)} {tx('records', 'رکورد')}</span></div>
+      <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold tracking-[0.04em] text-fg-navy-500 tabular-nums"><span>{tx('Trust pipeline', 'خط اعتبار')}</span><span>{n(total)} {tx('records', 'رکورد')}</span></div>
       <div className="flex h-2.5 overflow-hidden rounded-full bg-surface-2">{seg.map((t, i) => <span key={t} className={cn('h-full origin-left rtl:origin-right', trustBar(t))} style={{ width: `${((c[t] || 0) / total) * 100}%`, animation: `grow-x 1s ${i * 120}ms both` }} />)}</div>
       <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">{seg.map((t) => <div key={t} className="flex items-center gap-1.5 text-xs"><span className={cn('h-2.5 w-2.5 rounded-full', trustBar(t))} /><span className="truncate text-fg-navy-600">{tr(TRUST_L[t].short)}</span><b className="ms-auto tabular-nums">{n(c[t] || 0)}</b></div>)}</div>
     </div>

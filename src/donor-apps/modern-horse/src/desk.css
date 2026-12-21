@@ -898,3 +898,189 @@ html.dark .mh-desk .mh-desk-subnav a[aria-current="page"] {
   color: var(--dk-teal);
   border-color: var(--dk-teal-bd);
 }
+
+/* ==========================================================================
+   PRECISION DESK OVERRIDE — Unified Mathematical Surfaces & Zero Pill Soup
+   Aligns Directory, Marketplace, Account & Competitions with core tokens.
+   ========================================================================== */
+.mh-desk {
+  padding: clamp(0.625rem, 1.5vw, 1rem);
+}
+.mh-desk .mh-account-nav,
+.mh-desk .mh-desk-subnav {
+  gap: 0.25rem;
+  padding: 0.25rem;
+  margin-block-end: 0.625rem;
+  border-radius: var(--r-md, 8px);
+  border: 1px solid var(--dk-line);
+  background: var(--dk-surface-2);
+  box-shadow: none;
+}
+.mh-desk .mh-account-nav a,
+.mh-desk .mh-desk-subnav a {
+  min-height: 32px;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--r-sm, 6px);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--dk-muted);
+  transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1), color 140ms cubic-bezier(0.16, 1, 0.3, 1), border-color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.mh-desk .mh-account-nav a:hover,
+.mh-desk .mh-desk-subnav a:hover {
+  background: color-mix(in oklab, var(--dk-surface) 75%, transparent);
+  color: var(--dk-ink);
+  border-color: transparent;
+}
+.mh-desk .mh-desk-subnav a[aria-current="page"],
+.mh-desk .mh-account-nav a[aria-current="page"] {
+  background: var(--dk-surface);
+  color: var(--dk-ink);
+  border-color: var(--dk-line);
+  box-shadow: 0 1px 2px rgb(var(--shadow-rgb, 15 23 42) / 0.08);
+}
+
+/* Account page — tighter, crisp hairline architecture */
+.mh-desk .h-account-page {
+  gap: 0.75rem;
+  padding-bottom: 1.5rem;
+}
+.mh-desk .h-account-page > .section-title,
+.mh-desk .h-account-page > section {
+  padding: clamp(1rem, 2cqw, 1.5rem);
+  border-radius: var(--r-lg, 10px);
+  border: 1px solid var(--dk-line);
+}
+.mh-desk .h-account-details,
+.mh-desk .h-account-actions {
+  gap: 0.625rem;
+  margin-block: 0.75rem;
+}
+.mh-desk .h-account-details div {
+  background: var(--dk-surface-2);
+  border: 1px solid color-mix(in oklab, var(--dk-line) 75%, transparent);
+  border-radius: var(--r-md, 8px);
+  padding: 0.75rem 0.875rem;
+}
+.mh-desk .h-account-details dt {
+  font-size: 0.75rem;
+  margin-bottom: 0.25rem;
+}
+.mh-desk .h-account-details dd {
+  font-variant-numeric: tabular-nums;
+}
+.mh-desk .h-account-actions button {
+  padding: 0.625rem 1rem;
+  border-radius: var(--r-md, 8px);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* Desk page headers — calm architectural surface + top hairline */
+.mh-desk .h-mod-page-head {
+  background: var(--dk-surface);
+  border: 1px solid var(--dk-line);
+  border-radius: var(--r-lg, 10px);
+  box-shadow: inset 0 2px 0 color-mix(in oklab, var(--dom-sport, #d97706) 65%, transparent);
+}
+
+/* Marketplace cards — flat, sharp, zero thick left rails, zero pill soup */
+.mh-desk .h-mod-listings {
+  gap: 0.625rem;
+  grid-template-columns: repeat(auto-fill, minmax(256px, 1fr));
+}
+.mh-desk .h-mod-listing {
+  border-radius: var(--r-lg, 10px);
+  border: 1px solid var(--dk-line);
+  border-inline-start: 1px solid var(--dk-line);
+  background: var(--dk-surface);
+  box-shadow: 0 1px 2px rgb(var(--shadow-rgb, 15 23 42) / 0.03);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), border-color 140ms ease, box-shadow 140ms ease;
+}
+.mh-desk .h-mod-listing:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in oklab, var(--color-navy-500, #458d9c) 38%, var(--dk-line));
+  box-shadow: 0 6px 16px -12px rgb(var(--shadow-rgb, 15 23 42) / 0.18);
+}
+.mh-desk .h-mod-listing.selected {
+  border-color: var(--dk-teal);
+  border-inline-start-color: var(--dk-teal);
+  background: color-mix(in oklab, var(--dk-teal) 3%, var(--dk-surface));
+  box-shadow: 0 0 0 1px var(--dk-teal);
+}
+.mh-desk .h-mod-listing[data-breed] {
+  border-inline-start-color: var(--dk-line);
+}
+.mh-desk .h-mod-listing-inner {
+  gap: 0.625rem;
+  padding: 0.875rem;
+}
+.mh-desk .h-mod-listing-head strong {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.mh-desk .h-mod-listing-head small {
+  padding: 0;
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--dk-muted);
+}
+.mh-desk .h-mod-listing-meta {
+  gap: 0.25rem 0.5rem;
+  align-items: center;
+}
+.mh-desk .h-mod-meta-chip,
+.mh-desk .h-mod-meta-chip.breed,
+.mh-desk .h-mod-meta-chip.sex,
+.mh-desk .h-mod-meta-chip.city {
+  padding: 0;
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--dk-muted);
+}
+.mh-desk .h-mod-meta-chip.breed {
+  color: var(--dk-ink);
+  font-weight: 600;
+}
+.mh-desk .h-mod-meta-chip + .h-mod-meta-chip::before {
+  content: "·";
+  margin-inline-end: 0.5rem;
+  color: var(--dk-line);
+  font-weight: 700;
+}
+.mh-desk .h-mod-listing-price {
+  padding-block-start: 0.625rem;
+  border-block-start: 1px solid color-mix(in oklab, var(--dk-line) 70%, transparent);
+}
+.mh-desk .h-mod-listing-price b {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.mh-desk .h-mod-listing-price small,
+.mh-desk .h-mod-trust-chip {
+  padding: 0.125rem 0.4375rem;
+  border-radius: var(--r-xs, 4px);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.mh-desk .h-mod-listing-sheet,
+.mh-desk .h-mod-sheet-block,
+.mh-desk .h-mod-empty,
+.mh-desk .h-mod-loading {
+  border-radius: var(--r-lg, 10px);
+}
+.mh-desk .h-mod-pager button,
+.mh-desk .h-mod-action {
+  border-radius: var(--r-sm, 6px);
+}

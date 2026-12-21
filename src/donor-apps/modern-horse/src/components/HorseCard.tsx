@@ -33,14 +33,14 @@ export function HorseCard({ horse, index = 0, via }: { horse: Horse; index?: num
     <a
       href={`#/horses/${horse.id}`}
       data-tint="registry"
-      className="panel group flex flex-col overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md"
-      style={{ animation: `enter .45s cubic-bezier(.22,1,.36,1) ${Math.min(index, 10) * 40}ms both` }}
+      className="panel group flex flex-col overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:border-navy-400/50 hover:shadow-sm"
+      style={{ animation: `enter .32s cubic-bezier(.16,1,.3,1) ${Math.min(index, 10) * 28}ms both` }}
     >
       <div className="relative aspect-[16/9] overflow-hidden sm:aspect-[4/3]">
-        <Img src={px(horse.photo, 560, 420)} alt={tr(horse.name)} pos={horse.pos} className="absolute inset-0 h-full w-full transition-transform duration-700 group-hover:scale-105" />
-        <div className="absolute inset-0 bg-gradient-to-t from-navy-950/75 via-navy-950/5 to-transparent" />
-        {horse.sale && <span className="absolute start-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-gold-500 px-2 py-0.5 text-[10px] font-bold text-white shadow"><Tag className="h-3 w-3" />{tx('For sale', 'فروشی')}</span>}
-        <div className="absolute inset-x-3 bottom-2.5 font-display text-lg font-semibold leading-tight text-white drop-shadow">{tr(horse.name)}</div>
+        <Img src={px(horse.photo, 560, 420)} alt={tr(horse.name)} pos={horse.pos} className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-[1.03]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+        {horse.sale && <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-md bg-gold-600/95 px-1.5 py-0.5 text-[10px] font-semibold text-white"><Tag className="h-2.5 w-2.5" />{tx('For sale', 'فروشی')}</span>}
+        <div className="absolute inset-x-3 bottom-2 font-display text-[15.5px] font-semibold leading-snug tracking-tight text-white">{tr(horse.name)}</div>
       </div>
       <div className="flex flex-1 flex-col gap-1.5 p-3 max-sm:gap-1 max-sm:p-2.5">
         <div className="text-sm font-semibold leading-snug text-fg-navy-900">{tr(horse.breed)}</div>
@@ -53,7 +53,7 @@ export function HorseCard({ horse, index = 0, via }: { horse: Horse; index?: num
         {via && <div className="flex items-center gap-1 text-[11px] font-semibold italic text-fg-gold-700"><Search className="h-3 w-3" />{tx('Matched', 'تطبیق')}: {via}</div>}
         <div className="mt-auto flex items-center justify-between gap-2 border-t border-line pt-2.5">
           {!horse.registryFacts && <TrustBadge level={primaryTrust(horse)} />}
-          <span className="font-mono text-[11px] text-navy-400" dir="ltr">{horse.regId}</span>
+          <span className="font-mono text-[11px] tabular-nums text-fg-navy-500" dir="ltr">{horse.regId}</span>
         </div>
       </div>
     </a>

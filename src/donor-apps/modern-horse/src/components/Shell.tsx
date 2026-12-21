@@ -26,8 +26,8 @@ import { cn } from '../utils/cn';
 export function LangSwitch() {
   const { lang, setLang } = useI18n();
   return (
-    <div dir="ltr" className="relative grid grid-cols-2 rounded-full bg-surface-2 p-0.5 text-[11px] font-bold ring-1 ring-line">
-      <span className={cn('absolute inset-y-0.5 w-[calc(50%-2px)] rounded-full bg-navy-900 shadow transition-all duration-300', lang === 'en' ? 'left-0.5' : 'left-1/2')} />
+    <div dir="ltr" className="relative grid grid-cols-2 rounded-md bg-surface-2 p-0.5 text-[11px] font-semibold ring-1 ring-line">
+      <span className={cn('absolute inset-y-0.5 w-[calc(50%-2px)] rounded-[4px] bg-navy-900 transition-all duration-200', lang === 'en' ? 'left-0.5' : 'left-1/2')} />
       <button onClick={() => setLang('en')} className={cn('relative z-10 px-2 py-1 transition-colors max-sm:px-1.5', lang === 'en' ? 'text-white' : 'text-fg-navy-600 hover:text-fg-navy-900')}>EN</button>
       <button onClick={() => setLang('fa')} className={cn('relative z-10 px-2 py-1 font-[Vazirmatn] transition-colors max-sm:px-1.5', lang === 'fa' ? 'text-white' : 'text-fg-navy-600 hover:text-fg-navy-900')}>فارسی</button>
     </div>
@@ -67,7 +67,7 @@ export function Sidebar({ path, collapsed, onCollapse, open, onClose }: { path: 
         aria-label={tx('Navigation','پیمایش')} onClick={e=>{if(!wide && (e.target as Element).closest('a[href]'))onClose()}}
         data-rail={rail ? '1' : '0'}
         className={cn(
-          'sb z-50 flex shrink-0 flex-col sidebar-bg sb-fg2 shadow-2xl shadow-black/25 transition-all duration-500 max-lg:fixed max-lg:inset-y-0 max-lg:start-0 max-lg:w-[272px]',
+          'sb z-50 flex shrink-0 flex-col sidebar-bg sb-fg2 shadow-lg shadow-black/15 transition-all duration-300 max-lg:fixed max-lg:inset-y-0 max-lg:start-0 max-lg:w-[272px]',
           open ? 'max-lg:translate-x-0' : rtl ? 'max-lg:translate-x-full' : 'max-lg:-translate-x-full',
           rail ? 'lg:w-[68px]' : 'lg:w-[236px]',
         )}
@@ -94,7 +94,7 @@ export function Sidebar({ path, collapsed, onCollapse, open, onClose }: { path: 
               </a>
             );
           })}
-          {rail ? <div className="sb-rule mx-auto my-2 h-px w-8" /> : <div className="mt-2.5 flex items-center gap-2 px-2 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.22em] sb-fg3"><span>{tx('Modules', 'بخش‌ها')}</span><span className="h-px flex-1 bg-white/10" /></div>}
+          {rail ? <div className="sb-rule mx-auto my-2 h-px w-8" /> : <div className="mt-2.5 flex items-center gap-2 px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] sb-fg3"><span>{tx('Modules', 'بخش‌ها')}</span><span className="h-px flex-1 bg-white/10" /></div>}
 
           {groups.map((g) => (
             <Group key={g.key} g={g} rail={rail} isOpen={!!openG[g.key]} isCurrent={active === g.key} toggle={() => setOpenG((o) => ({ ...o, [g.key]: !o[g.key] }))}>
@@ -255,7 +255,7 @@ function QuickSearch() {
         <kbd className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 rounded border border-line px-1.5 text-[10px] text-navy-400">/</kbd>
       </form>
       {focus && s && (
-        <div className="thin-scroll absolute end-0 top-full z-50 mt-2 max-h-[70vh] w-96 animate-enter overflow-y-auto rounded-2xl border border-line bg-surface p-1.5 shadow-2xl shadow-navy-900/25">
+        <div className="thin-scroll absolute end-0 top-full z-50 mt-2 max-h-[70vh] w-96 animate-enter overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-lg shadow-black/12">
           {s.length<2?<p className="p-3">{tx('Enter at least two characters','حداقل دو حرف وارد کنید')}</p>:result.loading?<p role="status" className="p-3">{tx('Searching…','در حال جست‌وجو…')}</p>:result.failed?<p role="alert" className="p-3">{tx('Search unavailable','جست‌وجو در دسترس نیست')}</p>:!horses.length && <div className="p-4 text-center text-sm text-fg-navy-500">{tx('No results', 'نتیجه‌ای یافت نشد')}</div>}
           <Head l={tx('Horses', 'اسب‌ها')} c={horses.length} tint="bg-sky-500" />
           {horses.slice(0, 4).map((h) => <Row key={h.id} href={`#/horses/${h.id}`} tint="bg-sky-500" icon={<Img src={px(h.photo, 60, 60)} alt="" pos={h.pos} className="h-8 w-8 shrink-0 rounded-lg" />} title={tr(h.name)} sub={`${h.regId} · ${tr(h.breed)}`} />)}
@@ -297,7 +297,7 @@ function AppearanceMenu({ inSheet }: { inSheet?: boolean } = {}) {
       {open && (
         <>
           <div className={cn('fixed inset-0', inSheet ? 'z-[65]' : 'z-40')} onClick={() => setOpen(false)} />
-          <div className={cn('thin-scroll animate-enter overflow-y-auto rounded-2xl border border-line bg-surface p-3 shadow-2xl shadow-black/25 max-sm:fixed max-sm:start-2 max-sm:end-2 max-sm:top-14 max-sm:mt-0 max-sm:w-auto max-sm:max-h-[78dvh]', inSheet ? 'z-[70]' : 'absolute end-0 top-full z-50 mt-2 max-h-[82vh] w-[min(340px,92vw)]')}>
+          <div className={cn('thin-scroll animate-enter overflow-y-auto rounded-xl border border-line bg-surface p-3 shadow-lg shadow-black/12 max-sm:fixed max-sm:start-2 max-sm:end-2 max-sm:top-14 max-sm:mt-0 max-sm:w-auto max-sm:max-h-[78dvh]', inSheet ? 'z-[70]' : 'absolute end-0 top-full z-50 mt-2 max-h-[82vh] w-[min(340px,92vw)]')}>
                         <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Interface style', 'سبک رابط')}</div>
             <div role="radiogroup" aria-label={tx('Interface style', 'سبک رابط')} className="grid grid-cols-2 gap-1.5">
               {([['modern', tx('Modern', 'مدرن'), tx('Data-rich, app-like', 'پرجزئیات و شبیه اپلیکیشن')], ['classic', tx('Classic', 'کلاسیک'), tx('Quiet, editorial, hand-set', 'آرام، ادبی و سنتی')]] as [Style, string, string][]).map(([k, l, d]) => (
@@ -382,7 +382,7 @@ function RoleMenu({ inSheet }: { inSheet?: boolean } = {}) {
       {open && (
         <>
           <div className={cn('fixed inset-0', inSheet ? 'z-[65]' : 'z-40')} onClick={() => setOpen(false)} />
-          <div className={cn('animate-enter rounded-2xl border border-line bg-surface p-1.5 shadow-2xl shadow-navy-900/25 max-sm:fixed max-sm:start-2 max-sm:end-2 max-sm:top-14 max-sm:mt-0 max-sm:w-auto max-sm:max-h-[76dvh] max-sm:overflow-y-auto', inSheet ? 'z-[70]' : 'absolute end-0 top-full z-50 mt-2 w-[min(350px,92vw)]')}>
+          <div className={cn('animate-enter rounded-xl border border-line bg-surface p-1.5 shadow-lg shadow-black/12 max-sm:fixed max-sm:start-2 max-sm:end-2 max-sm:top-14 max-sm:mt-0 max-sm:w-auto max-sm:max-h-[76dvh] max-sm:overflow-y-auto', inSheet ? 'z-[70]' : 'absolute end-0 top-full z-50 mt-2 w-[min(350px,92vw)]')}>
             <div className="px-2.5 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Preview the platform as…', 'پیش‌نمایش پلتفرم به عنوان…')}</div>
             <ul className="thin-scroll max-h-[70vh] overflow-y-auto">
               {ROLES.map((r) => (
@@ -441,7 +441,7 @@ function InterfaceMenu({ inSheet }: { inSheet?: boolean } = {}) {
       {open && (
         <>
           <div className={cn('fixed inset-0', inSheet ? 'z-[65]' : 'z-40')} onClick={() => setOpen(false)} />
-          <div className={cn('thin-scroll animate-enter overflow-y-auto rounded-2xl border border-line bg-surface p-1.5 shadow-2xl shadow-navy-900/25 max-sm:fixed max-sm:start-2 max-sm:end-2 max-sm:top-14 max-sm:mt-0 max-sm:w-auto max-sm:max-h-[78dvh]', inSheet ? 'z-[70]' : 'absolute end-0 top-full z-50 mt-2 max-h-[82vh] w-[min(330px,92vw)]')}>
+          <div className={cn('thin-scroll animate-enter overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-lg shadow-black/12 max-sm:fixed max-sm:start-2 max-sm:end-2 max-sm:top-14 max-sm:mt-0 max-sm:w-auto max-sm:max-h-[78dvh]', inSheet ? 'z-[70]' : 'absolute end-0 top-full z-50 mt-2 max-h-[82vh] w-[min(330px,92vw)]')}>
             <div className="px-2.5 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Choose an interface', 'انتخاب رابط کاربری')}</div>
             <div className="px-2.5 pb-2 text-[11px] leading-snug text-fg-navy-500">{tx('Your records and permissions stay the same — only the look changes.', 'پرونده‌ها و دسترسی‌های شما تغییری نمی‌کنند — فقط ظاهر عوض می‌شود.')}</div>
             <ul>
@@ -476,7 +476,7 @@ function MobilePrefsSheet() {
       {open && typeof document !== 'undefined' && createPortal(
         <>
           <div className="fixed inset-0 z-[55] bg-navy-950/45 backdrop-blur-[2px]" onClick={() => setOpen(false)} />
-          <div role="dialog" aria-modal="true" aria-label={tx('Preferences', 'تنظیمات')} className="mh-sheet-up fixed inset-x-2 bottom-2 z-[60] max-h-[85dvh] overflow-y-auto rounded-2xl border border-line bg-surface p-3.5 shadow-2xl shadow-navy-950/35">
+          <div role="dialog" aria-modal="true" aria-label={tx('Preferences', 'تنظیمات')} className="mh-sheet-up fixed inset-x-2 bottom-2 z-[60] max-h-[85dvh] overflow-y-auto rounded-xl border border-line bg-surface p-3.5 shadow-lg shadow-black/18">
             <div className="mb-2.5 flex items-center justify-between border-b border-line pb-2">
               <span className="text-[13px] font-bold text-fg-navy-900">{tx('Preferences & preview', 'تنظیمات و پیش‌نمایش')}</span>
               <button onClick={() => setOpen(false)} className="grid h-7 w-7 place-items-center rounded-full text-fg-navy-500 hover:bg-surface-2" aria-label={tx('Close', 'بستن')}><X className="h-4 w-4" /></button>
@@ -569,10 +569,10 @@ export function TabPills({ tabs, phase, className }: { tabs: TabItem[]; phase: P
         const on = path === t.to;
         return (
           <a key={t.to} role="tab" aria-selected={on} href={'#' + t.to} data-tab-phase={t.phase ?? phase}
-            className="mh-tab-chip group relative flex items-center gap-1 whitespace-nowrap rounded-lg border px-2 py-1 text-xs font-semibold transition-all sm:gap-1.5 sm:px-2.5 sm:py-1.5 sm:text-[13px]">
+            className="mh-tab-chip group relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors">
             {t.icon && <span className={cn('mh-tab-icon [&>svg]:h-3.5 [&>svg]:w-3.5', on ? '' : 'opacity-85 group-hover:opacity-100')}>{t.icon}</span>}
             {t.label}
-            {t.badge && <span className={cn('mh-tab-badge rounded-full px-1.5 text-[10px] font-bold leading-4', on ? '' : 'bg-surface/75 text-fg-navy-700')}>{t.badge}</span>}
+            {t.badge && <span className={cn('mh-tab-badge rounded px-1.5 text-[10px] font-semibold tabular-nums leading-4', on ? '' : 'bg-surface text-fg-navy-600')}>{t.badge}</span>}
           </a>
         );
       })}
@@ -589,7 +589,7 @@ export function Page({ phase, title, subtitle, leading, actions, tabs, toolbar, 
       {title && (
         <header className="mh-page-head page-head flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-2.5 py-1.5 sm:gap-x-3 sm:gap-y-1.5 sm:px-4 sm:py-2.5" data-phase={phase}>
           {leading}
-          <div className={cn('min-w-0 flex-1 basis-36', !leading && 'mh-title-bar border-s-[3px] ps-2 sm:border-s-[4px] sm:ps-3')}>
+          <div className={cn('min-w-0 flex-1 basis-36', !leading && 'mh-title-bar')}>
             <h1 className="page-title font-display text-[1.02rem] font-bold leading-snug tracking-tight sm:text-xl sm:leading-tight">{title}</h1>
             {subtitle && <div className="mt-0.5 line-clamp-1 text-[11px] text-fg-navy-600 sm:line-clamp-none sm:text-xs">{subtitle}</div>}
           </div>

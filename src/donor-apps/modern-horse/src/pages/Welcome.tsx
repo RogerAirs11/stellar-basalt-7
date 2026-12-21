@@ -58,7 +58,7 @@ function WelcomeModern() {
     <Page phase="home">
       <div className="mx-auto max-w-6xl space-y-3 pb-4 pt-0.5 sm:space-y-6 sm:pb-8 sm:pt-1">
         {/* ============ hero ============ */}
-        <section data-tint="home" className="panel relative isolate overflow-hidden rounded-[18px]">
+        <section data-tint="home" className="panel relative isolate overflow-hidden rounded-xl">
           <GeoPattern />
 
           {/* photograph: full height, flush with the card edge, dissolving into the page colour */}
@@ -67,7 +67,7 @@ function WelcomeModern() {
           </div>
           <a href="#/horses/advanced" className="absolute bottom-4 end-4 hidden rounded-lg bg-surface/95 px-4 py-2 shadow md:block">{tx('National search','جست‌وجوی سراسری')}</a>
 
-          <div className="relative px-3 py-3 sm:px-10 sm:py-9 md:pe-[47%] lg:pe-[45%]">
+          <div className="relative px-4 py-4 sm:px-8 sm:py-7 md:pe-[46%] lg:pe-[44%]">
             <div className="min-w-0">
               <div className="flex items-center justify-between gap-2.5">
                 <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
@@ -86,23 +86,26 @@ function WelcomeModern() {
                 <span className={cn('block text-fg-gold-700', nast)} style={nastStyle}>{tx('Iran’s horses', 'اسب‌های ایران')}</span>
               </h1>
               <p className="mt-1.5 max-w-xl text-[13px] leading-snug text-fg-navy-600 sm:mt-3 sm:text-[15px] sm:leading-relaxed">{tx('Find any horse, trace its bloodline and trust what you see — registered, verified and preserved in one place.', 'هر اسبی را بیابید، تبار آن را دنبال کنید و به آنچه می‌بینید اعتماد کنید — ثبت، تأیید و نگهداری در یک‌جا.')}</p>
-              <form onSubmit={(e) => { e.preventDefault(); search(q.trim()); }} className="mt-2.5 flex w-full max-w-xl items-center gap-1 rounded-xl border border-line bg-field p-1 shadow-sm focus-within:border-od-gold-300 focus-within:ring-4 focus-within:ring-od-gold-300/25 sm:mt-5 sm:gap-1.5 sm:p-1.5">
+              <form onSubmit={(e) => { e.preventDefault(); search(q.trim()); }} className="mt-3 flex w-full max-w-xl items-center gap-1.5 rounded-lg border border-line bg-field p-1 shadow-xs transition-colors focus-within:border-navy-500 focus-within:ring-2 focus-within:ring-navy-500/15 sm:mt-4">
                 <Search className="ms-2 h-4 w-4 shrink-0 text-fg-navy-400 sm:ms-2.5 sm:h-5 sm:w-5" />
                 <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={tx('Search horses', 'جست‌وجوی اسب')} placeholder={tx('Search by name or ID', 'جست‌وجو با نام یا شناسه')} className="min-w-0 flex-1 bg-transparent py-2 text-[14px] text-fg-navy-900 outline-none placeholder:text-fg-navy-400 sm:py-2.5 sm:text-[15px]" />
                 <button className="btn-gold inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold text-white transition active:scale-95 sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm">{tx('Search', 'جست‌وجو')}<ArrowRight className="h-3.5 w-3.5 rtl:rotate-180 sm:h-4 sm:w-4" /></button>
               </form>
-              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-medium text-fg-navy-400">{tx('Quick browse:', 'مرور سریع:')}</span>
-                {quickBreeds.map((b) => (
-                  <a key={b.q} href={`#/horses/advanced?breed=${encodeURIComponent(b.q)}`} className="rounded-full border border-line bg-surface-2/70 px-2.5 py-0.5 text-[11px] font-semibold text-fg-navy-700 transition hover:border-od-gold-300 hover:text-fg-navy-900">
-                    {b.label}
-                  </a>
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                <span className="text-fg-navy-500">{tx('Quick browse', 'مرور سریع')}:</span>
+                {quickBreeds.map((b, i) => (
+                  <span key={b.q} className="inline-flex items-center gap-2">
+                    {i > 0 && <span aria-hidden="true" className="text-line">·</span>}
+                    <a href={`#/horses/advanced?breed=${encodeURIComponent(b.q)}`} className="font-semibold text-fg-navy-800 underline-offset-4 transition-colors hover:text-fg-gold-700 hover:underline whitespace-nowrap">
+                      {b.label}
+                    </a>
+                  </span>
                 ))}
               </div>
               <dl className="mt-4 grid max-w-xl grid-cols-3 gap-3 border-t border-line pt-3 sm:mt-6 sm:gap-4 sm:pt-4" aria-label={tx('The registry in numbers', 'ثبت ملی در یک نگاه')}>
                 {stats.map(([v, l], i) => (
                   <div key={l} className={cn('min-w-0', i > 0 && 'border-s border-line ps-3 sm:ps-4')}>
-                    <dd className="font-display text-xl font-semibold leading-none text-fg-navy-900 sm:text-[1.65rem]">{i===0&&!meta?'—':<CountUp value={v} />}</dd>
+                    <dd className="font-display text-xl font-semibold leading-none tracking-tight tabular-nums text-fg-navy-900 sm:text-[1.65rem]">{i===0&&!meta?'—':<CountUp value={v} />}</dd>
                     <dt className="mt-1 text-[10.5px] font-medium leading-tight text-fg-navy-500 sm:mt-1.5 sm:text-[11px]">{l}</dt>
                   </div>
                 ))}
@@ -115,7 +118,7 @@ function WelcomeModern() {
         <section aria-labelledby="start">
           <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 xl:grid-cols-4">
             {doors.map((d, i) => (
-              <a key={d.verb} href={'#' + d.to} className="group relative flex flex-col gap-2 bg-surface p-4 transition-colors duration-200 hover:bg-surface-2 sm:gap-2.5 sm:p-5">
+              <a key={d.verb} href={'#' + d.to} className="group relative flex flex-col gap-1.5 bg-surface p-3.5 transition-colors duration-150 hover:bg-surface-2 sm:gap-2 sm:p-4">
                 <span className="absolute inset-x-0 top-0 h-0.5 origin-center scale-x-0 bg-od-gold-400 transition-transform duration-300 group-hover:scale-x-100" />
                 <div className="flex items-center justify-between">
                   <span className="grid h-9 w-9 place-items-center rounded-lg bg-navy-100 text-fg-navy-700 [&>svg]:h-[18px] [&>svg]:w-[18px]">{d.icon}</span>
