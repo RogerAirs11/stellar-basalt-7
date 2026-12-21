@@ -357,6 +357,23 @@ export function createMockPlatformClient(options: MockPlatformOptions = {}): Pla
         ],
       }); },
     },
+    geo: {
+      provinces: async () => ({
+        provinces: [
+          { code: "IR-23", name_fa: "تهران", name_en: "Tehran", slug: "tehran" },
+          { code: "IR-10", name_fa: "اصفهان", name_en: "Isfahan", slug: "isfahan" },
+          { code: "IR-07", name_fa: "فارس", name_en: "Fars", slug: "fars" },
+        ],
+      }),
+      cities: async (provinceCode) => {
+        const all = [
+          { code: "IR-23-TEH", province_code: "IR-23", name_fa: "تهران", name_en: "Tehran", slug: "tehran" },
+          { code: "IR-10-ISF", province_code: "IR-10", name_fa: "اصفهان", name_en: "Isfahan", slug: "isfahan" },
+          { code: "IR-07-SHZ", province_code: "IR-07", name_fa: "شیراز", name_en: "Shiraz", slug: "shiraz" },
+        ];
+        return { cities: provinceCode ? all.filter(c => c.province_code === provinceCode) : all };
+      },
+    },
     exports: {
       registry(params = {}, format = "csv") {
         const q = new URLSearchParams();

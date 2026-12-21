@@ -26,6 +26,8 @@ function local(path:string){
   if(path==='/login')return '/dashboard';
   if(path==='/newsroom/studio')return '/admin/editor';
   if(path.startsWith('/newsroom'))return '/news';
+  if(path==='/admin'||path.startsWith('/admin/')||path==='/dashboard'||path.startsWith('/dashboard/')||path==='/sport'||path.startsWith('/sport/'))return path;
+  if(path==='/workspaces'||path.startsWith('/workspaces/'))return '/dashboard'+path;
   return '/dashboard'+path.replace('/f/heritage/desk','/requests');
 }
 const href=(path:string)=>'#'+local(path);

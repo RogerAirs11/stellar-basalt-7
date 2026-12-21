@@ -2318,6 +2318,10 @@ export interface PlatformClient {
     browse(params?: RegistryBrowseParams, options?: PlatformRequestOptions): Promise<RegistryBrowseResponse>;
     facets(options?: PlatformRequestOptions): Promise<RegistryFacetsResponse>;
   };
+  geo: {
+    provinces(options?: PlatformRequestOptions): Promise<{ provinces: Array<{ code: string; amar_code?: string | null; name_fa: string; name_en: string; slug: string }> }>;
+    cities(provinceCode?: string, options?: PlatformRequestOptions): Promise<{ cities: Array<{ code: string; province_code: string; legacy_place_code?: string | null; name_fa: string; name_en: string; slug: string }> }>;
+  };
   exports: {
     /** Build a canonical same-origin download URL without exposing raw API routes to frontends. */
     registry(params?: Omit<RegistryBrowseParams, "limit" | "offset">, format?: RegistryExportFormat): RegistryExportDescriptor;

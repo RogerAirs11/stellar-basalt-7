@@ -12,20 +12,21 @@ export function HorseCurationForm(props: Props) {
 }
 type GeoProvince = { code: string; name_fa: string; name_en: string };
 type GeoCity = { code: string; province_code: string; name_fa: string; name_en: string };
-let cachedGeoPromise: Promise<{ provinces: GeoProvince[]; cities: GeoCity[] }> | null = null;
-function loadIranGeo(): Promise<{ provinces: GeoProvince[]; cities: GeoCity[] }> {
-  if (cachedGeoPromise) return cachedGeoPromise;
-  if (typeof fetch !== "function") return Promise.resolve({ provinces: [], cities: [] });
-  cachedGeoPromise = Promise.all([
-    fetch("/api/geo/provinces").then(r => (r.ok ? (r.json() as Promise<{ provinces?: GeoProvince[] }>) : null)).catch(() => null),
-    fetch("/api/geo/cities").then(r => (r.ok ? (r.json() as Promise<{ cities?: GeoCity[] }>) : null)).catch(() => null),
+const geoCacheByClient = new WeakMap<PlatformClient, Promise<{ provinces: GeoProvince[]; cities: GeoCity[] }>>();
+function loadIranGeo(platform: PlatformClient): Promise<{ provinces: GeoProvince[]; cities: GeoCity[] }> {
+  const existing = geoCacheByClient.get(platform);
+  if (existing) return existing;
+  const pending = Promise.all([
+    platform.geo.provinces().catch(() => null),
+    platform.geo.cities().catch(() => null),
   ]).then(([prov, city]) => {
     const provinces = Array.isArray(prov?.provinces) ? prov.provinces : [];
     const cities = Array.isArray(city?.cities) ? city.cities : [];
-    if (!provinces.length && !cities.length) cachedGeoPromise = null;
+    if (!provinces.length && !cities.length) geoCacheByClient.delete(platform);
     return { provinces, cities };
   });
-  return cachedGeoPromise;
+  geoCacheByClient.set(platform, pending);
+  return pending;
 }
 
 function CurationForm({ platform, horse, locale, canEdit = true, onSaved }: Props) {
@@ -34,7 +35,7 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved }: Prop
   const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [message, setMessage] = useState("");
   const [geo, setGeo] = useState<{ provinces: GeoProvince[]; cities: GeoCity[] }>({ provinces: [], cities: [] });
   const alive = useRef(true); const working = useRef(false); const controller = useRef<AbortController | null>(null);
-  useEffect(() => { alive.current = true; void loadIranGeo().then(data => { if (alive.current) setGeo(data); }); return () => { alive.current = false; controller.current?.abort(); }; }, []);
+  useEffect(() => { alive.current = true; void loadIranGeo(platform).then(data => { if (alive.current) setGeo(data); }); return () => { alive.current = false; controller.current?.abort(); }; }, [platform]);
   const citiesForProvince = (provinceValue: string) => {
     const trimmed = provinceValue.trim().toLowerCase();
     if (!trimmed) return geo.cities;

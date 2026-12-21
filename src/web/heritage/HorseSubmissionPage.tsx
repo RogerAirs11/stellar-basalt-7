@@ -190,15 +190,15 @@ function HorseSubmissionForm({
   useEffect(() => {
     let active = true;
     void Promise.all([
-      fetch("/api/geo/provinces").then(r => (r.ok ? (r.json() as Promise<{ provinces?: Array<{ code: string; name_fa: string; name_en: string }> }>) : null)).catch(() => null),
-      fetch("/api/geo/cities").then(r => (r.ok ? (r.json() as Promise<{ cities?: Array<{ code: string; province_code: string; name_fa: string; name_en: string }> }>) : null)).catch(() => null),
+      platform.geo.provinces().catch(() => null),
+      platform.geo.cities().catch(() => null),
     ]).then(([provData, cityData]) => {
       if (!active) return;
       if (Array.isArray(provData?.provinces)) setGeoProvinces(provData.provinces);
       if (Array.isArray(cityData?.cities)) setGeoCities(cityData.cities);
     });
     return () => { active = false; };
-  }, []);
+  }, [platform]);
   const resolveProvinceCode = (value: string) => {
     const trimmed = value.trim().toLowerCase();
     if (!trimmed) return "";

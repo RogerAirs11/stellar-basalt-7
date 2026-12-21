@@ -675,8 +675,8 @@ export async function submitContentComment(postId: string, input: { author_name:
       body: JSON.stringify(input),
     });
     if (!res.ok) {
-      const err = await res.json().catch(() => null) as { message?: string } | null;
-      return { ok: false, error: err?.message || `HTTP ${res.status}` };
+      const err = await res.json().catch(() => null) as { message?: string; error?: { message?: string } } | null;
+      return { ok: false, error: err?.error?.message || err?.message || `HTTP ${res.status}` };
     }
     return { ok: true };
   } catch (e) {

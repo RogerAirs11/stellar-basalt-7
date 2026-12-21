@@ -349,6 +349,13 @@ export function createPlatformClient(options: PlatformClientOptions): PlatformCl
       },
       facets: (request) => get<RegistryFacetsResponse>("/api/registry/facets", request),
     },
+    geo: {
+      provinces: (request) => get<{ provinces: Array<{ code: string; amar_code?: string | null; name_fa: string; name_en: string; slug: string }> }>("/api/geo/provinces", request),
+      cities: (provinceCode, request) => get<{ cities: Array<{ code: string; province_code: string; legacy_place_code?: string | null; name_fa: string; name_en: string; slug: string }> }>(
+        provinceCode ? `/api/geo/cities?${queryString({ province: provinceCode })}` : "/api/geo/cities",
+        request,
+      ),
+    },
     exports: {
       registry(params = {}, format: RegistryExportFormat = "csv"): RegistryExportDescriptor {
         const safeFormat: RegistryExportFormat = format === "json" ? "json" : "csv";
