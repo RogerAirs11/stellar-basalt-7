@@ -1850,3 +1850,173 @@ html.dark .mh-desk .h-mod-tier[data-tier="international"] { color: #a5b4fc; }
     gap: 0.5rem;
   }
 }
+
+/* ==========================================================================
+   V3 HOTFIX — Discipline Cascade Override, 3-Column Event Card Integrity,
+   Full-Width Widescreen Space Utilization & Compact Filter Alignment
+   ========================================================================== */
+
+/* Use full workspace width on laptops & widescreen monitors (no dead side voids) */
+.mh-desk .page,
+.mh-desk .mh-desk-toolbar,
+.mh-desk .mh-desk-callout {
+  max-width: 1680px;
+}
+.mh-desk .h-mod-competitions-page .h-mod-page-head,
+.mh-desk .h-mod-market .h-mod-page-head {
+  padding: clamp(0.68rem, 1.4vw, 0.95rem) clamp(0.9rem, 1.8vw, 1.25rem);
+  gap: 0.75rem 1.25rem;
+}
+.mh-desk .h-mod-competitions-page .h-mod-page-head > div:first-child,
+.mh-desk .h-mod-market .h-mod-page-head > div:first-child {
+  display: grid;
+  justify-items: start;
+  gap: 0.16rem;
+  min-width: 0;
+  text-align: start;
+}
+.mh-desk .h-mod-competitions-page .h-mod-page-head p,
+.mh-desk .h-mod-market .h-mod-page-head p {
+  max-width: 72ch;
+}
+
+/* Align season select cleanly beside the discipline filter buttons */
+.mh-desk .h-mod-competitions-page .h-mod-filters {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+}
+.mh-desk .h-mod-competitions-page .h-mod-season-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+.mh-desk .h-mod-competitions-page .h-mod-season-filter select {
+  width: auto;
+  min-width: 132px;
+  min-height: 34px;
+}
+
+/* FIX: Explicit per-discipline color-coding AFTER .h-mod-event so cards never collapse to amber */
+.mh-desk .h-mod-event[data-discipline="show_jumping"],
+.mh-desk .h-mod-chip[data-discipline="show_jumping"],
+.mh-desk .h-mod-discipline[data-discipline="show_jumping"] { --disc-hue: #0284c7; }
+.mh-desk .h-mod-event[data-discipline="dressage"],
+.mh-desk .h-mod-chip[data-discipline="dressage"],
+.mh-desk .h-mod-discipline[data-discipline="dressage"] { --disc-hue: #4f46e5; }
+.mh-desk .h-mod-event[data-discipline="endurance"],
+.mh-desk .h-mod-chip[data-discipline="endurance"],
+.mh-desk .h-mod-discipline[data-discipline="endurance"] { --disc-hue: #059669; }
+.mh-desk .h-mod-event[data-discipline="racing"],
+.mh-desk .h-mod-chip[data-discipline="racing"],
+.mh-desk .h-mod-discipline[data-discipline="racing"] { --disc-hue: #e11d48; }
+.mh-desk .h-mod-event[data-discipline="eventing"],
+.mh-desk .h-mod-chip[data-discipline="eventing"],
+.mh-desk .h-mod-discipline[data-discipline="eventing"] { --disc-hue: #d97706; }
+.mh-desk .h-mod-event[data-discipline="halter"],
+.mh-desk .h-mod-chip[data-discipline="halter"],
+.mh-desk .h-mod-discipline[data-discipline="halter"] { --disc-hue: #7c3aed; }
+.mh-desk .h-mod-event[data-discipline="freestyle"],
+.mh-desk .h-mod-chip[data-discipline="freestyle"],
+.mh-desk .h-mod-discipline[data-discipline="freestyle"] { --disc-hue: #0d9488; }
+
+/* Strict 3-column uniform-height event card grid (Date | Full-width Details | Result Count) */
+.mh-desk .h-mod-events {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 0.65rem;
+  align-items: stretch;
+}
+.mh-desk .h-mod-event {
+  height: 100%;
+}
+.mh-desk .h-mod-event-inner {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 58px;
+  align-items: center;
+  gap: 0.7rem;
+  height: 100%;
+  padding: 0.72rem 0.78rem;
+}
+.mh-desk .h-mod-event-date {
+  align-self: stretch;
+  min-height: 54px;
+}
+.mh-desk .h-mod-event-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 0.14rem 0.48rem;
+}
+.mh-desk .h-mod-event-head strong {
+  font-size: 0.92rem;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+.mh-desk .h-mod-event-count {
+  align-self: stretch;
+  min-height: 54px;
+  padding: 0.35rem 0.3rem;
+}
+.mh-desk .h-mod-event-count b {
+  font-size: 1.04rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: color-mix(in oklab, var(--disc-hue, #475569) 82%, var(--dk-ink));
+}
+.mh-desk .h-mod-event-count small {
+  font-size: 0.64rem;
+}
+
+/* Detail sheet photo keeps clean aspect-ratio crop without distortion */
+.mh-desk .h-mod-event-figure {
+  margin: 0;
+  max-width: 180px;
+}
+.mh-desk .h-mod-event-figure img {
+  width: 100%;
+  height: 108px;
+  object-fit: cover;
+  border-radius: 7px;
+  border: 1px solid var(--dk-line);
+}
+
+/* Keep the pager spanning the full grid width cleanly */
+.mh-desk .h-mod-events > .h-mod-pager,
+.mh-desk .h-mod-events > .h-mod-note {
+  grid-column: 1 / -1;
+}
+
+/* Responsive tablet & mobile breakpoints */
+@media (max-width: 900px) {
+  .mh-desk .h-mod-competitions-page .h-mod-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mh-desk .h-mod-competitions-page .h-mod-season-filter {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .mh-desk .h-mod-competitions-page .h-mod-season-filter select {
+    flex: 1 1 auto;
+    max-width: 220px;
+  }
+}
+@media (max-width: 720px) {
+  .mh-desk .h-mod-events {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.48rem;
+  }
+  .mh-desk .h-mod-event-inner {
+    grid-template-columns: 58px minmax(0, 1fr) 50px;
+    gap: 0.52rem;
+    padding: 0.58rem 0.62rem;
+  }
+  .mh-desk .h-mod-event-head strong {
+    font-size: 0.86rem;
+  }
+  .mh-desk .h-mod-event-date b {
+    font-size: 1.05rem;
+  }
+}

@@ -241,8 +241,7 @@ export function HeritageCompetitionsPage({ navigate, platform, initialId, onSele
                 wrapper carries the card grid. */}
             <div className="h-mod-event-inner">
             <div className="h-mod-event-date" dir="ltr"><b>{localizedDigits(String(event.event_date).slice(8, 10), locale)}</b><small>{localizedDigits(String(event.event_date).slice(0, 7), locale)}</small></div>
-            {event.image_url && <img className="h-mod-event-photo" src={event.image_url} alt="" loading="lazy" referrerPolicy="no-referrer"/>}
-            <div className="h-mod-event-body">
+                        <div className="h-mod-event-body">
               <div className="h-mod-event-head"><strong dir="auto">{locale==='en'&&event.name_latin?event.name_latin:event.name_native}</strong><small className="h-mod-event-source">{source(event.provenance)}</small></div>
               <span className="h-mod-event-tags">
                 <span className="h-mod-discipline" data-discipline={event.discipline}>{label(DISCIPLINE_LABEL, event.discipline)}</span>
@@ -250,7 +249,7 @@ export function HeritageCompetitionsPage({ navigate, platform, initialId, onSele
                 <span className="h-mod-event-loc" dir="auto">{event.city ?? event.venue}</span>
               </span>
             </div>
-            <div className="h-mod-event-count">{n(event.result_count ?? 0)}<small>{L("results", "نتیجه")}</small></div>
+            <div className="h-mod-event-count"><b>{n(event.result_count ?? 0)}</b><small>{L("results", "نتیجه")}</small></div>
             </div>{/* /.h-mod-event-inner */}
           </button>)}
           {!listError && rows !== null && total > COMPETITION_PAGE_SIZE && <nav className="h-mod-pager" aria-label={L("Event pages", "صفحه‌های رویداد")}>
