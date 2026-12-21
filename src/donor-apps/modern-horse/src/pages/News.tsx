@@ -1,3 +1,4 @@
+import '../news.css';
 import React, { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Calendar, Clock, ExternalLink, MessageSquare, Newspaper, Search, Send, Tag, User, X } from 'lucide-react';
 import { useI18n } from '../i18n';
