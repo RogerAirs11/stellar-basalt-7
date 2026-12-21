@@ -268,10 +268,20 @@ async function probe(db: D1Database): Promise<Probe> {
   };
 }
 
-function assertCompleteDataset(value: Probe, env: Env, provider: DatabaseProviderName): void {
+function assertCompleteDataset(
+  value: Probe,
+  env: Env,
+  provider: DatabaseProviderName,
+  allowLiveWriteAdvance = false,
+): void {
   const requiredHorseCount = boundedInteger(env.DB_FAILOVER_REQUIRED_HORSE_COUNT, DEFAULT_REQUIRED_HORSES, 1, 10_000_000);
   const requiredSourceSha = (env.DB_FAILOVER_REQUIRED_SOURCE_SHA256 || DEFAULT_REQUIRED_SOURCE_SHA).trim().toLowerCase();
-  if (value.horseCount !== requiredHorseCount) {
+  const minLiveHorseCount = Math.max(1, Math.floor(requiredHorseCount * 0.95));
+  if (allowLiveWriteAdvance) {
+    if (value.horseCount < minLiveHorseCount) {
+      throw new Error(`${provider} horse-count below safety floor: ${value.horseCount} < ${minLiveHorseCount}`);
+    }
+  } else if (value.horseCount !== requiredHorseCount) {
     throw new Error(`${provider} horse-count mismatch: ${value.horseCount} != ${requiredHorseCount}`);
   }
   if ((value.sourceSha256 ?? "").toLowerCase() !== requiredSourceSha) {
@@ -288,13 +298,21 @@ function assertCompleteDataset(value: Probe, env: Env, provider: DatabaseProvide
     0,
     Number.MAX_SAFE_INTEGER,
   );
-  if (value.canonicalRevision !== requiredCanonicalRevision) {
+  if (allowLiveWriteAdvance) {
+    if (value.canonicalRevision < requiredCanonicalRevision) {
+      throw new Error(`${provider} canonical revision regressed: ${value.canonicalRevision} < ${requiredCanonicalRevision}`);
+    }
+  } else if (value.canonicalRevision !== requiredCanonicalRevision) {
     throw new Error(`${provider} canonical revision mismatch: ${value.canonicalRevision} != ${requiredCanonicalRevision}`);
   }
   const requiredAnalyticsRevision = (
     env.DB_FAILOVER_REQUIRED_ANALYTICS_SOURCE_REVISION || DEFAULT_REQUIRED_ANALYTICS_SOURCE_REVISION
   ).trim();
-  if (value.analyticsStale !== 0) throw new Error(`${provider} derived analytics are stale`);
+  if (allowLiveWriteAdvance) {
+    if (value.analyticsStale !== 0 && value.analyticsStale !== 1) {
+      throw new Error(`${provider} derived analytics flag is invalid`);
+    }
+  } else if (value.analyticsStale !== 0) throw new Error(`${provider} derived analytics are stale`);
   if (!requiredAnalyticsRevision || value.analyticsSourceRevision !== requiredAnalyticsRevision) {
     throw new Error(`${provider} analytics source revision mismatch`);
   }
@@ -311,11 +329,12 @@ async function freshHealthyProvider(
   env: Env,
   timeoutMs: number,
   healthCacheMs: number,
+  allowLiveWriteAdvance = false,
 ): Promise<{ db: D1Database; probe: Probe }> {
   const db = providerDb(provider, env);
   try {
     const result = await withTimeout(probe(db), timeoutMs);
-    assertCompleteDataset(result, env, provider);
+    assertCompleteDataset(result, env, provider, allowLiveWriteAdvance);
     healthStateFor(env).healthCache.set(provider, { healthyUntil: Date.now() + healthCacheMs, probe: result });
     return { db, probe: result };
   } catch (cause) {
@@ -493,7 +512,13 @@ export async function resolveDatabaseForRequest(request: Request, env: Env): Pro
 
   if (openUntil <= now) {
     try {
-      const healthy = await freshHealthyProvider(spec.primary, env, timeoutMs, healthCacheMs);
+      const healthy = await freshHealthyProvider(
+        spec.primary,
+        env,
+        timeoutMs,
+        healthCacheMs,
+        Boolean(spec.write && spec.write === spec.primary),
+      );
       circuitOpenUntil.delete(spec.primary);
       return cloneEnvWithDb(env, healthy.db, runtime(mode, spec, spec.primary, false, true, "primary"));
     } catch (cause) {

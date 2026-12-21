@@ -3,14 +3,14 @@ import { resolveDatabaseForRequest, resolveReadFallbackAfterFailure } from "../.
 import { enforceRateLimit } from "../../src/security/rateLimit";
 import type { D1Database } from "@cloudflare/workers-types";
 
-function makeD1Stub(opts: { failProbe?: boolean; failQuery?: boolean } = {}): D1Database {
+function makeD1Stub(opts: { failProbe?: boolean; failQuery?: boolean; horseCount?: number; canonicalRevision?: number; analyticsStale?: number } = {}): D1Database {
   const probeRow = {
-    horse_count: 91883,
+    horse_count: opts.horseCount ?? 91883,
     source_sha256: "36fea1dcc2e5bee3b406a153f71e54b752417b6754820259aa4a6ad93ac02a68",
     import_status: "complete",
     filter_counts: 412,
-    canonical_revision: 0,
-    analytics_stale: 0,
+    canonical_revision: opts.canonicalRevision ?? 0,
+    analytics_stale: opts.analyticsStale ?? 0,
     analytics_source_revision: "sha256:6127041eb5b9ce53e0965d2d027819cccb3af83bd54cadcba9af626a674adde6",
     registry_snapshot_revision: "sha256:6127041eb5b9ce53e0965d2d027819cccb3af83bd54cadcba9af626a674adde6",
     filter_revision_min: "sha256:6127041eb5b9ce53e0965d2d027819cccb3af83bd54cadcba9af626a674adde6",
@@ -114,6 +114,22 @@ describe("d1_primary_with_read_failover policy & multi-tier routing", () => {
     expect(resolved.DB_RUNTIME?.active).toBe("d1");
     expect(resolved.AUTH_DB).toBe(resolved.DB);
     expect(resolved.AI_DB).toBe(resolved.DB);
+  });
+
+  it("keeps live write primary healthy after real writes advance canonical_revision, horse_count, and analytics_stale", async () => {
+    const postWritePrimary = makeD1Stub({ horseCount: 91885, canonicalRevision: 2, analyticsStale: 1 });
+    const env = baseEnv(postWritePrimary);
+    const resolved = await resolveDatabaseForRequest(new Request("https://registry.example/api/horses"), env);
+    expect(resolved.DB_RUNTIME?.active).toBe("d1");
+    expect(resolved.DB_RUNTIME?.failoverUsed).toBe(false);
+  });
+
+  it("still fails closed when a live write primary drops far below its horse-count safety floor", async () => {
+    const wipedPrimary = makeD1Stub({ horseCount: 10, canonicalRevision: 2, analyticsStale: 1 });
+    const env = baseEnv(wipedPrimary);
+    await expect(
+      resolveDatabaseForRequest(new Request("https://registry.example/api/horses"), env),
+    ).rejects.toMatchObject({ status: 503, code: "database_unavailable" });
   });
 
   it("admits expensive read limiter when D1 counter fails under d1_primary_with_read_failover while keeping auth/write fail-closed", async () => {
