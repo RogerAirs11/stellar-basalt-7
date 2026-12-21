@@ -79,36 +79,12 @@ export function Registry({ tab, query }: { tab: 'search' | 'register'; query: UR
         <section className="panel space-y-3 p-4" role="status" aria-busy={browseState === 'loading'}>
           {browseState === 'loading' ? (
             <>
-              <div className="eq-loader-inline" style={{ padding: '18px 12px 10px' }}>
-                <div className="eq-loader-emblem" style={{ width: 84, height: 84 }} aria-hidden="true">
-                  <svg className="eq-loader-svg" style={{ width: 84, height: 84 }} viewBox="0 0 120 120" fill="none">
-                    <defs>
-                      <linearGradient id="eqRegGrad" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stopColor="#047857" />
-                        <stop offset="50%" stopColor="#d97706" />
-                        <stop offset="100%" stopColor="#4338ca" />
-                      </linearGradient>
-                    </defs>
-                    <g className="eq-ring-outer" stroke="url(#eqRegGrad)" strokeWidth="1.5" opacity="0.7">
-                      <rect x="22" y="22" width="76" height="76" rx="12" />
-                      <rect x="22" y="22" width="76" height="76" rx="12" transform="rotate(45 60 60)" />
-                    </g>
-                    <g className="eq-ring-inner" stroke="#047857" strokeWidth="1.2" strokeDasharray="5 5" opacity="0.7">
-                      <circle cx="60" cy="60" r="38" />
-                    </g>
-                    <g className="eq-orbit-dot">
-                      <circle cx="60" cy="14" r="3.5" fill="#d97706" />
-                      <circle cx="60" cy="106" r="3" fill="#047857" />
-                    </g>
-                    <g className="eq-horse-core">
-                      <circle cx="60" cy="60" r="24" fill="rgba(4,120,87,0.10)" stroke="url(#eqRegGrad)" strokeWidth="1.6" />
-                      <path d="M51 74 C52 66, 54 60, 58 55 C55 54, 52 53, 50 51 C53 47, 57 44, 63 43 L66 39 L68 44 C73 46, 75 51, 74 56 C71 57, 68 57, 65 56 C67 61, 69 67, 69 74 Z" fill="url(#eqRegGrad)" />
-                    </g>
-                  </svg>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+                <div className="min-w-0">
+                  <div className="text-[13.5px] font-bold text-fg-navy-900">{tx('Loading registry records…', 'در حال دریافت پرونده‌های ثبت…')}</div>
+                  <div className="text-xs text-fg-navy-500">{tx('Retrieving the most complete horse profiles first.', 'دریافت کامل‌ترین پرونده‌های اسب از پایگاه داده ملی.')}</div>
                 </div>
-                <div className="eq-loader-bars" aria-hidden="true"><i /><i /><i /><i /><i /></div>
-                <div className="eq-loader-title">{tx('Fetching most complete horse records…', 'در حال دریافت کامل‌ترین پرونده‌های اسب…')}</div>
-                <div className="eq-loader-sub">{tx('Edge-accelerated Iranian Equine Registry', 'اتصال سریع لبه به پایگاه داده ملی اسب')}</div>
+                <div className="eq-loader-track w-40 shrink-0" aria-hidden="true" />
               </div>
               <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                 {[0, 1, 2, 3, 4, 5].map((k) => (

@@ -580,14 +580,14 @@ export function TabPills({ tabs, phase, className }: { tabs: TabItem[]; phase: P
   );
 }
 
-export function Page({ phase, title, subtitle, leading, actions, tabs, toolbar, fill, children }: {
-  phase: PhaseKey; title?: ReactNode; subtitle?: ReactNode; leading?: ReactNode; actions?: ReactNode; tabs?: TabItem[]; toolbar?: ReactNode; fill?: boolean; children: ReactNode;
+export function Page({ phase, title, subtitle, leading, actions, tabs, toolbar, fill, hideHeadDesktop, children }: {
+  phase: PhaseKey; title?: ReactNode; subtitle?: ReactNode; leading?: ReactNode; actions?: ReactNode; tabs?: TabItem[]; toolbar?: ReactNode; fill?: boolean; hideHeadDesktop?: boolean; children: ReactNode;
 }) {
   const path = useRoute().split('?')[0];
   return (
     <div className="mh-page-shell flex flex-col gap-1.5 px-1.5 pb-1.5 pt-0.5 sm:gap-3 sm:px-4 sm:pb-3 sm:pt-1.5 lg:h-full lg:min-h-0" data-phase={phase}>
       {title && (
-        <header className="mh-page-head page-head flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-2.5 py-1.5 sm:gap-x-3 sm:gap-y-1.5 sm:px-4 sm:py-2.5" data-phase={phase}>
+        <header className={cn('mh-page-head page-head flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-2.5 py-1.5 sm:gap-x-3 sm:gap-y-1.5 sm:px-4 sm:py-2.5', hideHeadDesktop && 'lg:hidden')} data-phase={phase}>
           {leading}
           <div className={cn('min-w-0 flex-1 basis-36', !leading && 'mh-title-bar')}>
             <h1 className="page-title font-display text-[1.02rem] font-bold leading-snug tracking-tight sm:text-xl sm:leading-tight">{title}</h1>
