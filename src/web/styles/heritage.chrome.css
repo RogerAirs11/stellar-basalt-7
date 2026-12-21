@@ -179,3 +179,80 @@ html:root[data-frontend="heritage"] .topbar .brand-emblem img{
   :root[data-frontend="heritage"] .app-shell>.topbar>.main-nav{grid-area:nav!important;min-width:0}
   :root[data-frontend="heritage"] .app-shell>.topbar>.topbar-tools{grid-area:tools!important;justify-self:end!important;min-width:0}
 }
+
+/* Topbar Frontend Switcher placement on Core (desktop & phone) */
+.h-topbar-frontend-btn {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding-inline: 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.h-topbar-frontend-label {
+  font-size: 11.5px;
+  font-weight: 700;
+}
+@media (max-width: 520px) {
+  .h-topbar-frontend-btn {
+    height: 28px !important;
+    width: auto !important;
+    padding-inline: 6px !important;
+    gap: 3px;
+  }
+  .h-topbar-frontend-label {
+    font-size: 10.5px;
+  }
+}
+html:root[data-frontend="heritage"] .app-shell > .frontend-switcher,
+html:root[data-frontend="heritage"] .frontend-switcher {
+  top: calc(var(--h-chrome-topbar-height, 56px) + 6px) !important;
+  bottom: auto !important;
+  inset-inline-start: auto !important;
+  inset-inline-end: 12px !important;
+  direction: inherit !important;
+  z-index: var(--h-z-chrome-floater, 2400) !important;
+}
+html:root[data-frontend="heritage"] .frontend-switcher:not(.open) {
+  pointer-events: none !important;
+}
+html:root[data-frontend="heritage"] .frontend-switcher.open {
+  pointer-events: auto !important;
+}
+html:root[data-frontend="heritage"] .frontend-switcher > .frontend-switcher-trigger {
+  display: none !important;
+}
+html:root[data-frontend="heritage"] .frontend-switcher > .frontend-switcher-popover {
+  position: relative !important;
+  inset: auto !important;
+  top: 0 !important;
+  bottom: auto !important;
+  width: min(336px, calc(100vw - 24px)) !important;
+  max-height: calc(100dvh - var(--h-chrome-topbar-height, 56px) - 24px) !important;
+  overflow-y: auto !important;
+}
+html:root[data-frontend="heritage"] .frontend-switcher > .frontend-switcher-popover > button {
+  text-align: start !important;
+}
+html[dir="rtl"] .frontend-switcher > .frontend-switcher-popover > button {
+  text-align: right !important;
+}
+html[dir="rtl"] .frontend-switcher {
+  direction: rtl !important;
+}
+html[dir="rtl"] .frontend-switcher-popover > button > em {
+  transform: scaleX(1);
+}
+html[dir="ltr"] .frontend-switcher-popover > button > em {
+  display: inline-block;
+}
+@media (max-width: 640px) {
+  html:root[data-frontend="heritage"] .frontend-switcher {
+    inset-inline-end: 8px !important;
+    inset-inline-start: 8px !important;
+  }
+  html:root[data-frontend="heritage"] .frontend-switcher > .frontend-switcher-popover {
+    width: 100% !important;
+  }
+}

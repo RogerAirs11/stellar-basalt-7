@@ -371,7 +371,7 @@ a, button { -webkit-tap-highlight-color: transparent; }
 /* =====================================================================
    SIDEBAR TOKENS (dark navy in Modern, light paper in Classic)
    ===================================================================== */
-:root { --sb-bg1: #13333a; --sb-bg2: #0b1f23; --sb-fg: #fff; --sb-fg2: #cfd9de; --sb-fg3: #7f98a3; --sb-hover: rgba(255,255,255,.06); --sb-active: rgba(255,255,255,.1); --sb-line: rgba(255,255,255,.1); --sb-chip: rgba(255,255,255,.06); --sb-accent: #e0a262; --sb-card: rgba(255,255,255,.05); }
+:root { --sb-bg1: #11222d; --sb-bg2: #0a151d; --sb-fg: #fbf3df; --sb-fg2: #e8d7ae; --sb-fg3: #b8a882; --sb-hover: rgba(255,255,255,.06); --sb-active: rgba(255,255,255,.1); --sb-line: rgba(255,255,255,.1); --sb-chip: rgba(255,255,255,.06); --sb-accent: #e0a262; --sb-card: rgba(255,255,255,.05); }
 .sidebar-bg { background: linear-gradient(180deg, var(--sb-bg1) 0%, var(--sb-bg1) 55%, var(--sb-bg2) 100%); box-shadow: inset -1px 0 0 color-mix(in oklab, var(--color-od-gold-300) 22%, transparent); }
 html[dir="rtl"] .sidebar-bg { box-shadow: inset 1px 0 0 color-mix(in oklab, var(--color-od-gold-300) 22%, transparent); }
 .sb-fg { color: var(--sb-fg); } .sb-fg2 { color: var(--sb-fg2); } .sb-fg3 { color: var(--sb-fg3); } .sb-accent { color: var(--sb-accent); }
@@ -1349,4 +1349,73 @@ table tbody tr:last-child {
     opacity: 1 !important;
     transform: none !important;
   }
+}
+
+/* Modern Dark Mode Overhaul — crisp slate contrast & readable controls */
+html.dark body {
+  background-color: var(--color-canvas);
+  color: var(--color-fg-navy-900);
+}
+html.dark .panel {
+  border-color: var(--color-line);
+  background-color: var(--color-surface);
+  box-shadow: 0 1px 0 var(--hl) inset, 0 10px 26px -18px rgb(0 0 0 / 0.72);
+}
+html.dark .panel-flat {
+  border-color: var(--color-line);
+  background-color: var(--color-surface-2);
+}
+html.dark header.sticky,
+html.dark header[class*="backdrop-blur"] {
+  background-color: color-mix(in oklab, var(--color-sidebar) 88%, var(--color-surface)) !important;
+  border-color: var(--color-line);
+}
+html.dark .bg-white {
+  background-color: var(--color-surface) !important;
+}
+html.dark .bg-slate-200 {
+  background-color: var(--color-surface-2) !important;
+  color: var(--color-fg-navy-800);
+}
+html.dark .hover\:bg-slate-200:hover {
+  background-color: color-mix(in oklab, var(--color-line) 75%, var(--color-surface-2)) !important;
+}
+html.dark .bg-emerald-50 {
+  background-color: color-mix(in oklab, #10b981 16%, var(--color-surface)) !important;
+}
+html.dark .text-emerald-800 {
+  color: #6ee7b7 !important;
+}
+html.dark .bg-red-50 {
+  background-color: color-mix(in oklab, #ef4444 16%, var(--color-surface)) !important;
+}
+html.dark .text-red-700 {
+  color: #fca5a5 !important;
+}
+html.dark input:not([type=checkbox]):not([type=radio]):not([type=range]),
+html.dark select,
+html.dark textarea {
+  background-color: var(--color-field);
+  border-color: var(--color-line);
+  color: var(--color-fg-navy-900);
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: var(--color-fg-navy-400);
+}
+html.dark .thin-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--color-line) 120%, #475569);
+}
+/* Warm gold tint on Modern sidebar labels */
+.sb-label {
+  color: var(--sb-fg2);
+  transition: color 140ms ease;
+}
+.sb-phase-active .sb-label,
+.sb-phase-open .sb-label,
+.sb-phase-link:hover .sb-label {
+  color: var(--sb-fg);
+}
+html[data-style="classic"] .sb-label {
+  color: var(--sb-fg2);
 }

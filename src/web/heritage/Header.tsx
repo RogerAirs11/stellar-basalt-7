@@ -39,6 +39,7 @@ export function HeritageHeader({health,route,navigate,locale,setLocale,user,navi
       </div>
       {showAppearanceTools && <React.Suspense fallback={<span className="h122-toolbar-placeholder" aria-busy="true" aria-label={t("common.loading", "Loading…")}/>}><AppearanceStudio/></React.Suspense>}
       <LayoutSwitcherButton locale={locale}/>
+      <button type="button" className="locale-toggle h-topbar-frontend-btn" onClick={()=>window.dispatchEvent(new CustomEvent("heritage:open-frontend-switcher"))} title={uiText(locale, "Change interface", "تغییر رابط کاربری")} aria-label={uiText(locale, "Change interface", "تغییر رابط کاربری")} aria-haspopup="dialog"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg><span className="h-topbar-frontend-label">{uiText(locale, "UI", "رابط")}</span></button>
       <button className="locale-toggle auth-entry" onClick={()=>navigate("/login")} title={user?(locale==="fa"?`حساب: ${user.display_name}`:"Account"):(uiText(locale, "Sign in / register", "ورود / ثبت‌نام"))} aria-label={user?(uiText(locale, "Account", "حساب کاربری")):(uiText(locale, "Sign in or register", "ورود یا ثبت‌نام"))}>
         <PersonIcon size={16}/>
       </button>

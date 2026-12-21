@@ -513,7 +513,6 @@ export function Topbar({ path }: { path: string }) {
         <MobilePrefsSheet />
         <RoleMenu />
         <InterfaceMenu />
-        <StyleToggle />
         <AppearanceMenu />
         <CalToggle />
         <LangSwitch />

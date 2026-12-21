@@ -288,21 +288,31 @@ function FrontendSwitcher({value,onChange,platformMeta}:{value:string;onChange:(
   },[open]);
   useEffect(()=>{const show=()=>setOpen(true);addEventListener("heritage:open-frontend-switcher",show);return()=>removeEventListener("heritage:open-frontend-switcher",show)},[]);
   const manifests=useMemo(()=>getFrontendManifests(),[]);
+  const FA_NAMES:Record<string,{name:string;desc:string}>={
+    heritage:{name:"ثبت میراث (اصلی)",desc:"رابط اصلی سامانه ملی ثبت با تمام تنظیمات ظاهری و ناوبری"},
+    "modern-horse":{name:"شجره مدرن",desc:"کاوشگر مدرن و سریع شجره‌نامه و سوابق عملکرد"},
+    "classic-registry":{name:"ثبت کلاسیک",desc:"رابط ثبت دوزبانه، فشرده و خوانا"},
+    "fei-classic":{name:"فدراسیون کلاسیک",desc:"طراحی نهادی الهام‌گرفته از استانداردهای فدراسیون"},
+    "equidata-elite":{name:"اکوی‌دیتا الیت",desc:"کنسول تخصصی تحلیل داده و اطلاعات اسب"},
+    "retro-astra":{name:"رترو آسترا",desc:"نمای کتابخانه مرجع و کلاسیک"},
+  };
+  const nameOf=(id:string,fallback:string)=>locale==="fa"?(FA_NAMES[id]?.name??fallback):fallback;
+  const descOf=(id:string,fallback:string)=>locale==="fa"?(FA_NAMES[id]?.desc??fallback):fallback;
   const current=manifests.find(item=>item.id===value)??manifests[0];
-  const title=current?.name??L("Interface","رابط کاربری");
-  return <aside ref={switcherRef} className={`frontend-switcher${open?" open":""}`}>
-    <button ref={triggerRef} type="button" aria-controls={open?"frontend-switcher-options":undefined} aria-haspopup="dialog" className="frontend-switcher-trigger" onClick={()=>setOpen(next=>!next)} aria-expanded={open} title={L("Change interface","تغییر رابط کاربری")}><span>UI</span><b>{title}</b></button>
+  const title=current?nameOf(current.id,current.name):L("Interface","رابط کاربری");
+  return <aside ref={switcherRef} className={`frontend-switcher${open?" open":""}`} dir={isUiRtl(locale)?"rtl":"ltr"}>
+    <button ref={triggerRef} type="button" aria-controls={open?"frontend-switcher-options":undefined} aria-haspopup="dialog" className="frontend-switcher-trigger" onClick={()=>setOpen(next=>!next)} aria-expanded={open} title={L("Change interface","تغییر رابط کاربری")}><span>{L("UI","رابط")}</span><b>{title}</b></button>
     {open&&<div id="frontend-switcher-options" className="frontend-switcher-popover" role="dialog" aria-label={L("Choose an interface","انتخاب رابط کاربری")}>
       <header><strong>{L("Choose an interface","انتخاب رابط کاربری")}</strong><small>{L("Your records and permissions stay the same.","پرونده‌ها و دسترسی‌های شما تغییری نمی‌کنند.")}</small></header>
       {HERITAGE_PRESENTATIONS.map(option=>{
         const active=value==="heritage"&&presentation===option.id;
-        return <button type="button" key={option.id} aria-pressed={active} className={active?"active":""} onClick={()=>{setHeritagePresentation(option.id);if(value!=="heritage")onChange("heritage");setOpen(false)}}><span><b>{L(option.name.en,option.name.fa)}</b><small>{L(option.description.en,option.description.fa)}</small></span><em aria-hidden="true">{active?"✓":"→"}</em></button>;
+        return <button type="button" key={option.id} aria-pressed={active} className={active?"active":""} onClick={()=>{setHeritagePresentation(option.id);if(value!=="heritage")onChange("heritage");setOpen(false)}}><span><b>{L(option.name.en,option.name.fa)}</b><small>{L(option.description.en,option.description.fa)}</small></span><em aria-hidden="true">{active?"✓":(isUiRtl(locale)?"←":"→")}</em></button>;
       })}
       {manifests.filter(manifest=>manifest.id!=="heritage").map(manifest=>{
         const report=evaluateFrontendCompatibility(manifest,platformMeta);
         const compatible=report.platformKnown&&report.compatible;
         const issue=!report.platformKnown?L("Checking platform compatibility…","در حال بررسی سازگاری پلتفرم…"):report.blockingIssues[0]?.message??report.warnings[0]?.message;
-        return <button key={manifest.id} type="button" aria-pressed={manifest.id===value} disabled={!compatible} className={`${manifest.id===value?"active":""}${compatible?"":" incompatible"}`} title={issue} onClick={()=>{if(compatible){onChange(manifest.id);setOpen(false)}}}><span><b>{manifest.name}</b><small>{compatible?manifest.description:issue}</small></span><em aria-hidden="true">{manifest.id===value?"✓":"→"}</em></button>;
+        return <button key={manifest.id} type="button" aria-pressed={manifest.id===value} disabled={!compatible} className={`${manifest.id===value?"active":""}${compatible?"":" incompatible"}`} title={issue} onClick={()=>{if(compatible){onChange(manifest.id);setOpen(false)}}}><span><b>{nameOf(manifest.id,manifest.name)}</b><small>{compatible?descOf(manifest.id,manifest.description):issue}</small></span><em aria-hidden="true">{manifest.id===value?"✓":(isUiRtl(locale)?"←":"→")}</em></button>;
       })}
     </div>}
   </aside>;
