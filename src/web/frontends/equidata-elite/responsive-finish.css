@@ -28,3 +28,39 @@
     animation-iteration-count: 1 !important; transition-duration: .01ms !important;
   }
 }
+
+/* Unified typography, Farsi clarity & dark-mode contrast finish */
+.equidata-elite-ui {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-synthesis: none;
+}
+.equidata-elite-ui[data-edx-locale="fa"],
+.equidata-elite-ui[data-edx-locale="fa"] :is(button, a, input, select, textarea, th, td, dt, dd, label, p, span, small) {
+  font-family: "Vazirmatn", "IBM Plex Sans Arabic", sans-serif;
+  letter-spacing: 0;
+}
+.equidata-elite-ui :is(.edx-stat, .edx-kpi, .edx-rank, .edx-metric strong, .edx-coverage-list strong, .edx-bars strong, .edx-pulse) {
+  font-variant-numeric: tabular-nums;
+}
+.equidata-elite-ui :is(.edx-eyebrow, .edx-hero-tag, .edx-cap-pill, .edx-brand small, .edx-chart-head > span, .edx-badge) {
+  line-height: 1.35;
+}
+.equidata-elite-ui .edx-pulse {
+  color: #9bb3c4;
+}
+.equidata-elite-ui .edx-cap-pill {
+  color: #a9bfce;
+}
+.equidata-elite-ui .edx-cap-pill.dormant {
+  opacity: 0.78;
+}
+@media (max-width: 620px) {
+  .equidata-elite-ui :is(.edx-hero-actions .edx-button, .edx-card-actions .edx-button) {
+    min-height: 44px;
+  }
+  .equidata-elite-ui .edx-hero-tag {
+    display: none;
+  }
+}

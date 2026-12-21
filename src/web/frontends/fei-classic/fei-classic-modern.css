@@ -312,7 +312,7 @@
 .fei-classic-ui .fei-choice{min-height:26px}
 .fei-classic-ui .fei-info{
   width:15px!important;height:15px!important;background:#8d3f90!important;
-  font-size:10px!important;font-weight:700!important;flex:0 0 auto;
+  font-size:11px!important;font-weight:700!important;flex:0 0 auto;
 }
 .fei-classic-ui .fei-permission-note,.fei-classic-ui .fc-permission-note{color:#7d4a81!important;font-size:12px!important;line-height:1.5!important}
 /* Donor fieldset grids gain breathing room (structure untouched). */
@@ -354,7 +354,7 @@
 .fei-classic-ui .fc-table-empty{padding:34px 12px!important;font-size:13px!important}
 /* Parentage labels inside registry tables keep their color coding. */
 .fei-classic-ui .fc-parent b{font-size:12px!important}
-.fei-classic-ui .fc-parent span{font-size:9.5px!important}
+.fei-classic-ui .fc-parent span{font-size:11px!important}
 
 /* Pager — real hit areas, tabular numerals. */
 .fei-classic-ui .fei-pagination{font-size:13px!important;font-variant-numeric:tabular-nums}
@@ -532,7 +532,7 @@
   /* Metrics, grids, cards: tighter gaps everywhere. */
   .fei-classic-ui .fc-metric{min-height:46px!important;padding:6px 8px!important}
   .fei-classic-ui .fc-metric strong{font-size:17px!important}
-  .fei-classic-ui .fc-metric span{font-size:10.5px!important}
+  .fei-classic-ui .fc-metric span{font-size:11px!important}
   .fei-classic-ui .fc-metric-grid{gap:6px!important;margin-bottom:8px!important}
   .fei-classic-ui .fc-two-col{gap:10px!important}
   .fei-classic-ui .fc-launch-grid{gap:8px!important;margin-top:0!important}
@@ -620,7 +620,7 @@
   .fei-classic-ui .fei-field input,.fei-classic-ui .fei-field select{height:26px!important;min-height:26px!important;padding:1px 6px!important}
   .fei-classic-ui .fc-metric{min-height:38px!important;padding:4px 7px!important}
   .fei-classic-ui .fc-metric strong{font-size:15.5px!important}
-  .fei-classic-ui .fc-metric span{font-size:10px!important}
+  .fei-classic-ui .fc-metric span{font-size:11px!important}
   .fei-classic-ui .fc-metric-grid{gap:5px!important;margin-bottom:6px!important}
   .fei-classic-ui .fc-two-col{gap:8px!important}
   .fei-classic-ui .fc-launch-grid{gap:6px!important}
@@ -632,7 +632,7 @@
   .fei-classic-ui .fc-parent-cards{gap:6px!important;margin-bottom:6px!important}
   .fei-classic-ui .fc-pagination{gap:4px!important;padding:4px 0 0!important}
   .fei-classic-ui .fc-footer{padding:8px 12px!important}
-  .fei-classic-ui .fc-lineage-chain button{padding:1px 5px!important;font-size:10px!important}
+  .fei-classic-ui .fc-lineage-chain button{padding:1px 5px!important;font-size:11px!important}
 }
 @media (min-width:1280px){
   .fei-classic-ui .fc-main{padding-bottom:18px!important}

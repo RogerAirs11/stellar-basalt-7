@@ -30,3 +30,19 @@
     animation-iteration-count: 1 !important; transition-duration: .01ms !important;
   }
 }
+
+/* Unified typography & Farsi clarity finish */
+.classic-registry-host {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-synthesis: none;
+  font-variant-numeric: tabular-nums;
+}
+.classic-registry-host :is([lang="fa"], [dir="rtl"], [data-locale="fa"]) {
+  font-family: "Vazirmatn", "IBM Plex Sans Arabic", Tahoma, Verdana, Arial, sans-serif;
+  letter-spacing: 0;
+}
+.classic-registry-host :is(.hdb-ai-full, .classic-registry-editor-route) :is(small, label, th, td, button) {
+  line-height: 1.45;
+}

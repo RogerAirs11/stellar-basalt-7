@@ -32,7 +32,7 @@
 }
 
 @layer base {
-  body[data-classic-registry]{font-family:var(--font-ui);font-size:var(--fs-13);line-height:var(--lh-ui);color:var(--ink);background:linear-gradient(#f5f7f9 0,#e8edf2 170px,#e8edf2 100%);accent-color:var(--navy-700)}
+  body[data-classic-registry]{font-family:var(--font-ui);font-size:var(--fs-13);line-height:var(--lh-ui);color:var(--ink);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;font-synthesis:none;background:linear-gradient(#f5f7f9 0,#e8edf2 170px,#e8edf2 100%);accent-color:var(--navy-700)}
   a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline;color:var(--link-hover)}
   :focus-visible{outline:none;box-shadow:var(--focus)}
   ::selection{background:#c9ddf0;color:#102942}
@@ -54,7 +54,7 @@
  (padding, font, 36px rail, transparent 1px borders) so the fitter sees each
  label's intrinsic width without affecting layout. */
 .nav-measure{position:absolute;top:0;inset-inline-start:0;inline-size:0;block-size:0;overflow:hidden;display:flex;visibility:hidden;pointer-events:none;white-space:nowrap}.nav-measure>span{display:inline-flex;flex:0 0 auto;align-items:center;padding:0 13px;min-height:36px;box-sizing:border-box;border-inline:1px solid transparent;font-size:var(--fs-12);line-height:1.4;white-space:nowrap}
-.classic-more-count{min-width:1.1em;padding:0 .25em;margin-inline-start:.35rem;border:1px solid var(--ui-line,#b7c2cc);border-radius:.6em;background:#fff;color:#5c6974;font-size:9px;font-weight:700;line-height:1.5;text-align:center}.nav-link{position:relative;display:flex;align-items:center;gap:6px;min-height:36px;padding:0 13px;color:#24394e;border-inline-start:1px solid transparent;border-inline-end:1px solid transparent;font-size:var(--fs-12);white-space:nowrap}.nav-link:hover{text-decoration:none;background:#f8fafc;color:#102e4f}.nav-link[aria-current="page"]{font-weight:700;background:#fff;border-inline-color:#bdc6cf;color:#14385f}.nav-link[aria-current="page"]::after{content:"";position:absolute;inset-inline:8px;bottom:-1px;height:2px;background:#fff}.nav-count{font-size:9px;padding:0 4px;min-width:16px;text-align:center;border:1px solid #b7c2cc;background:#fff;border-radius:5px;color:#5c6974}
+.classic-more-count{min-width:1.1em;padding:0 .25em;margin-inline-start:.35rem;border:1px solid var(--ui-line,#b7c2cc);border-radius:.6em;background:#fff;color:#5c6974;font-size:11px;font-weight:700;line-height:1.5;text-align:center}.nav-link{position:relative;display:flex;align-items:center;gap:6px;min-height:36px;padding:0 13px;color:#24394e;border-inline-start:1px solid transparent;border-inline-end:1px solid transparent;font-size:var(--fs-12);white-space:nowrap}.nav-link:hover{text-decoration:none;background:#f8fafc;color:#102e4f}.nav-link[aria-current="page"]{font-weight:700;background:#fff;border-inline-color:#bdc6cf;color:#14385f}.nav-link[aria-current="page"]::after{content:"";position:absolute;inset-inline:8px;bottom:-1px;height:2px;background:#fff}.nav-count{font-size:11px;padding:0 4px;min-width:16px;text-align:center;border:1px solid #b7c2cc;background:#fff;border-radius:5px;color:#5c6974}
 
   .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--sp-5);padding:var(--sp-2) 0 var(--sp-4);border-bottom:1px solid var(--line);margin-bottom:var(--sp-4)}.page-title{font:700 var(--fs-22)/1.1 Georgia,"Times New Roman",serif;color:#173957}.page-subtitle{color:var(--muted);font-size:var(--fs-12);margin-top:4px;max-width:850px}.page-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
   .breadcrumb{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:var(--fs-11);color:var(--faint);margin-bottom:6px}.breadcrumb a::after{content:"›";margin-inline-start:6px;color:#8c98a3}.breadcrumb a:last-child::after{display:none}
@@ -183,7 +183,8 @@
 
 @layer components {
   .brand-copy strong,.page-title,.section-title,.hero h1,.article h1,.stat-value,.score,.rank { font-family: var(--font-display); }
-  .native-name,[lang="fa"],html[dir="rtl"] .article-body { font-family: var(--font-native-display); }
+  .native-name,[lang="fa"],html[dir="rtl"] .article-body { font-family: var(--font-native-display); letter-spacing: 0; }
+  html[lang="fa"] body[data-classic-registry], html[dir="rtl"] body[data-classic-registry] { font-family: "Vazirmatn", "IBM Plex Sans Arabic", Tahoma, sans-serif; letter-spacing: 0; }
   html[data-font-pack="nastaliq"][dir="rtl"] .page-title,
   html[data-font-pack="nastaliq"][dir="rtl"] .section-title,
   html[data-font-pack="nastaliq"][dir="rtl"] .native-name { line-height:1.65; font-weight:600; }
@@ -974,8 +975,8 @@ html[data-appearance="dark"] { background:#171b1c; color-scheme:dark; }
 .content-history-list .history-cause{font-weight:700;font-size:11px}
 .content-history-list .history-cause-publish{color:var(--good,#1c7a43)}
 .content-history-list .history-cause-retract{color:var(--bad,#b3392b)}
-.content-history-list .history-transition{font-size:10.5px;color:var(--muted,#66788a)}
-.content-history-list small{font-size:10px;color:var(--muted,#66788a)}
+.content-history-list .history-transition{font-size:11px;color:var(--muted,#66788a)}
+.content-history-list small{font-size:11px;color:var(--muted,#66788a)}
 .content-staged-note{font-size:11.5px}
 
 /* R117-18 — the privacy redaction operator queue: the decision and the
@@ -988,7 +989,7 @@ html[data-appearance="dark"] { background:#171b1c; color-scheme:dark; }
 .privacy-fulfillment.fulfillment-muted{color:var(--muted,#66788a);border-color:transparent;background:transparent}
 details[data-surface="privacy-execution-receipt"]{margin-top:4px}
 details[data-surface="privacy-execution-receipt"] summary{cursor:pointer;font-size:11px;color:var(--muted,#66788a)}
-details[data-surface="privacy-execution-receipt"] pre{max-height:200px;overflow:auto;white-space:pre-wrap;word-break:break-all;font-size:10px;background:color-mix(in srgb,var(--ui-line-soft,#eef1f5) 60%,transparent);border:1px solid var(--line,#d8dee6);border-radius:4px;padding:6px 8px;margin:6px 0}
+details[data-surface="privacy-execution-receipt"] pre{max-height:200px;overflow:auto;white-space:pre-wrap;word-break:break-all;font-size:11px;background:color-mix(in srgb,var(--ui-line-soft,#eef1f5) 60%,transparent);border:1px solid var(--line,#d8dee6);border-radius:4px;padding:6px 8px;margin:6px 0}
 
 /* ==========================================================================
    R158 — Classic Registry Archival Parchment & Brass Studbook Identity +

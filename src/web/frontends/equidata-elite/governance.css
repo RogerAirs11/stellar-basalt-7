@@ -39,4 +39,4 @@
 .hdb-gov-privacy .privacy-fulfillment.fulfillment-muted{color:#66788a}
 .hdb-gov-privacy .hdb-gov-privacy-states{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px}
 .hdb-gov-privacy .hdb-gov-privacy-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.hdb-gov-privacy details[data-surface="privacy-execution-receipt"] pre{max-height:200px;overflow:auto;white-space:pre-wrap;word-break:break-all;font-size:10px;background:rgba(0,0,0,.04);border:1px solid #d8dee6;border-radius:4px;padding:6px 8px;margin:6px 0}
+.hdb-gov-privacy details[data-surface="privacy-execution-receipt"] pre{max-height:200px;overflow:auto;white-space:pre-wrap;word-break:break-all;font-size:11px;background:rgba(0,0,0,.04);border:1px solid #d8dee6;border-radius:4px;padding:6px 8px;margin:6px 0}

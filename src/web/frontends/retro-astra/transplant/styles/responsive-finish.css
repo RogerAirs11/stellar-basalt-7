@@ -37,3 +37,32 @@
     animation-iteration-count: 1 !important; transition-duration: .01ms !important;
   }
 }
+
+/* Unified typography, Farsi clarity & safe semantic metadata floor */
+.retro-astra-transplant {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-synthesis: none;
+}
+.retro-astra-transplant .preferences-root[data-language="fa"] [data-edition],
+.retro-astra-transplant .preferences-root[data-language="fa"] [data-edition] :is(button, a, input, select, textarea, th, td, dt, dd, label, p, span, small) {
+  font-family: "Vazirmatn", "IBM Plex Sans Arabic", Tahoma, sans-serif;
+  letter-spacing: 0;
+}
+.retro-astra-transplant :is(.profile-registration, .chart-readout, .rating-stamp, .table-year, .zoom-controls > span) {
+  font-variant-numeric: tabular-nums;
+}
+/* Safe desktop floor for legacy 6–10px metadata labels while keeping archive-desk density */
+.retro-astra-transplant :is(
+  .profile-registration, .profile-registration > .demo-label,
+  .chart-year-selector button, .zoom-controls > span,
+  .status-bar .footer-motto, .panel-kicker, .brand-tagline,
+  .account-label > small, .activity-popover small, .collection-folder small,
+  .breed-bar-row small, .breadcrumb, .ancestor-identity .eyebrow,
+  .ancestor-identity .sex-badge, .ancestor-identity .status,
+  .profile-footnote, .performance-disclaimer
+) {
+  font-size: max(11px, 0.6875rem);
+  line-height: 1.45;
+}

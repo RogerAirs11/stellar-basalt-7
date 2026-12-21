@@ -28,3 +28,30 @@
     animation-iteration-count: 1 !important; transition-duration: .01ms !important;
   }
 }
+
+/* Unified typography, Farsi clarity & readability finish */
+.fei-classic-ui {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-synthesis: none;
+}
+.fei-classic-ui[dir="rtl"],
+.fei-classic-ui :is([lang="fa"], [dir="rtl"]) {
+  font-family: "Vazirmatn", "IBM Plex Sans Arabic", "Source Sans 3", Tahoma, sans-serif;
+  letter-spacing: 0;
+}
+.fei-classic-ui :is(.fc-metric strong, .fc-coverage-grid b, .fc-meter b, .fc-admin-ledger-grid b, .fc-pagination button) {
+  font-variant-numeric: tabular-nums;
+}
+.fei-classic-ui :is(.fc-badge, .fc-cap-grid article > span, .fc-admin-ledger-grid span, .fc-brand em, .fc-metric span) {
+  line-height: 1.4;
+}
+.fei-classic-ui :is(.fc-btn, .fc-header nav button, .fc-inline-horses button, .fc-lineage-chain button) {
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+@media (max-width: 640px) {
+  .fei-classic-ui :is(.fc-panel, .fc-card, .fei-card) {
+    padding: 14px;
+  }
+}

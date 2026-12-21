@@ -202,7 +202,7 @@ html:root[data-frontend="heritage"] .topbar .brand-emblem img{
     gap: 3px;
   }
   .h-topbar-frontend-label {
-    font-size: 10.5px;
+    font-size: 11px;
   }
 }
 html:root[data-frontend="heritage"] .app-shell > .frontend-switcher,

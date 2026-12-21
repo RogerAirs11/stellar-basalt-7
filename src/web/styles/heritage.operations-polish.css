@@ -617,3 +617,52 @@ html:root[data-frontend="heritage"] .duplicate-status.resolved {
   background: color-mix(in srgb, #a8741a 10%, transparent); color: #7a5410;
   border: 1px solid color-mix(in srgb, #a8741a 30%, transparent);
 }
+
+/* Cross-frontend unified polish pass: crisp Farsi rendering, tabular numerals,
+   high-contrast dark mode legibility, and zero unintended sub-11px metadata. */
+html:root[data-frontend="heritage"],
+html:root[data-frontend="heritage"] body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-synthesis: none;
+}
+html:root[data-frontend="heritage"][lang="fa"],
+html:root[data-frontend="heritage"][lang="fa"] body,
+html:root[data-frontend="heritage"][lang="fa"] :is(button, input, select, textarea) {
+  font-family: "Vazirmatn", "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  letter-spacing: 0;
+}
+html:root[data-frontend="heritage"] :is(table, [role="table"], .stat-value, .kpi-value, .tabular-nums, .mono, .count, .badge-count) {
+  font-variant-numeric: tabular-nums;
+}
+html:root[data-frontend="heritage"][dir="rtl"] :is(.h-topbar-frontend-btn, .frontend-switcher-popover header, .frontend-switcher-popover > button) {
+  letter-spacing: 0;
+}
+html:root[data-frontend="heritage"] :is(.h-topbar-frontend-btn, .frontend-switcher-popover > button):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent, #9a6c27) 85%, white);
+  outline-offset: 2px;
+}
+html:root[data-frontend="heritage"][data-theme="dark"] :is(.frontend-switcher-popover, .h-surface-card) {
+  border-color: color-mix(in srgb, var(--line-strong, #465363) 82%, transparent);
+}
+html:root[data-frontend="heritage"][data-theme="dark"] .duplicate-status.resolved {
+  background: color-mix(in srgb, #e5b85c 18%, transparent);
+  color: #f3d286;
+  border-color: color-mix(in srgb, #e5b85c 42%, transparent);
+}
+html:root[data-frontend="heritage"] :is(button, a, summary) {
+  touch-action: manipulation;
+}
+@media (max-width: 640px) {
+  html:root[data-frontend="heritage"] .topbar {
+    gap: 6px;
+  }
+  html:root[data-frontend="heritage"] .h-topbar-frontend-btn {
+    min-height: 32px !important;
+  }
+  html:root[data-frontend="heritage"] :is(.table-scroll, .data-table-wrap, .registry-table-wrap) {
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
