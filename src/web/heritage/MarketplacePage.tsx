@@ -115,7 +115,7 @@ export function HeritageMarketplacePage({ navigate, platform, user }: { navigate
     </div>
     {!listError && rows !== null && total > 12 && <div className="h-mod-pager">
       <button disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 12))}>← {L("Previous", "قبلی")}</button>
-      <span>{localizedDigits(Math.floor(offset / 12) + 1, locale)} / {localizedDigits(Math.ceil(total / 12), locale)}</span>
+      <span dir="ltr">{localizedDigits(Math.floor(offset / 12) + 1, locale)} / {localizedDigits(Math.ceil(total / 12), locale)}</span>
       <button disabled={offset + 12 >= total} onClick={() => setOffset(offset + 12)}>{L("Next", "بعدی")} →</button>
     </div>}
     </section>

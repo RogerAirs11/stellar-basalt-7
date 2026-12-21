@@ -8,11 +8,13 @@ import {
   RACING_CONDITION_TYPE_LABELS,
   RACING_SEASON_LABELS,
   RACING_STATUS_LABELS,
+  formatPrizeToman,
   normalizeRaceLocation,
+  parseRacePrizes,
   parseWeekNameFallback,
   racingSeasonLabel,
 } from '../../../frontend-kit/racingLabels';
-import { raceInteger, raceMeetingDate } from '../../../frontend-kit/racingPresentation';
+import { raceBadges, raceContext, raceInteger, raceMeetingDate } from '../../../frontend-kit/racingPresentation';
 import { useI18n } from './i18n';
 
 const DISTANCES = [1000, 1100, 1200, 1400, 1450, 1500, 1550, 1600, 1650, 1700, 1800, 2500];
@@ -28,6 +30,15 @@ interface MeetingGroup {
   dateIso: string | null;
   dateText: string | null;
   races: RacingRaceRecord[];
+}
+
+function bloodKey(value: string | null | undefined): string {
+  const b = (value ?? '').trim().toUpperCase();
+  if (b.includes('ARAB')) return 'arab';
+  if (b.includes('TURK')) return 'turkmen';
+  if (b.includes('THOROUGHBRED') || b === 'TB') return 'thoroughbred';
+  if (b.includes('DOKHOON')) return 'dokhoon';
+  return 'default';
 }
 
 export default function RaceArchive({ platform, raceId }: { platform: PlatformClient; raceId?: string }) {
@@ -47,7 +58,8 @@ export default function RaceArchive({ platform, raceId }: { platform: PlatformCl
   const [result, setResult] = useState<{ key: string; data: RacingRacesResponse | RacingRaceDetailResponse | null }>();
   const data = result?.key === key ? result.data : undefined;
   const resetFilter = (setter: (v: string) => void) => (v: string) => { setter(v); changePage(0); };
-  const hasFilters = Boolean(location || season || blood || breed || conditionType || status || distance);
+  const activeFilterCount = [location, season, blood, breed, conditionType, status, distance].filter(Boolean).length;
+  const hasFilters = activeFilterCount > 0;
 
   useEffect(() => {
     const abort = new AbortController();
@@ -112,83 +124,195 @@ export default function RaceArchive({ platform, raceId }: { platform: PlatformCl
     return groups;
   }, [data, lang, cal, n, tx]);
 
-  const selectCls = 'min-h-9 rounded-lg border border-line bg-surface px-2 py-1 text-xs';
-  return <section className="panel space-y-3 p-3" data-surface="race-archive">
-    <h1>{tx('Racing archive', 'آرشیو کورس‌ها')}</h1>
+  const totalRaces = data && 'races' in data ? data.total : null;
+
+  return <section className="ra-shell" data-surface="race-archive">
+    <header className="ra-hero">
+      <div className="ra-hero-copy">
+        <span className="ra-eyebrow">{tx('RACING ARCHIVE', 'آرشیو اسب‌دوانی')}</span>
+        <h1>{tx('Racing archive', 'آرشیو کورس‌ها')}</h1>
+        <p className="ra-hero-sub">{tx('Browse race meetings, conditions, prize pools, and runner entries by track and season.', 'مرور جلسات کورس، شرایط، جوایز و فهرست شرکت‌کنندگان بر اساس میدان و فصل.')}</p>
+      </div>
+      {!raceId && (
+        <div className="ra-hero-stat">
+          <small>{tx('total races', 'مجموع کورس‌ها')}</small>
+          <strong>{totalRaces === null ? '—' : n(totalRaces)}</strong>
+          <span>{hasFilters ? tx(`${n(activeFilterCount)} active`, `${n(activeFilterCount)} فیلتر فعال`) : tx('archived', 'ثبت‌شده')}</span>
+        </div>
+      )}
+    </header>
+
     <RacingProvenanceNote locale={lang} />
-    {raceId ? <a href="#/sport/sources" className="underline">{tx('All races', 'همهٔ کورس‌ها')}</a> : (
-      <div className="flex flex-wrap items-center gap-2" aria-label={tx('Filter races', 'فیلتر کورس‌ها')}>
-        <select className={selectCls} value={location} onChange={e => resetFilter(setLocation)(e.target.value)} aria-label={tx('Track', 'میدان')}>
-          <option value="">{tx('All tracks', 'همه میدان‌ها')}</option>
-          {KNOWN_RACING_LOCATIONS.map(loc => <option key={loc.value} value={loc.value}>{lang === 'fa' ? loc.fa : loc.en}</option>)}
-        </select>
-        <select className={selectCls} value={season} onChange={e => resetFilter(setSeason)(e.target.value)} aria-label={tx('Season', 'فصل')}>
-          <option value="">{tx('All seasons', 'همه فصل‌ها')}</option>
-          {SEASON_OPTIONS.map(s => <option key={s} value={s}>{lang === 'fa' ? RACING_SEASON_LABELS[s]![1] : RACING_SEASON_LABELS[s]![0]}</option>)}
-        </select>
-        <select className={selectCls} value={blood} onChange={e => resetFilter(setBlood)(e.target.value)} aria-label={tx('Bloodline', 'نژاد / گروه نژادی')}>
-          <option value="">{tx('All bloodlines', 'همه نژادها')}</option>
-          {BLOOD_OPTIONS.map(b => <option key={b} value={b}>{lang === 'fa' ? RACING_BLOOD_LABELS[b]![1] : RACING_BLOOD_LABELS[b]![0]}</option>)}
-        </select>
-        {(!blood || blood === 'ARAB') && (
-          <select className={selectCls} value={breed} onChange={e => resetFilter(setBreed)(e.target.value)} aria-label={tx('Arabian lineage', 'تیره عرب')}>
-            <option value="">{tx('All lineages', 'همه تیره‌ها')}</option>
-            {BREED_OPTIONS.map(br => <option key={br} value={br}>{lang === 'fa' ? RACING_BREED_LABELS[br]![1] : RACING_BREED_LABELS[br]![0]}</option>)}
-          </select>
+
+    {raceId ? (
+      <div className="ra-back-row">
+        <a href="#/sport/sources" className="ra-back-link">← {tx('All races', 'همهٔ کورس‌ها')}</a>
+      </div>
+    ) : (
+      <div className="ra-filter-tray" aria-label={tx('Filter races', 'فیلتر کورس‌ها')}>
+        <div className="ra-filter-grid">
+          <label className="ra-field">
+            <span>{tx('Track', 'میدان')}</span>
+            <select value={location} onChange={e => resetFilter(setLocation)(e.target.value)}>
+              <option value="">{tx('All tracks', 'همه میدان‌ها')}</option>
+              {KNOWN_RACING_LOCATIONS.map(loc => <option key={loc.value} value={loc.value}>{lang === 'fa' ? loc.fa : loc.en}</option>)}
+            </select>
+          </label>
+          <label className="ra-field">
+            <span>{tx('Season', 'فصل')}</span>
+            <select value={season} onChange={e => resetFilter(setSeason)(e.target.value)}>
+              <option value="">{tx('All seasons', 'همه فصل‌ها')}</option>
+              {SEASON_OPTIONS.map(s => <option key={s} value={s}>{lang === 'fa' ? RACING_SEASON_LABELS[s]![1] : RACING_SEASON_LABELS[s]![0]}</option>)}
+            </select>
+          </label>
+          <label className="ra-field">
+            <span>{tx('Bloodline', 'نژاد')}</span>
+            <select value={blood} onChange={e => resetFilter(setBlood)(e.target.value)}>
+              <option value="">{tx('All bloodlines', 'همه نژادها')}</option>
+              {BLOOD_OPTIONS.map(b => <option key={b} value={b}>{lang === 'fa' ? RACING_BLOOD_LABELS[b]![1] : RACING_BLOOD_LABELS[b]![0]}</option>)}
+            </select>
+          </label>
+          {(!blood || blood === 'ARAB') && (
+            <label className="ra-field">
+              <span>{tx('Lineage', 'تیره عرب')}</span>
+              <select value={breed} onChange={e => resetFilter(setBreed)(e.target.value)}>
+                <option value="">{tx('All lineages', 'همه تیره‌ها')}</option>
+                {BREED_OPTIONS.map(br => <option key={br} value={br}>{lang === 'fa' ? RACING_BREED_LABELS[br]![1] : RACING_BREED_LABELS[br]![0]}</option>)}
+              </select>
+            </label>
+          )}
+          <label className="ra-field">
+            <span>{tx('Class', 'کلاس / شرایط')}</span>
+            <select value={conditionType} onChange={e => resetFilter(setConditionType)(e.target.value)}>
+              <option value="">{tx('All classes', 'همه کلاس‌ها')}</option>
+              {CONDITION_OPTIONS.map(ct => <option key={ct} value={ct}>{lang === 'fa' ? RACING_CONDITION_TYPE_LABELS[ct]![1] : RACING_CONDITION_TYPE_LABELS[ct]![0]}</option>)}
+            </select>
+          </label>
+          <label className="ra-field">
+            <span>{tx('Distance', 'مسافت')}</span>
+            <select value={distance} onChange={e => resetFilter(setDistance)(e.target.value)}>
+              <option value="">{tx('All distances', 'همه مسافت‌ها')}</option>
+              {DISTANCES.map(d => <option key={d} value={String(d)}>{n(d)} {tx('m', 'متر')}</option>)}
+            </select>
+          </label>
+          <label className="ra-field">
+            <span>{tx('Status', 'وضعیت')}</span>
+            <select value={status} onChange={e => resetFilter(setStatus)(e.target.value)}>
+              <option value="">{tx('All statuses', 'همه وضعیت‌ها')}</option>
+              {STATUS_OPTIONS.map(st => <option key={st} value={st}>{lang === 'fa' ? RACING_STATUS_LABELS[st]![1] : RACING_STATUS_LABELS[st]![0]}</option>)}
+            </select>
+          </label>
+        </div>
+        {hasFilters && (
+          <div className="ra-filter-actions">
+            <button type="button" className="ra-clear-btn" onClick={() => { setLocation(''); setSeason(''); setBlood(''); setBreed(''); setConditionType(''); setDistance(''); setStatus(''); changePage(0); }}>
+              {tx('Clear filters', 'پاک کردن فیلترها')} ({n(activeFilterCount)})
+            </button>
+          </div>
         )}
-        <select className={selectCls} value={conditionType} onChange={e => resetFilter(setConditionType)(e.target.value)} aria-label={tx('Class / conditions', 'کلاس / شرایط')}>
-          <option value="">{tx('All classes', 'همه کلاس‌ها')}</option>
-          {CONDITION_OPTIONS.map(ct => <option key={ct} value={ct}>{lang === 'fa' ? RACING_CONDITION_TYPE_LABELS[ct]![1] : RACING_CONDITION_TYPE_LABELS[ct]![0]}</option>)}
-        </select>
-        <select className={selectCls} value={distance} onChange={e => resetFilter(setDistance)(e.target.value)} aria-label={tx('Distance', 'مسافت')}>
-          <option value="">{tx('All distances', 'همه مسافت‌ها')}</option>
-          {DISTANCES.map(d => <option key={d} value={String(d)}>{n(d)} {tx('m', 'متر')}</option>)}
-        </select>
-        <select className={selectCls} value={status} onChange={e => resetFilter(setStatus)(e.target.value)} aria-label={tx('Status', 'وضعیت')}>
-          <option value="">{tx('All statuses', 'همه وضعیت‌ها')}</option>
-          {STATUS_OPTIONS.map(st => <option key={st} value={st}>{lang === 'fa' ? RACING_STATUS_LABELS[st]![1] : RACING_STATUS_LABELS[st]![0]}</option>)}
-        </select>
-        {hasFilters && <button type="button" className="min-h-9 rounded-lg border border-line px-2.5 text-xs" onClick={() => { setLocation(''); setSeason(''); setBlood(''); setBreed(''); setConditionType(''); setDistance(''); setStatus(''); changePage(0); }}>{tx('Clear', 'پاک کردن')}</button>}
       </div>
     )}
-    {data === undefined ? <p role="status">{tx('Loading…', 'در حال بارگذاری…')}</p>
-      : !data ? <div role="alert"><p>{tx('Could not load the racing archive.', 'آرشیو کورس‌ها بارگذاری نشد.')}</p><button type="button" className="race-retry" onClick={() => refresh(v => v + 1)}>{tx('Try again', 'تلاش دوباره')}</button></div>
+
+    {data === undefined ? <p className="ra-state" role="status">{tx('Loading…', 'در حال بارگذاری…')}</p>
+      : !data ? <div className="ra-state is-error" role="alert"><p>{tx('Could not load the racing archive.', 'آرشیو کورس‌ها بارگذاری نشد.')}</p><button type="button" className="race-retry" onClick={() => refresh(v => v + 1)}>{tx('Try again', 'تلاش دوباره')}</button></div>
       : 'races' in data ? <>
-        {!meetingGroups.length && <p role="status">{tx('No races in this archive window.', 'در این بخش از آرشیو کورسی یافت نشد.')}</p>}
-        <div className="space-y-3">
+        {!meetingGroups.length && <p className="ra-state" role="status">{tx('No races in this archive window.', 'در این بخش از آرشیو کورسی یافت نشد.')}</p>}
+        <div className="ra-groups">
           {meetingGroups.map(group => <section key={group.key} className="race-meeting-group">
             <header className="race-meeting-head">
-              <h2 dir="auto">{group.title}</h2>
-              <span className="race-meeting-meta">
-                {group.dateText && <time dateTime={group.dateIso ?? undefined}>{group.dateText}</time>}
-                <span>{n(group.races.length)} {tx('races', 'کورس')}</span>
-              </span>
+              <div className="ra-meeting-title">
+                <h2 dir="auto">{group.title}</h2>
+              </div>
+              <div className="race-meeting-meta">
+                {group.dateText && <time className="ra-meeting-date" dir="ltr" dateTime={group.dateIso ?? undefined}>{group.dateText}</time>}
+                <span className="ra-meeting-count">{n(group.races.length)} {tx('races', 'کورس')}</span>
+              </div>
             </header>
-            {group.races.map(r => <a key={r.race_id} className="race-heading rounded-xl border border-line p-3" href={`#/sport/sources/${encodeURIComponent(r.race_id)}`}>
-              <RaceHeading race={r} locale={lang} calendar={cal} showPrizes />
-              {(r.entries_count != null || r.starters_count != null || r.decided_count != null) && (
-                <span className="race-meta opacity-80">
-                  {r.entries_count != null && <span>{n(r.entries_count)} {tx('entries', 'ورودی')}</span>}
-                  {r.starters_count != null && <span>{n(r.starters_count)} {tx('starters', 'استارت‌کننده')}</span>}
-                  {r.decided_count != null && r.decided_count > 0 && <span>{tx('Finalized', 'نهایی')}</span>}
-                  {r.primary_video_url && <span className="race-media-tag">▶ {tx('Video', 'ویدیو')}</span>}
-                  {r.photo_finish_url && <span className="race-media-tag">{tx('Photo finish', 'فتوفینیش')}</span>}
-                </span>
-              )}
-            </a>)}
+            <div className="ra-card-list">
+              {group.races.map(r => {
+                const ctx = raceContext(r, lang, cal);
+                const badges = raceBadges(r, lang);
+                const statusBadge = badges.find(b => b.key === 'status');
+                const metaBadges = badges.filter(b => b.key !== 'status');
+                const roundNum = raceInteger(r.round_no);
+                const distNum = raceInteger(r.distance_m);
+                const firstPrize = parseRacePrizes(r.prizes).find(e => e.rank === 1);
+                const bKey = bloodKey(r.blood);
+                return (
+                  <a
+                    key={r.race_id}
+                    className="ra-card"
+                    data-blood={bKey}
+                    data-status={statusBadge?.tone ?? 'neutral'}
+                    href={`#/sport/sources/${encodeURIComponent(r.race_id)}`}
+                  >
+                    <div className="ra-card-slot">
+                      <span className="ra-round">{roundNum !== null ? `${tx('R', 'دور ')}${n(roundNum)}` : '—'}</span>
+                      <strong className="ra-dist">{distNum !== null ? `${n(distNum)} ${tx('m', 'م')}` : '—'}</strong>
+                    </div>
+
+                    <div className="ra-card-main">
+                      <div className="ra-card-title-row">
+                        <b dir="auto">{ctx.meeting || tx('Race meeting', 'جلسه کورس')}</b>
+                        {statusBadge && (
+                          <span className="ra-status" data-tone={statusBadge.tone ?? 'neutral'}>
+                            {statusBadge.label}
+                          </span>
+                        )}
+                      </div>
+                      {metaBadges.length > 0 && (
+                        <div className="ra-card-meta">
+                          {metaBadges.map((b, idx) => (
+                            <span key={b.key} className="ra-meta-item">
+                              {idx > 0 && <span className="ra-sep" aria-hidden="true">·</span>}
+                              <span>{b.label}</span>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {ctx.className && (
+                        <div className="ra-card-class">
+                          <bdi>{ctx.className}</bdi>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="ra-card-stats">
+                      {firstPrize ? (
+                        <div className="ra-prize-box">
+                          <small>{tx('1st prize', 'جایزه اول')}</small>
+                          <strong>{formatPrizeToman(firstPrize.amount, lang)}</strong>
+                        </div>
+                      ) : (
+                        <div className="ra-prize-box is-empty">
+                          <small>{tx('Prize', 'جایزه')}</small>
+                          <strong>—</strong>
+                        </div>
+                      )}
+                      <div className="ra-counts">
+                        {r.entries_count != null && <span><b>{n(r.entries_count)}</b> {tx('ent.', 'ورودی')}</span>}
+                        {r.starters_count != null && <span><b>{n(r.starters_count)}</b> {tx('st.', 'استارت')}</span>}
+                        {r.primary_video_url && <span className="ra-media-flag">▶ {tx('Video', 'ویدیو')}</span>}
+                        {r.photo_finish_url && <span className="ra-media-flag">{tx('Photo', 'فتوفینیش')}</span>}
+                      </div>
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
           </section>)}
         </div>
-        <nav className="flex items-center gap-3" aria-label={tx('Archive pages', 'صفحات آرشیو')}>
+        <nav className="ra-pager" aria-label={tx('Archive pages', 'صفحات آرشیو')}>
           <button type="button" disabled={!page} onClick={() => changePage(page - 1)}>{tx('Previous', 'قبلی')}</button>
-          <bdi>{n(page + 1)} / {n(Math.max(1, Math.ceil(data.total / 20)))}</bdi>
+          <span className="ra-page-num" dir="ltr">{n(page + 1)} / {n(Math.max(1, Math.ceil(data.total / 20)))}</span>
           <button type="button" disabled={(page + 1) * 20 >= data.total} onClick={() => changePage(page + 1)}>{tx('Next', 'بعدی')}</button>
         </nav>
       </> : <>
-        <div className="race-heading rounded-xl border border-line p-3"><RaceHeading race={data.race} locale={lang} calendar={cal} /></div>
+        <div className="ra-detail-head"><RaceHeading race={data.race} locale={lang} calendar={cal} /></div>
         <RaceMediaBar race={data.race} assets={data.media_assets} locale={lang} />
         <RaceDopingPanel cases={data.doping_cases} locale={lang} showHorse />
         <RacePrizeTable prizesJson={data.race.prizes} locale={lang} />
-        {!data.results.length ? <p>{tx('No entries are available for this race.', 'ورودی‌ای برای این کورس در آرشیو موجود نیست.')}</p>
+        {!data.results.length ? <p className="ra-state">{tx('No entries are available for this race.', 'ورودی‌ای برای این کورس در آرشیو موجود نیست.')}</p>
           : <RacingEntries locale={lang} rows={data.results} horseHref={id => `#/horses/${id}`} dopingCases={data.doping_cases} />}
       </>}
   </section>;

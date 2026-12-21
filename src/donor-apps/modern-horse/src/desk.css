@@ -1084,3 +1084,769 @@ html.dark .mh-desk .mh-desk-subnav a[aria-current="page"] {
 .mh-desk .h-mod-action {
   border-radius: var(--r-sm, 6px);
 }
+
+/* ==========================================================================
+   V2 PRECISION DESK SYSTEM — Unified Toolbar, Semantic Discipline & Shade
+   Coding, Fixed RTL Bidi Event Tiles & Mobile-First Density
+   ========================================================================== */
+
+/* Subtle canvas tone shift so panels and sub-containers NEVER blend together */
+.mh-desk {
+  --dk-canvas-tint: color-mix(in oklab, var(--dk-surface-2) 65%, var(--dk-surface));
+  --dk-card-shadow: 0 1px 2px rgb(15 23 42 / 0.05), 0 6px 18px -14px rgb(15 23 42 / 0.22);
+  --dk-card-shadow-hover: 0 2px 6px rgb(15 23 42 / 0.07), 0 14px 28px -16px rgb(15 23 42 / 0.30);
+  background: var(--dk-canvas-tint);
+  padding: clamp(0.55rem, 1.4vw, 0.95rem) clamp(0.55rem, 1.6vw, 1.15rem) 1.5rem;
+}
+
+/* Unified single-row toolbar — kills the giant empty white Sign-In bar */
+.mh-desk .mh-desk-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+  max-width: 1280px;
+  margin-inline: auto;
+  margin-block-end: 0.75rem;
+  padding: 0.32rem 0.4rem;
+  border-radius: 10px;
+  border: 1px solid var(--dk-line);
+  background: var(--dk-surface);
+  box-shadow: var(--dk-card-shadow);
+}
+.mh-desk .mh-desk-toolbar .mh-desk-subnav,
+.mh-desk .mh-desk-toolbar .mh-account-nav {
+  margin: 0;
+  padding: 0.15rem;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  gap: 0.25rem;
+}
+.mh-desk .mh-desk-toolbar .mh-desk-subnav {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-width: 100%;
+  scrollbar-width: none;
+  padding: 0.2rem;
+  border-radius: 8px;
+  background: var(--dk-surface-2);
+  border: 1px solid color-mix(in oklab, var(--dk-line) 75%, transparent);
+}
+.mh-desk .mh-desk-toolbar .mh-desk-subnav::-webkit-scrollbar {
+  display: none;
+}
+.mh-desk .mh-desk-toolbar .mh-desk-subnav a {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  min-height: 32px;
+  padding: 0.28rem 0.8rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--dk-muted);
+  border: 1px solid transparent;
+}
+.mh-desk .mh-desk-toolbar .mh-desk-subnav--sport a[aria-current="page"] {
+  background: color-mix(in oklab, #d97706 14%, var(--dk-surface));
+  color: #b45309;
+  border-color: color-mix(in oklab, #d97706 38%, var(--dk-line));
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
+}
+html.dark .mh-desk .mh-desk-toolbar .mh-desk-subnav--sport a[aria-current="page"] {
+  background: color-mix(in oklab, #f59e0b 20%, var(--dk-surface));
+  color: #fcd34d;
+  border-color: color-mix(in oklab, #f59e0b 45%, var(--dk-line));
+}
+.mh-desk[data-desk-section="archive"] .mh-desk-toolbar .mh-desk-subnav--sport a[aria-current="page"] {
+  background: color-mix(in oklab, #0d9488 14%, var(--dk-surface));
+  color: #0f766e;
+  border-color: color-mix(in oklab, #0d9488 38%, var(--dk-line));
+}
+html.dark .mh-desk[data-desk-section="archive"] .mh-desk-toolbar .mh-desk-subnav--sport a[aria-current="page"] {
+  background: color-mix(in oklab, #14b8a6 20%, var(--dk-surface));
+  color: #5eead4;
+  border-color: color-mix(in oklab, #14b8a6 45%, var(--dk-line));
+}
+.mh-desk .mh-desk-toolbar .mh-desk-subnav--services a[aria-current="page"] {
+  background: color-mix(in oklab, #0f766e 14%, var(--dk-surface));
+  color: #0f766e;
+  border-color: color-mix(in oklab, #0d9488 38%, var(--dk-line));
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
+}
+html.dark .mh-desk .mh-desk-toolbar .mh-desk-subnav--services a[aria-current="page"] {
+  color: #5eead4;
+}
+.mh-desk .mh-desk-toolbar .mh-account-nav.is-guest {
+  margin-inline-start: auto;
+  padding: 0;
+}
+.mh-desk .mh-desk-toolbar .mh-account-nav a.mh-account-primary {
+  min-height: 32px;
+  padding: 0.28rem 0.9rem;
+  border-radius: 7px;
+  background: #0f172a;
+  color: #ffffff;
+  border: 1px solid #0f172a;
+  font-size: 0.79rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mh-desk .mh-desk-toolbar .mh-account-nav a.mh-account-primary:hover {
+  background: #1e293b;
+  color: #ffffff;
+}
+html.dark .mh-desk .mh-desk-toolbar .mh-account-nav a.mh-account-primary {
+  background: #0d9488;
+  border-color: #14b8a6;
+  color: #042f2e;
+}
+
+/* Rankings callout notice — distinct slate-indigo band */
+.mh-desk .mh-desk-callout {
+  max-width: 1280px;
+  margin: 0 auto 0.65rem;
+  padding: 0.58rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid color-mix(in oklab, #4f46e5 26%, var(--dk-line));
+  background: color-mix(in oklab, #4f46e5 8%, var(--dk-surface));
+  color: var(--dk-ink);
+  font-size: 0.81rem;
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+/* ---------- Competitions & Rankings — Semantic Per-Discipline System ---------- */
+.mh-desk .h-mod-competitions-page {
+  gap: 0.7rem;
+}
+.mh-desk .h-mod-competitions-page .page-head-ornament {
+  display: none;
+}
+.mh-desk .h-mod-competitions-page .h-mod-page-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.85rem 1.25rem;
+  margin: 0;
+  padding: clamp(0.85rem, 2vw, 1.25rem) clamp(0.95rem, 2.2vw, 1.4rem);
+  border-radius: 10px;
+  border: 1px solid color-mix(in oklab, #d97706 28%, var(--dk-line));
+  background: linear-gradient(
+    130deg,
+    color-mix(in oklab, #d97706 11%, var(--dk-surface)) 0%,
+    color-mix(in oklab, #4f46e5 5%, var(--dk-surface)) 62%,
+    var(--dk-surface) 100%
+  );
+  box-shadow: inset 0 2px 0 color-mix(in oklab, #d97706 62%, transparent), var(--dk-card-shadow);
+}
+.mh-desk .h-mod-competitions-page .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #b45309;
+  margin-block-end: 0.18rem;
+}
+html.dark .mh-desk .h-mod-competitions-page .eyebrow {
+  color: #fbbf24;
+}
+.mh-desk .h-mod-competitions-page .eyebrow-rule {
+  width: 14px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.mh-desk .h-mod-competitions-page .h-mod-page-head h1 {
+  margin: 0 0 0.22rem;
+  font-size: clamp(1.2rem, 2.1vw, 1.62rem);
+  font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  color: var(--dk-ink);
+  text-wrap: balance;
+}
+.mh-desk .h-mod-competitions-page .h-mod-page-head p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--dk-muted);
+  max-width: 58ch;
+}
+.mh-desk .h-mod-competitions-page .h-mod-count,
+.mh-desk .h-mod-market .h-mod-count {
+  display: grid;
+  justify-items: center;
+  gap: 0.08rem;
+  min-width: 96px;
+  padding: 0.52rem 0.88rem;
+  border-radius: 8px;
+  border: 1px solid color-mix(in oklab, #d97706 30%, var(--dk-line));
+  background: var(--dk-surface);
+  color: var(--dk-ink);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.mh-desk .h-mod-competitions-page .h-mod-count small,
+.mh-desk .h-mod-market .h-mod-count small {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--dk-muted);
+  white-space: nowrap;
+}
+.mh-desk .h-mod-competitions-page .h-mod-count strong,
+.mh-desk .h-mod-market .h-mod-count strong {
+  font-size: 1.48rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #b45309;
+}
+html.dark .mh-desk .h-mod-competitions-page .h-mod-count strong,
+html.dark .mh-desk .h-mod-market .h-mod-count strong {
+  color: #fbbf24;
+}
+.mh-desk .h-mod-competitions-page .h-mod-count span,
+.mh-desk .h-mod-market .h-mod-count span {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--dk-muted);
+  white-space: nowrap;
+}
+
+/* Provenance strip — compact, distinct warm neutral */
+.mh-desk .h-mod-competitions-page .h-mod-provenance {
+  border-inline-start: 1px solid var(--dk-amber-bd);
+  border-radius: 8px;
+  padding: 0.52rem 0.85rem;
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+/* Main competitions panel */
+.mh-desk .h-mod-competitions-panel {
+  display: grid;
+  gap: 0.75rem;
+  padding: clamp(0.65rem, 1.6vw, 0.95rem);
+  border-radius: 10px;
+  border: 1px solid var(--dk-line);
+  background: var(--dk-surface);
+  box-shadow: var(--dk-card-shadow);
+}
+
+/* FIX: Hide mobile filter toggle on desktop */
+.mh-desk .h-mod-filter-drawer {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--dk-line);
+  background: color-mix(in oklab, var(--dk-surface-2) 86%, var(--dk-ink) 2%);
+}
+.mh-desk .h-mod-filter-toggle {
+  display: none;
+}
+
+/* FIX: Override the Marketplace 3-column grid collision on CompetitionsPage! */
+.mh-desk .h-mod-competitions-page .h-mod-filter-body {
+  display: grid;
+  gap: 0.55rem;
+}
+.mh-desk .h-mod-competitions-page .h-mod-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 172px;
+  align-items: center;
+  gap: 0.65rem 0.9rem;
+}
+.mh-desk .h-mod-competitions-page .h-mod-chip-rail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+}
+.mh-desk .h-mod-competitions-page .h-mod-season-filter {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.mh-desk .h-mod-competitions-page .h-mod-season-filter > span {
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: var(--dk-muted);
+  white-space: nowrap;
+}
+.mh-desk .h-mod-competitions-page .h-mod-season-filter select {
+  width: 100%;
+  min-height: 36px;
+  padding: 0.28rem 0.6rem;
+  border-radius: 7px;
+  border: 1px solid var(--dk-line);
+  background: var(--dk-surface);
+  color: var(--dk-ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Semantic discipline hue map — ONE consistent palette across chips, cards, date tiles, labels */
+.mh-desk [data-discipline="show_jumping"] { --disc-hue: #0284c7; }
+.mh-desk [data-discipline="dressage"]     { --disc-hue: #4f46e5; }
+.mh-desk [data-discipline="endurance"]    { --disc-hue: #059669; }
+.mh-desk [data-discipline="racing"]       { --disc-hue: #e11d48; }
+.mh-desk [data-discipline="eventing"]     { --disc-hue: #d97706; }
+.mh-desk [data-discipline="halter"]       { --disc-hue: #7c3aed; }
+.mh-desk [data-discipline="freestyle"]    { --disc-hue: #0d9488; }
+
+.mh-desk .h-mod-chip {
+  --disc-hue: #475569;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 33px;
+  padding: 0.24rem 0.68rem;
+  border-radius: 7px;
+  border: 1px solid color-mix(in oklab, var(--disc-hue) 24%, var(--dk-line));
+  background: color-mix(in oklab, var(--disc-hue) 6%, var(--dk-surface));
+  color: color-mix(in oklab, var(--disc-hue) 82%, var(--dk-ink));
+  font-size: 0.77rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.mh-desk .h-mod-chip .chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--disc-hue);
+  flex-shrink: 0;
+}
+.mh-desk .h-mod-chip:hover {
+  background: color-mix(in oklab, var(--disc-hue) 13%, var(--dk-surface));
+  border-color: color-mix(in oklab, var(--disc-hue) 48%, var(--dk-line));
+}
+.mh-desk .h-mod-chip.active {
+  background: var(--disc-hue);
+  border-color: var(--disc-hue);
+  color: #ffffff;
+}
+.mh-desk .h-mod-chip.active .chip-dot {
+  background: #ffffff;
+}
+.mh-desk .h-mod-chip-all.active {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+}
+html.dark .mh-desk .h-mod-chip-all.active {
+  background: #f1f5f9;
+  border-color: #f1f5f9;
+  color: #0f172a;
+}
+
+/* Crisp compact legend strip */
+.mh-desk .h-mod-legend {
+  margin: 0;
+  padding-block-start: 0.45rem;
+  border-block-start: 1px solid color-mix(in oklab, var(--dk-line) 70%, transparent);
+  gap: 0.4rem 0.75rem;
+  font-size: 0.72rem;
+  color: var(--dk-muted);
+}
+.mh-desk .h-mod-legend .legend-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.mh-desk .h-mod-legend .legend-dot:nth-child(1) { background: #0284c7; }
+.mh-desk .h-mod-legend .legend-dot:nth-child(2) { background: #059669; }
+.mh-desk .h-mod-legend .legend-dot:nth-child(3) { background: #7c3aed; }
+.mh-desk .h-mod-place {
+  min-width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 5px;
+  font-size: 0.7rem;
+}
+
+/* Competitions Card Grid & FIXED Event Tile Layout */
+.mh-desk .h-mod-events {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 0.65rem;
+}
+.mh-desk .h-mod-event {
+  --disc-hue: #d97706;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border-radius: 9px;
+  border: 1px solid var(--dk-line);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--disc-hue) 7%, var(--dk-surface)) 0%,
+    var(--dk-surface) 44%
+  );
+  box-shadow: inset 0 2px 0 color-mix(in oklab, var(--disc-hue) 68%, transparent), var(--dk-card-shadow);
+  text-align: start;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), border-color 140ms ease, box-shadow 140ms ease;
+}
+.mh-desk .h-mod-event:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in oklab, var(--disc-hue) 50%, var(--dk-line));
+  box-shadow: inset 0 2px 0 var(--disc-hue), var(--dk-card-shadow-hover);
+}
+.mh-desk .h-mod-event.selected {
+  border-color: var(--disc-hue);
+  box-shadow: inset 0 2px 0 var(--disc-hue), 0 0 0 2px color-mix(in oklab, var(--disc-hue) 24%, transparent);
+}
+
+.mh-desk .h-mod-event-inner {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr) 54px;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.72rem 0.78rem;
+}
+/* FIXED: stacked calendar tile — NO MORE 012025-09! */
+.mh-desk .h-mod-event-date {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.1rem;
+  padding: 0.42rem 0.25rem;
+  border-radius: 7px;
+  border: 1px solid color-mix(in oklab, var(--disc-hue) 26%, var(--dk-line));
+  background: color-mix(in oklab, var(--disc-hue) 10%, var(--dk-surface));
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.mh-desk .h-mod-event-date b {
+  font-size: 1.18rem;
+  font-weight: 800;
+  line-height: 1.05;
+  color: color-mix(in oklab, var(--disc-hue) 88%, var(--dk-ink));
+}
+.mh-desk .h-mod-event-date small {
+  font-size: 0.64rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--dk-muted);
+  white-space: nowrap;
+}
+
+.mh-desk .h-mod-event-body {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.mh-desk .h-mod-event-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.18rem 0.45rem;
+  min-width: 0;
+}
+.mh-desk .h-mod-event-head strong {
+  font-size: 0.91rem;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--dk-ink);
+}
+.mh-desk .h-mod-event-source {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--dk-muted);
+  white-space: nowrap;
+}
+.mh-desk .h-mod-event-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28rem 0.42rem;
+}
+.mh-desk .h-mod-discipline {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.44rem;
+  border-radius: 5px;
+  font-size: 0.69rem;
+  font-weight: 700;
+  background: color-mix(in oklab, var(--disc-hue, #475569) 13%, var(--dk-surface));
+  color: color-mix(in oklab, var(--disc-hue, #475569) 88%, var(--dk-ink));
+  border: 1px solid color-mix(in oklab, var(--disc-hue, #475569) 28%, var(--dk-line));
+  white-space: nowrap;
+}
+.mh-desk .h-mod-tier {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.42rem;
+  border-radius: 5px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  border: 1px solid var(--dk-line);
+  background: var(--dk-surface-2);
+  color: var(--dk-muted);
+  white-space: nowrap;
+}
+.mh-desk .h-mod-tier[data-tier="regional"] {
+  background: color-mix(in oklab, #0284c7 10%, var(--dk-surface));
+  border-color: color-mix(in oklab, #0284c7 28%, var(--dk-line));
+  color: #0369a1;
+}
+.mh-desk .h-mod-tier[data-tier="national"] {
+  background: color-mix(in oklab, #d97706 13%, var(--dk-surface));
+  border-color: color-mix(in oklab, #d97706 32%, var(--dk-line));
+  color: #b45309;
+}
+.mh-desk .h-mod-tier[data-tier="international"] {
+  background: color-mix(in oklab, #4f46e5 14%, var(--dk-surface));
+  border-color: color-mix(in oklab, #4f46e5 34%, var(--dk-line));
+  color: #4338ca;
+}
+html.dark .mh-desk .h-mod-tier[data-tier="regional"] { color: #7dd3fc; }
+html.dark .mh-desk .h-mod-tier[data-tier="national"] { color: #fcd34d; }
+html.dark .mh-desk .h-mod-tier[data-tier="international"] { color: #a5b4fc; }
+
+.mh-desk .h-mod-event-loc {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--dk-muted);
+}
+
+/* FIXED: stacked result count metric — NO MORE 57نتیجه! */
+.mh-desk .h-mod-event-count {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.05rem;
+  padding: 0.36rem 0.2rem;
+  border-radius: 7px;
+  background: var(--dk-surface-2);
+  border: 1px solid color-mix(in oklab, var(--dk-line) 80%, transparent);
+  font-size: 0.98rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--dk-ink);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.mh-desk .h-mod-event-count small {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--dk-muted);
+  white-space: nowrap;
+}
+
+/* Competitions detail sheet */
+.mh-desk .h-mod-event-detail {
+  border-radius: 10px;
+  border: 1px solid var(--dk-line);
+  background: var(--dk-surface);
+  overflow: hidden;
+}
+.mh-desk .h-mod-event-detail .h-mod-sheet-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-block-end: 1px solid var(--dk-line);
+  background: var(--dk-surface-2);
+}
+
+/* ---------- Marketplace Refinement — Compact Hero + Shade-Coded Surfaces ---------- */
+.mh-desk .h-mod-market {
+  gap: 0.7rem;
+}
+.mh-desk .h-mod-market .h-mod-page-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.85rem 1.25rem;
+  margin: 0;
+  padding: clamp(0.85rem, 2vw, 1.2rem) clamp(0.95rem, 2.2vw, 1.4rem);
+  border-radius: 10px;
+  border: 1px solid color-mix(in oklab, #d97706 28%, var(--dk-line));
+  background: linear-gradient(
+    130deg,
+    color-mix(in oklab, #d97706 11%, var(--dk-surface)) 0%,
+    color-mix(in oklab, #0d9488 5%, var(--dk-surface)) 62%,
+    var(--dk-surface) 100%
+  );
+  box-shadow: inset 0 2px 0 color-mix(in oklab, #d97706 60%, transparent), var(--dk-card-shadow);
+}
+.mh-desk .h-mod-market .h-mod-page-head h1 {
+  margin: 0 0 0.22rem;
+  font-size: clamp(1.2rem, 2.1vw, 1.62rem);
+  font-weight: 800;
+  line-height: 1.22;
+}
+.mh-desk .h-mod-market .h-mod-page-head p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--dk-muted);
+  max-width: 58ch;
+}
+.mh-desk .h-mod-market .h-mod-provenance {
+  border-inline-start: 1px solid var(--dk-amber-bd);
+  border-radius: 8px;
+  padding: 0.52rem 0.85rem;
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+.mh-desk .h-mod-market .h-mod-market-panel {
+  gap: 0.75rem;
+  padding: clamp(0.65rem, 1.6vw, 0.95rem);
+  border-radius: 10px;
+  box-shadow: var(--dk-card-shadow);
+}
+.mh-desk .h-mod-market .h-mod-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.55rem;
+  padding: 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--dk-line);
+  background: color-mix(in oklab, var(--dk-surface-2) 86%, var(--dk-ink) 2%);
+}
+.mh-desk .h-mod-market .h-mod-filters :is(input, select) {
+  min-height: 39px;
+  border-radius: 7px;
+  background: var(--dk-surface);
+}
+.mh-desk .h-mod-market .h-mod-listings {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.65rem;
+}
+.mh-desk .h-mod-market .h-mod-listing {
+  --breed-hue: #d97706;
+  border-radius: 9px;
+  border: 1px solid var(--dk-line);
+  border-inline-start: 1px solid var(--dk-line);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--breed-hue) 7%, var(--dk-surface)) 0%,
+    var(--dk-surface) 42%
+  );
+  box-shadow: inset 0 2px 0 color-mix(in oklab, var(--breed-hue) 68%, transparent), var(--dk-card-shadow);
+}
+.mh-desk .h-mod-market .h-mod-listing[data-breed*="arabian"]      { --breed-hue: #d97706; }
+.mh-desk .h-mod-market .h-mod-listing[data-breed*="thoroughbred"] { --breed-hue: #2563eb; }
+.mh-desk .h-mod-market .h-mod-listing[data-breed*="turkoman"]     { --breed-hue: #0d9488; }
+.mh-desk .h-mod-market .h-mod-listing[data-breed*="kurdish"]      { --breed-hue: #7c3aed; }
+.mh-desk .h-mod-market .h-mod-listing[data-breed*="caspian"]      { --breed-hue: #059669; }
+.mh-desk .h-mod-market .h-mod-listing[data-breed*="darehshouri"]  { --breed-hue: #c2410c; }
+.mh-desk .h-mod-market .h-mod-listing[data-breed*="friesian"]     { --breed-hue: #334155; }
+.mh-desk .h-mod-market .h-mod-listing:hover {
+  border-color: color-mix(in oklab, var(--breed-hue) 50%, var(--dk-line));
+  box-shadow: inset 0 2px 0 var(--breed-hue), var(--dk-card-shadow-hover);
+}
+.mh-desk .h-mod-market .h-mod-listing-inner {
+  gap: 0.58rem;
+  padding: 0.8rem 0.88rem;
+}
+.mh-desk .h-mod-market .h-mod-listing-price {
+  margin-inline: -0.88rem;
+  margin-block-end: -0.8rem;
+  padding: 0.55rem 0.88rem;
+  background: color-mix(in oklab, var(--dk-surface-2) 78%, var(--dk-surface));
+  border-block-start: 1px solid color-mix(in oklab, var(--dk-line) 75%, transparent);
+}
+.mh-desk .h-mod-market .h-mod-pager span {
+  unicode-bidi: isolate;
+}
+
+/* ---------- Mobile & Vertical Screen Optimization ---------- */
+@media (max-width: 780px) {
+  .mh-desk {
+    padding: 0.45rem 0.45rem 1.25rem;
+  }
+  .mh-desk .mh-desk-toolbar {
+    padding: 0.25rem 0.3rem;
+    gap: 0.35rem;
+  }
+  .mh-desk .h-mod-competitions-page .h-mod-page-head,
+  .mh-desk .h-mod-market .h-mod-page-head {
+    padding: 0.72rem 0.82rem;
+    gap: 0.6rem;
+  }
+  .mh-desk .h-mod-competitions-page .h-mod-page-head p,
+  .mh-desk .h-mod-market .h-mod-page-head p {
+    font-size: 0.78rem;
+    line-height: 1.45;
+  }
+  .mh-desk .h-mod-competitions-page .h-mod-count,
+  .mh-desk .h-mod-market .h-mod-count {
+    min-width: 74px;
+    padding: 0.38rem 0.58rem;
+  }
+  .mh-desk .h-mod-competitions-page .h-mod-count strong,
+  .mh-desk .h-mod-market .h-mod-count strong {
+    font-size: 1.22rem;
+  }
+  .mh-desk .h-mod-competitions-page .h-mod-filters {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+  .mh-desk .h-mod-filter-drawer {
+    padding: 0.5rem;
+  }
+  .mh-desk .h-mod-filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem;
+    width: 100%;
+    min-height: 36px;
+    padding: 0.3rem 0.7rem;
+    border-radius: 7px;
+    border: 1px solid var(--dk-line);
+    background: var(--dk-surface);
+    color: var(--dk-ink);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .mh-desk .h-mod-filter-drawer:not(.open) .h-mod-filter-body {
+    display: none;
+  }
+  .mh-desk .h-mod-competitions-page .h-mod-chip-rail {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .mh-desk .h-mod-competitions-page .h-mod-chip-rail::-webkit-scrollbar {
+    display: none;
+  }
+  .mh-desk .h-mod-legend {
+    display: none;
+  }
+  .mh-desk .h-mod-events {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+  .mh-desk .h-mod-event-inner {
+    grid-template-columns: 60px minmax(0, 1fr) 48px;
+    gap: 0.5rem;
+    padding: 0.6rem 0.62rem;
+  }
+  .mh-desk .h-mod-market .h-mod-filters {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.45rem;
+    gap: 0.42rem;
+  }
+  .mh-desk .h-mod-market .h-mod-listings {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+}
