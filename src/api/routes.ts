@@ -382,6 +382,8 @@ export async function routeApi(request: Request, env: Env): Promise<Response> {
   const adminContentMatch = path.match(/^\/api\/admin\/content\/posts\/([^/]+)$/);
   if (adminContentMatch && method === "PUT") return updateAdminContent(request, env, decodeURIComponent(adminContentMatch[1]));
   if (path === "/api/admin/content/generate" && method === "POST") return generateAdminContent(request, env);
+  if (path === "/api/geo/provinces" && method === "GET") return listGeoProvinces(env.DB);
+  if (path === "/api/geo/cities" && method === "GET") return listGeoCities(env.DB, url);
   if (path === "/api/registry/facets" && method === "GET") return registryFacets(env.DB);
   if (path === "/api/registry/export" && method === "GET") return exportRegistry(request, env, url);
   if (path === "/api/quality/summary" && method === "GET") return publicQualitySummary(env.DB);
@@ -1396,6 +1398,37 @@ async function registryAnalytics(db: D1Database): Promise<Response> {
   } catch {
     return error(503, "analytics_unavailable", "Registry analytics snapshot is unavailable; rebuild derived analytics for this database revision");
   }
+}
+
+async function listGeoProvinces(db: D1Database): Promise<Response> {
+  const { results } = await db.prepare(
+    "SELECT code, amar_code, name_fa, name_en, slug FROM geo_provinces WHERE is_active = 1 ORDER BY name_fa ASC, code ASC"
+  ).all<{ code: string; amar_code: string | null; name_fa: string; name_en: string; slug: string }>();
+  return json({ provinces: results ?? [] }, {
+    headers: { "cache-control": "public, max-age=3600, s-maxage=3600" },
+  });
+}
+
+async function listGeoCities(db: D1Database, url: URL): Promise<Response> {
+  const province = (url.searchParams.get("province") ?? "").trim();
+  const query = province
+    ? db.prepare(
+        "SELECT code, province_code, legacy_place_code, name_fa, name_en, slug FROM geo_cities WHERE province_code = ? ORDER BY name_fa ASC, code ASC"
+      ).bind(province)
+    : db.prepare(
+        "SELECT code, province_code, legacy_place_code, name_fa, name_en, slug FROM geo_cities ORDER BY province_code ASC, name_fa ASC, code ASC"
+      );
+  const { results } = await query.all<{
+    code: string;
+    province_code: string;
+    legacy_place_code: string | null;
+    name_fa: string;
+    name_en: string;
+    slug: string;
+  }>();
+  return json({ cities: results ?? [] }, {
+    headers: { "cache-control": "public, max-age=3600, s-maxage=3600" },
+  });
 }
 
 async function registryFacets(db: D1Database): Promise<Response> {

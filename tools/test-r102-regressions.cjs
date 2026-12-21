@@ -22,7 +22,7 @@ function pureFunction(file,name,context={}) {
  const code=ts.transpileModule(node.getText(ast),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  return vm.runInNewContext(`${code}; ${name}`,{...context,exports:{},Number,URL,Request});
 }
-test('R102 unconfigured environment defaults to canonical Supabase',()=>assert.equal(parseDatabaseProviderMode(undefined),'supabase_full'));
+test('R102 unconfigured environment defaults to canonical Turso with read failover',()=>assert.equal(parseDatabaseProviderMode(undefined),'turso_primary_with_read_failover'));
 for(const value of ['d1_only','turso_only','supabase_full','supabase_with_d1_read_failover','supabase_with_turso_read_failover','supabase_read_with_d1_write'])
  test(`R102 explicit database posture ${value} preserved`,()=>assert.equal(parseDatabaseProviderMode(value),value));
 for(const value of ['', 'auto', 'supabase_full_or_anything', 'invalid'])test(`R102 invalid DB configuration fails closed: ${JSON.stringify(value)}`,()=>assert.throws(()=>parseDatabaseProviderMode(value),e=>e.code==='invalid_database_provider_mode'));

@@ -327,9 +327,20 @@ async function freshHealthyProvider(
 function cloneEnvWithDb(env: Env, db: D1Database, runtime: DatabaseRuntimeSelection): Env {
   // Preserve canonical authentication authority before replacing DB with a
   // request-selected registry read provider.
-  if (runtime.configuredMode === "supabase_full" || runtime.configuredMode === "d1_full" || runtime.configuredMode === "turso_full") {
-    // Full-canonical modes: auth, AI state and registry data share one store. Override legacy bindings as well: a configured D1 AUTH_DB must
-    // not silently split session/AI authority from the canonical store.
+  const isMultiFailover =
+    runtime.configuredMode === "d1_primary_with_read_failover" ||
+    runtime.configuredMode === "supabase_primary_with_read_failover" ||
+    runtime.configuredMode === "turso_primary_with_read_failover";
+  if (
+    runtime.configuredMode === "supabase_full" ||
+    runtime.configuredMode === "d1_full" ||
+    runtime.configuredMode === "turso_full" ||
+    (isMultiFailover && !runtime.failoverUsed && runtime.active === runtime.primary)
+  ) {
+    // Full-canonical modes (and primary-authority traffic in multi-failover
+    // modes): auth, AI state and registry data share one store. Override legacy
+    // bindings so a configured D1 AUTH_DB cannot split sessions/AI state away
+    // from the active canonical authority (e.g. Turso or Supabase).
     return { ...env, AUTH_DB: db, AI_DB: db, DB: db, DB_RUNTIME: runtime };
   }
   return { ...env, AUTH_DB: env.AUTH_DB ?? env.DB, AI_DB: env.AI_DB ?? env.DB, DB: db, DB_RUNTIME: runtime };

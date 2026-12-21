@@ -38,6 +38,8 @@ const MULTI_FAILOVER_PUBLIC_PATHS = new Set([
     "/api/relationship",
     "/api/relationship/coefficients",
     "/api/breeding/pairing-analysis",
+    "/api/geo/provinces",
+    "/api/geo/cities",
 ]);
 export function publicMultiFailoverReadEligible(request: Request, intent: string): boolean {
     if (intent !== "canonical_read" || !["GET", "HEAD"].includes(request.method.toUpperCase()))

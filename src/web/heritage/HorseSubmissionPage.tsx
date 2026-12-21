@@ -185,6 +185,34 @@ function HorseSubmissionForm({
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => { setSubmissionDraftPrincipal(user?.id ?? null); }, [user?.id]);
   const [viewEvidenceRequestId, setViewEvidenceRequestId] = useState<string | null>(null);
+  const [geoProvinces, setGeoProvinces] = useState<Array<{ code: string; name_fa: string; name_en: string }>>([]);
+  const [geoCities, setGeoCities] = useState<Array<{ code: string; province_code: string; name_fa: string; name_en: string }>>([]);
+  useEffect(() => {
+    let active = true;
+    void Promise.all([
+      fetch("/api/geo/provinces").then(r => (r.ok ? (r.json() as Promise<{ provinces?: Array<{ code: string; name_fa: string; name_en: string }> }>) : null)).catch(() => null),
+      fetch("/api/geo/cities").then(r => (r.ok ? (r.json() as Promise<{ cities?: Array<{ code: string; province_code: string; name_fa: string; name_en: string }> }>) : null)).catch(() => null),
+    ]).then(([provData, cityData]) => {
+      if (!active) return;
+      if (Array.isArray(provData?.provinces)) setGeoProvinces(provData.provinces);
+      if (Array.isArray(cityData?.cities)) setGeoCities(cityData.cities);
+    });
+    return () => { active = false; };
+  }, []);
+  const resolveProvinceCode = (value: string) => {
+    const trimmed = value.trim().toLowerCase();
+    if (!trimmed) return "";
+    const match = geoProvinces.find(p => p.name_fa.trim().toLowerCase() === trimmed || p.name_en.trim().toLowerCase() === trimmed || p.code.toLowerCase() === trimmed);
+    return match?.code ?? "";
+  };
+  const birthCityOptions = useMemo(() => {
+    const code = resolveProvinceCode(form.birth_province);
+    return code ? geoCities.filter(c => c.province_code === code) : geoCities;
+  }, [geoCities, geoProvinces, form.birth_province]);
+  const keepingCityOptions = useMemo(() => {
+    const code = resolveProvinceCode(form.keeping_province);
+    return code ? geoCities.filter(c => c.province_code === code) : geoCities;
+  }, [geoCities, geoProvinces, form.keeping_province]);
 
   const changesAvailable = supportsPlatformFeature(platformMeta, "change_requests");
   const canCreate = Boolean(user && hasPlatformPermission(permissions, "change.create"));
@@ -631,7 +659,7 @@ function HorseSubmissionForm({
     return rows;
   }, [form, father, mother, fatherIsNative, motherIsNative, locale]);
 
-  const field = (label: string, key: keyof SubmissionFormState, options: { dir?: "ltr" | "rtl" | "auto"; maxLength?: number; inputMode?: "text" | "numeric" | "decimal"; placeholder?: string } = {}) => <label>{label}<input dir={options.dir ?? "auto"} maxLength={options.maxLength ?? 200} inputMode={options.inputMode} placeholder={options.placeholder} value={form[key]} onChange={event => setForm(current => ({ ...current, [key]: event.target.value }))} /></label>;
+  const field = (label: string, key: keyof SubmissionFormState, options: { dir?: "ltr" | "rtl" | "auto"; maxLength?: number; inputMode?: "text" | "numeric" | "decimal"; placeholder?: string; list?: string } = {}) => <label>{label}<input dir={options.dir ?? "auto"} maxLength={options.maxLength ?? 200} inputMode={options.inputMode} placeholder={options.placeholder} list={options.list} value={form[key]} onChange={event => setForm(current => ({ ...current, [key]: event.target.value }))} /></label>;
   const dateField = (label: string, prefix: "birth_date" | "death_date" | "passport_issue" | "passport_expiry") => <RegistrationDateField label={label} value={form[`${prefix}_value`]} precision={form[`${prefix}_precision`] as RegistryDateInput["precision"]} calendar={form[`${prefix}_calendar`] as RegistryDateInput["calendar"]} onChange={value => setForm(current => ({ ...current, [`${prefix}_value`]: value.value, [`${prefix}_precision`]: value.precision, [`${prefix}_calendar`]: value.calendar }))} />;
 
   const identityStep = <>
@@ -655,8 +683,11 @@ function HorseSubmissionForm({
       <h3>{L("Birth & location", "تولد و محل نگهداری")}</h3>
       <div><label>{L("Birth year (Gregorian, optional)", "سال تولد (میلادی، اختیاری)")}<input inputMode="numeric" dir="ltr" maxLength={4} value={form.birth_year} onChange={event => setForm(current => ({ ...current, birth_year: digitsOnly(event.target.value) }))} /><small>{L("For a Solar Hijri year, use the dated field and select its calendar below.", "برای سال هجری شمسی، از فیلد تاریخ با تقویم شمسی استفاده کنید.")}</small></label>{field(L("Birth place", "محل تولد"), "birth_place_desc")}</div>
       {dateField(L("Birth date (optional; retain its recorded precision)", "تاریخ تولد (اختیاری؛ با دقت ثبت‌شده)"), "birth_date")}
-      <div>{field(L("Birth city", "شهر تولد"), "birth_city")}{field(L("Birth province", "استان تولد"), "birth_province")}</div>
-      <div>{field(L("Current keeping city", "شهر نگهداری فعلی"), "keeping_city")}{field(L("Current keeping province", "استان نگهداری فعلی"), "keeping_province")}</div>
+      <div>{field(L("Birth city", "شهر تولد"), "birth_city", { list: "ir-birth-city-options" })}{field(L("Birth province", "استان تولد"), "birth_province", { list: "ir-province-options" })}</div>
+      <div>{field(L("Current keeping city", "شهر نگهداری فعلی"), "keeping_city", { list: "ir-keeping-city-options" })}{field(L("Current keeping province", "استان نگهداری فعلی"), "keeping_province", { list: "ir-province-options" })}</div>
+      {geoProvinces.length > 0 && <datalist id="ir-province-options">{geoProvinces.map(p => <option key={p.code} value={locale === "fa" ? p.name_fa : p.name_en}>{locale === "fa" ? p.name_en : p.name_fa}</option>)}</datalist>}
+      {birthCityOptions.length > 0 && <datalist id="ir-birth-city-options">{birthCityOptions.map(c => <option key={c.code} value={locale === "fa" ? c.name_fa : c.name_en}>{locale === "fa" ? c.name_en : c.name_fa}</option>)}</datalist>}
+      {keepingCityOptions.length > 0 && <datalist id="ir-keeping-city-options">{keepingCityOptions.map(c => <option key={c.code} value={locale === "fa" ? c.name_fa : c.name_en}>{locale === "fa" ? c.name_en : c.name_fa}</option>)}</datalist>}
     </section>
     <section className="submission-field-group">
       <h3>{L("Description & life status", "مشخصات و وضعیت حیات")}</h3>

@@ -170,17 +170,15 @@ describe("P01 fail-closed database provider checks over HTTP", () => {
     expect((await errorBody(write)).code).toBe("authentication_required");
   });
 
-  it("explicit d1_only serves traffic when D1 is bound; an unconfigured environment resolves supabase_full and fails closed", async () => {
-    // R102: the implicit default changed from d1_only to supabase_full (audited
-    // change — production always sets DB_PROVIDER_MODE explicitly, and local
-    // SQLite development selects its D1-compatible mode in the Vite plugin).
-    // With only D1 bound, the resolved supabase_full posture has no Supabase
-    // authority, so it must fail closed rather than silently serving from D1.
+  it("explicit d1_only serves traffic when D1 is bound; an unconfigured environment resolves turso_primary_with_read_failover and fails closed", async () => {
+    // The implicit default is turso_primary_with_read_failover (production
+    // always sets DB_PROVIDER_MODE explicitly). With only an unseeded D1 bound
+    // and no Turso/Supabase credentials, it fails closed with 503.
     const explicit = await call(makeEnv("d1_only"), "/api/horses");
     expect(explicit.status, "d1_only").toBe(200);
     const unconfigured = await call(makeEnv(undefined), "/api/horses");
     expect(unconfigured.status, "undefined").toBe(503);
-    expect((await errorBody(unconfigured)).code).toBe("supabase_not_configured");
+    expect((await errorBody(unconfigured)).code).toBe("database_unavailable");
   });
 
   it("never silently substitutes a mock or a different source of truth", async () => {

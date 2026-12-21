@@ -162,7 +162,7 @@ interface Env {
   AI_DEEPSEEK_MAX_REQUEST_USD?: string;
   AI_DEEPSEEK_MAX_DAILY_USD?: string;
   AI_DEEPSEEK_INPUT_ESTIMATE_MULTIPLIER?: string;
-  /** Runtime DB routing. Default: supabase_full; *_full unifies registry/auth/AI authority. */
+  /** Runtime DB routing. Default: turso_primary_with_read_failover; *_full unifies registry/auth/AI authority. */
   DB_PROVIDER_MODE?: import("../db/providerMode").DatabaseProviderMode;
   TURSO_DATABASE_URL?: string;
   TURSO_AUTH_TOKEN?: string;

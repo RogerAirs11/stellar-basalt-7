@@ -94,6 +94,28 @@ describe("d1_primary_with_read_failover policy & multi-tier routing", () => {
     ).rejects.toMatchObject({ status: 503, code: "database_unavailable" });
   });
 
+  it("allows anonymous failover on Iran geo reference endpoints", async () => {
+    const env = baseEnv(makeD1Stub());
+    for (const path of ["/api/geo/provinces", "/api/geo/cities"]) {
+      const resolved = await resolveDatabaseForRequest(new Request(`https://registry.example${path}`), env);
+      expect(resolved.DB_RUNTIME?.active, path).toBe("d1");
+      expect(resolved.DB_RUNTIME?.failoverEligible, path).toBe(true);
+    }
+  });
+
+  it("unifies AUTH_DB and AI_DB with primary authority in multi-failover mode", async () => {
+    const legacyD1 = makeD1Stub({ failProbe: true });
+    const primaryD1 = makeD1Stub();
+    const env = baseEnv(primaryD1, { AUTH_DB: legacyD1, AI_DB: legacyD1 });
+    const resolved = await resolveDatabaseForRequest(
+      new Request("https://registry.example/api/horses", { method: "POST", body: "{}" }),
+      env,
+    );
+    expect(resolved.DB_RUNTIME?.active).toBe("d1");
+    expect(resolved.AUTH_DB).toBe(resolved.DB);
+    expect(resolved.AI_DB).toBe(resolved.DB);
+  });
+
   it("admits expensive read limiter when D1 counter fails under d1_primary_with_read_failover while keeping auth/write fail-closed", async () => {
     const brokenD1 = makeD1Stub({ failQuery: true });
     const env = baseEnv(brokenD1);

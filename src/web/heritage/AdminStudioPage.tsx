@@ -1861,7 +1861,7 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
               </div>
             </div>
             <div style={{ padding: 14, display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
-              <div className="as-subsection" data-tint="teal"><small style={{ color: "var(--as-muted)" }}>{L("Active Authority", "مرجع فعال")}</small><strong style={{ fontSize: 15 }}>{dbHealth?.active || "supabase"} ({dbHealth?.mode || "supabase_full"})</strong></div>
+              <div className="as-subsection" data-tint="teal"><small style={{ color: "var(--as-muted)" }}>{L("Active Authority", "مرجع فعال")}</small><strong style={{ fontSize: 15 }}>{dbHealth?.active || "turso"} ({dbHealth?.mode || "turso_primary_with_read_failover"})</strong></div>
               <div className="as-subsection" data-tint="emerald"><small style={{ color: "var(--as-muted)" }}>{L("Active Horses", "اسب‌های فعال")}</small><strong style={{ fontSize: 15 }}>{dbHealth?.horses != null ? n(dbHealth.horses) : "…"}</strong></div>
               <div className="as-subsection" data-tint="rose"><small style={{ color: "var(--as-muted)" }}>{L("Published News & Articles", "اخبار و مقالات")}</small><strong style={{ fontSize: 15 }}>{contentPostsTotal > 0 ? n(contentPostsTotal) : "…"}</strong></div>
             </div>

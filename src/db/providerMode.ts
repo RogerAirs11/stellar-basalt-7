@@ -36,7 +36,7 @@ export type DatabaseProviderMode =
   | "turso_primary_with_read_failover";
 
 export function parseDatabaseProviderMode(value?: string): DatabaseProviderMode {
-  switch ((value ?? "supabase_full").trim().toLowerCase()) {
+  switch ((value ?? "turso_primary_with_read_failover").trim().toLowerCase()) {
     case "d1_full":
     case "turso_full":
     case "d1_only":
@@ -53,7 +53,7 @@ export function parseDatabaseProviderMode(value?: string): DatabaseProviderMode 
     case "d1_primary_with_read_failover":
     case "supabase_primary_with_read_failover":
     case "turso_primary_with_read_failover":
-      return (value ?? "supabase_full").trim().toLowerCase() as DatabaseProviderMode;
+      return (value ?? "turso_primary_with_read_failover").trim().toLowerCase() as DatabaseProviderMode;
     default:
       throw new HttpError(500, "invalid_database_provider_mode", "Database provider mode is invalid");
   }
