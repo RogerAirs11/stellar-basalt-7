@@ -21,6 +21,16 @@ function priceLabel(toman: number | null, locale: UiLocale, L: (en: string, fa: 
 }
 
 
+
+function horsePlaceholderPhoto(breedDesc: string | null | undefined, horseId: number): string {
+  const b = (breedDesc ?? "").toLowerCase();
+  if (b.includes("caspian")) return `/images/horses/caspian-${Math.abs(horseId) % 4}.webp`;
+  if (b.includes("kurd")) return `/images/horses/kurdish-${Math.abs(horseId) % 4}.webp`;
+  if (b.includes("turk")) return `/images/horses/turkoman-${Math.abs(horseId) % 4}.webp`;
+  if (b.includes("thoroughbred") || b.includes("racing")) return `/images/horses/racing-${Math.abs(horseId) % 6}.webp`;
+  return `/images/horses/arabian-${Math.abs(horseId) % 8}.webp`;
+}
+
 export function HeritageMarketplacePage({ navigate, platform, user }: { navigate: (path: string) => void; platform: PlatformClient; user: PlatformUser | null }) {
   const { locale, n } = useI18n();
   const L = (en: string, fa: string) => (uiText(locale, en, fa));
@@ -92,6 +102,9 @@ export function HeritageMarketplacePage({ navigate, platform, user }: { navigate
         {/* R136: Chromium quirk — a <button> grid container's content does not
             contribute to grid track sizing, collapsing card rows. The button
             is a plain block; one inner wrapper carries the card grid. */}
+        <div className="h-mod-listing-media" aria-hidden="true">
+          <img src={horsePlaceholderPhoto(row.breed_desc, Number(row.horse_id) || Number(row.id) || 0)} alt="" loading="lazy" referrerPolicy="no-referrer" />
+        </div>
         <div className="h-mod-listing-inner">
         <div className="h-mod-listing-head">
           <strong dir="auto">{locale === "fa" && row.name_native ? row.name_native : row.name_latin}</strong>

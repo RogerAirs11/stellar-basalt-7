@@ -28,7 +28,7 @@ export function Platform() {
 
   return (
     <Page phase="home" title={tx('Platform & capabilities', 'پلتفرم و قابلیت‌ها')} subtitle={tx('What the registry backend provides, and how much of it this front end already covers', 'آنچه بک‌اند ثبت ارائه می‌دهد و میزان پوشش آن در این رابط')}>
-      <div className="mx-auto max-w-6xl space-y-3 pb-6">
+      <div className="mx-auto max-w-[1680px] space-y-3 pb-6">
         <div className="panel flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
           {([[tx('App', 'برنامه'), PLATFORM.app], [tx('Contract', 'قرارداد'), PLATFORM.contract], [tx('Round', 'دور'), `${PLATFORM.round} · ${PLATFORM.date}`], [tx('Migrations', 'مهاجرت‌ها'), `0${PLATFORM.migrations}`], [tx('API routes', 'مسیرهای API'), n(PLATFORM.routes)], [tx('Data structures', 'ساختارهای داده'), n(PLATFORM.structures)], [tx('Frontends', 'رابط‌ها'), n(PLATFORM.frontends)]] as [string, string][]).map(([k, v]) => (
             <div key={k} className="min-w-0"><div className="text-[10px] font-bold uppercase tracking-wider text-fg-navy-500">{k}</div><div className="font-mono text-[13px] font-semibold text-fg-navy-900" dir="ltr">{v}</div></div>
@@ -39,14 +39,14 @@ export function Platform() {
         <div className="grid gap-3 lg:grid-cols-3">
           <Card className="p-3">
             <PanelHeader phase="registry" icon={<Check />} title={tx('Canonical corpus', 'پایگاه مرجع')} sub={tx('Measured R143-E01', 'اندازه‌گیری R143-E01')} />
-            <div className="font-display text-3xl font-semibold leading-none">{n(SNAPSHOT.horses)}</div>
+            <div className="font-sans text-3xl font-bold leading-none tabular-nums tracking-tight text-fg-navy-900">{n(SNAPSHOT.horses)}</div>
             <div className="mt-1 text-xs text-fg-navy-500">{n(SNAPSHOT.active)} {tx('active', 'فعال')} · {n(SNAPSHOT.inactive)} {tx('inactive', 'غیرفعال')}</div>
             <div className="mt-3 space-y-2">{SNAPSHOT.ids.map(([k, v]) => <div key={k}><div className="mb-1 flex justify-between text-xs"><span className="text-fg-navy-600">{k === 'register' ? tx('Register number', 'شماره ثبت') : k === 'microchip' ? tx('Microchip', 'میکروچیپ') : tx('Passport', 'پاسپورت')}</span><b className="tabular-nums">{n(v, 2)}%</b></div><Meter value={v} color={v > 60 ? 'bg-emerald-500' : 'bg-amber-500'} /></div>)}</div>
             <div className="mt-3 border-t border-line pt-2.5 text-xs text-fg-navy-600">{tx('Racing results linked to a registry horse', 'نتایج کورس متصل به اسب ثبت‌شده')}: <b>{n(SNAPSHOT.racing.linked)}</b> / {n(SNAPSHOT.racing.total)}</div>
           </Card>
           <Card className="p-3">
             <PanelHeader phase="breeding" icon={<Check />} title={tx('Pedigree completeness', 'کامل بودن شجره')} sub={tx('By generation · zero ancestry cycles', 'به تفکیک نسل · بدون چرخه نیاکان')} />
-            <div className="flex h-32 items-end gap-2">{SNAPSHOT.pedigree.map((v, i) => <div key={i} className="flex flex-1 flex-col items-center gap-1"><b className="text-[10px] tabular-nums text-fg-navy-600">{n(v, 1)}</b><span className="w-full origin-bottom rounded-t bg-gradient-to-t from-fuchsia-700 to-fuchsia-400" style={{ height: `${v}%`, animation: `grow-y .9s ${i * 70}ms both` }} /><span className="text-[10px] font-semibold text-fg-navy-500">{tx('G', 'نسل ')}{n(i + 1)}</span></div>)}</div>
+            <div className="flex h-40 items-end gap-2.5 border-b border-line px-1 pt-2 pb-1">{SNAPSHOT.pedigree.map((v, i) => <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5"><b className="text-[11px] font-semibold tabular-nums text-fg-navy-700">{n(v, 1)}</b><div className="flex w-full flex-1 items-end justify-center"><span className="w-full max-w-[44px] origin-bottom rounded-t-md bg-gradient-to-t from-indigo-600 via-violet-500 to-fuchsia-400 shadow-sm" style={{ height: `${Math.max(4, Math.min(100, v))}%`, animation: `grow-y .7s ${i * 55}ms both` }} /></div><span className="whitespace-nowrap text-[11px] font-semibold text-fg-navy-500">{tx('G', 'نسل ')}{n(i + 1)}</span></div>)}</div>
             <p className="mt-2 text-[11px] leading-snug text-fg-navy-500">{tx('Below 20% projected completeness a pairing is excluded — and the weaker side is named.', 'زیر ۲۰٪ کامل بودن پیش‌بینی‌شده، جفت‌گیری حذف می‌شود و سمت ضعیف‌تر نام برده می‌شود.')}</p>
           </Card>
           <Card className="p-3">
@@ -66,17 +66,17 @@ export function Platform() {
             <div className="hide-scroll flex gap-1.5 overflow-x-auto">{(['all', 'public', 'authenticated', 'privileged'] as const).map((s) => <Chip key={s} phase="home" active={acc === s} onClick={() => setAcc(s)}>{s === 'all' ? tx('Any access', 'هر دسترسی') : s}</Chip>)}</div>
             <div className="hide-scroll flex gap-1.5 overflow-x-auto">{(['all', 'live', 'partial', 'next'] as const).map((s) => <Chip key={s} phase="home" active={cov === s} onClick={() => setCov(s)}>{s === 'all' ? tx('Any coverage', 'هر پوشش') : s === 'live' ? tx('Live', 'فعال') : s === 'partial' ? tx('Partly', 'بخشی') : tx('To build', 'در انتظار')}</Chip>)}</div>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-[13px]">
-              <thead><tr className="text-[10px] uppercase tracking-wider text-fg-navy-500"><th className="pb-2 text-start font-semibold">{tx('Capability', 'قابلیت')}</th><th className="pb-2 text-start font-semibold">{tx('Version', 'نسخه')}</th><th className="pb-2 text-start font-semibold">{tx('Stability', 'پایداری')}</th><th className="pb-2 text-start font-semibold">{tx('Access', 'دسترسی')}</th><th className="pb-2 text-end font-semibold">{tx('In this front end', 'در این رابط')}</th></tr></thead>
+          <div className="overflow-x-auto rounded-lg border border-line">
+            <table className="w-full min-w-[640px] border-collapse text-[13px]">
+              <thead><tr className="border-b border-line bg-surface-2/70 text-[11px] text-fg-navy-600"><th className="px-3 py-2 text-start font-bold">{tx('Capability', 'قابلیت')}</th><th className="px-3 py-2 text-start font-bold">{tx('Version', 'نسخه')}</th><th className="px-3 py-2 text-start font-bold">{tx('Stability', 'پایداری')}</th><th className="px-3 py-2 text-start font-bold">{tx('Access', 'دسترسی')}</th><th className="px-3 py-2 text-end font-bold">{tx('In this front end', 'در این رابط')}</th></tr></thead>
               <tbody>
                 {list.map((c) => (
-                  <tr key={c.key} className="border-t border-line">
-                    <td className="py-1.5 pe-2"><div className="font-semibold leading-tight">{c.to ? <a href={'#' + c.to} className="hover:text-fg-sky-700 hover:underline">{tr(c.name)}</a> : tr(c.name)}</div><div className="font-mono text-[10.5px] text-fg-navy-400" dir="ltr">{c.key}</div></td>
-                    <td className="pe-2 font-mono text-xs text-fg-navy-600" dir="ltr">{c.version}</td>
-                    <td className="pe-2"><Pill tone={STAB_TONE[c.stab]}>{c.stab}</Pill></td>
-                    <td className="pe-2 text-xs text-fg-navy-600">{c.access}</td>
-                    <td className="text-end">{coverPill(c)}</td>
+                  <tr key={c.key} className="border-t border-line/80 transition-colors hover:bg-surface-2/55">
+                    <td className="px-3 py-2.5 align-middle"><div className="font-semibold leading-snug text-fg-navy-900">{c.to ? <a href={'#' + c.to} className="hover:text-fg-sky-700 hover:underline">{tr(c.name)}</a> : tr(c.name)}</div><div className="mt-0.5 text-start"><span className="inline-block font-mono text-[11px] text-fg-navy-500" dir="ltr">{c.key}</span></div></td>
+                    <td className="px-3 py-2.5 align-middle whitespace-nowrap text-start"><span className="inline-block font-mono text-xs font-medium tabular-nums text-fg-navy-700" dir="ltr">{c.version}</span></td>
+                    <td className="px-3 py-2.5 align-middle whitespace-nowrap text-start"><Pill tone={STAB_TONE[c.stab]}>{c.stab}</Pill></td>
+                    <td className="px-3 py-2.5 align-middle whitespace-nowrap text-start text-xs text-fg-navy-600">{c.access}</td>
+                    <td className="px-3 py-2.5 align-middle whitespace-nowrap text-end">{coverPill(c)}</td>
                   </tr>
                 ))}
                 {!list.length && <tr><td colSpan={5} className="py-8 text-center text-sm text-fg-navy-500">{tx('No capability matches these filters.', 'قابلیتی با این فیلترها نیست.')}</td></tr>}

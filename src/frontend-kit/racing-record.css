@@ -824,12 +824,44 @@ html.dark .race-record {
    Group Headers, and Bloodline/Status-Coded Race Rows (Light/Dark + RTL/LTR).
    ========================================================================== */
 .ra-shell {
+  --rc-surface: var(--color-surface, #ffffff);
+  --rc-surface-2: var(--color-surface-2, #f1f5f9);
+  --rc-line: var(--color-line, #cbd5e1);
+  --rc-ink: var(--color-fg-navy-900, #0f172a);
+  --rc-muted: var(--color-fg-navy-500, #475569);
+  --rc-teal: #0f766e;
+  --rc-teal-bg: color-mix(in oklab, #0d9488 12%, var(--rc-surface));
+  --rc-teal-bd: color-mix(in oklab, #0d9488 30%, var(--rc-line));
+  --rc-rose: #be123c;
+  --rc-rose-bg: color-mix(in oklab, #e11d48 11%, var(--rc-surface));
+  --rc-rose-bd: color-mix(in oklab, #e11d48 30%, var(--rc-line));
+  --rc-emerald: #047857;
+  --rc-emerald-bg: color-mix(in oklab, #10b981 13%, var(--rc-surface));
+  --rc-amber: #b45309;
+  --rc-danger: #dc2626;
   display: grid;
-  gap: 0.7rem;
+  gap: 0.75rem;
   width: 100%;
   max-width: 1680px;
   margin-inline: auto;
-  color: var(--rc-ink, #0f172a);
+  color: var(--rc-ink);
+}
+html.dark .ra-shell {
+  --rc-surface: var(--color-surface, #131c24);
+  --rc-surface-2: var(--color-surface-2, #1b2630);
+  --rc-line: var(--color-line, #2a3946);
+  --rc-ink: var(--color-fg-navy-900, #edf2f7);
+  --rc-muted: var(--color-fg-navy-500, #94a3b8);
+  --rc-teal: #5eead4;
+  --rc-teal-bg: color-mix(in oklab, #2dd4bf 14%, var(--rc-surface));
+  --rc-teal-bd: color-mix(in oklab, #2dd4bf 34%, var(--rc-line));
+  --rc-rose: #fda4af;
+  --rc-rose-bg: color-mix(in oklab, #fb7185 13%, var(--rc-surface));
+  --rc-rose-bd: color-mix(in oklab, #fb7185 34%, var(--rc-line));
+  --rc-emerald: #6ee7b7;
+  --rc-emerald-bg: color-mix(in oklab, #34d399 14%, var(--rc-surface));
+  --rc-amber: #fcd34d;
+  --rc-danger: #f87171;
 }
 
 /* Hero band — deep slate-teal contrast clearly separated from filter/cards */
@@ -1395,4 +1427,20 @@ html.dark .ra-prize-box strong { color: #6ee7b7; }
   .ra-dist {
     font-size: 0.84rem;
   }
+}
+
+.ra-shell .ra-hero {
+  box-shadow: inset 0 2px 0 color-mix(in oklab, #0f766e 65%, transparent), 0 1px 2px rgb(15 23 42 / 0.05), 0 8px 20px -16px rgb(15 23 42 / 0.25);
+}
+.ra-shell .ra-filter-tray {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 1px 2px rgb(15 23 42 / 0.04);
+}
+.ra-shell .race-meeting-group {
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.06), 0 10px 22px -18px rgb(15 23 42 / 0.22);
+}
+.ra-shell .ra-card {
+  box-shadow: inset 0 2px 0 color-mix(in oklab, var(--ra-hue) 62%, transparent), 0 1px 2px rgb(15 23 42 / 0.04);
+}
+.ra-shell .ra-hero-stat {
+  box-shadow: 0 2px 8px -6px rgb(15 23 42 / 0.22);
 }
