@@ -71,9 +71,12 @@ function Shell() {
     case 'workspaces':
     case 'management':
     case 'login':
-    case 'dashboard':
-      page = <Desk path={path} />;
+    case 'dashboard': {
+      const rawHorseId = query.get('horseId');
+      const horseId = rawHorseId && /^[1-9]\d{0,14}$/.test(rawHorseId) ? Number(rawHorseId) : undefined;
+      page = <Desk path={path} horseId={horseId} />;
       break;
+    }
     case 'platform':
       page = <Platform />;
       break;

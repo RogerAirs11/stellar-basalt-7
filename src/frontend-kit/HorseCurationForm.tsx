@@ -1,24 +1,45 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { AdminHorseRecord, HorseRecord, PlatformClient } from "../contracts/platform";
-import { CURATION_DATE_KEYS, HORSE_CURATION_DATE_FIELDS, HORSE_CURATION_FIELD_SPECS, horseCurationChanges, horseCurationCreate, horseCurationDraft, type CurationDateField, type CurationFieldSpec } from "./horseCuration";
+import {
+  CURATION_DATE_KEYS,
+  HORSE_CURATION_DATE_FIELDS,
+  HORSE_CURATION_FIELD_SPECS,
+  horseCurationChanges,
+  horseCurationCreate,
+  horseCurationDraft,
+  type CurationDateField,
+  type CurationFieldSpec,
+} from "./horseCuration";
 import { publicHorseDetailFields, staffHorseDetailFields } from "./horseFields";
 import { uiText, type UiLocale } from "../shared/uiLocale";
 import "./horse-curation.css";
 
-type Props = { platform: PlatformClient; horse?: AdminHorseRecord; locale: UiLocale; scope: string; canEdit?: boolean; onSaved?: (horse: AdminHorseRecord) => void | Promise<void> };
-/** Account and loaded-row keys discard private drafts before another scope is rendered. */
-export function HorseCurationForm(props: Props) {
-  return <CurationForm key={`${props.scope}:${props.horse?.id ?? "create"}:${props.horse?.row_version ?? 0}`} {...props} />;
-}
+type Props = {
+  platform: PlatformClient;
+  horse?: AdminHorseRecord;
+  locale: UiLocale;
+  scope: string;
+  canEdit?: boolean;
+  onSaved?: (horse: AdminHorseRecord) => void | Promise<void>;
+  onDirtyChange?: (dirty: boolean) => void;
+};
+
+type CurationSectionId = "all" | "identity" | "identifiers" | "parents" | "dates" | "places" | "notes";
+
 type GeoProvince = { code: string; name_fa: string; name_en: string };
 type GeoCity = { code: string; province_code: string; name_fa: string; name_en: string };
 const geoCacheByClient = new WeakMap<PlatformClient, Promise<{ provinces: GeoProvince[]; cities: GeoCity[] }>>();
+
 function loadIranGeo(platform: PlatformClient): Promise<{ provinces: GeoProvince[]; cities: GeoCity[] }> {
   const existing = geoCacheByClient.get(platform);
   if (existing) return existing;
+  const geoApi = (platform as Partial<PlatformClient>).geo;
+  if (!geoApi?.provinces || !geoApi?.cities) {
+    return Promise.resolve({ provinces: [], cities: [] });
+  }
   const pending = Promise.all([
-    platform.geo.provinces().catch(() => null),
-    platform.geo.cities().catch(() => null),
+    geoApi.provinces().catch(() => null),
+    geoApi.cities().catch(() => null),
   ]).then(([prov, city]) => {
     const provinces = Array.isArray(prov?.provinces) ? prov.provinces : [];
     const cities = Array.isArray(city?.cities) ? city.cities : [];
@@ -29,43 +50,152 @@ function loadIranGeo(platform: PlatformClient): Promise<{ provinces: GeoProvince
   return pending;
 }
 
-function CurationForm({ platform, horse, locale, canEdit = true, onSaved }: Props) {
+const SEX_SUGGESTIONS: Array<[string, string, string]> = [
+  ["male", "Male / Stallion", "نریان"],
+  ["female", "Female / Mare", "مادیان"],
+  ["gelding", "Gelding", "اخته"],
+];
+
+const BREED_SUGGESTIONS: Array<[string, string]> = [
+  ["Arabian", "عرب"],
+  ["Persian Arabian", "عرب ایرانی"],
+  ["Turkmen", "ترکمن"],
+  ["Akhal-Teke", "آخال‌تکه"],
+  ["Kurdish", "کرد"],
+  ["Caspian", "کاسپین"],
+  ["Darehshori", "دره‌شوری"],
+  ["Thoroughbred", "تروبرد"],
+  ["Warmblood", "وارم‌بلاد"],
+  ["Crossbreed", "دورگه"],
+];
+
+const COLOR_SUGGESTIONS: Array<[string, string]> = [
+  ["Bay", "کهر"],
+  ["Dark Bay", "کهر تیره"],
+  ["Chestnut", "کرند"],
+  ["Grey", "نیله"],
+  ["Black", "سیاه"],
+  ["Roan", "قزل"],
+  ["Palomino", "سمند"],
+  ["Pinto", "ابلق"],
+  ["White", "سفید"],
+];
+
+/** Account and loaded-row keys discard private drafts before another scope is rendered. */
+export function HorseCurationForm(props: Props) {
+  return <CurationForm key={`${props.scope}:${props.horse?.id ?? "create"}:${props.horse?.row_version ?? 0}`} {...props} />;
+}
+
+function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirtyChange }: Props) {
   const L = (en: string, fa: string) => uiText(locale, en, fa);
-  const [record, setRecord] = useState(horse); const [draft, setDraft] = useState(() => horseCurationDraft(horse));
-  const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [message, setMessage] = useState("");
+  const [record, setRecord] = useState(horse);
+  const [draft, setDraft] = useState(() => horseCurationDraft(horse));
+  const [section, setSection] = useState<CurationSectionId>("all");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
   const [geo, setGeo] = useState<{ provinces: GeoProvince[]; cities: GeoCity[] }>({ provinces: [], cities: [] });
-  const alive = useRef(true); const working = useRef(false); const controller = useRef<AbortController | null>(null);
-  useEffect(() => { alive.current = true; void loadIranGeo(platform).then(data => { if (alive.current) setGeo(data); }); return () => { alive.current = false; controller.current?.abort(); }; }, [platform]);
+  const alive = useRef(true);
+  const working = useRef(false);
+  const controller = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    alive.current = true;
+    void loadIranGeo(platform).then(data => { if (alive.current) setGeo(data); });
+    return () => { alive.current = false; controller.current?.abort(); };
+  }, [platform]);
+
+  const baseline = useMemo(() => horseCurationDraft(record), [record]);
+
+  const changedFieldCount = useMemo(() => {
+    let count = 0;
+    for (const spec of HORSE_CURATION_FIELD_SPECS) {
+      if ((draft.fields[spec.key] ?? "") !== (baseline.fields[spec.key] ?? "")) count++;
+    }
+    for (const key of CURATION_DATE_KEYS) {
+      if (JSON.stringify(draft.dates[key]) !== JSON.stringify(baseline.dates[key])) count++;
+    }
+    return count;
+  }, [draft, baseline]);
+
+  useEffect(() => {
+    onDirtyChange?.(changedFieldCount > 0);
+  }, [changedFieldCount, onDirtyChange]);
+
   const citiesForProvince = (provinceValue: string) => {
     const trimmed = provinceValue.trim().toLowerCase();
     if (!trimmed) return geo.cities;
-    const match = geo.provinces.find(p => p.name_fa.trim().toLowerCase() === trimmed || p.name_en.trim().toLowerCase() === trimmed || p.code.toLowerCase() === trimmed);
+    const match = geo.provinces.find(
+      p => p.name_fa.trim().toLowerCase() === trimmed || p.name_en.trim().toLowerCase() === trimmed || p.code.toLowerCase() === trimmed,
+    );
     return match ? geo.cities.filter(c => c.province_code === match.code) : geo.cities;
   };
-  const set = (key: string, value: string) => { setMessage(""); setDraft(previous => ({ ...previous, fields: { ...previous.fields, [key]: value } })); };
-  const setDate = (key: CurationDateField, part: "value" | "precision" | "calendar", value: string) => { setMessage(""); setDraft(previous => ({ ...previous, dates: { ...previous.dates, [key]: { ...previous.dates[key], [part]: value } } })); };
+
+  const set = (key: string, value: string) => {
+    setMessage("");
+    setDraft(previous => ({ ...previous, fields: { ...previous.fields, [key]: value } }));
+  };
+
+  const setDate = (key: CurationDateField, part: "value" | "precision" | "calendar", value: string) => {
+    setMessage("");
+    setDraft(previous => ({ ...previous, dates: { ...previous.dates, [key]: { ...previous.dates[key], [part]: value } } }));
+  };
+
+  const discardDraftEdits = () => {
+    setError("");
+    setMessage("");
+    setDraft(horseCurationDraft(record));
+  };
+
   const save = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); if (!canEdit || working.current) return;
-    setError(""); setMessage("");
+    event.preventDefault();
+    if (!canEdit || working.current) return;
+    setError("");
+    setMessage("");
     let changes;
     try {
       changes = record ? horseCurationChanges(draft, record, L) : horseCurationCreate(draft, L);
-      if (record && !Object.keys(changes).length) { setMessage(L("No fields have changed.", "هیچ فیلدی تغییر نکرده است.")); return; }
-    } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); return; }
-    working.current = true; setBusy(true); controller.current = new AbortController();
+      if (record && !Object.keys(changes).length) {
+        setMessage(L("No fields have changed.", "هیچ فیلدی تغییر نکرده است."));
+        return;
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+      return;
+    }
+    working.current = true;
+    setBusy(true);
+    controller.current = new AbortController();
     try {
       const result = record
         ? await platform.admin.horses.update(record.id, record.row_version, changes, { signal: controller.current.signal })
         : await platform.admin.horses.create(changes as ReturnType<typeof horseCurationCreate>, { signal: controller.current.signal });
       if (!alive.current) return;
-      if (record) { setRecord(result.horse); setDraft(horseCurationDraft(result.horse)); }
-      else setDraft(horseCurationDraft());
-      setMessage(record ? L("Changes saved with row-version validation.", "تغییرات با کنترل نسخه رکورد ذخیره شد.") : L(`Created horse #${result.horse.id}.`, `اسب #${result.horse.id} ایجاد شد.`));
+      if (record) {
+        setRecord(result.horse);
+        setDraft(horseCurationDraft(result.horse));
+      } else {
+        setDraft(horseCurationDraft());
+      }
+      setMessage(
+        record
+          ? L("Changes saved with row-version validation.", "تغییرات با کنترل نسخه رکورد ذخیره شد.")
+          : L(`Created horse #${result.horse.id}.`, `اسب #${result.horse.id} ایجاد شد.`),
+      );
       // The acknowledged mutation remains successful if a surrounding list fails to refresh.
-      void Promise.resolve().then(() => onSaved?.(result.horse)).catch(() => { if (alive.current) setMessage(L("Record saved. Refresh the surrounding list to see its current state.", "رکورد ذخیره شد. برای مشاهده وضعیت فعلی، فهرست پیرامون را تازه کنید.")); });
-    } catch (cause) { if (alive.current) setError(cause instanceof Error ? cause.message : L("Save could not be confirmed. Check the record before submitting again.", "ذخیره تأیید نشد. پیش از ارسال دوباره، رکورد را بررسی کنید.")); }
-    finally { working.current = false; if (alive.current) setBusy(false); }
+      void Promise.resolve().then(() => onSaved?.(result.horse)).catch(() => {
+        if (alive.current) setMessage(L("Record saved. Refresh the surrounding list to see its current state.", "رکورد ذخیره شد. برای مشاهده وضعیت فعلی، فهرست پیرامون را تازه کنید."));
+      });
+    } catch (cause) {
+      if (alive.current) {
+        setError(cause instanceof Error ? cause.message : L("Save could not be confirmed. Check the record before submitting again.", "ذخیره تأیید نشد. پیش از ارسال دوباره، رکورد را بررسی کنید."));
+      }
+    } finally {
+      working.current = false;
+      if (alive.current) setBusy(false);
+    }
   };
+
   const groups = [
     ["identity", L("Identity, names & measurements", "هویت، نام‌ها و اندازه‌ها")],
     ["identifiers", L("Registration & issuing authorities", "ثبت و مراجع صادرکننده")],
@@ -73,44 +203,502 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved }: Prop
     ["places", L("Places & private address", "مکان‌ها و نشانی خصوصی")],
     ["notes", L("Source notes", "یادداشت‌های منبع")],
   ] as const;
+
+  const groupMetrics = useMemo(() => {
+    const out: Record<string, { filled: number; total: number; dirty: number }> = {};
+    for (const [key] of groups) {
+      const specs = HORSE_CURATION_FIELD_SPECS.filter(s => s.group === key);
+      let filled = 0;
+      let dirty = 0;
+      for (const s of specs) {
+        if ((draft.fields[s.key] ?? "").trim()) filled++;
+        if ((draft.fields[s.key] ?? "") !== (baseline.fields[s.key] ?? "")) dirty++;
+      }
+      out[key] = { filled, total: specs.length, dirty };
+    }
+    let dateFilled = 0;
+    let dateDirty = 0;
+    for (const key of CURATION_DATE_KEYS) {
+      if (draft.dates[key].value.trim()) dateFilled++;
+      if (JSON.stringify(draft.dates[key]) !== JSON.stringify(baseline.dates[key])) dateDirty++;
+    }
+    out.dates = { filled: dateFilled, total: CURATION_DATE_KEYS.length, dirty: dateDirty };
+    return out;
+  }, [draft, baseline]);
+
   const input = (spec: CurationFieldSpec) => {
-    const label = L(spec.en, spec.fa); const value = draft.fields[spec.key] ?? "";
-    if (spec.key === "father_id" || spec.key === "mother_id") return <CurationParent key={spec.key} platform={platform} name={spec.key} label={label} value={value} selfId={record?.id} onChange={next => set(spec.key, next)} L={L} />;
+    const label = L(spec.en, spec.fa);
+    const value = draft.fields[spec.key] ?? "";
+    const isDirty = value !== (baseline.fields[spec.key] ?? "");
+    if (spec.key === "father_id" || spec.key === "mother_id") {
+      return (
+        <CurationParent
+          key={spec.key}
+          platform={platform}
+          name={spec.key}
+          role={spec.key === "father_id" ? "father" : "mother"}
+          label={label}
+          value={value}
+          initialName={spec.key === "father_id" ? (record?.father_name_native || record?.father_name || null) : (record?.mother_name_native || record?.mother_name || null)}
+          selfId={record?.id}
+          isDirty={isDirty}
+          locale={locale}
+          onChange={next => set(spec.key, next)}
+          L={L}
+        />
+      );
+    }
     const geoListId = spec.key === "birth_province" || spec.key === "keeping_province"
       ? (geo.provinces.length ? "curation-ir-provinces" : undefined)
       : spec.key === "birth_city"
         ? (geo.cities.length ? "curation-ir-birth-cities" : undefined)
         : spec.key === "keeping_city"
           ? (geo.cities.length ? "curation-ir-keeping-cities" : undefined)
-          : undefined;
-    return <label className={spec.kind === "multiline" || spec.kind === "names" ? "curation-wide" : ""} key={spec.key}><span>{label}</span>{spec.kind === "life_status"
-      ? <select name={spec.key} value={value} onChange={event => set(spec.key, event.target.value)}>{[["unknown", "Unknown", "نامعلوم"], ["alive", "Alive", "زنده"], ["dead", "Deceased", "تلف‌شده"], ["missing", "Missing", "مفقود"]].map(([key, en, fa]) => <option key={key} value={key}>{L(en!, fa!)}</option>)}</select>
-      : spec.kind === "multiline" || spec.kind === "names" ? <textarea name={spec.key} value={value} onChange={event => set(spec.key, event.target.value)} rows={spec.kind === "names" ? 3 : 4} maxLength={spec.maxLength} dir="auto" />
-      : <input name={spec.key} list={geoListId} value={value} onChange={event => set(spec.key, event.target.value)} required={spec.key === "name_latin"} maxLength={spec.maxLength} inputMode={spec.kind === "number" ? spec.key === "height_cm" ? "decimal" : "numeric" : undefined} dir={spec.kind === "number" || spec.key === "name_latin" ? "ltr" : "auto"} />}</label>;
+          : spec.key === "sex_desc"
+            ? "curation-sex-options"
+            : spec.key === "breed_desc"
+              ? "curation-breed-options"
+              : spec.key === "color_desc"
+                ? "curation-color-options"
+                : undefined;
+
+    const fieldLabel = (
+      <span className="curation-field-label">
+        <span>{label}</span>
+        {isDirty && <em className="curation-dirty-dot">{L("modified", "تغییریافته")}</em>}
+      </span>
+    );
+
+    if (spec.key === "life_status") {
+      return (
+        <label key={spec.key} className={isDirty ? "is-dirty" : undefined}>
+          {fieldLabel}
+          <select name={spec.key} value={value} onChange={event => set(spec.key, event.target.value)} disabled={!canEdit}>
+            <option value="unknown">{L("Unknown", "نامشخص")}</option>
+            <option value="alive">{L("Alive", "زنده")}</option>
+            <option value="dead">{L("Deceased", "تلف‌شده")}</option>
+            <option value="missing">{L("Missing", "مفقود")}</option>
+          </select>
+        </label>
+      );
+    }
+
+    if (spec.kind === "multiline" || spec.key === "previous_names") {
+      return (
+        <label key={spec.key} className={`curation-wide${isDirty ? " is-dirty" : ""}`}>
+          {fieldLabel}
+          <textarea
+            name={spec.key}
+            value={value}
+            rows={spec.key === "description" ? 3 : 2}
+            dir="auto"
+            readOnly={!canEdit}
+            onChange={event => set(spec.key, event.target.value)}
+            placeholder={spec.key === "previous_names" ? L("One previous name per line", "هر نام قبلی در یک سطر") : undefined}
+          />
+        </label>
+      );
+    }
+
+    const isNumericId = spec.key === "birth_year" || spec.key === "height_cm" || spec.key === "register_no" || spec.key === "microchip_no" || spec.key === "passport_no" || spec.key === "uel_no" || spec.key === "life_number";
+    return (
+      <label key={spec.key} className={spec.key === "precise_address" ? `curation-wide${isDirty ? " is-dirty" : ""}` : (isDirty ? "is-dirty" : undefined)}>
+        {fieldLabel}
+        <input
+          name={spec.key}
+          value={value}
+          list={geoListId}
+          dir={isNumericId ? "ltr" : "auto"}
+          inputMode={spec.kind === "number" ? "decimal" : undefined}
+          readOnly={!canEdit}
+          onChange={event => set(spec.key, event.target.value)}
+          placeholder={spec.key === "birth_year" ? "e.g. 2019" : spec.key === "microchip_no" ? "15 digits" : undefined}
+        />
+      </label>
+    );
   };
-  return <div className="horse-curation-workspace"><form className="horse-curation-form" aria-label={record ? L("Edit canonical horse", "ویرایش اسب مرجع") : L("Create canonical horse", "ایجاد اسب مرجع")} onSubmit={save}>
-    <header><h3>{record ? L("Edit canonical horse", "ویرایش اسب مرجع") : L("Create canonical horse", "ایجاد اسب مرجع")}</h3>{record && <p>#{record.id} · {L("row version", "نسخه رکورد")} {record.row_version}</p>}<p>{L("Authorized staff curation. Source assertions remain subject to the registry's validation and review rules. Save before leaving; private drafts are kept only in this form.", "ویرایش کارکنان مجاز. ادعاهای منبع تابع اعتبارسنجی و قواعد بررسی سامانه‌اند. پیش از خروج ذخیره کنید؛ پیش‌نویس خصوصی فقط در همین فرم نگهداری می‌شود.")}</p></header>
-    <fieldset disabled={busy || !canEdit}>
-      {groups.map(([group, label]) => <details open={group === "identity"} key={group} className="curation-group"><summary>{label}</summary><div className="curation-grid">{HORSE_CURATION_FIELD_SPECS.filter(spec => spec.group === group).map(input)}</div>{group === "identity" && record && (record.is_dead === 1 || record.life_status === "dead" || record.death_date_value) && <p className="curation-help">{L("A recorded death can be reversed only through the reviewed lifecycle-correction workflow.", "مرگ ثبت‌شده فقط از مسیر اصلاح بررسی‌شده رویداد حیات قابل بازگردانی است.")}</p>}</details>)}
-      <details className="curation-group"><summary>{L("Dated source facts", "اطلاعات تاریخ‌دار منبع")}</summary><p className="curation-help">{L("Keep the source calendar and precision. A year-only or month-only fact is never expanded to a guessed day. Leave an unknown value blank; clearing an existing value is a deliberate correction.", "تقویم و دقت منبع را حفظ کنید. سال یا ماه به روز حدسی تبدیل نمی‌شود. مقدار نامعلوم را خالی بگذارید؛ پاک‌کردن مقدار قبلی یک اصلاح صریح است.")}</p>{CURATION_DATE_KEYS.map(key => <div className="curation-date" key={key}><h4>{L(HORSE_CURATION_DATE_FIELDS[key].en, HORSE_CURATION_DATE_FIELDS[key].fa)}</h4><div className="curation-grid"><label><span>{L("Source date value", "مقدار تاریخ منبع")}</span><input name={`${key}_value`} value={draft.dates[key].value} onChange={event => setDate(key, "value", event.target.value)} placeholder="YYYY / YYYY-MM / YYYY-MM-DD" maxLength={10} dir="ltr" /></label><label><span>{L("Precision", "دقت")}</span><select name={`${key}_precision`} value={draft.dates[key].precision} onChange={event => setDate(key, "precision", event.target.value)}><option value="">{L("Choose source precision", "انتخاب دقت منبع")}</option><option value="year">{L("Year only", "فقط سال")}</option><option value="month">{L("Month only", "فقط ماه")}</option><option value="day">{L("Exact day", "روز دقیق")}</option></select></label><label><span>{L("Calendar", "تقویم")}</span><select name={`${key}_calendar`} value={draft.dates[key].calendar} onChange={event => setDate(key, "calendar", event.target.value)}><option value="">{L("Choose source calendar", "انتخاب تقویم منبع")}</option><option value="gregorian">{L("Gregorian", "میلادی")}</option><option value="solar_hijri">{L("Solar Hijri", "هجری شمسی")}</option></select></label></div></div>)}</details>
-    </fieldset>
-    {error && <p role="alert" className="curation-error">{error}</p>}{message && <p role="status" className="curation-message">{message}</p>}
-    {geo.provinces.length > 0 && <datalist id="curation-ir-provinces">{geo.provinces.map(p => <option key={p.code} value={locale === "fa" ? p.name_fa : p.name_en}>{locale === "fa" ? p.name_en : p.name_fa}</option>)}</datalist>}
-    {geo.cities.length > 0 && <datalist id="curation-ir-birth-cities">{citiesForProvince(draft.fields.birth_province ?? "").map(c => <option key={c.code} value={locale === "fa" ? c.name_fa : c.name_en}>{locale === "fa" ? c.name_en : c.name_fa}</option>)}</datalist>}
-    {geo.cities.length > 0 && <datalist id="curation-ir-keeping-cities">{citiesForProvince(draft.fields.keeping_province ?? "").map(c => <option key={c.code} value={locale === "fa" ? c.name_fa : c.name_en}>{locale === "fa" ? c.name_en : c.name_fa}</option>)}</datalist>}
-    {canEdit && <button type="submit" className="primary" disabled={busy}>{busy ? L("Saving…", "در حال ذخیره…") : record ? L("Save canonical changes", "ذخیره تغییرات مرجع") : L("Create record", "ایجاد رکورد")}</button>}
-  </form>{record && <StaffHorseLedger horse={record} locale={locale} />}</div>;
+
+  const identitySpecs = HORSE_CURATION_FIELD_SPECS.filter(spec => spec.group === "identity");
+  const secondaryGroups = groups.slice(1);
+  const totalSpecs = HORSE_CURATION_FIELD_SPECS.length + CURATION_DATE_KEYS.length;
+  const filledTotal = Object.values(groupMetrics).reduce((acc, m) => acc + m.filled, 0);
+  const completionPct = Math.round((filledTotal / Math.max(1, totalSpecs)) * 100);
+
+  const navItems: Array<[CurationSectionId, string, string]> = [
+    ["all", L("All sections", "همه بخش‌ها"), `${filledTotal}/${totalSpecs}`],
+    ["identity", L("Identity", "هویت"), `${groupMetrics.identity.filled}/${groupMetrics.identity.total}`],
+    ["identifiers", L("Identifiers", "شناسه‌ها"), `${groupMetrics.identifiers.filled}/${groupMetrics.identifiers.total}`],
+    ["parents", L("Pedigree", "شجره"), `${groupMetrics.parents.filled}/${groupMetrics.parents.total}`],
+    ["dates", L("Dates", "تاریخ‌ها"), `${groupMetrics.dates.filled}/${groupMetrics.dates.total}`],
+    ["places", L("Places", "مکان‌ها"), `${groupMetrics.places.filled}/${groupMetrics.places.total}`],
+    ["notes", L("Notes", "یادداشت‌ها"), `${groupMetrics.notes.filled}/${groupMetrics.notes.total}`],
+  ];
+
+  const passportCheckMissing = Boolean((draft.fields.passport_no ?? "").trim() && (draft.fields.passport_issuer ?? "").trim().length < 2);
+  const foreignCheckMissing = Boolean((draft.fields.foreign_registration_no ?? "").trim() && (draft.fields.foreign_registration_issuer ?? "").trim().length < 2);
+  const deathStatusMismatch = Boolean(draft.dates.death_date.value.trim() && draft.fields.life_status !== "dead");
+
+  return (
+    <div className="horse-curation-workspace">
+      <div className="curation-record-banner">
+        <div className="curation-record-meta">
+          <div className="curation-record-title">
+            <strong dir="auto">{record ? (locale === "fa" ? (record.name_native || record.name_latin) : (record.name_latin || record.name_native)) : L("New canonical horse record", "ثبت پرونده اسب جدید در مرجع")}</strong>
+            {record ? <span className="curation-version-tag">#{record.id} · v{record.row_version}</span> : <span className="curation-version-tag">{L("Create mode", "حالت ایجاد")}</span>}
+          </div>
+          <p className="curation-help">
+            {record
+              ? L("Private fields stay hidden from public profiles. Partial dates preserve source precision and calendar.", "فیلدهای خصوصی در پروفایل عمومی نمایش داده نمی‌شوند. تاریخ‌های ناقص تقویم و دقت منبع را حفظ می‌کنند.")
+              : L("Enter the authoritative horse identity first. Passport and private contact facts remain restricted to authorized staff.", "ابتدا هویت رسمی اسب را وارد کنید. شماره گذرنامه و نشانی خصوصی فقط برای کارکنان مجاز است.")}
+          </p>
+        </div>
+        <div className="curation-progress-box" aria-label={L("Record completeness", "تکمیل پرونده")}>
+          <div className="curation-progress-row">
+            <span>{L("Field coverage", "پوشش فیلدها")}</span>
+            <strong>{completionPct}% ({filledTotal}/{totalSpecs})</strong>
+          </div>
+          <div className="curation-progress-track"><span style={{ width: `${completionPct}%` }} /></div>
+          {changedFieldCount > 0 && <small className="curation-unsaved-badge">{changedFieldCount} {L("unsaved change(s)", "تغییر ذخیره‌نشده")}</small>}
+        </div>
+      </div>
+
+      <div className="curation-section-tabs" role="tablist" aria-label={L("Form sections", "بخش‌های فرم")}>
+        {navItems.map(([id, label, count]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={section === id}
+            className={section === id ? "active" : undefined}
+            onClick={() => setSection(id)}
+          >
+            <span>{label}</span>
+            <small>{count}</small>
+          </button>
+        ))}
+      </div>
+
+      <form className="horse-curation-form" onSubmit={save} noValidate>
+        <fieldset disabled={!canEdit || busy} hidden={section !== "all" && section !== "identity"}>
+          <div className="curation-group-card">
+            <div className="curation-group-head">
+              <h4>{groups[0][1]}</h4>
+              <span className="curation-group-count">{groupMetrics.identity.filled}/{groupMetrics.identity.total}</span>
+            </div>
+            <div className="curation-grid">{identitySpecs.map(input)}</div>
+          </div>
+        </fieldset>
+
+        {secondaryGroups.map(([group, label]) => (
+          <details key={group} className="curation-group" open hidden={section !== "all" && section !== group}>
+            <summary>
+              <span>{label}</span>
+              <span className="curation-group-pills">
+                {groupMetrics[group].dirty > 0 && <em className="curation-dirty-dot">{groupMetrics[group].dirty} {L("edited", "ویرایش‌شده")}</em>}
+                <small className="curation-group-count">{groupMetrics[group].filled}/{groupMetrics[group].total}</small>
+              </span>
+            </summary>
+            <div className="curation-grid">
+              {HORSE_CURATION_FIELD_SPECS.filter(spec => spec.group === group).map(input)}
+            </div>
+          </details>
+        ))}
+
+        <fieldset disabled={!canEdit || busy} hidden={section !== "all" && section !== "dates"}>
+          <details className="curation-group" open>
+            <summary>
+              <span>{L("Dated source facts", "تاریخ‌های دارای منبع")}</span>
+              <span className="curation-group-pills">
+                {groupMetrics.dates.dirty > 0 && <em className="curation-dirty-dot">{groupMetrics.dates.dirty} {L("edited", "ویرایش‌شده")}</em>}
+                <small className="curation-group-count">{groupMetrics.dates.filled}/{groupMetrics.dates.total}</small>
+              </span>
+            </summary>
+            {CURATION_DATE_KEYS.map(key => {
+              const dateDirty = JSON.stringify(draft.dates[key]) !== JSON.stringify(baseline.dates[key]);
+              return (
+                <div key={key} className={`curation-date${dateDirty ? " is-dirty" : ""}`}>
+                  <div className="curation-date-head">
+                    <h4>{L(HORSE_CURATION_DATE_FIELDS[key].en, HORSE_CURATION_DATE_FIELDS[key].fa)}</h4>
+                    {draft.dates[key].value && (
+                      <button type="button" className="curation-inline-clear" onClick={() => setDate(key, "value", "")} disabled={!canEdit}>
+                        {L("Clear date", "پاک کردن تاریخ")}
+                      </button>
+                    )}
+                  </div>
+                  <div className="curation-grid">
+                    <label>
+                      <span>{L("Date value (YYYY, YYYY-MM or YYYY-MM-DD)", "مقدار تاریخ (سال، سال-ماه یا سال-ماه-روز)")}</span>
+                      <input
+                        name={`${key}_value`}
+                        value={draft.dates[key].value}
+                        onChange={event => setDate(key, "value", event.target.value)}
+                        dir="ltr"
+                        readOnly={!canEdit}
+                        placeholder={draft.dates[key].calendar === "solar_hijri" ? "1402-05-14" : "2023-08-05"}
+                      />
+                    </label>
+                    <label>
+                      <span>{L("Precision", "دقت")}</span>
+                      <select
+                        name={`${key}_precision`}
+                        value={draft.dates[key].precision}
+                        disabled={!canEdit}
+                        onChange={event => setDate(key, "precision", event.target.value)}
+                      >
+                        <option value="">{L("Choose precision", "انتخاب دقت")}</option>
+                        <option value="day">{L("Exact day", "روز دقیق")}</option>
+                        <option value="month">{L("Month only", "فقط ماه")}</option>
+                        <option value="year">{L("Year only", "فقط سال")}</option>
+                      </select>
+                    </label>
+                    <label>
+                      <span>{L("Calendar", "تقویم")}</span>
+                      <select
+                        name={`${key}_calendar`}
+                        value={draft.dates[key].calendar}
+                        disabled={!canEdit}
+                        onChange={event => setDate(key, "calendar", event.target.value)}
+                      >
+                        <option value="">{L("Choose source calendar", "انتخاب تقویم منبع")}</option>
+                        <option value="gregorian">{L("Gregorian", "میلادی")}</option>
+                        <option value="solar_hijri">{L("Solar Hijri", "هجری شمسی")}</option>
+                      </select>
+                    </label>
+                  </div>
+                </div>
+              );
+            })}
+          </details>
+        </fieldset>
+
+        {(passportCheckMissing || foreignCheckMissing || deathStatusMismatch) && (
+          <div className="curation-preflight" role="note">
+            {passportCheckMissing && <p>{L("Passport number is filled — also enter Passport issuing authority before saving.", "شماره گذرنامه وارد شده است؛ پیش از ذخیره مرجع صادرکننده گذرنامه را نیز وارد کنید.")}</p>}
+            {foreignCheckMissing && <p>{L("Foreign registration number is filled — also enter its issuing authority before saving.", "شماره ثبت خارجی وارد شده است؛ مرجع صادرکننده را نیز وارد کنید.")}</p>}
+            {deathStatusMismatch && <p>{L("A death date is set — switch Life status to Deceased before saving.", "تاریخ تلف ثبت شده است؛ پیش از ذخیره وضعیت حیات را روی «تلف‌شده» قرار دهید.")}</p>}
+          </div>
+        )}
+
+        {error && <p role="alert" className="curation-error">{error}</p>}
+        {message && <p role="status" className="curation-message">{message}</p>}
+
+        <datalist id="curation-sex-options">
+          {SEX_SUGGESTIONS.map(([val, en, fa]) => <option key={val} value={val}>{L(en, fa)}</option>)}
+        </datalist>
+        <datalist id="curation-breed-options">
+          {BREED_SUGGESTIONS.map(([en, fa]) => <option key={en} value={en}>{L(en, fa)}</option>)}
+        </datalist>
+        <datalist id="curation-color-options">
+          {COLOR_SUGGESTIONS.map(([en, fa]) => <option key={en} value={en}>{L(en, fa)}</option>)}
+        </datalist>
+        {geo.provinces.length > 0 && (
+          <datalist id="curation-ir-provinces">
+            {geo.provinces.map(p => <option key={p.code} value={locale === "fa" ? p.name_fa : p.name_en}>{locale === "fa" ? p.name_en : p.name_fa}</option>)}
+          </datalist>
+        )}
+        {geo.cities.length > 0 && (
+          <datalist id="curation-ir-birth-cities">
+            {citiesForProvince(draft.fields.birth_province ?? "").map(c => <option key={c.code} value={locale === "fa" ? c.name_fa : c.name_en}>{locale === "fa" ? c.name_en : c.name_fa}</option>)}
+          </datalist>
+        )}
+        {geo.cities.length > 0 && (
+          <datalist id="curation-ir-keeping-cities">
+            {citiesForProvince(draft.fields.keeping_province ?? "").map(c => <option key={c.code} value={locale === "fa" ? c.name_fa : c.name_en}>{locale === "fa" ? c.name_en : c.name_fa}</option>)}
+          </datalist>
+        )}
+
+        {canEdit && (
+          <footer className="curation-action-bar">
+            <span className="curation-action-meta">
+              {changedFieldCount > 0
+                ? L(`${changedFieldCount} field(s) ready to commit`, `${changedFieldCount} فیلد آماده ثبت`)
+                : L("No unsaved changes", "بدون تغییر ذخیره‌نشده")}
+            </span>
+            <div className="curation-action-buttons">
+              {changedFieldCount > 0 && (
+                <button type="button" className="curation-secondary-btn" disabled={busy} onClick={discardDraftEdits}>
+                  {L("Discard edits", "لغو تغییرات")}
+                </button>
+              )}
+              <button type="submit" className="primary" disabled={busy}>
+                {busy
+                  ? L("Saving…", "در حال ذخیره…")
+                  : record
+                    ? L("Save canonical changes", "ذخیره تغییرات مرجع")
+                    : L("Create record", "ایجاد رکورد")}
+              </button>
+            </div>
+          </footer>
+        )}
+      </form>
+
+      {record && <StaffHorseLedger horse={record} locale={locale} />}
+    </div>
+  );
 }
 
-function CurationParent({ platform, name, label, value, selfId, onChange, L }: { platform: PlatformClient; name: string; label: string; value: string; selfId?: number; onChange: (value: string) => void; L: (en: string, fa: string) => string }) {
-  const [query, setQuery] = useState(""); const [rows, setRows] = useState<HorseRecord[]>([]); const [failed, setFailed] = useState(false);
-  useEffect(() => { setRows([]); setFailed(false); if (query.trim().length < 2) return; const controller = new AbortController(); const timer = setTimeout(() => { platform.search.horses(query.trim(), { limit: 6, signal: controller.signal }).then(result => { if (!controller.signal.aborted) setRows(result.results.filter(row => row.id !== selfId)); }).catch(() => { if (!controller.signal.aborted) setFailed(true); }); }, 200); return () => { clearTimeout(timer); controller.abort(); }; }, [platform, query, selfId]);
-  return <div className="curation-parent"><label><span>{label}</span><input name={name} value={value} onChange={event => onChange(event.target.value)} inputMode="numeric" dir="ltr" /></label><label><span>{L("Find an existing parent", "یافتن والد موجود")}</span><input aria-label={`${label} — ${L("search", "جست‌وجو")}`} value={query} onChange={event => setQuery(event.target.value)} dir="auto" placeholder={L("Search name or registry number", "جست‌وجوی نام یا شماره ثبت")} /></label>{failed && <small role="alert">{L("Parent search failed. Enter a known registry ID or try again.", "جست‌وجوی والد ناموفق بود. شناسه ثبت معلوم را وارد کنید یا دوباره تلاش کنید.")}</small>}{rows.length > 0 && <ul>{rows.map(row => <li key={row.id}><button type="button" onClick={() => { onChange(String(row.id)); setQuery(""); }}>{row.name_latin || row.name_native} · #{row.id}</button></li>)}</ul>}</div>;
+function CurationParent({
+  platform,
+  name,
+  role,
+  label,
+  value,
+  initialName,
+  selfId,
+  isDirty,
+  locale,
+  onChange,
+  L,
+}: {
+  platform: PlatformClient;
+  name: string;
+  role: "father" | "mother";
+  label: string;
+  value: string;
+  initialName?: string | null;
+  selfId?: number;
+  isDirty: boolean;
+  locale: UiLocale;
+  onChange: (value: string) => void;
+  L: (en: string, fa: string) => string;
+}) {
+  const [query, setQuery] = useState("");
+  const [rows, setRows] = useState<HorseRecord[]>([]);
+  const [picked, setPicked] = useState<{ id: number; name: string; meta: string; sex?: string | null } | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setRows([]);
+    setFailed(false);
+    if (query.trim().length < 2) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      platform.search.horses(query.trim(), { limit: 8, signal: controller.signal })
+        .then(result => {
+          if (!controller.signal.aborted) setRows(result.results.filter(row => row.id !== selfId));
+        })
+        .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    }, 200);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [platform, query, selfId]);
+
+  useEffect(() => {
+    const trimmed = value.trim();
+    if (!trimmed || !/^\d+$/.test(trimmed)) { setPicked(null); return; }
+    const numId = Number(trimmed);
+    if (picked?.id === numId) return;
+    const getHorse = (platform as Partial<PlatformClient>).horses?.get;
+    if (!getHorse) {
+      if (initialName) setPicked({ id: numId, name: initialName, meta: "" });
+      return;
+    }
+    const controller = new AbortController();
+    getHorse(numId, { signal: controller.signal })
+      .then(res => {
+        if (controller.signal.aborted || !res?.horse) return;
+        const h = res.horse;
+        const hName = locale === "fa" ? (h.name_native || h.name_latin || `#${h.id}`) : (h.name_latin || h.name_native || `#${h.id}`);
+        const meta = [h.breed_desc, h.birth_year ? String(h.birth_year) : null, h.sex_desc].filter(Boolean).join(" · ");
+        setPicked({ id: h.id, name: hName, meta, sex: h.sex_desc });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted && initialName) setPicked({ id: numId, name: initialName, meta: "" });
+      });
+    return () => controller.abort();
+  }, [value, platform, locale, initialName]);
+
+  const sexNorm = (picked?.sex || "").toLowerCase();
+  const sexWarning =
+    (role === "father" && (sexNorm.includes("female") || sexNorm.includes("mare") || sexNorm.includes("مادیان")))
+      ? L("Selected horse is recorded as female for a sire slot.", "اسب انتخاب‌شده برای جایگاه پدر، ماده/مادیان ثبت شده است.")
+      : (role === "mother" && (sexNorm.includes("male") && !sexNorm.includes("female") || sexNorm.includes("stallion") || sexNorm.includes("نریان")))
+        ? L("Selected horse is recorded as male for a dam slot.", "اسب انتخاب‌شده برای جایگاه مادر، نریان ثبت شده است.")
+        : "";
+
+  return (
+    <div className={`curation-parent${isDirty ? " is-dirty" : ""}`}>
+      <label>
+        <span className="curation-field-label">
+          <span>{label}</span>
+          {isDirty && <em className="curation-dirty-dot">{L("modified", "تغییریافته")}</em>}
+        </span>
+        <input name={name} value={value} onChange={event => onChange(event.target.value)} inputMode="numeric" dir="ltr" placeholder={L("Numeric horse ID", "شناسه عددی اسب")} />
+      </label>
+      {(picked || initialName) && value.trim() && (
+        <div className="curation-parent-card">
+          <div>
+            <strong dir="auto">{picked?.name || initialName}</strong>
+            <small>#{value.trim()}{picked?.meta ? ` · ${picked.meta}` : ""}</small>
+          </div>
+          <button type="button" className="curation-inline-clear" onClick={() => { onChange(""); setPicked(null); }}>
+            {L("Unlink", "حذف پیوند")}
+          </button>
+        </div>
+      )}
+      {sexWarning && <small className="curation-parent-warn" role="note">{sexWarning}</small>}
+      <label>
+        <span>{L("Find an existing parent", "یافتن والد موجود")}</span>
+        <input
+          aria-label={`${label} — ${L("search", "جست‌وجو")}`}
+          value={query}
+          onChange={event => setQuery(event.target.value)}
+          dir="auto"
+          placeholder={L("Search name or registry number", "جست‌وجوی نام یا شماره ثبت")}
+        />
+      </label>
+      {failed && <small role="alert">{L("Parent search failed. Enter a known registry ID or try again.", "جست‌وجوی والد ناموفق بود. شناسه ثبت معلوم را وارد کنید یا دوباره تلاش کنید.")}</small>}
+      {rows.length > 0 && (
+        <ul className="curation-parent-results">
+          {rows.map(row => (
+            <li key={row.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  const rowName = locale === "fa" ? (row.name_native || row.name_latin || `#${row.id}`) : (row.name_latin || row.name_native || `#${row.id}`);
+                  const meta = [row.breed_desc, row.birth_year ? String(row.birth_year) : null, row.sex_desc].filter(Boolean).join(" · ");
+                  setPicked({ id: row.id, name: rowName, meta, sex: row.sex_desc });
+                  onChange(String(row.id));
+                  setQuery("");
+                }}
+              >
+                <span dir="auto">{locale === "fa" ? (row.name_native || row.name_latin) : (row.name_latin || row.name_native)}</span>
+                <small>#{row.id}{row.birth_year ? ` · ${row.birth_year}` : ""}{row.breed_desc ? ` · ${row.breed_desc}` : ""}</small>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 export function StaffHorseLedger({ horse, locale }: { horse: AdminHorseRecord; locale: UiLocale }) {
   const L = (en: string, fa: string) => uiText(locale, en, fa);
   const staff = staffHorseDetailFields(horse, { includeEmpty: true });
   const publicFields = publicHorseDetailFields(horse, { includeEmpty: true, locale });
-  return <details className="horse-staff-ledger"><summary>{L("Complete canonical staff record", "رکورد کامل مرجع کارکنان")}</summary><dl><div><dt>{L("Horse ID / row version", "شناسه اسب / نسخه رکورد")}</dt><dd>#{horse.id} / {horse.row_version}</dd></div>{[...staff, ...publicFields].map(field => <div key={field.key}><dt>{L(field.label.en, field.label.fa)}</dt><dd dir="auto">{field.value === null ? "—" : field.kind === "boolean" ? Number(field.value) === 1 ? L("Yes", "بله") : L("No", "خیر") : String(field.value)}</dd></div>)}</dl></details>;
+  return (
+    <details className="horse-staff-ledger">
+      <summary>{L("Complete canonical staff record", "رکورد کامل مرجع کارکنان")}</summary>
+      <dl>
+        <div>
+          <dt>{L("Horse ID / row version", "شناسه اسب / نسخه رکورد")}</dt>
+          <dd>#{horse.id} / {horse.row_version}</dd>
+        </div>
+        {[...staff, ...publicFields].map(field => (
+          <div key={field.key}>
+            <dt>{L(field.label.en, field.label.fa)}</dt>
+            <dd dir="auto">
+              {field.value === null
+                ? "—"
+                : field.kind === "boolean"
+                  ? Number(field.value) === 1
+                    ? L("Yes", "بله")
+                    : L("No", "خیر")
+                  : String(field.value)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
 }

@@ -128,10 +128,10 @@ export function Sidebar({ path, collapsed, onCollapse, open, onClose }: { path: 
             <span className="sb-phase-chip grid h-7 w-7 shrink-0 place-items-center rounded-[7px]"><AdminStudioSealIcon className="h-[17px] w-[17px]" /></span>
             {!rail && <span className="truncate">{tx('Visual Admin Studio', 'استودیو مدیریت')}</span>}
           </a>
-          <div className={cn('flex items-center gap-2.5 rounded-lg sb-card p-1.5', rail && 'justify-center')}>
+          <a href="#/dashboard" title={tx('Registry Account & Desk', 'حساب کاربری و میز کار')} className={cn('flex items-center gap-2.5 rounded-lg sb-card p-1.5 transition sb-hv', rail && 'justify-center')}>
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-od-gold-300 to-gold-500 text-[11px] font-bold text-black/80">{tr(def.person).split(' ').map((w) => w[0]).join('').slice(0, 2)}</span>
-            {!rail && <div className="min-w-0 leading-tight"><div className="truncate text-[13px] font-semibold sb-fg">{tx('Preview: ', 'پیش‌نمایش: ')}{tr(def.person)}</div><div className="truncate text-[11px] sb-fg3">{tr(def.title)}</div></div>}
-          </div>
+            {!rail && <div className="min-w-0 leading-tight"><div className="truncate text-[13px] font-semibold sb-fg">{tx('Account & Desk', 'حساب و میز کار')}</div><div className="truncate text-[11px] sb-fg3">{tx('Sign in · Requests · Register', 'ورود · درخواست‌ها · ثبت اسب')}</div></div>}
+          </a>
           <button onClick={onCollapse} className="mt-1 hidden w-full items-center justify-center gap-2 rounded-lg py-1.5 text-[11px] sb-fg3 sb-hv transition lg:flex">
             {rail ? (rtl ? <ChevronsLeft className="h-4 w-4" /> : <ChevronsRight className="h-4 w-4" />) : (rtl ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />)}
             {!rail && tx('Collapse', 'جمع کردن')}

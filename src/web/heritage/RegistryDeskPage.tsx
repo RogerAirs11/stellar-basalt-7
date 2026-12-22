@@ -1,7 +1,8 @@
 import { workflowStatusLabel } from "./presentationLocale";
 import { uiText } from "../../shared/uiLocale";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type {
+  HorseRecord,
   ChangeRequestType,
   PlatformClient,
   PlatformMetaResponse,
@@ -14,25 +15,82 @@ import { useI18n } from "../i18n";
 import { PeopleRegistryPanel } from "./PeopleRegistryPanel";
 import { MetadataWorkbench } from "./MetadataWorkbench";
 
+function readHorseIdParam(): string {
+  if (typeof window === "undefined") return "";
+  const sId = new URLSearchParams(window.location.search).get("horseId");
+  const hIdx = window.location.hash.indexOf("?");
+  const hId = hIdx >= 0 ? new URLSearchParams(window.location.hash.slice(hIdx + 1)).get("horseId") : null;
+  const raw = sId || hId;
+  return raw && /^[1-9]\d{0,14}$/.test(raw) ? raw : "";
+}
+
 export function RegistryDeskPage({
   platform,
   platformMeta,
   user,
   permissions,
   navigate,
+  initialHorseId,
 }:{
   platform: PlatformClient;
   platformMeta: PlatformMetaResponse | null;
   user: PlatformUser | null;
   permissions: PlatformPermission[];
   navigate: (path: string) => void;
+  initialHorseId?: number;
 }) {
   const { t, n, locale } = useI18n();
-  const [changeHorse, setChangeHorse] = useState("");
+  const [changeHorse, setChangeHorse] = useState(() => initialHorseId ? String(initialHorseId) : readHorseIdParam());
+  const [horseLookupQuery, setHorseLookupQuery] = useState("");
+  const [horseLookupResults, setHorseLookupResults] = useState<HorseRecord[]>([]);
+  const [horseLookupBusy, setHorseLookupBusy] = useState(false);
+  const [pickedHorseInfo, setPickedHorseInfo] = useState<{ id: number; label: string; meta: string } | null>(null);
   const [changeType, setChangeType] = useState<ChangeRequestType>("update_horse");
   const [changeSummary, setChangeSummary] = useState("");
   const [validationError, setValidationError] = useState("");
   const [recoveryRequested, setRecoveryRequested] = useState(false);
+  
+  useEffect(() => {
+    if (initialHorseId) setChangeHorse(String(initialHorseId));
+  }, [initialHorseId]);
+
+  useEffect(() => {
+    const q = horseLookupQuery.trim();
+    if (q.length < 2 || !platform.search?.horses) {
+      setHorseLookupResults([]);
+      setHorseLookupBusy(false);
+      return;
+    }
+    const controller = new AbortController();
+    setHorseLookupBusy(true);
+    const timer = setTimeout(() => {
+      platform.search.horses(q, { limit: 6, signal: controller.signal })
+        .then(res => { if (!controller.signal.aborted) setHorseLookupResults(res.results); })
+        .catch(() => { if (!controller.signal.aborted) setHorseLookupResults([]); })
+        .finally(() => { if (!controller.signal.aborted) setHorseLookupBusy(false); });
+    }, 220);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [horseLookupQuery, platform]);
+
+  useEffect(() => {
+    const trimmed = changeHorse.trim();
+    if (!trimmed || !/^[1-9]\d*$/.test(trimmed)) { setPickedHorseInfo(null); return; }
+    const id = Number(trimmed);
+    if (pickedHorseInfo?.id === id) return;
+    if (!platform.horses?.get) return;
+    const controller = new AbortController();
+    platform.horses.get(id, { signal: controller.signal })
+      .then(res => {
+        if (controller.signal.aborted || !res?.horse) return;
+        const h = res.horse;
+        const label = locale === "fa" ? (h.name_native || h.name_latin || `#${h.id}`) : (h.name_latin || h.name_native || `#${h.id}`);
+        const meta = [h.breed_desc, h.birth_year ? String(h.birth_year) : null, h.register_no].filter(Boolean).join(" · ");
+        setPickedHorseInfo({ id: h.id, label, meta });
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [changeHorse, platform, locale]);
+
   const scope = principalScopeKey(user, permissions);
   const peopleAvailable = supportsPlatformFeature(platformMeta, "people");
   const qualityAvailable = supportsPlatformFeature(platformMeta, "quality_summary");
@@ -102,6 +160,76 @@ export function RegistryDeskPage({
         {changesAvailable && user && <div className="desk-submission-entry"><button onClick={() => navigate("/f/heritage/desk/submit")}>{uiText(locale, "Register a new horse →", "ثبت اسب جدید →")}</button></div>}
         {!changesAvailable?<div className="desk-dormant-note">{t("desk.unsupported")}</div>:!user?<div className="desk-auth-note"><span>{t("desk.signInBody")}</span><button onClick={()=>navigate("/login")}>{t("desk.signIn")}</button></div>:!canReadChanges?<div className="desk-dormant-note">{t("desk.noPermission")}</div>:<>
           {canCreateChanges&&changeType==='ownership'&&<p role="status">{uiText(locale,"This requests a review only. It does not automatically transfer ownership or revoke existing access.","این درخواست فقط برای بررسی است و مالکیت را منتقل یا دسترسی موجود را لغو نمی‌کند.")}</p>}
+          {canCreateChanges && (
+            <div className="desk-horse-picker">
+              <div className="desk-horse-picker-head">
+                <span>{uiText(locale, "Find target horse (optional search)", "یافتن اسب موردنظر (جست‌وجوی اختیاری)")}</span>
+                {pickedHorseInfo && <span>#{n(pickedHorseInfo.id)}</span>}
+              </div>
+              {pickedHorseInfo ? (
+                <div className="desk-horse-selected">
+                  <span>
+                    <strong dir="auto">{pickedHorseInfo.label}</strong>
+                    {pickedHorseInfo.meta && <small> · {pickedHorseInfo.meta}</small>}
+                  </span>
+                  <button type="button" onClick={() => { setChangeHorse(""); setPickedHorseInfo(null); }}>
+                    {uiText(locale, "Clear horse", "حذف انتخاب")}
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <input
+                    type="search"
+                    dir="auto"
+                    aria-label={uiText(locale, "Search horse by name or registry number", "جست‌وجوی اسب با نام یا شماره ثبت")}
+                    value={horseLookupQuery}
+                    onChange={e => setHorseLookupQuery(e.target.value)}
+                    placeholder={uiText(locale, "Search horse name or #ID to auto-fill…", "نام اسب یا #شناسه را جست‌وجو کنید…")}
+                  />
+                  {horseLookupBusy && <small role="status">{uiText(locale, "Searching…", "در حال جست‌وجو…")}</small>}
+                  {horseLookupResults.length > 0 && (
+                    <ul className="submission-lookup-results">
+                      {horseLookupResults.map(h => (
+                        <li key={h.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const label = locale === "fa" ? (h.name_native || h.name_latin || `#${h.id}`) : (h.name_latin || h.name_native || `#${h.id}`);
+                              const meta = [h.breed_desc, h.birth_year ? String(h.birth_year) : null, h.register_no].filter(Boolean).join(" · ");
+                              setChangeHorse(String(h.id));
+                              setPickedHorseInfo({ id: h.id, label, meta });
+                              setHorseLookupQuery("");
+                              setHorseLookupResults([]);
+                            }}
+                          >
+                            <b dir="auto">{locale === "fa" ? (h.name_native || h.name_latin) : (h.name_latin || h.name_native)}</b>
+                            <small>#{n(h.id)}{h.birth_year ? ` · ${n(h.birth_year)}` : ""}{h.breed_desc ? ` · ${h.breed_desc}` : ""}</small>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
+              <div className="desk-template-chips" aria-label={uiText(locale, "Quick correction templates", "الگوهای سریع اصلاح")}>
+                {[
+                  [uiText(locale, "Fix spelling / name", "اصلاح املا یا نام"), uiText(locale, "Correct the recorded Persian/Latin name spelling based on official passport: ", "اصلاح املای نام فارسی/لاتین بر اساس گذرنامه رسمی: ")],
+                  [uiText(locale, "Update sire / dam", "اصلاح پدر / مادر"), uiText(locale, "Update sire or dam parent link using studbook source: ", "تکمیل یا اصلاح پیوند پدر/مادر بر اساس شجره‌نامه: ")],
+                  [uiText(locale, "Birth date / year", "تاریخ / سال تولد"), uiText(locale, "Correct the recorded birth date/year according to supporting documentation: ", "اصلاح سال/تاریخ تولد ثبت‌شده مطابق مدارک: ")],
+                  [uiText(locale, "Microchip / Passport", "میکروچیپ / گذرنامه"), uiText(locale, "Update microchip or passport number with issuing authority reference: ", "ثبت یا اصلاح شماره میکروچیپ/گذرنامه با ذکر مرجع: ")],
+                ].map(([chipLabel, starter]) => (
+                  <button
+                    key={chipLabel}
+                    type="button"
+                    disabled={changeBusy}
+                    onClick={() => setChangeSummary(prev => (prev.trim() ? prev : starter))}
+                  >
+                    + {chipLabel}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {canCreateChanges&&<form className="desk-change-form" onSubmit={submitChange}><div><select aria-label={uiText(locale, "Request type", "نوع درخواست")} disabled={changeBusy} value={changeType} onChange={e=>setChangeType(e.target.value as ChangeRequestType)}><option value="update_horse">{uiText(locale, "Horse correction", "اصلاح اسب")}</option><option value="ownership">{uiText(locale, "Ownership", "مالکیت")}</option><option value="other">{uiText(locale, "Other", "سایر")}</option></select><input required={changeType==="ownership"} aria-label={changeType==="ownership"?uiText(locale,"Horse number (required)","شماره اسب (الزامی)"):uiText(locale, "Horse number (optional)", "شماره اسب (اختیاری)")} disabled={changeBusy} inputMode="numeric" value={changeHorse} onChange={e=>setChangeHorse(e.target.value.replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)&15)))} placeholder={changeType==="ownership"?uiText(locale,"Horse ID","شناسه اسب"):uiText(locale, "HorseNo (optional)", "شماره اسب (اختیاری)")}/></div>{changeType==='ownership'&&<p>{uiText(locale,"Describe the transfer, representation or dispute and cite the supporting record. Do not include private ID numbers. Review does not transfer title or grant access.","انتقال، نمایندگی یا اختلاف و مرجع مدرک را توضیح دهید. شماره‌های هویتی خصوصی را ننویسید. بررسی به معنی انتقال مالکیت یا اعطای دسترسی نیست.")}</p>}<textarea minLength={3} aria-label={uiText(locale, "Proposed correction", "شرح تغییر پیشنهادی")} disabled={changeBusy} maxLength={2000} dir="auto" value={changeSummary} onChange={e=>setChangeSummary(e.target.value)} placeholder={uiText(locale, "Describe the proposed correction…", "شرح دقیق تغییر پیشنهادی…")} required/><button type="submit" disabled={changeBusy}>{changeBusy?(uiText(locale, "Submitting…", "در حال ارسال…")):(uiText(locale, "Submit request", "ثبت درخواست"))}</button></form>}
           <HeritageResourceNotice state={changesResource.state} retry={changesResource.retry}/><HeritageCommandNotice state={changeCommand.state} reload={refreshChanges}/>
           {changeCommand.state.phase === "failed" && recoveryReady && <button type="button" className="desk-recovery-confirm" onClick={() => { setRecoveryRequested(false); changeCommand.reset(); }}>{uiText(locale, "I checked my requests; allow another submission", "درخواست‌ها را بررسی کردم؛ اجازه ارسال دوباره")}</button>}

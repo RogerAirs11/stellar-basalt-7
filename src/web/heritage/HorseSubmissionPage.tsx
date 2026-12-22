@@ -190,8 +190,8 @@ function HorseSubmissionForm({
   useEffect(() => {
     let active = true;
     void Promise.all([
-      platform.geo.provinces().catch(() => null),
-      platform.geo.cities().catch(() => null),
+      platform.geo?.provinces?.().catch(() => null) ?? Promise.resolve(null),
+      platform.geo?.cities?.().catch(() => null) ?? Promise.resolve(null),
     ]).then(([provData, cityData]) => {
       if (!active) return;
       if (Array.isArray(provData?.provinces)) setGeoProvinces(provData.provinces);
@@ -685,14 +685,20 @@ function HorseSubmissionForm({
       {dateField(L("Birth date (optional; retain its recorded precision)", "تاریخ تولد (اختیاری؛ با دقت ثبت‌شده)"), "birth_date")}
       <div>{field(L("Birth city", "شهر تولد"), "birth_city", { list: "ir-birth-city-options" })}{field(L("Birth province", "استان تولد"), "birth_province", { list: "ir-province-options" })}</div>
       <div>{field(L("Current keeping city", "شهر نگهداری فعلی"), "keeping_city", { list: "ir-keeping-city-options" })}{field(L("Current keeping province", "استان نگهداری فعلی"), "keeping_province", { list: "ir-province-options" })}</div>
+      <datalist id="submission-breed-options">
+        {["Arabian","Persian Arabian","Turkmen","Akhal-Teke","Kurdish","Caspian","Darehshori","Thoroughbred","Warmblood","Crossbreed"].map(b => <option key={b} value={b} />)}
+      </datalist>
+      <datalist id="submission-color-options">
+        {["Bay","Dark Bay","Chestnut","Grey","Black","Roan","Palomino","Pinto","White"].map(c => <option key={c} value={c} />)}
+      </datalist>
       {geoProvinces.length > 0 && <datalist id="ir-province-options">{geoProvinces.map(p => <option key={p.code} value={locale === "fa" ? p.name_fa : p.name_en}>{locale === "fa" ? p.name_en : p.name_fa}</option>)}</datalist>}
       {birthCityOptions.length > 0 && <datalist id="ir-birth-city-options">{birthCityOptions.map(c => <option key={c.code} value={locale === "fa" ? c.name_fa : c.name_en}>{locale === "fa" ? c.name_en : c.name_fa}</option>)}</datalist>}
       {keepingCityOptions.length > 0 && <datalist id="ir-keeping-city-options">{keepingCityOptions.map(c => <option key={c.code} value={locale === "fa" ? c.name_fa : c.name_en}>{locale === "fa" ? c.name_en : c.name_fa}</option>)}</datalist>}
     </section>
     <section className="submission-field-group">
       <h3>{L("Description & life status", "مشخصات و وضعیت حیات")}</h3>
-      <div><label>{L("Sex", "جنسیت")}<select value={form.sex_desc} onChange={event => setForm(current => ({ ...current, sex_desc: event.target.value }))}><option value="">{L("Unknown / not recorded", "نامشخص / ثبت نشده")}</option><option value="male">{L("Male / stallion", "نر / نریان")}</option><option value="female">{L("Female / mare", "ماده / مادیان")}</option><option value="gelding">{L("Gelding", "اخته")}</option>{form.sex_desc && !["male","female","gelding"].includes(form.sex_desc) && <option value={form.sex_desc}>{form.sex_desc}</option>}</select></label>{field(L("Color (recorded appearance)", "رنگ (ظاهر ثبت‌شده)"), "color_desc", { maxLength: 80 })}</div>
-      <div>{field(L("Breed", "نژاد"), "breed_desc", { maxLength: 120 })}<label>{L("Life status", "وضعیت حیات")}<select value={form.life_status} onChange={event => setForm(current => ({ ...current, life_status: event.target.value as SubmissionFormState["life_status"] }))}>{(["unknown","alive","dead","missing"] as const).map(value => <option key={value} value={value}>{lifeStatusLabel(value, locale)}</option>)}</select></label></div>
+      <div><label>{L("Sex", "جنسیت")}<select value={form.sex_desc} onChange={event => setForm(current => ({ ...current, sex_desc: event.target.value }))}><option value="">{L("Unknown / not recorded", "نامشخص / ثبت نشده")}</option><option value="male">{L("Male / stallion", "نر / نریان")}</option><option value="female">{L("Female / mare", "ماده / مادیان")}</option><option value="gelding">{L("Gelding", "اخته")}</option>{form.sex_desc && !["male","female","gelding"].includes(form.sex_desc) && <option value={form.sex_desc}>{form.sex_desc}</option>}</select></label>{field(L("Color (recorded appearance)", "رنگ (ظاهر ثبت‌شده)"), "color_desc", { maxLength: 80, list: "submission-color-options" })}</div>
+      <div>{field(L("Breed", "نژاد"), "breed_desc", { maxLength: 120, list: "submission-breed-options" })}<label>{L("Life status", "وضعیت حیات")}<select value={form.life_status} onChange={event => setForm(current => ({ ...current, life_status: event.target.value as SubmissionFormState["life_status"] }))}>{(["unknown","alive","dead","missing"] as const).map(value => <option key={value} value={value}>{lifeStatusLabel(value, locale)}</option>)}</select></label></div>
       {form.life_status === "dead" && <>{dateField(L("Death date (optional; retain its recorded precision)", "تاریخ تلف (اختیاری؛ با دقت ثبت‌شده)"), "death_date")}<p className="submission-step-hint">{L("Leave the death date blank when unknown. A year or month is kept at that precision; an exact day is never inferred.", "اگر تاریخ تلف نامعلوم است خالی بگذارید. سال یا ماه با همان دقت حفظ می‌شود؛ روز دقیق حدس زده نمی‌شود.")}</p></>}
       <div>{field(L("Main strain", "شاخه اصلی"), "main_strain_desc")}{field(L("Sub strain", "شاخه فرعی"), "sub_strain_desc")}</div>
       {field(L("Height at withers (cm, optional)", "قد تا جدوگاه (سانتی‌متر، اختیاری)"), "height_cm", { inputMode: "decimal", dir: "ltr", maxLength: 6 })}
@@ -887,6 +893,25 @@ function ParentHorseLookup({ platform, locale, n, L, navigate, label, pick, setP
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState(false);
   const [manualId, setManualId] = useState("");
+  const [chosenSummary, setChosenSummary] = useState<{ id: number; name: string; meta: string } | null>(null);
+  const chosen = pick.horse_id ? Number(pick.horse_id) : null;
+  useEffect(() => {
+    if (chosen == null || !Number.isSafeInteger(chosen) || chosen <= 0) { setChosenSummary(null); return; }
+    if (chosenSummary?.id === chosen) return;
+    const getHorse = (platform as Partial<PlatformClient>).horses?.get;
+    if (!getHorse) return;
+    const controller = new AbortController();
+    getHorse(chosen, { signal: controller.signal })
+      .then(res => {
+        if (controller.signal.aborted || !res?.horse) return;
+        const h = res.horse;
+        const name = locale === "fa" && h.name_native ? h.name_native : (h.name_latin ?? h.name_native ?? `#${h.id}`);
+        const meta = [h.breed_desc, h.birth_year ? n(h.birth_year) : null, h.sex_desc].filter(Boolean).join(" · ");
+        setChosenSummary({ id: h.id, name, meta });
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [chosen, platform, locale]);
   useEffect(() => {
     const trimmed = query.trim();
     setResults(null); setSearchError(false);
@@ -902,11 +927,12 @@ function ParentHorseLookup({ platform, locale, n, L, navigate, label, pick, setP
     }, 300);
     return () => { clearTimeout(timer); controller.abort(); };
   }, [query, platform]);
-  const chosen = pick.horse_id ? Number(pick.horse_id) : null;
   return <div className="submission-parent-id">
     {chosen != null && <div className="submission-lookup-chosen">
-      {L("Chosen registry horse", "اسب انتخاب‌شده")}: <b>#{n(chosen)}</b>
-      <button type="button" onClick={() => setPick({ ...pick, horse_id: "" })}>{L("Change", "تغییر")}</button>
+      <span>
+        {chosenSummary ? <><strong dir="auto">{chosenSummary.name}</strong> · <b>#{n(chosen)}</b>{chosenSummary.meta ? <small> · {chosenSummary.meta}</small> : null}</> : <>{L("Chosen registry horse", "اسب انتخاب‌شده")}: <b>#{n(chosen)}</b></>}
+      </span>
+      <button type="button" onClick={() => { setPick({ ...pick, horse_id: "" }); setChosenSummary(null); }}>{L("Change", "تغییر")}</button>
     </div>}
     {chosen == null && <>
       <input dir="auto" aria-label={label === "father" ? L("Search for the sire", "جست‌وجوی پدر") : L("Search for the dam", "جست‌وجوی مادر")} placeholder={L("Search the registry by name…", "جست‌وجوی نام در سامانه…")} value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -914,7 +940,7 @@ function ParentHorseLookup({ platform, locale, n, L, navigate, label, pick, setP
       {searchError && <small className="submission-lookup-status" role="alert">{L("The registry search could not be completed. Change the query to retry.", "جست‌وجوی سامانه کامل نشد. برای تلاش دوباره عبارت جست‌وجو را تغییر دهید.")}</small>}
       {results != null && results.length > 0 && <ul className="submission-lookup-results">
         {results.map((horse) => <li key={horse.id}>
-          <button type="button" onClick={() => { setPick({ ...pick, horse_id: String(horse.id) }); setQuery(""); setResults(null); }}>
+          <button type="button" onClick={() => { const nm = locale === "fa" && horse.name_native ? horse.name_native : (horse.name_latin ?? horse.name_native ?? `#${horse.id}`); const mt = [horse.breed_desc, horse.birth_year ? n(horse.birth_year) : null, horse.sex_desc].filter(Boolean).join(" · "); setChosenSummary({ id: horse.id, name: nm, meta: mt }); setPick({ ...pick, horse_id: String(horse.id) }); setQuery(""); setResults(null); }}>
             <b dir="auto">{locale === "fa" && horse.name_native ? horse.name_native : horse.name_latin ?? horse.name_native}</b>
             <small>#{n(horse.id)}{horse.birth_year ? ` · ${n(horse.birth_year)}` : ""}</small>
           </button>

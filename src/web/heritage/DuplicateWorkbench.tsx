@@ -149,10 +149,11 @@ export function HeritageDuplicateWorkbench({ platform, permissions }: { platform
       setOutcome(L("A substantive merge reason (at least 10 characters) is required and is written to the audit trail.", "دلیل ادغام معتبر (حداقل ۱۰ نویسه) الزامی است و در ردپای ممیزی ثبت می‌شود."));
       return;
     }
-    if (!window.confirm(L(
-      `Merge #${mergedId} into #${keptId}? The merged record is archived (never deleted) and every moved reference is journaled for guarded reversal.`,
-      `ادغام #${n(mergedId)} در #${n(keptId)}؟ رکورد ادغام‌شده بایگانی می‌شود (حذف نمی‌شود) و هر ارجاع جابه‌جاشده برای بازگردانی محافظت‌شده ثبت می‌شود.`
-    ))) return;
+    if (!confirmMerge) {
+      setConfirmMerge(true);
+      return;
+    }
+    setConfirmMerge(false);
     setBusy(true);
     setOutcome("");
     try {
@@ -179,16 +180,19 @@ export function HeritageDuplicateWorkbench({ platform, permissions }: { platform
   };
 
   const [reversalReason,setReversalReason]=useState("");
+  const [confirmMerge,setConfirmMerge]=useState(false);
+  const [confirmUnmergeId,setConfirmUnmergeId]=useState<number|null>(null);
   const runUnmerge = async (merge: MergeHistoryRecord) => {
     const trimmed = reversalReason.trim();
     if (trimmed.length < 10) {
       setOutcome(L("A substantive reversal reason (at least 10 characters) is required.", "دلیل بازگردانی معتبر (حداقل ۱۰ نویسه) الزامی است."));
       return;
     }
-    if (!window.confirm(L(
-      `Reverse merge #${merge.id} (restore #${merge.merged_horse_id} out of #${merge.kept_horse_id})? Every journaled entry is verified before anything is restored.`,
-      `بازگردانی ادغام #${n(merge.id)} (بازگرداندن #${n(merge.merged_horse_id)} از #${n(merge.kept_horse_id)})؟ هر مدخل ثبت‌شده پیش از بازگردانی بررسی می‌شود.`
-    ))) return;
+    if (confirmUnmergeId !== merge.id) {
+      setConfirmUnmergeId(merge.id);
+      return;
+    }
+    setConfirmUnmergeId(null);
     setBusy(true);
     setOutcome("");
     try {
@@ -283,7 +287,15 @@ export function HeritageDuplicateWorkbench({ platform, permissions }: { platform
               <label>{L("Merge reason (audited)", "دلیل ادغام (ممیزی‌شده)")}
                 <input dir="auto" value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} placeholder={L("Why these two records are the same animal…", "چرا این دو رکورد یک حیوان واحد هستند…")} />
               </label>
-              <button className="primary" onClick={() => void runMerge()} disabled={busy}>{busy ? L("Working…", "در حال انجام…") : L("Commit merge", "اجرای ادغام")}</button>
+              {confirmMerge ? (
+                <div className="duplicate-inline-confirm" role="alert">
+                  <span>{L(`Confirm merge #${mergedId} → #${keptId}? Merged horse is archived (never deleted).`, `تأیید ادغام #${n(mergedId ?? 0)} ← #${n(keptId ?? 0)}؟ اسب ادغام‌شده بایگانی می‌شود.`)}</span>
+                  <button type="button" className="primary" onClick={() => void runMerge()} disabled={busy}>{busy ? L("Working…", "در حال انجام…") : L("Confirm merge", "تأیید نهایی ادغام")}</button>
+                  <button type="button" className="ghost" onClick={() => setConfirmMerge(false)} disabled={busy}>{L("Cancel", "انصراف")}</button>
+                </div>
+              ) : (
+                <button className="primary" onClick={() => void runMerge()} disabled={busy}>{busy ? L("Working…", "در حال انجام…") : L("Commit merge", "اجرای ادغام")}</button>
+              )}
             </div>}
           </div> : null}
         </div> : null}
@@ -298,7 +310,16 @@ export function HeritageDuplicateWorkbench({ platform, permissions }: { platform
           <strong dir="auto">{locale === "fa" ? (merge.merged_name_native || merge.merged_name_latin || `#${n(merge.merged_horse_id)}`) : (merge.merged_name_latin || merge.merged_name_native || `#${n(merge.merged_horse_id)}`)} → {locale === "fa" ? (merge.kept_name_native || merge.kept_name_latin || `#${n(merge.kept_horse_id)}`) : (merge.kept_name_latin || merge.kept_name_native || `#${n(merge.kept_horse_id)}`)}</strong>
           <small dir="auto" title={merge.reason}>{merge.reason.length > 60 ? `${merge.reason.slice(0, 58)}…` : merge.reason}{merge.merged_by ? ` · ${merge.merged_by}` : ""}</small>
           {merge.unmerged_at ? <span className="duplicate-status resolved">{L("reversed", "بازگردانی‌شده")}</span>
-            : canMerge ? <button className="ghost" onClick={() => void runUnmerge(merge)} disabled={busy}>{L("Unmerge", "بازگردانی")}</button> : null}
+            : canMerge ? (
+                confirmUnmergeId === merge.id ? (
+                  <span>
+                    <button className="primary" onClick={() => void runUnmerge(merge)} disabled={busy}>{L("Confirm unmerge", "تأیید بازگردانی")}</button>
+                    <button className="ghost" onClick={() => setConfirmUnmergeId(null)} disabled={busy}>{L("Cancel", "لغو")}</button>
+                  </span>
+                ) : (
+                  <button className="ghost" onClick={() => void runUnmerge(merge)} disabled={busy}>{L("Unmerge", "بازگردانی")}</button>
+                )
+              ) : null}
         </article>)}
       </div>
       {canMerge ? <p className="form-msg">{L("The reversal reason is recorded in the audit trail.", "دلیل بازگردانی در گزارش ممیزی ثبت می‌شود.")}</p> : null}

@@ -1,50 +1,718 @@
-/* Shared registration workflow, inherited by both Heritage presentations. */
-:where(html[data-frontend="heritage"]) .submission-fields { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 18px; }
-:where(html[data-frontend="heritage"]) .submission-fields>div:not(.submission-actions) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
-:where(html[data-frontend="heritage"]) .submission-fields label { display: grid; gap: 6px; min-width: 0; }
-:where(html[data-frontend="heritage"]) .submission-fields :is(input,select,textarea) { min-width: 0; width: 100%; }
-:where(html[data-frontend="heritage"]) .submission-field-group { border: 1px solid var(--line); border-radius: 9px; padding: 18px; margin: 0; display: grid; gap: 16px; }
-:where(html[data-frontend="heritage"]) .submission-field-group>div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
-:where(html[data-frontend="heritage"]) .submission-field-group h3 { margin: 0; font-size: 14px; }
-:where(html[data-frontend="heritage"]) .submission-field-group>p { margin: -6px 0 0; color: var(--muted); font-size: 12px; line-height: 1.8; }
-:where(html[data-frontend="heritage"]) .submission-date-field { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; grid-template-columns: minmax(120px,1.3fr) minmax(95px,1fr) minmax(100px,1fr); gap: 10px; }
-:where(html[data-frontend="heritage"]) .submission-date-field legend { display: block; float: inline-start; width: 100%; padding: 0; margin-block-end: 7px; font-size: 12px; color: var(--ink-2); }
-:where(html[data-frontend="heritage"]) .submission-date-field small { color: var(--muted); font-size: 10px; }
-:where(html[data-frontend="heritage"]) .submission-save-state { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: space-between; padding-block: 0 12px; color: var(--muted); font-size: 11px; }
-:where(html[data-frontend="heritage"]) .submission-save-state strong { font-weight: 650; color: var(--ink-2); }
-:where(html[data-frontend="heritage"]) .submission-person-lookup { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; }
-:where(html[data-frontend="heritage"]) .submission-person-lookup legend { padding-inline: 5px; font-size: 12px; }
-:where(html[data-frontend="heritage"]) .submission-lookup-results { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 7px; max-height: 250px; overflow: auto; }
-:where(html[data-frontend="heritage"]) .submission-lookup-results button { display: flex; flex-wrap: wrap; gap: 8px 14px; justify-content: space-between; width: 100%; text-align: start; padding: 11px 12px; border: 0; border-block-end: 1px solid var(--line); border-radius: 0; background: var(--bg-elev); }
-:where(html[data-frontend="heritage"]) .submission-lookup-results button:hover { background: var(--table-hover); }
-:where(html[data-frontend="heritage"]) .submission-lookup-chosen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 12px; background: var(--bg-elev-2); border-radius: 7px; }
-:where(html[data-frontend="heritage"]) .submission-lookup-chosen button { padding: 5px 9px; }
-:where(html[data-frontend="heritage"]) .submission-step-hint { color: var(--muted); line-height: 1.8; margin: 0; font-size: 12px; }
-:where(html[data-frontend="heritage"]) .submission-evidence { display: grid; gap: 14px; border: 1px solid var(--line); border-radius: 10px; padding: 18px; min-width: 0; background: var(--bg-elev); }
-:where(html[data-frontend="heritage"]) .submission-evidence>header { display: flex; align-items: flex-start; gap: 10px; }
-:where(html[data-frontend="heritage"]) .submission-evidence>header>svg { flex-shrink: 0; margin-block-start: 4px; color: var(--accent); }
-:where(html[data-frontend="heritage"]) .submission-evidence h3 { margin: 0; font-size: 14px; }
-:where(html[data-frontend="heritage"]) .submission-evidence p { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.8; }
-:where(html[data-frontend="heritage"]) .submission-evidence-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-:where(html[data-frontend="heritage"]) .submission-evidence-list li { display: flex; align-items: center; gap: 10px; padding: 12px; background: var(--bg-elev-2); border-radius: 7px; }
-:where(html[data-frontend="heritage"]) .submission-evidence-list li>div { flex: 1; min-width: 0; }
-:where(html[data-frontend="heritage"]) .submission-evidence-list a { font-size: 12px; color: var(--ink); overflow-wrap: anywhere; }
-:where(html[data-frontend="heritage"]) .submission-evidence-list small { display: block; color: var(--muted); font-size: 10px; margin-block-start: 3px; }
-:where(html[data-frontend="heritage"]) .submission-evidence-upload { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 14px; align-items: end; padding-block-start: 14px; border-block-start: 1px solid var(--line); }
-:where(html[data-frontend="heritage"]) .submission-evidence-upload>small { grid-column: 1/-1; color: var(--muted); font-size: 11px; }
-:where(html[data-frontend="heritage"]) .submission-file-choice { position: relative; display: flex !important; align-items: center; justify-content: center; gap: 9px !important; min-height: 45px; padding: 10px; border: 1px dashed var(--line-strong); border-radius: 7px; cursor: pointer; overflow: hidden; }
-:where(html[data-frontend="heritage"]) .submission-file-choice input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-:where(html[data-frontend="heritage"]) .submission-file-choice:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
-:where(html[data-frontend="heritage"]) .submission-evidence-error { border-inline-start: 3px solid var(--danger); padding-inline-start: 12px; color: var(--danger); }
-:where(html[data-frontend="heritage"]) .submission-evidence-error p { color: var(--danger); }
-:where(html[data-frontend="heritage"]) .submission-review-row dd { white-space: pre-wrap; overflow-wrap: anywhere; }
-:where(html[data-frontend="heritage"]) .submission-open-evidence { margin-block: 9px; font-size: 11px; }
-@media (max-width: 600px) {
-  :where(html[data-frontend="heritage"]) .submission-fields>div:not(.submission-actions),
-  :where(html[data-frontend="heritage"]) .submission-field-group>div,
-  :where(html[data-frontend="heritage"]) .submission-evidence-upload { grid-template-columns: minmax(0,1fr); }
-  :where(html[data-frontend="heritage"]) .submission-date-field { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  :where(html[data-frontend="heritage"]) .submission-date-field>label:first-of-type { grid-column: 1/-1; }
-  :where(html[data-frontend="heritage"]) .submission-field-group { padding: 14px; }
-  :where(html[data-frontend="heritage"]) .submission-fields :is(input,select,textarea) { font-size: 16px; }
+/* ==========================================================================
+   Canonical Submission & Registry Desk Surfaces
+   Dual-scoped cleanly for both Heritage (:where(html[data-frontend="heritage"]))
+   and Modern (.mh-desk) with full Light & Dark Mode polarity.
+   ========================================================================== */
+
+:where(html[data-frontend="heritage"]) .submission-fields,
+.mh-desk .submission-fields {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+}
+
+:where(html[data-frontend="heritage"]) .submission-field-group,
+.mh-desk .submission-field-group {
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--h-glass-border-soft, var(--color-line, #cfd8d6));
+  border-radius: var(--h-radius-control, 12px);
+  padding: 14px 16px;
+  background: var(--h-frost-2-bg, var(--color-surface-2, #f6f8f7));
+}
+
+:where(html[data-frontend="heritage"]) .submission-field-group h3,
+.mh-desk .submission-field-group h3 {
+  margin: 0;
+  font: 750 var(--h-font-caption, 0.92rem)/1.35 var(--h-font-ui, inherit);
+  color: var(--ink, var(--color-ink, #10201d));
+}
+
+:where(html[data-frontend="heritage"]) .submission-field-group p,
+.mh-desk .submission-field-group p {
+  margin: 0;
+  font: 550 var(--h-font-micro, 0.8rem)/1.55 var(--h-font-ui, inherit);
+  color: var(--ink-2, var(--color-ink-2, #4d625e));
+}
+
+:where(html[data-frontend="heritage"]) .submission-field-group > div,
+.mh-desk .submission-field-group > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+:where(html[data-frontend="heritage"]) .submission-field-group label,
+.mh-desk .submission-field-group label {
+  display: grid;
+  gap: 5px;
+  font: 650 var(--h-font-caption, 0.83rem)/1.35 var(--h-font-ui, inherit);
+  color: var(--ink-2, var(--color-ink-2, #394d49));
+}
+
+:where(html[data-frontend="heritage"]) .submission-field-group small,
+.mh-desk .submission-field-group small {
+  font: 550 var(--h-font-micro, 0.76rem)/1.45 var(--h-font-ui, inherit);
+  color: var(--ink-2, var(--color-ink-2, #546965));
+}
+
+:where(html[data-frontend="heritage"]) .submission-field-group select,
+.mh-desk .submission-field-group select {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid var(--h-glass-border-soft, var(--color-line, #cfd8d6));
+  border-radius: var(--h-radius-control, 9px);
+  background: var(--h-frost-2-bg, var(--color-surface, #ffffff));
+  color: var(--ink, var(--color-ink, #10201d));
+  font: 600 var(--h-font-caption, 0.86rem)/1.35 var(--h-font-ui, inherit);
+  padding: 8px 10px;
+}
+
+:where(html[data-frontend="heritage"]) .submission-date-field,
+.mh-desk .submission-date-field {
+  display: grid;
+  gap: 8px;
+  border-top: 1px dashed var(--h-glass-border-soft, var(--color-line, #cfd8d6));
+  padding-top: 10px;
+}
+
+:where(html[data-frontend="heritage"]) .submission-date-field strong,
+.mh-desk .submission-date-field strong {
+  font: 700 var(--h-font-caption, 0.84rem)/1.3 var(--h-font-ui, inherit);
+  color: var(--ink, var(--color-ink, #10201d));
+}
+
+:where(html[data-frontend="heritage"]) .submission-date-field > div,
+.mh-desk .submission-date-field > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+:where(html[data-frontend="heritage"]) .submission-person-lookup,
+.mh-desk .submission-person-lookup {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--h-glass-border-soft, var(--color-line, #cfd8d6));
+  border-radius: var(--h-radius-control, 10px);
+  padding: 12px 14px;
+  margin: 0;
+  background: var(--h-frost-2-bg, var(--color-surface, #ffffff));
+}
+
+:where(html[data-frontend="heritage"]) .submission-person-lookup legend,
+.mh-desk .submission-person-lookup legend {
+  font: 750 var(--h-font-micro, 0.78rem)/1.2 var(--h-font-ui, inherit);
+  color: var(--ink-2, var(--color-ink-2, #4d625e));
+  padding-inline: 6px;
+}
+
+:where(html[data-frontend="heritage"]) .submission-person-lookup details,
+.mh-desk .submission-person-lookup details {
+  display: grid;
+  gap: 6px;
+  font-size: 0.82rem;
+}
+
+:where(html[data-frontend="heritage"]) .submission-evidence,
+.mh-desk .submission-evidence {
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--h-glass-border-soft, var(--color-line, #cfd8d6));
+  border-radius: var(--h-radius-control, 12px);
+  padding: 14px 16px;
+  background: var(--h-frost-2-bg, var(--color-surface-2, #f6f8f7));
+}
+
+:where(html[data-frontend="heritage"]) .submission-evidence h3,
+.mh-desk .submission-evidence h3 {
+  margin: 0;
+  font: 750 var(--h-font-caption, 0.92rem)/1.35 var(--h-font-ui, inherit);
+  color: var(--ink, var(--color-ink, #10201d));
+}
+
+:where(html[data-frontend="heritage"]) .submission-evidence-list,
+.mh-desk .submission-evidence-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+:where(html[data-frontend="heritage"]) .submission-evidence-list li,
+.mh-desk .submission-evidence-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1px solid var(--h-glass-border-soft, var(--color-line, #cfd8d6));
+  border-radius: var(--h-radius-control, 9px);
+  background: var(--h-frost-2-bg, var(--color-surface, #ffffff));
+}
+
+:where(html[data-frontend="heritage"]) .submission-evidence-list span,
+.mh-desk .submission-evidence-list span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+:where(html[data-frontend="heritage"]) .submission-evidence-list div,
+.mh-desk .submission-evidence-list div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+:where(html[data-frontend="heritage"]) .submission-evidence-list a,
+.mh-desk .submission-evidence-list a {
+  font: 700 var(--h-font-micro, 0.8rem)/1 var(--h-font-ui, inherit);
+  color: var(--accent, var(--color-accent, #0f766e));
+}
+
+:where(html[data-frontend="heritage"]) .submission-open-evidence,
+.mh-desk .submission-open-evidence {
+  justify-self: start;
+  border: 1px solid var(--h-glass-border-soft, var(--color-line, #cfd8d6));
+  border-radius: var(--h-radius-control, 8px);
+  background: var(--h-frost-2-bg, var(--color-surface, #ffffff));
+  color: var(--ink-2, var(--color-ink-2, #4d625e));
+  font: 700 var(--h-font-micro, 0.78rem)/1 var(--h-font-ui, inherit);
+  padding: 6px 11px;
+  cursor: pointer;
+}
+
+/* Modern (.mh-desk) structural parity for Desk & Submission grids, forms, stepper, and lookup cards */
+.mh-desk .heritage-desk-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 18px 20px 56px;
+  display: grid;
+  gap: 18px;
+  color: var(--color-ink, #10201d);
+}
+
+.mh-desk .heritage-desk-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  padding: 20px 24px;
+  border-radius: 16px;
+  border: 1px solid var(--color-line, #d0dad7);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--color-accent, #0f766e) 8%, var(--color-surface, #ffffff)), var(--color-surface, #ffffff));
+}
+
+.mh-desk .heritage-desk-head h1 {
+  margin: 4px 0 6px;
+  font-size: clamp(22px, 2.5vw, 30px);
+  line-height: 1.25;
+}
+
+.mh-desk .heritage-desk-head p {
+  margin: 0;
+  max-width: 72ch;
+  color: var(--color-ink-2, #4d625e);
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+
+.mh-desk .heritage-desk-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.mh-desk .submission-grid {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+}
+
+.mh-desk .desk-panel {
+  border: 1px solid var(--color-line, #d0dad7);
+  border-radius: 16px;
+  background: var(--color-surface, #ffffff);
+  padding: 18px 20px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mh-desk .desk-panel > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--color-line, #d0dad7);
+}
+
+.mh-desk .desk-panel > header small {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-ink-2, #4d625e);
+}
+
+.mh-desk .desk-panel > header h2 {
+  margin: 2px 0 0;
+  font-size: 1.15rem;
+  font-weight: 750;
+}
+
+.mh-desk .capability-state {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--color-accent, #0f766e) 12%, var(--color-surface-2, #f4f7f6));
+  color: var(--color-accent, #0f766e);
+}
+
+.mh-desk .capability-state.dormant {
+  background: var(--color-surface-2, #f4f7f6);
+  color: var(--color-ink-2, #5b6d6a);
+}
+
+.mh-desk .desk-submission-entry button {
+  border: 1px solid color-mix(in srgb, var(--color-accent, #0f766e) 40%, var(--color-line, #cfd8d6));
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--color-accent, #0f766e) 12%, var(--color-surface, #ffffff));
+  color: var(--color-ink, #10201d);
+  font-weight: 750;
+  font-size: 0.85rem;
+  padding: 9px 14px;
+  cursor: pointer;
+}
+
+.mh-desk .desk-change-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.mh-desk .desk-change-form > div {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 10px;
+}
+
+.mh-desk .desk-change-form :is(select, input:not([type="radio"]):not([type="checkbox"]), textarea),
+.mh-desk .desk-horse-picker input {
+  width: 100%;
+  min-height: 42px;
+  box-sizing: border-box;
+  border: 1px solid var(--color-line, #cfd8d6);
+  border-radius: 9px;
+  background: var(--color-surface, #ffffff);
+  color: var(--color-ink, #10201d);
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 9px 12px;
+}
+
+.mh-desk .desk-change-form textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+
+.mh-desk .desk-change-form > button {
+  justify-self: start;
+  min-height: 42px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--color-accent, #0f766e);
+  color: #ffffff;
+  font-weight: 750;
+  font-size: 0.88rem;
+  padding: 10px 18px;
+  cursor: pointer;
+}
+
+.mh-desk .desk-change-form > button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.mh-desk .desk-claim-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.mh-desk .desk-claim-list button,
+.mh-desk .submission-record > button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  text-align: start;
+  padding: 10px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--color-line, #cfd8d6);
+  background: var(--color-surface-2, #f7f9f8);
+  color: var(--color-ink, #10201d);
+  cursor: pointer;
+}
+
+.mh-desk .desk-claim-list button > span,
+.mh-desk .submission-record > button > span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.mh-desk .desk-claim-list button small {
+  font-size: 0.78rem;
+  color: var(--color-ink-2, #4d625e);
+  overflow-wrap: anywhere;
+}
+
+.mh-desk .claim-status {
+  font-size: 0.74rem;
+  font-weight: 750;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-line, #cfd8d6);
+  flex-shrink: 0;
+}
+
+.mh-desk .submission-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 8px;
+}
+
+.mh-desk .submission-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--color-line, #cfd8d6);
+  border-radius: 10px;
+  background: var(--color-surface-2, #f6f8f7);
+  color: var(--color-ink-2, #4d625e);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  padding: 8px 13px;
+  cursor: pointer;
+}
+
+.mh-desk .submission-step b {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-accent, #0f766e) 14%, transparent);
+  font-size: 0.76rem;
+}
+
+.mh-desk .submission-step.current {
+  border-color: var(--color-accent, #0f766e);
+  background: color-mix(in srgb, var(--color-accent, #0f766e) 14%, var(--color-surface, #ffffff));
+  color: var(--color-ink, #10201d);
+}
+
+.mh-desk .submission-save-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--color-surface-2, #f6f8f7);
+  border: 1px solid var(--color-line, #cfd8d6);
+  font-size: 0.8rem;
+}
+
+.mh-desk .submission-parent {
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--color-line, #cfd8d6);
+  border-radius: 12px;
+  padding: 13px 15px;
+  margin: 0;
+  background: var(--color-surface-2, #f6f8f7);
+}
+
+.mh-desk .submission-parent legend {
+  font-size: 0.82rem;
+  font-weight: 750;
+  padding-inline: 6px;
+}
+
+.mh-desk .submission-parent-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+
+.mh-desk .submission-parent-modes label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.mh-desk .submission-parent-id,
+.mh-desk .submission-parent-unresolved {
+  display: grid;
+  gap: 8px;
+}
+
+.mh-desk .submission-lookup-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+  max-height: 210px;
+  overflow: auto;
+}
+
+.mh-desk .submission-lookup-results button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: start;
+  border: 1px solid var(--color-line, #cfd8d6);
+  border-radius: 9px;
+  background: var(--color-surface, #ffffff);
+  color: var(--color-ink, #10201d);
+  font-size: 0.84rem;
+  padding: 9px 11px;
+  cursor: pointer;
+}
+
+.mh-desk .submission-lookup-results button:hover {
+  border-color: var(--color-accent, #0f766e);
+}
+
+.mh-desk .submission-lookup-chosen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--color-accent, #0f766e) 35%, var(--color-line, #cfd8d6));
+  background: var(--color-surface, #ffffff);
+  font-size: 0.85rem;
+}
+
+.mh-desk .submission-lookup-chosen button {
+  border: 1px solid var(--color-line, #cfd8d6);
+  border-radius: 7px;
+  background: var(--color-surface-2, #f6f8f7);
+  color: var(--color-ink, #10201d);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.mh-desk .submission-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.mh-desk .submission-actions button {
+  min-height: 40px;
+  padding: 8px 15px;
+  border: 1px solid var(--color-line, #cfd8d6);
+  border-radius: 9px;
+  background: var(--color-surface-2, #f6f8f7);
+  color: var(--color-ink, #10201d);
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.mh-desk .submission-actions button.primary {
+  background: var(--color-accent, #0f766e);
+  border-color: var(--color-accent, #0f766e);
+  color: #ffffff;
+}
+
+.mh-desk .submission-actions button.reject {
+  border-color: rgba(180, 35, 24, 0.4);
+  color: #b42318;
+}
+
+.mh-desk .submission-review-grid {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.mh-desk .submission-review-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 34%) 1fr;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px dashed var(--color-line, #cfd8d6);
+}
+
+.mh-desk .submission-review-row dt {
+  font-size: 0.76rem;
+  font-weight: 750;
+  color: var(--color-ink-2, #4d625e);
+}
+
+.mh-desk .submission-review-row dd {
+  margin: 0;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.mh-desk .submission-message {
+  padding: 11px 13px;
+  border-radius: 9px;
+  border: 1px solid rgba(15, 118, 110, 0.35);
+  background: rgba(15, 118, 110, 0.1);
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+
+.mh-desk .desk-error {
+  padding: 11px 13px;
+  border-radius: 9px;
+  border: 1px solid rgba(180, 35, 24, 0.35);
+  background: rgba(180, 35, 24, 0.08);
+  color: #b42318;
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+
+/* Quick Horse Finder & Summary Templates in RegistryDeskPage */
+.desk-horse-picker {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--h-glass-border-soft, var(--color-line, #cfd8d6));
+  border-radius: 11px;
+  background: var(--h-frost-2-bg, var(--color-surface-2, #f5f7f6));
+}
+
+.desk-horse-picker-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 750;
+  color: var(--ink-2, var(--color-ink-2, #4d625e));
+}
+
+.desk-horse-selected {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--accent, var(--color-accent, #0f766e)) 40%, var(--color-line, #cfd8d6));
+  background: var(--h-frost-1-bg, var(--color-surface, #ffffff));
+  font-size: 0.84rem;
+}
+
+.desk-horse-selected button {
+  border: 1px solid var(--color-line, #cfd8d6);
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 4px 9px;
+  cursor: pointer;
+}
+
+.desk-template-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.desk-template-chips button {
+  border: 1px solid var(--h-glass-border-soft, var(--color-line, #cfd8d6));
+  border-radius: 7px;
+  background: var(--h-frost-2-bg, var(--color-surface-2, #f5f7f6));
+  color: var(--ink, var(--color-ink, #10201d));
+  font-size: 0.76rem;
+  font-weight: 650;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+/* Dark Mode for Modern & Heritage Desk/Submission */
+html.dark .mh-desk .heritage-desk-page,
+html[data-theme="dark"] .mh-desk .heritage-desk-page {
+  color: var(--dk-ink, #edf4f2);
+}
+
+html.dark .mh-desk :is(.desk-panel, .heritage-desk-head, .submission-person-lookup, .submission-lookup-results button, .submission-lookup-chosen, .claim-status, .desk-horse-selected),
+html[data-theme="dark"] .mh-desk :is(.desk-panel, .heritage-desk-head, .submission-person-lookup, .submission-lookup-results button, .submission-lookup-chosen, .claim-status, .desk-horse-selected) {
+  background: var(--dk-surface, #0d1d24);
+  border-color: var(--dk-line, #28434e);
+  color: var(--dk-ink, #edf4f2);
+}
+
+html.dark .mh-desk :is(.submission-field-group, .submission-evidence, .submission-parent, .submission-save-state, .submission-step, .desk-claim-list button, .submission-record > button, .desk-horse-picker, .desk-template-chips button),
+html[data-theme="dark"] .mh-desk :is(.submission-field-group, .submission-evidence, .submission-parent, .submission-save-state, .submission-step, .desk-claim-list button, .submission-record > button, .desk-horse-picker, .desk-template-chips button) {
+  background: var(--dk-surface-2, #132831);
+  border-color: var(--dk-line, #28434e);
+  color: var(--dk-ink, #edf4f2);
+}
+
+html.dark .mh-desk :is(.desk-change-form select, .desk-change-form input, .desk-change-form textarea, .submission-field-group select, .desk-horse-picker input),
+html[data-theme="dark"] .mh-desk :is(.desk-change-form select, .desk-change-form input, .desk-change-form textarea, .submission-field-group select, .desk-horse-picker input) {
+  background: #09151b;
+  border-color: var(--dk-line, #28434e);
+  color: var(--dk-ink, #edf4f2);
+}
+
+html.dark .mh-desk .desk-error,
+html[data-theme="dark"] .mh-desk .desk-error {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.4);
+}
+
+@media (max-width: 900px) {
+  .mh-desk .heritage-desk-grid,
+  .mh-desk .submission-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  :where(html[data-frontend="heritage"]) .submission-field-group > div,
+  .mh-desk .submission-field-group > div,
+  :where(html[data-frontend="heritage"]) .submission-date-field > div,
+  .mh-desk .submission-date-field > div,
+  .mh-desk .desk-change-form > div {
+    grid-template-columns: 1fr;
+  }
 }

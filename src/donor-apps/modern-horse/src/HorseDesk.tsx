@@ -1,3 +1,4 @@
+import { hasStudioAccess } from '../../../frontend-kit/staffAccess';
 import {lazy,useEffect,useState} from 'react';
 import {useI18n} from './i18n';
 import {HeritageBreedingPanel,HeritageClaimPanel} from '../../../web/heritage/HorseCapabilityPanels';
@@ -26,7 +27,7 @@ export default function HorseDesk({id,section,...props}:Props){
  return <section className="panel"><h1><a href={`#/horses/${id}`} className="underline" dir="auto">{(lang==='fa'?horse.name_native:horse.name_latin)||horse.name_native||horse.name_latin} <bdi>#{id}</bdi></a></h1>
   <nav className="flex flex-wrap gap-2 pb-4">{[
    ['claim',tx('Claim','درخواست مالکیت')],['care',tx('Private care','مراقبت خصوصی')],['documents',tx('Files','مدارک')],['evidence',tx('Credentials','گواهی‌ها')],['genetics',tx('Genetic reports','گزارش‌های ژنتیکی')],['pairing',tx('Pairing','آمیزش')]
-  ].map(([key,title])=><a key={key} aria-current={section===key?'page':undefined} className={section===key?'bg-surface-2 font-bold':''} href={`#/dashboard/${key}/${id}`}>{title}</a>)}</nav>
+  ].map(([key,title])=><a key={key} aria-current={section===key?'page':undefined} className={section===key?'bg-surface-2 font-bold':''} href={`#/dashboard/${key}/${id}`}>{title}</a>)}<a href={`#/dashboard/requests?horseId=${id}`}>{tx('Suggest correction','پیشنهاد اصلاح')}</a>{hasStudioAccess(props.permissions)&&<a href={`#/admin/horses?horseId=${id}`}>{tx('Edit in Admin Studio','ویرایش در استودیو مدیریت')}</a>}</nav>
   {section==='care'?<Care {...props} horseId={id} horseName={(lang==='fa'?horse.name_native:horse.name_latin)||horse.name_native||horse.name_latin||`#${id}`}/>:
    section==='genetics'?<Genetics {...props} horseId={id}/>:
    section==='documents'?<Documents {...props} horse={horse}/>:

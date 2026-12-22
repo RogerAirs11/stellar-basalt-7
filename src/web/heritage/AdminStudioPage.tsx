@@ -1,4 +1,26 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  Award,
+  Check,
+  CheckSquare,
+  ExternalLink,
+  Eye,
+  KeyRound,
+  LayoutGrid,
+  Lock,
+  MoreHorizontal,
+  Newspaper,
+  Plus,
+  RefreshCw,
+  Search,
+  Shield,
+  Users,
+  Wrench,
+  X,
+} from "lucide-react";
 import { uiText } from "../../shared/uiLocale";
 import { useI18n } from "../i18n";
 import { principalScopeKey } from "../../frontend-kit";
@@ -43,42 +65,43 @@ const HeritagePrivacyRedactionPanel = React.lazy(() =>
 
 type StudioZone = "overview" | "horses" | "humans" | "queue" | "content" | "access" | "tools";
 
-interface PermCatalogItem {
+type PermMeta = {
   key: PlatformPermission;
   category: "horses" | "humans" | "pedigree" | "workflows" | "team" | "governance";
   fa: string;
   en: string;
   descFa: string;
   descEn: string;
-}
+};
 
-const PERM_CATEGORIES: Array<{ id: PermCatalogItem["category"]; fa: string; en: string; color: string }> = [
-  { id: "horses", fa: "اسب‌ها (ثبت، ویرایش، بایگانی)", en: "Horses (Create, Edit, Archive)", color: "#047857" },
-  { id: "humans", fa: "افراد و مالکان (انسان‌ها)", en: "Humans & Directory", color: "#4338ca" },
-  { id: "pedigree", fa: "شجره‌نامه و مالکیت", en: "Pedigree & Ownership Links", color: "#0f766e" },
-  { id: "workflows", fa: "صف بررسی، ادعاها و محتوا", en: "Review Queue & Content", color: "#b45309" },
-  { id: "team", fa: "ادمین‌ها و نقش‌های سفارشی", en: "Multi-Admin & Custom Roles", color: "#6d28d9" },
-  { id: "governance", fa: "کیفیت، ممیزی و نگهداری", en: "Quality, Audit & Maintenance", color: "#334155" },
+const PERM_CATEGORIES: Array<{
+  id: PermMeta["category"];
+  fa: string;
+  en: string;
+  color: string;
+}> = [
+  { id: "horses", fa: "اسب‌ها و هویت رکورد", en: "Horses & Identity", color: "var(--zone-emerald)" },
+  { id: "humans", fa: "افراد، مالکان و پرورش‌دهندگان", en: "Humans & Directory", color: "var(--zone-indigo)" },
+  { id: "pedigree", fa: "شجره‌نامه و پیوندها", en: "Pedigree & Relationships", color: "var(--zone-emerald)" },
+  { id: "workflows", fa: "تأیید درخواست‌ها و ادعاها", en: "Review Workflows & Content", color: "var(--zone-amber)" },
+  { id: "team", fa: "تیم مدیران و نقش‌های سفارشی", en: "Multi-Admin Team & RBAC", color: "var(--zone-violet)" },
+  { id: "governance", fa: "کیفیت داده، ممیزی و نگهداری", en: "Quality, Audit & Tools", color: "var(--zone-slate)" },
 ];
 
-const PERM_CATALOG: PermCatalogItem[] = [
-  { key: "horse.read", category: "horses", fa: "مشاهده پرونده اسب‌ها", en: "View Horses", descFa: "خواندن اطلاعات ثبتی اسب‌ها", descEn: "Read horse profiles" },
-  { key: "horse.create", category: "horses", fa: "ثبت و افزودن اسب جدید", en: "Add New Horses", descFa: "ساخت پرونده جدید برای اسب", descEn: "Create canonical horse records" },
-  { key: "horse.edit", category: "horses", fa: "ویرایش اطلاعات اسب", en: "Edit Horses", descFa: "اصلاح مشخصات و شناسه اسب‌های موجود", descEn: "Modify existing horse fields" },
-  { key: "horse.archive", category: "horses", fa: "بایگانی یا حذف نرم اسب", en: "Archive Horses", descFa: "انتقال پرونده اسب به بایگانی", descEn: "Archive horse records safely" },
-  { key: "registry.export", category: "horses", fa: "خروجی گرفتن از داده‌ها", en: "Export Registry Data", descFa: "دانلود CSV از داده‌های فیلترشده", descEn: "Export filtered registry records" },
-
-  { key: "person.read", category: "humans", fa: "مشاهده افراد و مالکان", en: "View Humans", descFa: "دیدن فهرست مالکان و پرورش‌دهندگان", descEn: "Browse human directory" },
-  { key: "person.create", category: "humans", fa: "افزودن شخص جدید", en: "Add New Humans", descFa: "ثبت مالک، پرورش‌دهنده یا مربی جدید", descEn: "Create new owner/breeder records" },
+const PERM_CATALOG: PermMeta[] = [
+  { key: "horse.read", category: "horses", fa: "مشاهده پرونده اسب‌ها", en: "Read Horses", descFa: "دسترسی به مشخصات کامل اسب‌ها", descEn: "View canonical horse records" },
+  { key: "horse.create", category: "horses", fa: "ثبت اسب جدید", en: "Create New Horses", descFa: "افزودن اسب جدید به سامانه", descEn: "Register new canonical horses" },
+  { key: "horse.edit", category: "horses", fa: "ویرایش مشخصات اسب", en: "Edit Horse Records", descFa: "تغییر نام، رنگ، نژاد، میکروچیپ و تاریخ تولد", descEn: "Modify core horse identity & dates" },
+  { key: "horse.archive", category: "horses", fa: "بایگانی و حذف منطقی اسب", en: "Archive Horses", descFa: "غیرفعال‌سازی رکوردهای تکراری یا نامعتبر", descEn: "Archive invalid or merged horses" },
+  { key: "person.read", category: "humans", fa: "مشاهده افراد و مالکان", en: "Read Humans", descFa: "جست‌وجو و مرور اشخاص ثبت‌شده", descEn: "Browse owners, breeders, and trainers" },
+  { key: "person.create", category: "humans", fa: "ثبت شخص جدید", en: "Add New Humans", descFa: "ثبت مالک، پرورش‌دهنده یا مربی جدید", descEn: "Create new owner/breeder records" },
   { key: "person.edit", category: "humans", fa: "ویرایش مشخصات افراد", en: "Edit Humans", descFa: "اصلاح نام فارسی/لاتین اشخاص", descEn: "Edit existing human profiles" },
   { key: "person.verify", category: "humans", fa: "تأیید هویت اشخاص", en: "Verify Humans", descFa: "تأیید رسمی مالکان و پرورش‌دهندگان", descEn: "Verify human directory identities" },
   { key: "person.archive", category: "humans", fa: "بایگانی پرونده اشخاص", en: "Archive Humans", descFa: "بایگانی یا بازگردانی پرونده شخص", descEn: "Archive or restore person records" },
-
   { key: "pedigree.read", category: "pedigree", fa: "مشاهده شجره‌نامه", en: "View Pedigree", descFa: "نمایش درخت نیاکان اسب", descEn: "Inspect lineage trees" },
   { key: "pedigree.edit", category: "pedigree", fa: "ویرایش پدر و مادر (سیلمی/مادیان)", en: "Edit Sire & Dam Links", descFa: "اتصال و اصلاح پدر و مادر اسب", descEn: "Assign or edit sire/dam lineage" },
   { key: "relationship.read", category: "pedigree", fa: "مشاهده پیوندهای مالکیت", en: "View Relationships", descFa: "دیدن پیوند اسب با مالک و پرورش‌دهنده", descEn: "View owner/breeder links" },
   { key: "relationship.edit", category: "pedigree", fa: "ویرایش مالک و پرورش‌دهنده", en: "Edit Ownership Links", descFa: "تغییر مالک یا پرورش‌دهنده اسب", descEn: "Modify owner/breeder relationships" },
-
   { key: "claim.create", category: "workflows", fa: "ثبت ادعای مالکیت", en: "Submit Ownership Claims", descFa: "ایجاد درخواست مالکیت", descEn: "Create ownership claims" },
   { key: "claim.read_own", category: "workflows", fa: "دیدن ادعاهای خود", en: "View Own Claims", descFa: "پیگیری درخواست‌های خود", descEn: "Track own claims" },
   { key: "claim.review", category: "workflows", fa: "تأیید یا رد ادعای مالکیت", en: "Approve / Reject Claims", descFa: "تصمیم‌گیری روی ادعاهای مالکیت", descEn: "Review ownership claims" },
@@ -86,18 +109,40 @@ const PERM_CATALOG: PermCatalogItem[] = [
   { key: "change.read_own", category: "workflows", fa: "دیدن پیشنهادهای خود", en: "View Own Proposals", descFa: "پیگیری پیشنهادهای ارسالی", descEn: "Track own proposals" },
   { key: "change.review", category: "workflows", fa: "تأیید یا رد اصلاحات", en: "Approve / Reject Changes", descFa: "اعمال یا رد پیشنهادهای ویرایشی", descEn: "Review change requests" },
   { key: "content.manage", category: "workflows", fa: "مدیریت اخبار و تنظیمات هوش مصنوعی", en: "Manage Content & AI", descFa: "انتشار محتوا و کلیدهای AI", descEn: "Manage newsroom & AI settings" },
-
   { key: "user.read", category: "team", fa: "مشاهده تیم مدیران و دسترسی‌ها", en: "View Staff & Roles", descFa: "دیدن فهرست ادمین‌ها و سطوح دسترسی", descEn: "Inspect team & role matrix" },
   { key: "user.manage", category: "team", fa: "مدیریت مدیران و استثناهای فردی", en: "Manage Staff & Overrides", descFa: "ساخت ادمین، تغییر رمز و مجوز اختصاصی", descEn: "Create staff, reset passwords, set overrides" },
   { key: "role.manage", category: "team", fa: "ساخت و ویرایش نقش‌های سفارشی", en: "Manage Custom Roles", descFa: "تعریف و ویرایش الگوهای نقش", descEn: "Create, edit, and delete custom roles" },
-
   { key: "quality.read", category: "governance", fa: "صف کیفیت و تکمیل داده", en: "View Quality Queue", descFa: "بررسی خطاها و نواقص رکوردها", descEn: "Inspect data quality queue" },
   { key: "audit.read", category: "governance", fa: "تاریخچه کامل تغییرات (ممیزی)", en: "View Audit Timeline", descFa: "مشاهده تمام تغییرات ثبت‌شده", descEn: "Inspect audit log" },
   { key: "maintenance.run", category: "governance", fa: "نگهداری و بازسازی نمایه جست‌وجو", en: "Run Maintenance", descFa: "اجرای صف جست‌وجو و بازیابی ممیزی", descEn: "Run reindex & reconciliation" },
 ];
 
+type StudioDialogState =
+  | {
+      kind: "prompt";
+      title: string;
+      description: string;
+      confirmLabel: string;
+      tone: "emerald" | "amber" | "danger" | "violet";
+      required: boolean;
+      minLength: number;
+      maxLength: number;
+      placeholder?: string;
+      presets?: string[];
+      onSubmit: (note: string) => Promise<void>;
+    }
+  | {
+      kind: "confirm";
+      title: string;
+      description: string;
+      confirmLabel: string;
+      tone: "emerald" | "amber" | "danger" | "violet";
+      onConfirm: () => Promise<void> | void;
+    };
+
 export interface AdminStudioPageProps {
   initialZone?: string;
+  initialHorseId?: number;
   onZoneChange?: (zone: string) => void;
   user: PlatformUser;
   platform: PlatformClient;
@@ -120,11 +165,84 @@ function horseCompletenessPct(h: Partial<HorseRecord & AdminHorseRecord>): numbe
     Boolean(h.mother_id),
     Boolean(h.main_strain_desc?.trim()),
   ];
-  const filled = checks.filter(Boolean).length;
-  return Math.round((filled / checks.length) * 100);
+  return Math.round((checks.filter(Boolean).length / checks.length) * 100);
 }
 
-export function AdminStudioPage({ user, platform, permissions, navigate, initialZone, onZoneChange }: AdminStudioPageProps) {
+function parseHorseIdFromUrl(): number | undefined {
+  if (typeof window === "undefined") return undefined;
+  const searchId = new URLSearchParams(window.location.search).get("horseId");
+  const hashQIndex = window.location.hash.indexOf("?");
+  const hashId = hashQIndex >= 0 ? new URLSearchParams(window.location.hash.slice(hashQIndex + 1)).get("horseId") : null;
+  const raw = searchId || hashId;
+  if (raw && /^[1-9]\d{0,14}$/.test(raw)) return Number(raw);
+  return undefined;
+}
+
+function renderKVEntries(obj: unknown, L: (en: string, fa: string) => string): Array<[string, string]> {
+  if (!obj || typeof obj !== "object") return [];
+  const labelMap: Record<string, [string, string]> = {
+    name_latin: ["Latin name", "نام لاتین"],
+    name_native: ["Persian / Native name", "نام فارسی"],
+    birth_name: ["Birth name", "نام تولد"],
+    breed_desc: ["Breed", "نژاد"],
+    sex_desc: ["Sex", "جنسیت"],
+    color_desc: ["Color", "رنگ"],
+    birth_year: ["Birth year", "سال تولد"],
+    register_no: ["Registration no.", "شماره ثبت"],
+    microchip_no: ["Microchip", "میکروچیپ"],
+    uel_no: ["UELN", "شماره UELN"],
+    life_number: ["Life number", "شماره حیات"],
+    father_id: ["Sire ID", "شناسه پدر"],
+    mother_id: ["Dam ID", "شناسه مادر"],
+    birth_province: ["Birth province", "استان تولد"],
+    birth_city: ["Birth city", "شهر تولد"],
+    keeping_province: ["Keeping province", "استان نگهداری"],
+    keeping_city: ["Keeping city", "شهر نگهداری"],
+    markings: ["Markings", "نشانه‌ها"],
+    notes: ["Notes", "یادداشت"],
+    applicant_note: ["Applicant statement", "توضیح متقاضی"],
+    source_reference: ["Source reference", "مرجع / منبع"],
+    claimant_role: ["Claimant role", "نقش متقاضی"],
+    evidence_summary: ["Evidence summary", "خلاصه مدارک"],
+    target: ["Target parent slot", "جایگاه والد"],
+    proposed_parent_id: ["Proposed parent ID", "شناسه والد پیشنهادی"],
+    proposed_parent_name: ["Proposed parent name", "نام والد پیشنهادی"],
+  };
+  const out: Array<[string, string]> = [];
+  for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
+    if (v == null || v === "" || (Array.isArray(v) && v.length === 0)) continue;
+    const mapped = labelMap[k];
+    const keyLabel = mapped ? L(mapped[0], mapped[1]) : k;
+    let formatted: string;
+    if (typeof v === "object" && !Array.isArray(v)) {
+      const rec = v as Record<string, unknown>;
+      if ("value" in rec) {
+        formatted = `${String(rec.value)} (${String(rec.precision || "")}${rec.calendar ? ` · ${String(rec.calendar)}` : ""})`;
+      } else {
+        formatted = Object.entries(rec)
+          .filter(([, x]) => x != null && x !== "")
+          .map(([rk, rv]) => `${rk}: ${String(rv)}`)
+          .join(" · ");
+      }
+    } else if (Array.isArray(v)) {
+      formatted = v.map(item => (typeof item === "object" && item ? JSON.stringify(item) : String(item))).join(", ");
+    } else {
+      formatted = String(v);
+    }
+    if (formatted) out.push([keyLabel, formatted]);
+  }
+  return out;
+}
+
+export function AdminStudioPage({
+  user,
+  platform,
+  permissions,
+  navigate,
+  initialZone,
+  initialHorseId,
+  onZoneChange,
+}: AdminStudioPageProps) {
   const { locale, n } = useI18n();
   const L = (en: string, fa: string) => uiText(locale, en, fa);
   const isFa = locale === "fa";
@@ -132,25 +250,77 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
   const [zone, updateZone] = useState<StudioZone>(() => {
     if (typeof window === "undefined") return "overview";
     const z = initialZone ?? new URLSearchParams(window.location.search).get("zone");
-    return z === "horses" || z === "humans" || z === "queue" || z === "content" || z === "access" || z === "tools" ? z : "overview";
+    if (z === "horses" || z === "humans" || z === "queue" || z === "content" || z === "access" || z === "tools") return z;
+    if (initialHorseId || parseHorseIdFromUrl()) return "horses";
+    return "overview";
   });
-  useEffect(()=>{
-    if(initialZone===undefined)return;
-    updateZone(initialZone==='horses'||initialZone==='humans'||initialZone==='queue'||initialZone==='access'||initialZone==='content'||initialZone==='tools'?initialZone:'overview');
-  },[initialZone]);
+
+  useEffect(() => {
+    if (initialZone === undefined) return;
+    const normalized =
+      initialZone === "horses" ||
+      initialZone === "humans" ||
+      initialZone === "queue" ||
+      initialZone === "access" ||
+      initialZone === "content" ||
+      initialZone === "tools"
+        ? initialZone
+        : "overview";
+    updateZone(normalized);
+  }, [initialZone]);
+
   function setZone(next: StudioZone) {
+    setMobileMoreOpen(false);
     updateZone(next);
     if (onZoneChange) onZoneChange(next);
     else {
       const url = new URL(location.href);
-      url.searchParams.set('zone',next);
-      history.replaceState(history.state,'',url);
+      url.searchParams.set("zone", next);
+      history.replaceState(history.state, "", url);
     }
   }
+
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
   const notify = useCallback((text: string, ok = true) => {
     setToast({ text, ok });
   }, []);
+
+  // In-studio modal dialog state (eliminates window.prompt / window.confirm)
+  const [dialog, setDialog] = useState<StudioDialogState | null>(null);
+  const [dialogNote, setDialogNote] = useState("");
+  const [dialogErr, setDialogErr] = useState("");
+  const [dialogBusy, setDialogBusy] = useState(false);
+
+  const openConfirmDialog = (cfg: Omit<Extract<StudioDialogState, { kind: "confirm" }>, "kind">) => {
+    setDialogErr("");
+    setDialogBusy(false);
+    setDialog({ kind: "confirm", ...cfg });
+  };
+
+  const openPromptDialog = (cfg: Omit<Extract<StudioDialogState, { kind: "prompt" }>, "kind">) => {
+    setDialogNote("");
+    setDialogErr("");
+    setDialogBusy(false);
+    setDialog({ kind: "prompt", ...cfg });
+  };
+
+  const closeDialog = () => {
+    if (dialogBusy) return;
+    setDialog(null);
+    setDialogErr("");
+  };
+
+  useEffect(() => {
+    if (!dialog) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !dialogBusy) {
+        setDialog(null);
+        setDialogErr("");
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [dialog, dialogBusy]);
 
   // Overview + RBAC state
   const [stats, setStats] = useState<AdminDashboardResponse | null>(null);
@@ -159,7 +329,6 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
   const [staffUsers, setStaffUsers] = useState<AdminStaffUser[]>([]);
   const [previewUserId, setPreviewUserId] = useState<string>("");
 
-  // Effective permissions (supports Super Admin Role-Preview mode!)
   const previewStaff = useMemo(
     () => (previewUserId ? staffUsers.find((u) => u.id === previewUserId) ?? null : null),
     [previewUserId, staffUsers],
@@ -174,10 +343,13 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
 
   // Horses Studio (Emerald) state
   const [horseQuery, setHorseQuery] = useState("");
+  const [horseSort, setHorseSort] = useState<"completeness" | "id" | "year" | "name">("completeness");
   const [horseList, setHorseList] = useState<HorseRecord[]>([]);
+  const [horseTotalCount, setHorseTotalCount] = useState<number | null>(null);
   const [horseLoading, setHorseLoading] = useState(false);
   const [selectedHorse, setSelectedHorse] = useState<AdminHorseRecord | null>(null);
   const [creatingHorse, setCreatingHorse] = useState(false);
+  const [horseFormDirty, setHorseFormDirty] = useState(false);
   const [horseMobilePane, setHorseMobilePane] = useState<"list" | "detail">("list");
 
   // Humans Studio (Indigo) state
@@ -240,6 +412,7 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
   // Audit & Advanced Tools state
   const [audits, setAudits] = useState<AuditEventSummary[]>([]);
   const [toolsLoaded, setToolsLoaded] = useState(false);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
   const loadContentModeration = useCallback(async () => {
     setContentLoading(true);
@@ -253,18 +426,32 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
         setContentPostsTotal(postsRes.value.total);
       }
       if (commentsRes.status === "fulfilled") setContentComments(commentsRes.value.comments);
-    } finally { setContentLoading(false); }
+    } finally {
+      setContentLoading(false);
+    }
   }, [platform, commentFilter]);
 
-  useEffect(() => { if (zone === "content") void loadContentModeration(); }, [zone, loadContentModeration]);
+  useEffect(() => {
+    if (zone === "content") void loadContentModeration();
+  }, [zone, loadContentModeration]);
 
   const handleModerateComment = async (commentId: string, action: "approve" | "hide" | "delete") => {
     setContentBusyId(commentId);
     try {
       await platform.admin.content.moderateComment(commentId, action);
-      notify(action === "approve" ? L("Comment approved and published.", "دیدگاه تأیید و منتشر شد.") : action === "hide" ? L("Comment hidden.", "دیدگاه مخفی شد.") : L("Comment deleted.", "دیدگاه حذف شد."));
+      notify(
+        action === "approve"
+          ? L("Comment approved and published.", "دیدگاه تأیید و منتشر شد.")
+          : action === "hide"
+            ? L("Comment hidden.", "دیدگاه مخفی شد.")
+            : L("Comment deleted.", "دیدگاه حذف شد."),
+      );
       await loadContentModeration();
-    } catch (e) { notify((e as Error).message, false); } finally { setContentBusyId(""); }
+    } catch (e) {
+      notify((e as Error).message, false);
+    } finally {
+      setContentBusyId("");
+    }
   };
 
   const handleTogglePostStatus = async (post: ContentPost) => {
@@ -278,7 +465,11 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
         notify(L("Article published.", "مقاله منتشر شد."));
       }
       await loadContentModeration();
-    } catch (e) { notify((e as Error).message, false); } finally { setContentBusyId(""); }
+    } catch (e) {
+      notify((e as Error).message, false);
+    } finally {
+      setContentBusyId("");
+    }
   };
 
   const loadOverviewAndRbac = useCallback(async () => {
@@ -301,24 +492,36 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
         setDbHealth({ active: h.database?.active, mode: h.database?.mode, horses: h.horses });
       }
       if (postsMetaRes.status === "fulfilled") setContentPostsTotal(postsMetaRes.value.total);
-    } finally { setLoadingStats(false); }
+    } finally {
+      setLoadingStats(false);
+    }
   }, [platform, selectedStaffId]);
 
   useEffect(() => {
     void loadOverviewAndRbac();
   }, [loadOverviewAndRbac]);
 
-  // Load Horses (on demand when Horses zone is opened or searched)
+  // Load Horses (on demand when Horses zone is opened or searched, with sort + append pagination)
   const loadHorses = useCallback(
-    async (qText: string) => {
+    async (qText: string, offset = 0, append = false) => {
       setHorseLoading(true);
       try {
-        if (qText.trim().length >= 2) {
-          const res = await platform.search.horses(qText.trim(), { limit: 24 });
+        const trimmed = qText.trim();
+        const directIdMatch = trimmed.match(/^#?(\d+)$/);
+        if (trimmed.length >= 2 || directIdMatch) {
+          const queryTerm = directIdMatch ? directIdMatch[1] : trimmed;
+          const res = await platform.search.horses(queryTerm, { limit: 30 });
           setHorseList(res.results);
+          setHorseTotalCount(res.results.length);
         } else {
-          const res = await platform.registry.browse({ sort: "completeness", dir: "desc", limit: 24 });
-          setHorseList(res.rows);
+          const res = await platform.registry.browse({
+            sort: horseSort,
+            dir: horseSort === "name" ? "asc" : "desc",
+            limit: 30,
+            offset,
+          });
+          setHorseList((prev) => (append ? [...prev, ...res.rows] : res.rows));
+          setHorseTotalCount(typeof res.total === "number" ? res.total : null);
         }
       } catch (e) {
         notify((e as Error).message, false);
@@ -326,25 +529,59 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
         setHorseLoading(false);
       }
     },
-    [platform, notify],
+    [platform, horseSort, notify],
   );
 
   useEffect(() => {
     if (zone !== "horses") return;
-    const timer = setTimeout(() => void loadHorses(horseQuery), 180);
+    const timer = setTimeout(() => void loadHorses(horseQuery, 0, false), 180);
     return () => clearTimeout(timer);
-  }, [zone, horseQuery, loadHorses]);
+  }, [zone, horseQuery, horseSort, loadHorses]);
 
-  const selectHorseForEdit = async (horseId: number) => {
-    setCreatingHorse(false);
-    setHorseMobilePane("detail");
-    try {
-      const res = await platform.admin.horses.get(horseId);
-      setSelectedHorse(res.horse);
-    } catch (e) {
-      notify((e as Error).message, false);
+  const performSelectHorseForEdit = useCallback(
+    async (horseId: number) => {
+      setCreatingHorse(false);
+      setHorseFormDirty(false);
+      setHorseMobilePane("detail");
+      try {
+        const res = await platform.admin.horses.get(horseId);
+        setSelectedHorse(res.horse);
+      } catch (e) {
+        notify((e as Error).message, false);
+      }
+    },
+    [platform, notify],
+  );
+
+  const selectHorseForEdit = (horseId: number) => {
+    if (horseFormDirty && selectedHorse?.id !== horseId) {
+      openConfirmDialog({
+        title: L("Discard unsaved edits?", "لغو تغییرات ذخیره‌نشده؟"),
+        description: L(
+          "You have modified fields on the active horse record. Switching now will discard those unsaved edits.",
+          "روی پرونده فعلی تغییراتی دارید که ذخیره نشده‌اند. تغییر رکورد باعث حذف این ویرایش‌ها می‌شود.",
+        ),
+        confirmLabel: L("Discard & switch", "لغو تغییرات و جابه‌جایی"),
+        tone: "amber",
+        onConfirm: () => performSelectHorseForEdit(horseId),
+      });
+      return;
     }
+    void performSelectHorseForEdit(horseId);
   };
+
+  // Support deep link (?horseId=123 or prop initialHorseId)
+  const deepLinkedHorseId = initialHorseId ?? parseHorseIdFromUrl();
+  useEffect(() => {
+    if (!deepLinkedHorseId || !can("horse.read")) return;
+    setZone("horses");
+    void performSelectHorseForEdit(deepLinkedHorseId);
+  }, [deepLinkedHorseId]);
+
+  const directHorseJumpId = useMemo(() => {
+    const m = horseQuery.trim().match(/^#?([1-9]\d{0,14})$/);
+    return m ? Number(m[1]) : null;
+  }, [horseQuery]);
 
   // Load Humans (Indigo zone)
   const loadHumans = useCallback(
@@ -371,30 +608,50 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
   }, [zone, humanQuery, loadHumans]);
 
   // Load Review Queue & Quality (Amber zone)
-  const queueRequest=React.useRef(0);
-  const [failedPanels,setFailedPanels]=useState<string[]>([]);
+  const queueRequest = React.useRef(0);
+  const [failedPanels, setFailedPanels] = useState<string[]>([]);
   const loadQueue = useCallback(async () => {
-    const ticket=++queueRequest.current;
-    setQueueLoaded(false);setFailedPanels([]);setClaims([]);setChangeRequests([]);setIssues([]);setQualityCounts(null);setQualityCodes([]);
-    const [claimResult,changeResult,qualityResult]=await Promise.allSettled([
-      can('claim.review')?platform.admin.claims():null,
-      can('change.review')?platform.admin.changeRequests():null,
-      can('quality.read')?platform.admin.quality({status:qualityStatus}):null,
+    const ticket = ++queueRequest.current;
+    setQueueLoaded(false);
+    setFailedPanels([]);
+    setClaims([]);
+    setChangeRequests([]);
+    setIssues([]);
+    setQualityCounts(null);
+    setQualityCodes([]);
+    const [claimResult, changeResult, qualityResult] = await Promise.allSettled([
+      can("claim.review") ? platform.admin.claims() : null,
+      can("change.review") ? platform.admin.changeRequests() : null,
+      can("quality.read") ? platform.admin.quality({ status: qualityStatus }) : null,
     ]);
-    if(ticket!==queueRequest.current)return;
-    const errors:string[]=[];
-    if(claimResult.status==='rejected')errors.push('claims');else setClaims(claimResult.value?.claims??[]);
-    if(changeResult.status==='rejected')errors.push('changes');else setChangeRequests(changeResult.value?.requests??[]);
-    if(qualityResult.status==='rejected')errors.push('quality');else if(qualityResult.value){
-      setIssues(qualityResult.value.issues);setQualityCounts(qualityResult.value.counts);setQualityCodes(qualityResult.value.low_risk_bulk_codes);
+    if (ticket !== queueRequest.current) return;
+    const errors: string[] = [];
+    if (claimResult.status === "rejected") errors.push("claims");
+    else setClaims(claimResult.value?.claims ?? []);
+    if (changeResult.status === "rejected") errors.push("changes");
+    else setChangeRequests(changeResult.value?.requests ?? []);
+    if (qualityResult.status === "rejected") errors.push("quality");
+    else if (qualityResult.value) {
+      setIssues(qualityResult.value.issues);
+      setQualityCounts(qualityResult.value.counts);
+      setQualityCodes(qualityResult.value.low_risk_bulk_codes);
     }
-    setFailedPanels(errors);setQueueLoaded(true);
-  },[platform,can,qualityStatus]);
-  useEffect(()=>{
-    if(zone==='queue')void loadQueue();
-    return ()=>{queueRequest.current++};
-  },[zone,loadQueue]);
-  const queueRetry=<button type="button" className="as-btn" onClick={()=>void loadQueue()}>{L('Could not load this list. Retry','بارگذاری فهرست ممکن نشد؛ تلاش دوباره')}</button>;
+    setFailedPanels(errors);
+    setQueueLoaded(true);
+  }, [platform, can, qualityStatus]);
+
+  useEffect(() => {
+    if (zone === "queue") void loadQueue();
+    return () => {
+      queueRequest.current++;
+    };
+  }, [zone, loadQueue]);
+
+  const queueRetry = (
+    <button type="button" className="as-btn" onClick={() => void loadQueue()}>
+      {L("Could not load this list. Retry", "بارگذاری فهرست ممکن نشد؛ تلاش دوباره")}
+    </button>
+  );
 
   // Load Audit log when Tools zone opens
   useEffect(() => {
@@ -474,7 +731,7 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
     }
   };
 
-  // Actions: RBAC Staff & Custom Roles
+  // Actions: RBAC & Multi-Admin Management
   const selectedStaff = useMemo(
     () => staffUsers.find((u) => u.id === selectedStaffId) ?? staffUsers[0] ?? null,
     [staffUsers, selectedStaffId],
@@ -609,66 +866,187 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
     }
   };
 
-  const deleteCustomRole = async (roleId: string) => {
+  const deleteCustomRole = (roleObj: AdminRbacRole) => {
     if (!platform.admin.rbac || !can("role.manage")) return;
-    if (!window.confirm(L("Delete this custom role?", "این نقش سفارشی حذف شود؟"))) return;
-    setRbacBusy(true);
-    try {
-      const res = await platform.admin.rbac.deleteRole(roleId);
-      setRoles(res.roles);
-      setSelectedRoleId(res.roles[0]?.id ?? "");
-      notify(L("Custom role deleted.", "نقش سفارشی حذف شد."));
-    } catch (err) {
-      notify((err as Error).message, false);
-    } finally {
-      setRbacBusy(false);
+    openConfirmDialog({
+      title: L("Delete custom role?", "حذف نقش سفارشی؟"),
+      description: L(
+        `Role "${roleObj.name_en}" (${roleObj.id}) will be removed. Assigned staff will fall back to their base role.`,
+        `نقش «${roleObj.name_fa}» (${roleObj.id}) حذف می‌شود و کاربران متصل به نقش پایه برمی‌گردند.`,
+      ),
+      confirmLabel: L("Delete role", "حذف نقش"),
+      tone: "danger",
+      onConfirm: async () => {
+        setRbacBusy(true);
+        try {
+          const res = await platform.admin.rbac!.deleteRole(roleObj.id);
+          setRoles(res.roles);
+          setSelectedRoleId(res.roles[0]?.id ?? "");
+          notify(L("Custom role deleted.", "نقش سفارشی حذف شد."));
+        } catch (err) {
+          notify((err as Error).message, false);
+        } finally {
+          setRbacBusy(false);
+        }
+      },
+    });
+  };
+
+  // Review Queue & Quality handlers (structured modal dialogs)
+  const [reviewBusy, setReviewBusy] = useState(false);
+
+  const handleReviewClaim = (claim: AdminClaimRecord, decision: "approved" | "rejected") => {
+    if (reviewBusy || previewStaff || !can("claim.review")) return;
+    const horseLabel = isFa ? claim.name_native || claim.name_latin || `#${claim.horse_id}` : claim.name_latin || `#${claim.horse_id}`;
+    openPromptDialog({
+      title: decision === "approved"
+        ? L(`Approve ownership claim (${horseLabel})`, `تأیید ادعای مالکیت (${horseLabel})`)
+        : L(`Reject ownership claim (${horseLabel})`, `رد ادعای مالکیت (${horseLabel})`),
+      description: L(
+        "Enter a clear decision rationale visible to the applicant (10–2000 characters). Do not include private national IDs or phone numbers.",
+        "دلیل روشن تصمیم را برای مشاهده متقاضی وارد کنید (۱۰ تا ۲۰۰۰ نویسه). از درج کد ملی یا شماره تلفن خودداری کنید.",
+      ),
+      confirmLabel: decision === "approved" ? L("Approve claim", "تأیید نهایی ادعا") : L("Reject claim", "رد ادعا"),
+      tone: decision === "approved" ? "emerald" : "danger",
+      required: true,
+      minLength: 10,
+      maxLength: 2000,
+      presets: decision === "approved"
+        ? [
+            L("Verified against official registry passport and claimant identity.", "هویت و مالکیت بر اساس گذرنامه رسمی و مدارک ثبتی تأیید شد."),
+            L("Confirmed by studbook authority for breeder/owner attribution.", "انتساب مالکیت توسط مرجع ثبت تایید گردید."),
+          ]
+        : [
+            L("Submitted documentation does not sufficiently match canonical registry records.", "مدارک ارسالی با سوابق رسمی ثبت هم‌خوانی کافی ندارد."),
+            L("Official passport or signed transfer document is required for verification.", "برای تایید، ارائه تصویر گذرنامه رسمی یا سند انتقال الزامی است."),
+          ],
+      onSubmit: async (note) => {
+        setReviewBusy(true);
+        try {
+          const result = await platform.admin.reviewClaim(claim.id, decision, note);
+          notify(
+            result.canonicalApplied
+              ? L("Owner link recorded.", "پیوند مالک ثبت شد.")
+              : result.accessGranted
+                ? L("Access granted. No ownership transfer was recorded.", "دسترسی داده شد. انتقال مالکیت ثبت نشد.")
+                : L("Review decision recorded.", "تصمیم بررسی ثبت شد."),
+          );
+          await loadQueue();
+        } catch (err) {
+          notify((err as Error).message, false);
+        } finally {
+          setReviewBusy(false);
+        }
+      },
+    });
+  };
+
+  const handleReviewChange = (record: ChangeRequestRecord, decision: "approved" | "rejected" | "needs_changes") => {
+    if (record.status !== "pending") return;
+    const limited = record.request_type === "ownership" || record.evidence?.kind === "competition_result_dispute";
+    const required = limited || decision !== "approved";
+    openPromptDialog({
+      title: decision === "approved"
+        ? L("Approve change proposal", "تأیید پیشنهاد اصلاح")
+        : decision === "needs_changes"
+          ? L("Request revisions from submitter", "درخواست اصلاح از متقاضی")
+          : L("Reject change proposal", "رد پیشنهاد اصلاح"),
+      description: required
+        ? L("Enter the decision note shared with the applicant (up to 2000 characters; no private identifiers).", "یادداشت تصمیم را برای ارسال‌کننده بنویسید (تا ۲۰۰۰ نویسه؛ بدون شناسه خصوصی).")
+        : L("Optional approval note for the audit trail and applicant.", "یادداشت اختیاری تایید برای تاریخچه ممیزی و متقاضی."),
+      confirmLabel: decision === "approved"
+        ? L("Approve & Apply", "تأیید و اعمال")
+        : decision === "needs_changes"
+          ? L("Send back for revision", "ارسال برای اصلاح")
+          : L("Reject proposal", "رد پیشنهاد"),
+      tone: decision === "approved" ? "emerald" : decision === "needs_changes" ? "amber" : "danger",
+      required,
+      minLength: required ? 3 : 0,
+      maxLength: 2000,
+      presets: decision === "approved"
+        ? [L("Verified against primary studbook source.", "مطابق منبع اصلی ثبت بررسی و تایید شد.")]
+        : decision === "needs_changes"
+          ? [L("Please attach a clear photo of the passport or studbook page.", "لطفاً تصویر واضح گذرنامه یا برگه شجره‌نامه را پیوست کنید.")]
+          : [L("Proposed correction conflicts with verified registry records.", "اصلاح پیشنهادی با سوابق تاییدشده سامانه مغایرت دارد.")],
+      onSubmit: async (note) => {
+        const outcome = await platform.admin.reviewChangeRequest(record.id, decision, note || null);
+        notify(
+          outcome.canonicalApplied
+            ? L("Registry record changed.", "پرونده ثبت تغییر کرد.")
+            : L("Review saved. No registry record or placing was changed.", "بررسی ثبت شد. پرونده یا رتبه تغییر نکرد."),
+        );
+        await loadQueue();
+      },
+    });
+  };
+
+  const handleResolveQuality = (issue: AdminQualityIssue) => {
+    openPromptDialog({
+      title: L(`Resolve quality issue #${issue.id}`, `حل مورد کیفی #${n(issue.id)}`),
+      description: `${issue.name_latin || `#${issue.horse_id ?? 0}`} — ${issue.message}`,
+      confirmLabel: L("Mark resolved", "ثبت به‌عنوان حل‌شده"),
+      tone: "emerald",
+      required: true,
+      minLength: 3,
+      maxLength: 500,
+      presets: [
+        L("Verified and corrected in canonical horse record.", "در پرونده رسمی اسب بررسی و اصلاح شد."),
+        L("False positive confirmed against registry source.", "مغایرت کاذب نسبت به منبع ثبتی تایید شد."),
+      ],
+      onSubmit: async (note) => {
+        await platform.admin.qualityResolve(issue.id, note);
+        notify(L("Issue resolved.", "مورد حل شد."));
+        await loadQueue();
+      },
+    });
+  };
+
+  const handleBulkResolveQuality = () => {
+    const ids = issues.filter((x) => x.severity === "info" && qualityCodes.includes(x.issue_code)).map((x) => x.id);
+    if (!ids.length) {
+      notify(L("No low-risk info issues to bulk-resolve.", "مورد کم‌ریسکی برای حل گروهی نیست."), false);
+      return;
     }
+    openPromptDialog({
+      title: L(`Bulk-resolve ${ids.length} low-risk issues`, `حل گروهی ${n(ids.length)} مورد کم‌ریسک`),
+      description: L("Enter a single audit note recorded for these low-risk informational notices.", "یک یادداشت ممیزی مشترک برای بستن موارد کم‌ریسک زیر وارد کنید."),
+      confirmLabel: L(`Resolve ${ids.length} items`, `حل ${n(ids.length)} مورد`),
+      tone: "emerald",
+      required: true,
+      minLength: 3,
+      maxLength: 500,
+      presets: [L("Batch verified low-risk informational notices.", "موارد اطلاع‌رسانی کم‌ریسک به‌صورت گروهی بررسی شدند.")],
+      onSubmit: async (note) => {
+        const d = await platform.admin.qualityBulkResolve(ids, note);
+        notify(L(`Resolved ${d.resolved} low-risk issues.`, `${n(d.resolved)} مورد حل شد.`));
+        await loadQueue();
+      },
+    });
   };
 
-  // Review Queue & Quality handlers
-  const [reviewBusy,setReviewBusy]=useState(false);
-  const handleReviewClaim = async (id: string, decision: "approved" | "rejected") => {
-    if(reviewBusy||previewStaff||!can('claim.review'))return;
-    const note=window.prompt(L('Decision reason visible to the applicant (10–2000 characters):','دلیل تصمیم قابل مشاهده برای متقاضی (۱۰ تا ۲۰۰۰ نویسه):'))?.trim();
-    if(note===undefined)return;
-    if(note.length<10||note.length>2000){notify(L('Enter 10–2000 characters.','۱۰ تا ۲۰۰۰ نویسه وارد کنید.'),false);return}
-    setReviewBusy(true);
-    try {
-      const result=await platform.admin.reviewClaim(id, decision,note);
-      notify(result.canonicalApplied?L('Owner link recorded.','پیوند مالک ثبت شد.'):result.accessGranted?L('Access granted. No ownership transfer was recorded.','دسترسی داده شد. انتقال مالکیت ثبت نشد.'):L('Review decision recorded.','تصمیم بررسی ثبت شد.'));
-    } catch (err) {notify((err as Error).message,false)}
-    finally {await loadQueue();setReviewBusy(false)}
-  };
-
-  const handleReviewChange = async (id: string, decision: "approved" | "rejected" | "needs_changes") => {
-    const record=changeRequests.find(item=>item.id===id);
-    if(!record||record.status!=='pending')return;
-    const limited=record.request_type==='ownership'||record.evidence?.kind==='competition_result_dispute';
-    const required=limited||decision!=='approved';
-    const note=required?(window.prompt(L('Enter the reason shared with the applicant. Do not include private identifiers.','دلیل تصمیم را برای درخواست‌کننده بنویسید. شناسه خصوصی وارد نکنید.'))??'').trim():null;
-    if(required&&!note)return;
-    if(note&&note.length>2000){notify(L('Reason exceeds 2,000 characters.','دلیل بیش از ۲۰۰۰ نویسه است.'),false);return}
-    try {
-      const outcome=await platform.admin.reviewChangeRequest(id,decision,note);
-      notify(outcome.canonicalApplied?L('Registry record changed.','پرونده ثبت تغییر کرد.'):L('Review saved. No registry record or placing was changed.','بررسی ثبت شد. پرونده یا رتبه تغییر نکرد.'));
-      await loadQueue();
-    } catch (err) {
-      notify((err as Error).message, false);
-    }
-  };
-
-  const handleArchiveHorse = async () => {
+  const handleArchiveHorse = () => {
     if (!selectedHorse || !can("horse.archive")) return;
-    if (!window.confirm(L(`Archive horse #${selectedHorse.id}?`, `پرونده اسب #${n(selectedHorse.id)} بایگانی شود؟`))) return;
-    try {
-      await platform.admin.horses.archive(selectedHorse.id);
-      notify(L(`Archived horse #${selectedHorse.id}.`, `اسب #${n(selectedHorse.id)} بایگانی شد.`));
-      setSelectedHorse(null);
-      setHorseMobilePane("list");
-      await loadHorses(horseQuery);
-    } catch (err) {
-      notify((err as Error).message, false);
-    }
+    openConfirmDialog({
+      title: L(`Archive horse #${selectedHorse.id}?`, `بایگانی پرونده اسب #${n(selectedHorse.id)}؟`),
+      description: L(
+        "The horse record will be archived and removed from public search while keeping full audit & pedigree history intact (never permanently deleted).",
+        "پرونده این اسب بایگانی شده و از جست‌وجوی عمومی پنهان می‌شود اما سابقه ممیزی و شجره حفظ می‌گردد.",
+      ),
+      confirmLabel: L("Archive horse", "بایگانی پرونده"),
+      tone: "danger",
+      onConfirm: async () => {
+        try {
+          await platform.admin.horses.archive(selectedHorse.id);
+          notify(L(`Archived horse #${selectedHorse.id}.`, `اسب #${n(selectedHorse.id)} بایگانی شد.`));
+          setSelectedHorse(null);
+          setHorseFormDirty(false);
+          setHorseMobilePane("list");
+          await loadHorses(horseQuery, 0, false);
+        } catch (err) {
+          notify((err as Error).message, false);
+        }
+      },
+    });
   };
 
   const logout = async () => {
@@ -683,41 +1061,41 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
     claims.filter((c) => c.status === "pending").length +
     changeRequests.filter((r) => r.status === "pending").length;
 
-  const zoneTitleMap: Record<StudioZone, { icon: string; title: string; sub: string }> = {
+  const zoneTitleMap: Record<StudioZone, { icon: React.ReactNode; title: string; sub: string }> = {
     overview: {
-      icon: "◈",
-      title: L("Visual Registry Studio", "استودیو بصری مدیریت سامانه اسب"),
-      sub: L("Color-coded workspace for Horses, Humans, Review Queue & Multi-Admin Access", "فضای کاری رنگ‌بندی‌شده برای اسب‌ها، اشخاص، صف بررسی و سطوح دسترسی"),
+      icon: <LayoutGrid className="as-icon" />,
+      title: L("Registry Operations Studio", "استودیو مدیریت سامانه اسب"),
+      sub: L("Unified governance workspace for Horses, Humans, Review Queue & RBAC", "فضای کاری یکپارچه برای اسب‌ها، اشخاص، صف بررسی و سطوح دسترسی"),
     },
     horses: {
-      icon: "♞",
+      icon: <Award className="as-icon" />,
       title: L("Horses & Pedigree Studio", "استودیو اسب‌ها و شجره‌نامه"),
-      sub: L("Emerald Zone · Add, search, edit, link sire/dam lineage, or archive horses", "بخش زمردی · ثبت، جست‌وجو، ویرایش، اتصال شجره و بایگانی اسب‌ها"),
+      sub: L("Search across the national registry, inspect lineage, or curate canonical records", "جست‌وجو در کل پایگاه داده اسب‌ها، مشاهده پدر و مادر و ویرایش امن رکوردها"),
     },
     humans: {
-      icon: "☺",
+      icon: <Users className="as-icon" />,
       title: L("Humans & Directory Studio", "استودیو افراد و مالکان"),
-      sub: L("Indigo Zone · Add, edit, and organize owners, breeders, and handlers", "بخش نیلی · ثبت، ویرایش و ساماندهی مالکان و پرورش‌دهندگان"),
+      sub: L("Add, edit, and archive owners, breeders, and handlers with audit logging", "ثبت، ویرایش و ساماندهی مالکان و پرورش‌دهندگان با ثبت ممیزی"),
     },
     content: {
-      icon: "✦",
+      icon: <Newspaper className="as-icon" />,
       title: L("News, Articles & Comments", "اخبار، مقالات و دیدگاه‌ها"),
-      sub: L("Publish newsroom content & moderate reader comments", "انتشار اخبار و مدیریت دیدگاه خوانندگان"),
+      sub: L("Publish newsroom content and moderate reader comments", "انتشار اخبار و مدیریت دیدگاه خوانندگان"),
     },
     queue: {
-      icon: "✓",
+      icon: <CheckSquare className="as-icon" />,
       title: L("Review Queue & Data Quality", "صف بررسی و سلامت داده"),
-      sub: L("Amber Zone · Approve claims, change proposals, and completeness alerts", "بخش کهربایی · تأیید ادعاها، پیشنهادهای اصلاح و صف کیفیت"),
+      sub: L("Approve ownership claims, change proposals, and completeness alerts", "تأیید ادعاها، پیشنهادهای اصلاح و صف کیفیت"),
     },
     access: {
-      icon: "⛨",
+      icon: <KeyRound className="as-icon" />,
       title: L("Multi-Admin & Granular RBAC", "ادمین‌ها و ماتریس دسترسی دقیق"),
-      sub: L("Violet Zone · Custom roles, per-user Allow/Deny overrides & Role Preview", "بخش بنفش · نقش‌های سفارشی، مجوزهای فردی و پیش‌نمایش نقش"),
+      sub: L("Custom roles, per-user Allow/Deny overrides, and Role Preview", "نقش‌های سفارشی، مجوزهای فردی و پیش‌نمایش نقش"),
     },
     tools: {
-      icon: "⚙",
+      icon: <Wrench className="as-icon" />,
       title: L("Audit Trail & Advanced Operations", "ممیزی و ابزارهای پیشرفته"),
-      sub: L("Audit history, duplicate merger, AI settings, MFA security & maintenance", "تاریخچه تغییرات، ادغام تکراری‌ها، هوش مصنوعی، امنیت و نگهداری"),
+      sub: L("Audit history, duplicate merger, AI settings, MFA security, and maintenance", "تاریخچه تغییرات، ادغام تکراری‌ها، هوش مصنوعی، امنیت و نگهداری"),
     },
   };
 
@@ -725,7 +1103,6 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
 
   return (
     <main className="as-root" dir={isFa ? "rtl" : "ltr"}>
-      {/* Instant Role-Preview Banner for Super Admin Testing */}
       {previewStaff && (
         <div className="as-preview-banner" role="status">
           <span>
@@ -739,13 +1116,12 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
         </div>
       )}
 
-      {/* Compact Color-Coded Studio Header */}
       <header className="as-topbar" data-zone={zone}>
         <div className="as-topbar-title">
           <span className="as-zone-badge" aria-hidden="true">
             {zoneTitleMap[zone].icon}
           </span>
-          <div style={{ minWidth: 0 }}>
+          <div className="as-item-main">
             <h1>{zoneTitleMap[zone].title}</h1>
             <div className="as-topbar-sub">{zoneTitleMap[zone].sub}</div>
           </div>
@@ -759,7 +1135,7 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
               onChange={(e) => setPreviewUserId(e.target.value)}
             >
               <option value="">
-                {L("👁 View as: Myself (Super Admin)", "👁 نما: خودم (مدیر کل)")}
+                {L("View as: Myself (Super Admin)", "نما: خودم (مدیر کل)")}
               </option>
               {staffUsers
                 .filter((u) => u.id !== user.id)
@@ -771,25 +1147,29 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
             </select>
           )}
           <button type="button" className="as-btn" onClick={() => void loadOverviewAndRbac()} disabled={loadingStats}>
-            {loadingStats ? "…" : L("Refresh", "تازه‌سازی")}
+            <RefreshCw className="as-icon-sm" />
+            <span>{loadingStats ? "…" : L("Refresh", "تازه‌سازی")}</span>
           </button>
-          <button type="button" className="as-btn" onClick={logout}>
+          <button type="button" className="as-btn" onClick={() => navigate("/horses")}>
+            <ExternalLink className="as-icon-sm" />
+            <span>{L("Registry", "سامانه")}</span>
+          </button>
+          <button type="button" className="as-btn danger" onClick={() => void logout()}>
             {L("Sign out", "خروج")}
           </button>
         </div>
       </header>
 
-      {/* Desktop Color-Coded Section Rail */}
-      <nav className="as-tabs-desktop" aria-label={L("Admin Studio sections", "بخش‌های استودیو مدیریت")}>
+      <nav className="as-tabs-desktop" aria-label={L("Admin Studio Zones", "بخش‌های استودیو مدیریت")}>
         <button type="button" className={`as-tab-btn${zone === "overview" ? " is-active" : ""}`} data-zone="overview" onClick={() => setZone("overview")}>
-          <span className="as-tab-dot" /> {L("Overview", "نمای کلی")}
+          <span className="as-tab-dot" /> {L("Overview", "خلاصه و دسترسی")}
         </button>
         <button type="button" className={`as-tab-btn${zone === "horses" ? " is-active" : ""}`} data-zone="horses" onClick={() => setZone("horses")}>
           <span className="as-tab-dot" /> {L("Horses & Pedigree", "اسب‌ها و شجره")}
           {stats?.horses != null && <span className="as-tab-count">{n(stats.horses)}</span>}
         </button>
         <button type="button" className={`as-tab-btn${zone === "humans" ? " is-active" : ""}`} data-zone="humans" onClick={() => setZone("humans")}>
-          <span className="as-tab-dot" /> {L("Humans Directory", "افراد و مالکان")}
+          <span className="as-tab-dot" /> {L("Humans & Owners", "افراد و مالکان")}
           {stats?.people != null && <span className="as-tab-count">{n(stats.people)}</span>}
         </button>
         <button type="button" className={`as-tab-btn${zone === "queue" ? " is-active" : ""}`} data-zone="queue" onClick={() => setZone("queue")}>
@@ -809,26 +1189,23 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
         </button>
       </nav>
 
-      {/* Inline Toast Feedback */}
       {toast && (
         <div className={`as-toast ${toast.ok ? "ok" : "err"}`} role="status">
           <span>{toast.text}</span>
-          <button type="button" className="as-btn" style={{ minHeight: 28, padding: "2px 8px" }} onClick={() => setToast(null)}>
-            ×
+          <button type="button" className="as-btn sm" onClick={() => setToast(null)} aria-label={L("Dismiss", "بستن")}>
+            <X className="as-icon-sm" />
           </button>
         </div>
       )}
 
-      {/* ==================================================================== */}
-      {/* ZONE 1: OVERVIEW (4 Color-Coded Domain Gateway Cards)                */}
-      {/* ==================================================================== */}
+      {/* ZONE 1: OVERVIEW */}
       {zone === "overview" && (
         <>
           <section className="as-kpi-grid">
             <button type="button" className="as-domain-card" data-zone="horses" onClick={() => setZone("horses")}>
               <div className="as-domain-card-head">
                 <span>{L("Horses & Pedigree", "اسب‌ها و شجره")}</span>
-                <span>♞</span>
+                <Award className="as-icon-sm" />
               </div>
               <div className="as-domain-card-body">
                 <strong className="as-domain-card-num">{stats?.horses != null ? n(stats.horses) : "…"}</strong>
@@ -841,7 +1218,7 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
             <button type="button" className="as-domain-card" data-zone="humans" onClick={() => setZone("humans")}>
               <div className="as-domain-card-head">
                 <span>{L("Humans & Directory", "افراد و مالکان")}</span>
-                <span>☺</span>
+                <Users className="as-icon-sm" />
               </div>
               <div className="as-domain-card-body">
                 <strong className="as-domain-card-num">{stats?.people != null ? n(stats.people) : "…"}</strong>
@@ -854,7 +1231,7 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
             <button type="button" className="as-domain-card" data-zone="queue" onClick={() => setZone("queue")}>
               <div className="as-domain-card-head">
                 <span>{L("Review & Quality", "بررسی و کیفیت")}</span>
-                <span>✓</span>
+                <CheckSquare className="as-icon-sm" />
               </div>
               <div className="as-domain-card-body">
                 <strong className="as-domain-card-num">{stats?.openIssues != null ? n(stats.openIssues) : "…"}</strong>
@@ -867,7 +1244,7 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
             <button type="button" className="as-domain-card" data-zone="content" onClick={() => setZone("content")}>
               <div className="as-domain-card-head">
                 <span>{L("News & Comments", "اخبار و دیدگاه‌ها")}</span>
-                <span>✦</span>
+                <Newspaper className="as-icon-sm" />
               </div>
               <div className="as-domain-card-body">
                 <strong className="as-domain-card-num">{contentPostsTotal > 0 ? n(contentPostsTotal) : "…"}</strong>
@@ -878,12 +1255,12 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
             <button type="button" className="as-domain-card" data-zone="access" onClick={() => setZone("access")}>
               <div className="as-domain-card-head">
                 <span>{L("Multi-Admin RBAC", "ادمین‌ها و نقش‌ها")}</span>
-                <span>⛨</span>
+                <Shield className="as-icon-sm" />
               </div>
               <div className="as-domain-card-body">
                 <strong className="as-domain-card-num">{n(staffUsers.length || 1)}</strong>
                 <span className="as-domain-card-meta">
-                  {n(roles.length)} {L("roles ·", "نقش ·")} {n(activePermissions.length)} {L("your perms", "مجوز شما")}
+                  {n(roles.length)} {L("roles ·", "نقش ·")} {n(activePermissions.length)} {L("granted", "مجوز")}
                 </span>
               </div>
             </button>
@@ -892,14 +1269,14 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
           <section className="as-zone-panel" data-zone="overview">
             <div className="as-zone-header">
               <div>
-                <h2>{L("Signed-in Operator & Active Capabilities", "اپراتور فعال و سطح دسترسی فعلی")}</h2>
+                <h2>{L("Operator Session & Permission Matrix", "نشست اپراتور و ماتریس مجوزها")}</h2>
                 <p>
                   {previewStaff ? previewStaff.display_name : user.display_name} ({previewStaff ? previewStaff.email : user.email}) ·{" "}
                   <strong>{previewStaff ? previewStaff.custom_role_id || previewStaff.role : user.role}</strong> ·{" "}
-                  {L("Quota-safe D1 reads active (zero full-table scans)", "خواندن بهینه D1 فعال (بدون مصرف اضافی سهمیه)")}
+                  {n(activePermissions.length)}/{n(PERM_CATALOG.length)} {L("capabilities enabled", "قابلیت فعال")}
                 </p>
               </div>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <div className="as-topbar-actions">
                 {can("horse.create") && (
                   <button
                     type="button"
@@ -908,10 +1285,12 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
                       setZone("horses");
                       setCreatingHorse(true);
                       setSelectedHorse(null);
+                      setHorseFormDirty(false);
                       setHorseMobilePane("detail");
                     }}
                   >
-                    + {L("Register Horse", "ثبت اسب جدید")}
+                    <Plus className="as-icon-sm" />
+                    <span>{L("Register Horse", "ثبت اسب جدید")}</span>
                   </button>
                 )}
                 {can("person.create") && (
@@ -923,7 +1302,8 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
                       startCreateHuman();
                     }}
                   >
-                    + {L("Add Person", "افزودن شخص")}
+                    <Plus className="as-icon-sm" />
+                    <span>{L("Add Person", "افزودن شخص")}</span>
                   </button>
                 )}
                 {can("user.manage") && (
@@ -936,31 +1316,34 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
                       setShowAddUser(true);
                     }}
                   >
-                    + {L("Add Admin / Staff", "افزودن ادمین")}
+                    <Plus className="as-icon-sm" />
+                    <span>{L("Add Admin / Staff", "افزودن ادمین")}</span>
                   </button>
                 )}
               </div>
             </div>
-            <div style={{ padding: 14, display: "flex", flexWrap: "wrap", gap: 6 }}>
-              {PERM_CATALOG.map((item) => {
-                const allowed = can(item.key);
+            <div className="as-cap-matrix">
+              {PERM_CATEGORIES.map((cat) => {
+                const items = PERM_CATALOG.filter((p) => p.category === cat.id);
+                const enabledCount = items.filter((p) => can(p.key)).length;
                 return (
-                  <span
-                    key={item.key}
-                    style={{
-                      fontSize: 11.5,
-                      padding: "4px 9px",
-                      borderRadius: 999,
-                      border: "1px solid",
-                      borderColor: allowed ? "rgba(4,120,87,0.35)" : "rgba(100,116,139,0.22)",
-                      background: allowed ? "rgba(4,120,87,0.09)" : "transparent",
-                      color: allowed ? "#047857" : "var(--as-muted)",
-                      opacity: allowed ? 1 : 0.65,
-                      fontWeight: allowed ? 700 : 500,
-                    }}
-                  >
-                    {allowed ? "✓" : "🔒"} {isFa ? item.fa : item.en}
-                  </span>
+                  <div key={cat.id} className="as-cap-group">
+                    <div className="as-cap-group-head" style={{ color: cat.color }}>
+                      <span>{isFa ? cat.fa : cat.en}</span>
+                      <small>{n(enabledCount)}/{n(items.length)}</small>
+                    </div>
+                    <ul className="as-cap-list">
+                      {items.map((item) => {
+                        const allowed = can(item.key);
+                        return (
+                          <li key={item.key} className={allowed ? undefined : "is-locked"}>
+                            <span>{isFa ? item.fa : item.en}</span>
+                            {allowed ? <Check className="as-icon-sm" /> : <Lock className="as-icon-sm" />}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
                 );
               })}
             </div>
@@ -968,104 +1351,165 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
         </>
       )}
 
-      {/* ==================================================================== */}
-      {/* ZONE 2: EMERALD — HORSES & PEDIGREE STUDIO                           */}
-      {/* ==================================================================== */}
+      {/* ZONE 2: EMERALD — HORSES & PEDIGREE STUDIO */}
       {zone === "horses" && (
         <section className="as-zone-panel" data-zone="horses">
           <div className="as-zone-header">
             <div>
-              <h2>♞ {L("Horses & Pedigree Workspace", "میز کار اسب‌ها و شجره‌نامه")}</h2>
-              <p>{L("Search across the full Iranian registry, inspect sire/dam lineage, or curate canonical records.", "جست‌وجو در کل پایگاه داده اسب‌ها، مشاهده پدر و مادر و ویرایش امن رکوردها.")}</p>
+              <h2>
+                <Award className="as-icon" />
+                <span>{L("Horses & Pedigree Workspace", "میز کار اسب‌ها و شجره‌نامه")}</span>
+              </h2>
+              <p>{L("Search across the national registry, inspect sire/dam lineage, or curate canonical records.", "جست‌وجو در کل پایگاه داده اسب‌ها، مشاهده پدر و مادر و ویرایش امن رکوردها.")}</p>
             </div>
-            <div style={{ display: "flex", gap: 8 }}>
+            <div className="as-topbar-actions">
               {can("horse.create") ? (
                 <button
                   type="button"
                   className="as-btn emerald"
                   onClick={() => {
+                    if (horseFormDirty) {
+                      openConfirmDialog({
+                        title: L("Start new horse registration?", "شروع ثبت اسب جدید؟"),
+                        description: L("Unsaved edits on the current horse will be cleared.", "تغییرات ذخیره‌نشده روی اسب فعلی پاک می‌شوند."),
+                        confirmLabel: L("Discard & create new", "لغو و ثبت جدید"),
+                        tone: "amber",
+                        onConfirm: () => {
+                          setCreatingHorse(true);
+                          setSelectedHorse(null);
+                          setHorseFormDirty(false);
+                          setHorseMobilePane("detail");
+                        },
+                      });
+                      return;
+                    }
                     setCreatingHorse(true);
                     setSelectedHorse(null);
+                    setHorseFormDirty(false);
                     setHorseMobilePane("detail");
                   }}
                 >
-                  + {L("New Horse", "اسب جدید")}
+                  <Plus className="as-icon-sm" />
+                  <span>{L("New Horse", "اسب جدید")}</span>
                 </button>
               ) : (
-                <span className="as-btn" style={{ opacity: 0.65 }}>🔒 {L("Add Locked", "ثبت قفل است")}</span>
+                <span className="as-btn"><Lock className="as-icon-sm" /> {L("Create Locked", "ثبت قفل است")}</span>
               )}
             </div>
           </div>
 
           <div className="as-split" data-mobile-pane={horseMobilePane}>
-            {/* Master List */}
             <div className="as-list-col">
               <div className="as-search-row">
                 <input
                   dir="auto"
                   value={horseQuery}
                   onChange={(e) => setHorseQuery(e.target.value)}
-                  placeholder={L("Search horse name, reg #, microchip…", "نام اسب، شماره ثبت یا میکروچیپ…")}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && directHorseJumpId) {
+                      e.preventDefault();
+                      void selectHorseForEdit(directHorseJumpId);
+                    }
+                  }}
+                  placeholder={L("Search name, #ID, microchip, reg#…", "جست‌وجوی نام، #شناسه، میکروچیپ یا شماره ثبت…")}
                 />
+                {directHorseJumpId && (
+                  <button
+                    type="button"
+                    className="as-btn emerald sm"
+                    onClick={() => void selectHorseForEdit(directHorseJumpId)}
+                    title={L("Open horse directly by ID", "باز کردن مستقیم پرونده با شناسه")}
+                  >
+                    #{directHorseJumpId}
+                  </button>
+                )}
               </div>
+
+              {!horseQuery.trim() && (
+                <div className="as-filter-row">
+                  <select
+                    aria-label={L("Sort horses", "مرتب‌سازی اسب‌ها")}
+                    value={horseSort}
+                    onChange={(e) => setHorseSort(e.target.value as typeof horseSort)}
+                  >
+                    <option value="completeness">{L("Sort: Completeness", "مرتب‌سازی: تکمیل‌ترین")}</option>
+                    <option value="id">{L("Sort: Recently updated", "مرتب‌سازی: جدیدترین")}</option>
+                    <option value="year">{L("Sort: Birth year", "مرتب‌سازی: سال تولد")}</option>
+                    <option value="name">{L("Sort: Name (A–Z)", "مرتب‌سازی: نام")}</option>
+                  </select>
+                </div>
+              )}
+
               <div className="as-list-scroll">
-                {horseLoading && <div style={{ padding: 10, fontSize: 12 }}>{L("Searching…", "در حال جست‌وجو…")}</div>}
+                {horseLoading && horseList.length === 0 && (
+                  <div className="as-empty-state">{L("Searching registry…", "در حال جست‌وجو در پایگاه داده…")}</div>
+                )}
                 {!horseLoading && horseList.length === 0 && (
-                  <div style={{ padding: 12, fontSize: 12, color: "var(--as-muted)" }}>
-                    {L("No horses matched your search.", "اسبی با این عبارت یافت نشد.")}
-                  </div>
+                  <div className="as-empty-state">{L("No horses match that query.", "اسبی با این مشخصات یافت نشد.")}</div>
                 )}
                 {horseList.map((h) => {
-                  const active = !creatingHorse && selectedHorse?.id === h.id;
-                  const title = isFa ? h.name_native || h.name_latin : h.name_latin || h.name_native || `#${h.id}`;
                   const pct = horseCompletenessPct(h);
-                  const tone = pct >= 80 ? "#047857" : pct >= 55 ? "#b45309" : "#be123c";
+                  const active = !creatingHorse && selectedHorse?.id === h.id;
+                  const title = isFa ? h.name_native || h.name_latin || `#${h.id}` : h.name_latin || h.name_native || `#${h.id}`;
+                  const tone = pct >= 80 ? "var(--zone-emerald)" : pct >= 50 ? "var(--zone-amber)" : "var(--zone-danger)";
                   const sexLower = (h.sex_desc || "").toLowerCase();
-                  const sexColor = sexLower.includes("mare") || sexLower.includes("filly") || sexLower.includes("مادیان") ? "#be185d" : "#1d4ed8";
+                  const sexShort = sexLower.includes("female") || sexLower.includes("mare") || sexLower.includes("مادیان") ? L("F", "م") : sexLower.includes("gelding") || sexLower.includes("اخته") ? L("G", "خ") : L("M", "ن");
                   return (
                     <button
                       type="button"
                       key={h.id}
                       className={`as-list-item${active ? " is-selected-emerald" : ""}`}
-                      onClick={() => void selectHorseForEdit(h.id)}
+                      onClick={() => selectHorseForEdit(h.id)}
                     >
-                      <span className="as-item-avatar emerald" style={{ borderInlineStart: `3px solid ${sexColor}` }}>♞</span>
+                      <span className="as-item-avatar emerald">{sexShort}</span>
                       <span className="as-item-main">
                         <div className="as-item-title" dir="auto">{title}</div>
                         <div className="as-item-meta">
                           #{n(h.id)} {h.breed_desc ? `· ${h.breed_desc}` : ""} {h.birth_year ? `· ${h.birth_year}` : ""}
                         </div>
-                        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4 }}>
-                          <span style={{ flex: 1, height: 5, borderRadius: 99, background: "rgba(15,23,42,0.09)", overflow: "hidden" }}>
-                            <span style={{ display: "block", width: `${pct}%`, height: "100%", background: tone, borderRadius: 99 }} />
+                        <div className="as-meter-row">
+                          <span className="as-meter-track">
+                            <span className="as-meter-fill" style={{ width: `${pct}%`, background: tone }} />
                           </span>
-                          <small style={{ fontSize: 10.5, fontWeight: 800, color: tone }}>{n(pct)}%</small>
+                          <small className="as-meter-pct">{n(pct)}%</small>
                         </div>
                       </span>
                     </button>
                   );
                 })}
+                {!horseQuery.trim() && horseList.length > 0 && (horseTotalCount == null || horseList.length < horseTotalCount) && (
+                  <button
+                    type="button"
+                    className="as-btn"
+                    disabled={horseLoading}
+                    onClick={() => void loadHorses("", horseList.length, true)}
+                  >
+                    {horseLoading ? L("Loading…", "در حال بارگذاری…") : L("Load 30 more horses", "بارگذاری ۳۰ اسب بیشتر")}
+                  </button>
+                )}
               </div>
             </div>
 
-            {/* Detail Inspector */}
             <div className="as-detail-col">
               <button type="button" className="as-btn as-mobile-back" onClick={() => setHorseMobilePane("list")}>
-                {isFa ? "→ بازگشت به فهرست اسب‌ها" : "← Back to Horses List"}
+                {isFa ? <ArrowRight className="as-icon-sm" /> : <ArrowLeft className="as-icon-sm" />}
+                <span>{L("Back to Horses List", "بازگشت به فهرست اسب‌ها")}</span>
               </button>
 
               {creatingHorse && can("horse.create") && (
                 <>
-                  <h3 style={{ margin: 0, color: "#047857" }}>{L("Register New Canonical Horse", "ثبت پرونده اسب جدید")}</h3>
+                  <h3 className="as-heading-emerald">{L("Register New Canonical Horse", "ثبت پرونده اسب جدید")}</h3>
                   <HorseCurationForm
                     platform={platform}
                     locale={locale}
                     scope={scope}
+                    onDirtyChange={setHorseFormDirty}
                     onSaved={async (saved) => {
                       notify(L(`Created horse #${saved.id}.`, `اسب #${n(saved.id)} با موفقیت ثبت شد.`));
                       setCreatingHorse(false);
+                      setHorseFormDirty(false);
                       setSelectedHorse(saved);
-                      await loadHorses(horseQuery);
+                      await loadHorses(horseQuery, 0, false);
                     }}
                   />
                 </>
@@ -1073,8 +1517,8 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
 
               {!creatingHorse && selectedHorse && (
                 <>
-                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                    <div>
+                  <div className="as-topbar-actions" style={{ justifyContent: "space-between" }}>
+                    <div className="as-item-main">
                       <h3 style={{ margin: 0 }} dir="auto">
                         {isFa ? selectedHorse.name_native || selectedHorse.name_latin : selectedHorse.name_latin} · #{n(selectedHorse.id)}
                       </h3>
@@ -1082,31 +1526,45 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
                         {selectedHorse.breed_desc || "—"} · {selectedHorse.color_desc || "—"} · {selectedHorse.register_no || L("No Reg#", "بدون شماره ثبت")}
                       </small>
                     </div>
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    <div className="as-topbar-actions">
                       <button type="button" className="as-btn" onClick={() => navigate(`/horse/${selectedHorse.id}`)}>
-                        {L("Public Profile ↗", "پروفایل عمومی ↗")}
+                        <ExternalLink className="as-icon-sm" />
+                        <span>{L("Public Profile", "پروفایل عمومی")}</span>
                       </button>
                       {can("horse.archive") && (
-                        <button type="button" className="as-btn danger" onClick={() => void handleArchiveHorse()}>
+                        <button type="button" className="as-btn danger" onClick={handleArchiveHorse}>
                           {L("Archive", "بایگانی")}
                         </button>
                       )}
                     </div>
                   </div>
 
-                  {/* Visual Sire/Dam Pedigree Strip */}
                   <div className="as-pedigree-strip">
                     <div className="as-pedigree-node">
-                      <small style={{ color: "#047857", fontWeight: 800 }}>{L("SIRE (FATHER)", "پدر (سیلمی)")}</small>
-                      <div style={{ fontWeight: 700, marginTop: 2 }} dir="auto">
-                        {selectedHorse.father_id ? `#${n(selectedHorse.father_id)} ${selectedHorse.father_name || ""}` : L("Unlinked", "ثبت نشده")}
+                      <div className="as-item-main">
+                        <small>{L("SIRE (FATHER)", "پدر (سیلمی)")}</small>
+                        <div style={{ fontWeight: 700, marginTop: 2 }} dir="auto">
+                          {selectedHorse.father_id ? `#${n(selectedHorse.father_id)} ${selectedHorse.father_name || ""}` : L("Unlinked", "ثبت نشده")}
+                        </div>
                       </div>
+                      {selectedHorse.father_id && (
+                        <button type="button" className="as-btn sm" onClick={() => selectHorseForEdit(selectedHorse.father_id!)}>
+                          {L("Open", "باز کردن")}
+                        </button>
+                      )}
                     </div>
                     <div className="as-pedigree-node">
-                      <small style={{ color: "#047857", fontWeight: 800 }}>{L("DAM (MOTHER)", "مادر (مادیان)")}</small>
-                      <div style={{ fontWeight: 700, marginTop: 2 }} dir="auto">
-                        {selectedHorse.mother_id ? `#${n(selectedHorse.mother_id)} ${selectedHorse.mother_name || ""}` : L("Unlinked", "ثبت نشده")}
+                      <div className="as-item-main">
+                        <small>{L("DAM (MOTHER)", "مادر (مادیان)")}</small>
+                        <div style={{ fontWeight: 700, marginTop: 2 }} dir="auto">
+                          {selectedHorse.mother_id ? `#${n(selectedHorse.mother_id)} ${selectedHorse.mother_name || ""}` : L("Unlinked", "ثبت نشده")}
+                        </div>
                       </div>
+                      {selectedHorse.mother_id && (
+                        <button type="button" className="as-btn sm" onClick={() => selectHorseForEdit(selectedHorse.mother_id!)}>
+                          {L("Open", "باز کردن")}
+                        </button>
+                      )}
                     </div>
                   </div>
 
@@ -1116,18 +1574,20 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
                     locale={locale}
                     scope={scope}
                     canEdit={can("horse.edit")}
+                    onDirtyChange={setHorseFormDirty}
                     onSaved={async (saved) => {
                       setSelectedHorse(saved);
+                      setHorseFormDirty(false);
                       notify(L(`Saved & audited horse #${saved.id}.`, `تغییرات اسب #${n(saved.id)} ذخیره و ممیزی شد.`));
-                      await loadHorses(horseQuery);
+                      await loadHorses(horseQuery, 0, false);
                     }}
                   />
                 </>
               )}
 
               {!creatingHorse && !selectedHorse && (
-                <div style={{ padding: 24, textAlign: "center", color: "var(--as-muted)" }}>
-                  {L("Select a horse from the Emerald list or click “+ New Horse” to begin.", "یک اسب را از فهرست زمردی انتخاب کنید یا دکمه «+ اسب جدید» را بزنید.")}
+                <div className="as-empty-state">
+                  {L("Select a horse from the list, search by name or #ID, or click “New Horse” to begin.", "یک اسب را از فهرست انتخاب کنید، با نام یا #شناسه جست‌وجو کنید یا «اسب جدید» را بزنید.")}
                 </div>
               )}
             </div>
@@ -1135,22 +1595,24 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
         </section>
       )}
 
-      {/* ==================================================================== */}
-      {/* ZONE 3: INDIGO — HUMANS & DIRECTORY STUDIO                           */}
-      {/* ==================================================================== */}
+      {/* ZONE 3: INDIGO — HUMANS & DIRECTORY STUDIO */}
       {zone === "humans" && (
         <section className="as-zone-panel" data-zone="humans">
           <div className="as-zone-header">
             <div>
-              <h2>☺ {L("Humans & Owners Directory", "استودیو افراد، مالکان و پرورش‌دهندگان")}</h2>
+              <h2>
+                <Users className="as-icon" />
+                <span>{L("Humans & Owners Directory", "استودیو افراد، مالکان و پرورش‌دهندگان")}</span>
+              </h2>
               <p>{L("Add, edit, or archive people linked to horses with instant audit logging.", "افزودن، ویرایش و بایگانی اشخاص (مالکان، تولیدکنندگان و مربیان) با ثبت ممیزی.")}</p>
             </div>
             {can("person.create") ? (
               <button type="button" className="as-btn indigo" onClick={startCreateHuman}>
-                + {L("Add Person", "افزودن شخص جدید")}
+                <Plus className="as-icon-sm" />
+                <span>{L("Add Person", "افزودن شخص جدید")}</span>
               </button>
             ) : (
-              <span className="as-btn" style={{ opacity: 0.65 }}>🔒 {L("Add Locked", "ثبت قفل است")}</span>
+              <span className="as-btn"><Lock className="as-icon-sm" /> {L("Add Locked", "ثبت قفل است")}</span>
             )}
           </div>
 
@@ -1165,7 +1627,7 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
                 />
               </div>
               <div className="as-list-scroll">
-                {humansLoading && <div style={{ padding: 10, fontSize: 12 }}>{L("Loading people…", "در حال بارگذاری افراد…")}</div>}
+                {humansLoading && <div className="as-empty-state">{L("Loading people…", "در حال بارگذاری افراد…")}</div>}
                 {humans.map((p) => {
                   const active = !creatingHuman && selectedHuman?.id === p.id;
                   const label = isFa ? p.name_native || p.name_latin || `#${p.id}` : p.name_latin || p.name_native || `#${p.id}`;
@@ -1205,19 +1667,25 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
 
             <div className="as-detail-col">
               <button type="button" className="as-btn as-mobile-back" onClick={() => setHumanMobilePane("list")}>
-                {isFa ? "→ بازگشت به فهرست افراد" : "← Back to People List"}
+                {isFa ? <ArrowRight className="as-icon-sm" /> : <ArrowLeft className="as-icon-sm" />}
+                <span>{L("Back to People List", "بازگشت به فهرست افراد")}</span>
               </button>
 
-              {(creatingHuman || selectedHuman) ? (
+              {creatingHuman || selectedHuman ? (
                 <form onSubmit={saveHuman} style={{ display: "grid", gap: 12 }}>
-                  <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                    <h3 style={{ margin: 0, color: "#4338ca" }}>
+                  <div className="as-topbar-actions" style={{ justifyContent: "space-between" }}>
+                    <h3 className="as-heading-indigo">
                       {creatingHuman
                         ? L("Register New Person", "ثبت شخص جدید در سامانه")
                         : `${L("Edit Person", "ویرایش پرونده شخص")} #${n(selectedHuman!.id)}`}
                     </h3>
                     {selectedHuman && can("person.archive") && (
-                      <button type="button" className={`as-btn ${selectedHuman.deleted_at ? "emerald" : "danger"}`} onClick={() => void toggleArchiveHuman()} disabled={humanBusy}>
+                      <button
+                        type="button"
+                        className={`as-btn ${selectedHuman.deleted_at ? "emerald" : "danger"}`}
+                        onClick={() => void toggleArchiveHuman()}
+                        disabled={humanBusy}
+                      >
                         {selectedHuman.deleted_at ? L("Restore", "بازگردانی") : L("Archive", "بایگانی")}
                       </button>
                     )}
@@ -1247,7 +1715,7 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
                   </div>
 
                   {selectedHuman && (
-                    <div style={{ padding: 10, borderRadius: 10, background: "var(--zone-indigo-soft)", fontSize: 12 }}>
+                    <div className="as-activity-note">
                       <strong>{L("Linked Registry Activity:", "پیوندهای ثبتی این شخص:")}</strong>{" "}
                       {n(selectedHuman.horse_count ?? 0)} {L("total horses", "کل اسب‌ها")} ·{" "}
                       {n(selectedHuman.owner_count ?? 0)} {L("as Owner", "مالک")} ·{" "}
@@ -1255,19 +1723,19 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
                     </div>
                   )}
 
-                  <div style={{ display: "flex", gap: 8 }}>
+                  <div className="as-topbar-actions">
                     {(creatingHuman ? can("person.create") : can("person.edit")) ? (
                       <button type="submit" className="as-btn indigo" disabled={humanBusy}>
                         {humanBusy ? L("Saving…", "در حال ذخیره…") : creatingHuman ? L("Create Person", "ثبت شخص") : L("Save Changes", "ذخیره تغییرات")}
                       </button>
                     ) : (
-                      <span className="as-btn" style={{ opacity: 0.65 }}>🔒 {L("Read-Only Permission", "دسترسی فقط‌خواندنی")}</span>
+                      <span className="as-btn"><Lock className="as-icon-sm" /> {L("Read-Only Permission", "دسترسی فقط‌خواندنی")}</span>
                     )}
                   </div>
                 </form>
               ) : (
-                <div style={{ padding: 24, textAlign: "center", color: "var(--as-muted)" }}>
-                  {L("Select a person from the Indigo list or click “+ Add Person”.", "یک شخص را از فهرست نیلی انتخاب کنید یا دکمه «+ افزودن شخص جدید» را بزنید.")}
+                <div className="as-empty-state">
+                  {L("Select a person from the list or click “Add Person”.", "یک شخص را از فهرست انتخاب کنید یا «افزودن شخص جدید» را بزنید.")}
                 </div>
               )}
             </div>
@@ -1275,106 +1743,197 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
         </section>
       )}
 
-      {/* ==================================================================== */}
-      {/* ZONE 4: AMBER — REVIEW QUEUE & QUALITY WATCHLIST                     */}
-      {/* ==================================================================== */}
+      {/* ZONE 4: AMBER — REVIEW QUEUE & QUALITY WATCHLIST */}
       {zone === "queue" && (
         <section className="as-zone-panel" data-zone="queue">
           <div className="as-zone-header">
             <div>
-              <h2>✓ {L("Review Queue & Completeness Watchlist", "صف بررسی درخواست‌ها و سلامت داده")}</h2>
+              <h2>
+                <CheckSquare className="as-icon" />
+                <span>{L("Review Queue & Completeness Watchlist", "صف بررسی درخواست‌ها و سلامت داده")}</span>
+              </h2>
               <p>
                 {n(pendingQueueTotal)} {L("pending approvals ·", "درخواست در انتظار ·")}{" "}
                 {n(qualityCounts ? qualityCounts.open + qualityCounts.assigned : issues.length)} {L("quality issues", "مورد کیفی")}
               </p>
             </div>
             <button type="button" className="as-btn amber" onClick={() => void loadQueue()}>
-              {L("Reload Queue", "تازه‌سازی صف")}
+              <RefreshCw className="as-icon-sm" />
+              <span>{L("Reload Queue", "تازه‌سازی صف")}</span>
             </button>
           </div>
 
           <div style={{ padding: 14, display: "grid", gap: 14 }}>
-            {/* Ownership Claims + Change Requests */}
             <div className="as-form-grid">
+              {/* Ownership Claims */}
               <div className="as-perm-group">
-                <div className="as-perm-group-head" style={{ color: "#b45309" }}>
+                <div className="as-perm-group-head as-heading-amber">
                   <span>{L("Ownership Claims", "ادعاهای مالکیت")}</span>
                   <span>{n(claims.length)}</span>
                 </div>
                 {!can("claim.review") ? (
-                  <div style={{ padding: 12, fontSize: 12 }}>🔒 {L("Requires claim.review permission.", "نیازمند مجوز بررسی ادعا.")}</div>
-                ) : failedPanels.includes('claims') ? queueRetry : claims.length === 0 ? (
-                  <div style={{ padding: 12, fontSize: 12, color: "var(--as-muted)" }}>
+                  <div className="as-empty-state"><Lock className="as-icon-sm" /> {L("Requires claim.review permission.", "نیازمند مجوز بررسی ادعا.")}</div>
+                ) : failedPanels.includes("claims") ? (
+                  queueRetry
+                ) : claims.length === 0 ? (
+                  <div className="as-empty-state">
                     {queueLoaded ? L("No ownership claims in queue.", "ادعایی در صف نیست.") : L("Loading…", "در حال بارگذاری…")}
                   </div>
                 ) : (
-                  claims.map((c) => (
-                    <div key={c.id} className="as-perm-row">
-                      <div className="as-perm-info">
-                        <strong dir="auto">{isFa ? c.name_native || c.name_latin || `#${c.horse_id}` : c.name_latin || `#${c.horse_id}`}</strong>
-                        <small>{c.claimant || "—"} · #{c.horse_id} · {workflowStatusLabel(c.status, locale)}</small>
-                        <details><summary>{L('Review evidence','بررسی مدارک')}</summary>
-                          <p>{L('Applicant statement, not independent verification.','اظهار متقاضی، نه تأیید مستقل.')}</p>
-                          {c.person_id!=null&&<p>{L('Person','شخص')} #{c.person_id}</p>}
-                          <pre dir="auto" style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{c.evidence?JSON.stringify(c.evidence,null,2):L('No evidence returned','مدرکی دریافت نشد')}</pre>
-                          {c.review_note&&<p dir="auto">{c.review_note}</p>}
-                        </details>
-                      </div>
-                      {c.status === "pending" && (
-                        <div style={{ display: "flex", gap: 5 }}>
-                          <button type="button" className="as-btn emerald" style={{ minHeight: 30, padding: "2px 9px" }} disabled={reviewBusy||!!previewStaff} onClick={() => void handleReviewClaim(c.id, "approved")}>
-                            {L("Approve", "تأیید")}
-                          </button>
-                          <button type="button" className="as-btn danger" style={{ minHeight: 30, padding: "2px 9px" }} disabled={reviewBusy||!!previewStaff} onClick={() => void handleReviewClaim(c.id, "rejected")}>
-                            {L("Reject", "رد")}
-                          </button>
+                  claims.map((c) => {
+                    const evidencePairs = renderKVEntries(c.evidence, L);
+                    return (
+                      <div key={c.id} className="as-perm-row">
+                        <div className="as-perm-info">
+                          <strong dir="auto">{isFa ? c.name_native || c.name_latin || `#${c.horse_id}` : c.name_latin || `#${c.horse_id}`}</strong>
+                          <small>{c.claimant || "—"} · #{c.horse_id} · {workflowStatusLabel(c.status, locale)}</small>
+                          <details className="as-review-details">
+                            <summary>{L("Review evidence & applicant statement", "بررسی مدارک و اظهار متقاضی")}</summary>
+                            <p style={{ margin: "6px 0 0", fontSize: 12, color: "var(--as-muted)" }}>
+                              {L("Applicant statement (requires independent verification against registry records).", "اظهار متقاضی؛ نیازمند تطبیق با اسناد رسمی سامانه است.")}
+                            </p>
+                            <dl className="as-review-kv">
+                              {c.person_id != null && (
+                                <div>
+                                  <dt>{L("Linked person ID", "شناسه شخص مرتبط")}</dt>
+                                  <dd>#{c.person_id}</dd>
+                                </div>
+                              )}
+                              {evidencePairs.map(([k, v]) => (
+                                <div key={k}>
+                                  <dt>{k}</dt>
+                                  <dd dir="auto">{v}</dd>
+                                </div>
+                              ))}
+                            </dl>
+                            {c.review_note && <p dir="auto" style={{ marginTop: 8, fontSize: 12 }}><strong>{L("Review note:", "یادداشت بررسی:")}</strong> {c.review_note}</p>}
+                          </details>
                         </div>
-                      )}
-                    </div>
-                  ))
+                        <div className="as-topbar-actions">
+                          {c.horse_id && can("horse.read") && (
+                            <button type="button" className="as-btn sm" onClick={() => { setZone("horses"); void selectHorseForEdit(c.horse_id); }}>
+                              {L("Inspect horse", "بررسی اسب")}
+                            </button>
+                          )}
+                          {c.status === "pending" && (
+                            <>
+                              <button type="button" className="as-btn emerald sm" disabled={reviewBusy || !!previewStaff} onClick={() => handleReviewClaim(c, "approved")}>
+                                {L("Approve", "تأیید")}
+                              </button>
+                              <button type="button" className="as-btn danger sm" disabled={reviewBusy || !!previewStaff} onClick={() => handleReviewClaim(c, "rejected")}>
+                                {L("Reject", "رد")}
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
                 )}
               </div>
 
+              {/* Change Proposals */}
               <div className="as-perm-group">
-                <div className="as-perm-group-head" style={{ color: "#b45309" }}>
+                <div className="as-perm-group-head as-heading-amber">
                   <span>{L("Change Proposals", "پیشنهادهای اصلاح رکورد")}</span>
                   <span>{n(changeRequests.length)}</span>
                 </div>
                 {!can("change.review") ? (
-                  <div style={{ padding: 12, fontSize: 12 }}>🔒 {L("Requires change.review permission.", "نیازمند مجوز بررسی تغییرات.")}</div>
-                ) : failedPanels.includes('changes') ? queueRetry : changeRequests.length === 0 ? (
-                  <div style={{ padding: 12, fontSize: 12, color: "var(--as-muted)" }}>
+                  <div className="as-empty-state"><Lock className="as-icon-sm" /> {L("Requires change.review permission.", "نیازمند مجوز بررسی تغییرات.")}</div>
+                ) : failedPanels.includes("changes") ? (
+                  queueRetry
+                ) : changeRequests.length === 0 ? (
+                  <div className="as-empty-state">
                     {queueLoaded ? L("No pending change proposals.", "پیشنهادی در صف نیست.") : L("Loading…", "در حال بارگذاری…")}
                   </div>
                 ) : (
-                  changeRequests.map((req) => (
-                    <div key={req.id} className="as-perm-row">
-                      <div className="as-perm-info">
-                        <strong dir="auto">{req.summary || req.request_type}</strong>
-                        <small>{req.submitted_by || "—"} · {workflowStatusLabel(req.status, locale)} · {req.horse_id?`#${n(req.horse_id)}`:L('New request','درخواست جدید')}</small>
-                        {req.request_type==='ownership'&&<p>{L('Review only. No legal transfer or access grant.','فقط بررسی؛ بدون انتقال مالکیت یا مجوز دسترسی.')}</p>}
-                        {req.evidence?.kind==='competition_result_dispute'&&<p>{L('Result dispute. Review does not edit the published result.','اعتراض به نتیجه. بررسی، نتیجه منتشرشده را تغییر نمی‌دهد.')}</p>}
-                        <details data-change-evidence><summary>{L('Request details','جزئیات درخواست')}</summary>
-                          <bdi>{req.id}</bdi>
-                          <pre dir="auto" style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:320,overflow:'auto'}}>{JSON.stringify({type:req.request_type,revision:req.content_revision,evidence:req.evidence,submission:req.submission,parents:req.parent_correction,items:req.items},null,2)}</pre>
-                        </details>
-                        {req.review_note&&<p dir="auto">{req.review_note}</p>}
-                      </div>
-                      {req.status==='pending'&&req.submitted_by_user_id===user.id&&(req.request_type==='ownership'||req.evidence?.kind==='competition_result_dispute')?<small>{L('Another reviewer is required.','بررسی‌کننده دیگری لازم است.')}</small>:req.status === "pending" && (
-                        <div style={{ display: "flex", gap: 5 }}>
-                          <button type="button" className="as-btn emerald" style={{ minHeight: 30, padding: "2px 8px" }} onClick={() => void handleReviewChange(req.id, "approved")}>
-                            {L("Approve", "تأیید")}
-                          </button>
-                          <button type="button" className="as-btn amber" style={{ minHeight: 30, padding: "2px 8px" }} onClick={() => void handleReviewChange(req.id, "needs_changes")}>
-                            {L("Revise", "اصلاح")}
-                          </button>
-                          <button type="button" className="as-btn danger" style={{ minHeight: 30, padding: "2px 8px" }} onClick={() => void handleReviewChange(req.id, "rejected")}>
-                            {L("Reject", "رد")}
-                          </button>
+                  changeRequests.map((req) => {
+                    const submissionPairs = renderKVEntries(req.submission, L);
+                    const parentPairs = renderKVEntries(req.parent_correction, L);
+                    const evidencePairs = renderKVEntries(req.evidence, L);
+                    return (
+                      <div key={req.id} className="as-perm-row">
+                        <div className="as-perm-info">
+                          <strong dir="auto">{req.summary || req.request_type}</strong>
+                          <small>{req.submitted_by || "—"} · {workflowStatusLabel(req.status, locale)} · {req.horse_id ? `#${n(req.horse_id)}` : L("New request", "درخواست جدید")}</small>
+                          {req.request_type === "ownership" && (
+                            <p style={{ margin: "4px 0 0", fontSize: 12, color: "var(--as-muted)" }}>
+                              {L("Review only — no automatic ownership transfer or access grant.", "فقط بررسی؛ بدون انتقال مالکیت یا مجوز دسترسی خودکار.")}
+                            </p>
+                          )}
+                          {req.evidence?.kind === "competition_result_dispute" && (
+                            <p style={{ margin: "4px 0 0", fontSize: 12, color: "var(--as-muted)" }}>
+                              {L("Result dispute — review does not edit the published placing directly.", "اعتراض به نتیجه؛ بررسی، نتیجه منتشرشده را مستقیماً تغییر نمی‌دهد.")}
+                            </p>
+                          )}
+                          <details className="as-review-details" data-change-evidence>
+                            <summary>{L("Structured proposal inspector", "بازرسی ساختاریافته پیشنهاد")}</summary>
+                            <dl className="as-review-kv">
+                              <div>
+                                <dt>{L("Proposal ID", "شناسه درخواست")}</dt>
+                                <dd dir="ltr"><bdi>{req.id}</bdi></dd>
+                              </div>
+                              <div>
+                                <dt>{L("Request type", "نوع درخواست")}</dt>
+                                <dd>{req.request_type}</dd>
+                              </div>
+                              {submissionPairs.map(([k, v]) => (
+                                <div key={`sub-${k}`}>
+                                  <dt>{k}</dt>
+                                  <dd dir="auto">{v}</dd>
+                                </div>
+                              ))}
+                              {parentPairs.map(([k, v]) => (
+                                <div key={`par-${k}`}>
+                                  <dt>{k}</dt>
+                                  <dd dir="auto">{v}</dd>
+                                </div>
+                              ))}
+                              {evidencePairs.map(([k, v]) => (
+                                <div key={`ev-${k}`}>
+                                  <dt>{k}</dt>
+                                  <dd dir="auto">{v}</dd>
+                                </div>
+                              ))}
+                              {req.items && req.items.length > 0 && req.items.map((item, idx) => (
+                                <div key={`item-${idx}`}>
+                                  <dt>{item.field_name}</dt>
+                                  <dd dir="auto">{item.old_value ? `${String(item.old_value)} → ` : ""}{String(item.proposed_value ?? "—")}</dd>
+                                </div>
+                              ))}
+                            </dl>
+                            <details className="as-raw-json">
+                              <summary>{L("Technical payload", "داده خام فنی")}</summary>
+                              <pre dir="ltr">{JSON.stringify({ type: req.request_type, revision: req.content_revision, evidence: req.evidence, submission: req.submission, parents: req.parent_correction, items: req.items }, null, 2)}</pre>
+                            </details>
+                          </details>
+                          {req.review_note && <p dir="auto" style={{ marginTop: 6, fontSize: 12 }}><strong>{L("Review note:", "یادداشت:")}</strong> {req.review_note}</p>}
                         </div>
-                      )}
-                    </div>
-                  ))
+                        <div className="as-topbar-actions">
+                          {req.horse_id && can("horse.read") && (
+                            <button type="button" className="as-btn sm" onClick={() => { setZone("horses"); void selectHorseForEdit(req.horse_id!); }}>
+                              {L("Inspect horse", "بررسی اسب")}
+                            </button>
+                          )}
+                          {req.status === "pending" && req.submitted_by_user_id === user.id && (req.request_type === "ownership" || req.evidence?.kind === "competition_result_dispute") ? (
+                            <small>{L("Another reviewer is required.", "بررسی‌کننده دیگری لازم است.")}</small>
+                          ) : req.status === "pending" && (
+                            <>
+                              <button type="button" className="as-btn emerald sm" onClick={() => handleReviewChange(req, "approved")}>
+                                {L("Approve", "تأیید")}
+                              </button>
+                              <button type="button" className="as-btn amber sm" onClick={() => handleReviewChange(req, "needs_changes")}>
+                                {L("Revise", "اصلاح")}
+                              </button>
+                              <button type="button" className="as-btn danger sm" onClick={() => handleReviewChange(req, "rejected")}>
+                                {L("Reject", "رد")}
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
                 )}
               </div>
             </div>
@@ -1382,76 +1941,45 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
             {/* Quality Issues List */}
             {can("quality.read") && (
               <div className="as-perm-group">
-                <div className="as-perm-group-head" style={{ color: "#b45309", flexWrap: "wrap", gap: 8 }}>
-                  <span>{L("Data Quality Alerts", "هشدارهای کیفیت پایگاه داده")}</span>
-                  <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                <div className="as-perm-group-head as-heading-amber">
+                  <span>{L("Data Quality Alerts", "هشدارهای کیفیت و تکمیل اطلاعات")}</span>
+                  <div className="as-topbar-actions">
                     <select
                       value={qualityStatus}
                       onChange={(e) => setQualityStatus(e.target.value as typeof qualityStatus)}
-                      style={{ minHeight: 30, borderRadius: 7, padding: "2px 6px" }}
+                      style={{ minHeight: 32, borderRadius: 7, padding: "2px 8px", background: "var(--as-bg)", color: "var(--as-ink)", border: "1px solid var(--as-line)" }}
                     >
                       <option value="open">{L("Open", "باز")}</option>
                       <option value="assigned">{L("Assigned", "واگذارشده")}</option>
                       <option value="resolved">{L("Resolved", "حل‌شده")}</option>
                       <option value="all">{L("All", "همه")}</option>
                     </select>
-                    <button
-                      type="button"
-                      className="as-btn"
-                      style={{ minHeight: 30, padding: "2px 8px" }}
-                      onClick={async () => {
-                        const ids = issues.filter((x) => x.severity === "info" && qualityCodes.includes(x.issue_code)).map((x) => x.id);
-                        if (!ids.length) {
-                          notify(L("No low-risk info issues to bulk-resolve.", "مورد کم‌ریسکی برای حل گروهی نیست."), false);
-                          return;
-                        }
-                        const note = (window.prompt(L("Bulk resolution note:", "یادداشت حل گروهی:")) ?? "").trim();
-                        if (note.length < 3) return;
-                        try {
-                          const d = await platform.admin.qualityBulkResolve(ids, note);
-                          notify(L(`Resolved ${d.resolved} low-risk issues.`, `${n(d.resolved)} مورد حل شد.`));
-                          await loadQueue();
-                        } catch (err) {
-                          notify((err as Error).message, false);
-                        }
-                      }}
-                    >
+                    <button type="button" className="as-btn sm" onClick={handleBulkResolveQuality}>
                       {L("Bulk-Resolve Info", "حل گروهی کم‌ریسک")}
                     </button>
                   </div>
                 </div>
-                {failedPanels.includes('quality') ? queueRetry : !queueLoaded ? <p role="status">{L("Loading…","در حال بارگذاری…")}</p> : issues.length === 0 ? (
-                  <div style={{ padding: 12, fontSize: 12, color: "var(--as-muted)" }}>
-                    {L("No quality alerts for this filter.", "مورد کیفیتی برای این فیلتر وجود ندارد.")}
-                  </div>
+                {failedPanels.includes("quality") ? (
+                  queueRetry
+                ) : !queueLoaded ? (
+                  <p role="status" className="as-empty-state">{L("Loading…", "در حال بارگذاری…")}</p>
+                ) : issues.length === 0 ? (
+                  <div className="as-empty-state">{L("No quality alerts for this filter.", "مورد کیفیتی برای این فیلتر وجود ندارد.")}</div>
                 ) : (
                   issues.map((issue) => (
                     <div key={issue.id} className="as-perm-row">
                       <div className="as-perm-info">
-                        <strong>
-                          [{issue.severity.toUpperCase()}] {issue.name_latin || `#${issue.horse_id ?? 0}`} — {issue.issue_code}
-                        </strong>
+                        <strong>[{issue.severity.toUpperCase()}] {issue.name_latin || `#${issue.horse_id ?? 0}`} — {issue.issue_code}</strong>
                         <small>{issue.message}</small>
                       </div>
-                      <div style={{ display: "flex", gap: 5 }}>
+                      <div className="as-topbar-actions">
                         {issue.horse_id && (
-                          <button type="button" className="as-btn" style={{ minHeight: 30, padding: "2px 8px" }} onClick={() => { setZone("horses"); void selectHorseForEdit(issue.horse_id!); }}>
+                          <button type="button" className="as-btn sm" onClick={() => { setZone("horses"); void selectHorseForEdit(issue.horse_id!); }}>
                             {L("Curate", "ویرایش اسب")}
                           </button>
                         )}
                         {issue.status !== "resolved" && (
-                          <button
-                            type="button"
-                            className="as-btn emerald"
-                            style={{ minHeight: 30, padding: "2px 8px" }}
-                            onClick={async () => {
-                              const note = (window.prompt(L("Resolution note:", "یادداشت حل (الزامی):")) ?? "").trim();
-                              if (note.length < 3) return;
-                              await platform.admin.qualityResolve(issue.id, note);
-                              notify(L("Issue resolved.", "مورد حل شد."));
-                              await loadQueue();
-                            }}
-                          >
+                          <button type="button" className="as-btn emerald sm" onClick={() => handleResolveQuality(issue)}>
                             {L("Resolve", "حل شد")}
                           </button>
                         )}
@@ -1465,17 +1993,18 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
         </section>
       )}
 
-      {/* ==================================================================== */}
-      {/* ZONE 5: VIOLET — MULTI-ADMIN, CUSTOM ROLES & PER-USER OVERRIDES      */}
-      {/* ==================================================================== */}
+      {/* ZONE 5: VIOLET — MULTI-ADMIN, CUSTOM ROLES & PER-USER OVERRIDES */}
       {zone === "access" && (
         <section className="as-zone-panel" data-zone="access">
           <div className="as-zone-header">
             <div>
-              <h2>⛨ {L("Multi-Admin Team, Custom Roles & Granular Matrix", "مدیریت ادمین‌ها، نقش‌های سفارشی و دسترسی دقیق")}</h2>
-              <p>{L("Grant or deny individual permissions per staff user (Horses vs Humans vs Pedigree vs Approvals).", "تنظیم مجوزهای اختصاصی برای هر همکار (افزودن/ویرایش اسب‌ها، افراد، شجره و تأییدها).")}</p>
+              <h2>
+                <KeyRound className="as-icon" />
+                <span>{L("Multi-Admin Team, Custom Roles & Granular Matrix", "مدیریت ادمین‌ها، نقش‌های سفارشی و دسترسی دقیق")}</span>
+              </h2>
+              <p>{L("Create staff accounts, tailor custom role templates, apply per-user overrides, or preview roles live.", "ایجاد حساب همکار، ساخت نقش‌های سفارشی، تنظیم استثناهای فردی و پیش‌نمایش نقش.")}</p>
             </div>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <div className="as-topbar-actions">
               <button
                 type="button"
                 className={`as-btn${accessSubTab === "users" ? " violet" : ""}`}
@@ -1488,34 +2017,40 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
                 className={`as-btn${accessSubTab === "roles" ? " violet" : ""}`}
                 onClick={() => { setAccessSubTab("roles"); setAccessMobilePane("list"); }}
               >
-                {L("Custom Roles", "نقش‌های سفارشی")} ({n(roles.length)})
+                {L("Custom Roles Builder", "ساخت و ویرایش نقش‌ها")} ({n(roles.length)})
               </button>
             </div>
           </div>
 
-          {!can("user.read") && !can("user.manage") && !can("role.manage") ? (
-            <div style={{ padding: 24, textAlign: "center" }}>
-              🔒 {L("Your current role does not include team-management visibility (user.read).", "نقش فعلی شما مجوز مشاهده تیم مدیریت را ندارد.")}
-            </div>
+          {!can("user.read") ? (
+            <div className="as-empty-state"><Lock className="as-icon-sm" /> {L("You do not have permission to view staff & roles.", "شما مجوز مشاهده تنظیمات ادمین‌ها را ندارید.")}</div>
           ) : accessSubTab === "users" ? (
             <div className="as-split" data-mobile-pane={accessMobilePane}>
               <div className="as-list-col">
                 {can("user.manage") && (
                   <button type="button" className="as-btn violet" onClick={() => setShowAddUser((v) => !v)}>
-                    {showAddUser ? L("Cancel New Staff", "بستن فرم") : `+ ${L("Add Admin / Staff Member", "افزودن ادمین / همکار جدید")}`}
+                    {showAddUser ? L("Cancel", "بستن") : `+ ${L("New Staff / Admin", "ایجاد همکار / ادمین جدید")}`}
                   </button>
                 )}
 
                 {showAddUser && can("user.manage") && (
-                  <form onSubmit={createStaffAccount} style={{ display: "grid", gap: 8, padding: 10, borderRadius: 10, background: "var(--as-bg)", border: "1px solid var(--zone-violet-border)" }}>
-                    <input required placeholder={L("Full Name (e.g. Sara Karimi)", "نام و نام خانوادگی")} value={newUser.display_name} onChange={(e) => setNewUser({ ...newUser, display_name: e.target.value })} style={{ minHeight: 36, padding: "4px 8px", borderRadius: 8, border: "1px solid var(--as-line)" }} />
-                    <input required type="email" dir="ltr" placeholder="staff@asb-ir.app" value={newUser.email} onChange={(e) => setNewUser({ ...newUser, email: e.target.value })} style={{ minHeight: 36, padding: "4px 8px", borderRadius: 8, border: "1px solid var(--as-line)" }} />
-                    <input required type="password" dir="ltr" minLength={12} placeholder={L("Password (min 12 chars)", "رمز عبور (حداقل ۱۲ کاراکتر)")} value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} style={{ minHeight: 36, padding: "4px 8px", borderRadius: 8, border: "1px solid var(--as-line)" }} />
-                    <select value={newUser.custom_role_id} onChange={(e) => setNewUser({ ...newUser, custom_role_id: e.target.value })} style={{ minHeight: 36, padding: "4px 8px", borderRadius: 8, border: "1px solid var(--as-line)" }}>
-                      {roles.map((r) => (
-                        <option key={r.id} value={r.id}>{isFa ? r.name_fa : r.name_en}</option>
-                      ))}
-                    </select>
+                  <form onSubmit={createStaffAccount} className="as-subsection" data-tint="violet">
+                    <div className="as-field">
+                      <input required placeholder={L("Full Name (e.g. Sara Karimi)", "نام و نام خانوادگی")} value={newUser.display_name} onChange={(e) => setNewUser({ ...newUser, display_name: e.target.value })} />
+                    </div>
+                    <div className="as-field">
+                      <input required type="email" dir="ltr" placeholder="staff@asb-ir.app" value={newUser.email} onChange={(e) => setNewUser({ ...newUser, email: e.target.value })} />
+                    </div>
+                    <div className="as-field">
+                      <input required type="password" dir="ltr" minLength={12} placeholder={L("Password (min 12 chars)", "رمز عبور (حداقل ۱۲ کاراکتر)")} value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} />
+                    </div>
+                    <div className="as-field">
+                      <select value={newUser.custom_role_id} onChange={(e) => setNewUser({ ...newUser, custom_role_id: e.target.value })}>
+                        {roles.map((r) => (
+                          <option key={r.id} value={r.id}>{isFa ? r.name_fa : r.name_en}</option>
+                        ))}
+                      </select>
+                    </div>
                     <button type="submit" className="as-btn violet" disabled={rbacBusy}>
                       {L("Create Account", "ایجاد حساب همکار")}
                     </button>
@@ -1547,22 +2082,23 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
 
               <div className="as-detail-col">
                 <button type="button" className="as-btn as-mobile-back" onClick={() => setAccessMobilePane("list")}>
-                  {isFa ? "→ بازگشت به فهرست همکاران" : "← Back to Staff List"}
+                  {isFa ? <ArrowRight className="as-icon-sm" /> : <ArrowLeft className="as-icon-sm" />}
+                  <span>{L("Back to Staff List", "بازگشت به فهرست همکاران")}</span>
                 </button>
-
                 {selectedStaff && (
                   <>
-                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                    <div className="as-topbar-actions" style={{ justifyContent: "space-between" }}>
                       <div>
-                        <h3 style={{ margin: 0, color: "#6d28d9" }}>{selectedStaff.display_name}</h3>
+                        <h3 className="as-heading-violet">{selectedStaff.display_name}</h3>
                         <small style={{ color: "var(--as-muted)" }}>
                           {selectedStaff.email} · {L("Effective:", "دسترسی مؤثر:")} <strong>{n(selectedStaff.effective_permissions.length)}/{n(PERM_CATALOG.length)}</strong>
                         </small>
                       </div>
-                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      <div className="as-topbar-actions">
                         {isRealSuperAdmin && selectedStaff.id !== user.id && (
                           <button type="button" className="as-btn violet" onClick={() => setPreviewUserId(selectedStaff.id)}>
-                            👁 {L("Preview as User", "پیش‌نمایش محیط کاربر")}
+                            <Eye className="as-icon-sm" />
+                            <span>{L("Preview as User", "پیش‌نمایش محیط کاربر")}</span>
                           </button>
                         )}
                         {can("user.manage") && selectedStaff.id !== user.id && (
@@ -1583,7 +2119,6 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
                       </div>
                     </div>
 
-                    {/* Role Assignment + Password Reset */}
                     <div className="as-form-grid">
                       <div className="as-field">
                         <label>{L("Assigned Role Template", "نقش اصلی همکار")}</label>
@@ -1598,7 +2133,6 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
                           ))}
                         </select>
                       </div>
-
                       {can("user.manage") && (
                         <div className="as-field">
                           <label>{L("Set / Reset Password (min 12 chars)", "تنظیم رمز عبور جدید (حداقل ۱۲ کاراکتر)")}</label>
@@ -1619,7 +2153,6 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
                       )}
                     </div>
 
-                    {/* Per-User Granular 3-State Override Matrix */}
                     <div>
                       <h4 style={{ margin: "6px 0 8px", fontSize: 13 }}>
                         {L("Per-User Granular Overrides (Role Inherit / +Allow / −Deny)", "استثناهای دسترسی فردی (ارث از نقش / +مجاز / −ممنوع)")}
@@ -1637,35 +2170,17 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
                             return (
                               <div key={perm.key} className="as-perm-row">
                                 <div className="as-perm-info">
-                                  <strong>
-                                    {isEffective ? "✓ " : "✕ "}
-                                    {isFa ? perm.fa : perm.en}
-                                  </strong>
+                                  <strong>{isEffective ? "✓ " : "— "}{isFa ? perm.fa : perm.en}</strong>
                                   <small>{isFa ? perm.descFa : perm.descEn} ({perm.key})</small>
                                 </div>
                                 <div className="as-tri-toggle" role="group" aria-label={perm.key}>
-                                  <button
-                                    type="button"
-                                    className={mode === "inherit" ? "is-inherit" : ""}
-                                    disabled={!can("user.manage") || rbacBusy}
-                                    onClick={() => void setUserPermOverride(selectedStaff, perm.key, "inherit")}
-                                  >
+                                  <button type="button" className={mode === "inherit" ? "is-inherit" : ""} disabled={!can("user.manage") || rbacBusy} onClick={() => void setUserPermOverride(selectedStaff, perm.key, "inherit")}>
                                     {L("Role", "نقش")}
                                   </button>
-                                  <button
-                                    type="button"
-                                    className={mode === "allow" ? "is-allow" : ""}
-                                    disabled={!can("user.manage") || rbacBusy}
-                                    onClick={() => void setUserPermOverride(selectedStaff, perm.key, "allow")}
-                                  >
+                                  <button type="button" className={mode === "allow" ? "is-allow" : ""} disabled={!can("user.manage") || rbacBusy} onClick={() => void setUserPermOverride(selectedStaff, perm.key, "allow")}>
                                     +{L("Allow", "مجاز")}
                                   </button>
-                                  <button
-                                    type="button"
-                                    className={mode === "deny" ? "is-deny" : ""}
-                                    disabled={!can("user.manage") || rbacBusy}
-                                    onClick={() => void setUserPermOverride(selectedStaff, perm.key, "deny")}
-                                  >
+                                  <button type="button" className={mode === "deny" ? "is-deny" : ""} disabled={!can("user.manage") || rbacBusy} onClick={() => void setUserPermOverride(selectedStaff, perm.key, "deny")}>
                                     −{L("Deny", "منع")}
                                   </button>
                                 </div>
@@ -1680,7 +2195,6 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
               </div>
             </div>
           ) : (
-            /* Custom Roles Builder Sub-Tab */
             <div className="as-split" data-mobile-pane={accessMobilePane}>
               <div className="as-list-col">
                 {can("role.manage") && (
@@ -1688,22 +2202,26 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
                     {showAddRole ? L("Cancel", "بستن") : `+ ${L("Create Custom Role", "ساخت نقش سفارشی جدید")}`}
                   </button>
                 )}
-
                 {showAddRole && can("role.manage") && (
-                  <form onSubmit={createCustomRole} style={{ display: "grid", gap: 8, padding: 10, borderRadius: 10, background: "var(--as-bg)", border: "1px solid var(--zone-violet-border)" }}>
-                    <input required placeholder={L("Persian Role Name (e.g. ثبت‌کننده اسب عرب)", "نام فارسی نقش")} value={newRole.name_fa} onChange={(e) => setNewRole({ ...newRole, name_fa: e.target.value })} style={{ minHeight: 36, padding: "4px 8px", borderRadius: 8, border: "1px solid var(--as-line)" }} />
-                    <input required placeholder={L("English Role Name (e.g. Arabian Clerk)", "نام انگلیسی نقش")} value={newRole.name_en} onChange={(e) => setNewRole({ ...newRole, name_en: e.target.value })} style={{ minHeight: 36, padding: "4px 8px", borderRadius: 8, border: "1px solid var(--as-line)" }} />
-                    <select value={newRole.base_role} onChange={(e) => setNewRole({ ...newRole, base_role: e.target.value as AdminRbacRole["base_role"] })} style={{ minHeight: 36, padding: "4px 8px", borderRadius: 8, border: "1px solid var(--as-line)" }}>
-                      <option value="editor">Base: editor</option>
-                      <option value="admin">Base: admin</option>
-                      <option value="owner">Base: owner</option>
-                    </select>
+                  <form onSubmit={createCustomRole} className="as-subsection" data-tint="violet">
+                    <div className="as-field">
+                      <input required placeholder={L("Persian Role Name (e.g. ثبت‌کننده اسب عرب)", "نام فارسی نقش")} value={newRole.name_fa} onChange={(e) => setNewRole({ ...newRole, name_fa: e.target.value })} />
+                    </div>
+                    <div className="as-field">
+                      <input required placeholder={L("English Role Name (e.g. Arabian Clerk)", "نام انگلیسی نقش")} value={newRole.name_en} onChange={(e) => setNewRole({ ...newRole, name_en: e.target.value })} />
+                    </div>
+                    <div className="as-field">
+                      <select value={newRole.base_role} onChange={(e) => setNewRole({ ...newRole, base_role: e.target.value as AdminRbacRole["base_role"] })}>
+                        <option value="editor">Base: editor</option>
+                        <option value="admin">Base: admin</option>
+                        <option value="owner">Base: owner</option>
+                      </select>
+                    </div>
                     <button type="submit" className="as-btn violet" disabled={rbacBusy}>
                       {L("Save Role Template", "ذخیره نقش")}
                     </button>
                   </form>
                 )}
-
                 <div className="as-list-scroll">
                   {roles.map((r) => (
                     <button
@@ -1712,7 +2230,7 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
                       className={`as-list-item${selectedRole?.id === r.id ? " is-selected-violet" : ""}`}
                       onClick={() => { setSelectedRoleId(r.id); setAccessMobilePane("detail"); }}
                     >
-                      <span className="as-item-avatar violet">⛨</span>
+                      <span className="as-item-avatar violet"><Shield className="as-icon-sm" /></span>
                       <span className="as-item-main">
                         <div className="as-item-title">{isFa ? r.name_fa : r.name_en}</div>
                         <div className="as-item-meta">
@@ -1723,25 +2241,24 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
                   ))}
                 </div>
               </div>
-
               <div className="as-detail-col">
                 <button type="button" className="as-btn as-mobile-back" onClick={() => setAccessMobilePane("list")}>
-                  {isFa ? "→ بازگشت به فهرست نقش‌ها" : "← Back to Roles"}
+                  {isFa ? <ArrowRight className="as-icon-sm" /> : <ArrowLeft className="as-icon-sm" />}
+                  <span>{L("Back to Roles", "بازگشت به فهرست نقش‌ها")}</span>
                 </button>
                 {selectedRole && (
                   <>
-                    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                    <div className="as-topbar-actions" style={{ justifyContent: "space-between" }}>
                       <div>
-                        <h3 style={{ margin: 0, color: "#6d28d9" }}>{isFa ? selectedRole.name_fa : selectedRole.name_en}</h3>
+                        <h3 className="as-heading-violet">{isFa ? selectedRole.name_fa : selectedRole.name_en}</h3>
                         <small style={{ color: "var(--as-muted)" }}>{isFa ? selectedRole.description_fa : selectedRole.description_en}</small>
                       </div>
                       {can("role.manage") && !selectedRole.is_system && (
-                        <button type="button" className="as-btn danger" disabled={rbacBusy} onClick={() => void deleteCustomRole(selectedRole.id)}>
+                        <button type="button" className="as-btn danger" disabled={rbacBusy} onClick={() => deleteCustomRole(selectedRole)}>
                           {L("Delete Role", "حذف نقش")}
                         </button>
                       )}
                     </div>
-
                     {PERM_CATEGORIES.map((cat) => (
                       <div key={cat.id} className="as-perm-group">
                         <div className="as-perm-group-head" style={{ color: cat.color }}>
@@ -1760,7 +2277,7 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
                                 checked={checked}
                                 disabled={!can("role.manage") || selectedRole.id === "super_admin" || rbacBusy}
                                 onChange={() => void toggleRolePermission(selectedRole, perm.key)}
-                                style={{ width: 20, height: 20, accentColor: "#6d28d9" }}
+                                style={{ width: 20, height: 20, accentColor: "var(--zone-violet)" }}
                               />
                             </label>
                           );
@@ -1775,102 +2292,129 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
         </section>
       )}
 
-      {/* ==================================================================== */}
-      {/* ZONE 4B: NEWS, ARTICLES & READER COMMENTS MODERATION (ROSE)          */}
-      {/* ==================================================================== */}
+      {/* ZONE 5B: NEWS, ARTICLES & READER COMMENTS MODERATION */}
       {zone === "content" && (
         <section className="as-zone-panel" data-zone="content">
           <div className="as-zone-header">
             <div>
-              <h2>✦ {L("News, Articles & Reader Comments Studio", "استودیو اخبار، مقالات و مدیریت دیدگاه‌ها")}</h2>
+              <h2>
+                <Newspaper className="as-icon" />
+                <span>{L("News, Articles & Reader Comments Studio", "استودیو اخبار، مقالات و مدیریت دیدگاه‌ها")}</span>
+              </h2>
               <p>{L("Publish or archive newsroom reports and approve, hide, or delete community comments.", "انتشار یا بایگانی اخبار و مقالات خبرخانه و تأیید، مخفی‌سازی یا حذف دیدگاه خوانندگان.")}</p>
             </div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button type="button" className="as-btn rose" onClick={() => navigate("/newsroom/studio")}>✎ {L("Open Editorial Composer", "باز کردن ویرایشگر خبرخانه")}</button>
-              <button type="button" className="as-btn" onClick={() => void loadContentModeration()} disabled={contentLoading}>{contentLoading ? "…" : L("Refresh", "تازه‌سازی")}</button>
+            <div className="as-topbar-actions">
+              <button type="button" className="as-btn rose" onClick={() => navigate("/newsroom/studio")}>
+                {L("Open Editorial Composer", "باز کردن ویرایشگر خبرخانه")}
+              </button>
+              <button type="button" className="as-btn" onClick={() => void loadContentModeration()} disabled={contentLoading}>
+                {contentLoading ? "…" : L("Refresh", "تازه‌سازی")}
+              </button>
             </div>
           </div>
+
           <div style={{ padding: 14, display: "grid", gap: 14 }}>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button type="button" className={`as-btn${contentSubTab === "comments" ? " rose" : ""}`} onClick={() => setContentSubTab("comments")}>{L("Reader Comments Queue", "صف مدیریت دیدگاه‌ها")} ({n(contentComments.length)})</button>
-              <button type="button" className={`as-btn${contentSubTab === "posts" ? " rose" : ""}`} onClick={() => setContentSubTab("posts")}>{L("News & Articles Library", "آرشیو اخبار و مقالات")} ({n(contentPostsTotal || contentPosts.length)})</button>
+            <div className="as-topbar-actions">
+              <button type="button" className={`as-btn${contentSubTab === "comments" ? " rose" : ""}`} onClick={() => setContentSubTab("comments")}>
+                {L("Reader Comments Queue", "صف مدیریت دیدگاه‌ها")} ({n(contentComments.length)})
+              </button>
+              <button type="button" className={`as-btn${contentSubTab === "posts" ? " rose" : ""}`} onClick={() => setContentSubTab("posts")}>
+                {L("Newsroom Articles & Reports", "فهرست اخبار و مقالات")} ({n(contentPosts.length)})
+              </button>
+              {contentSubTab === "comments" && (
+                <select value={commentFilter} onChange={(e) => setCommentFilter(e.target.value as ContentCommentStatus | "all")} style={{ minHeight: 38, borderRadius: 9, padding: "4px 10px", background: "var(--as-bg)", color: "var(--as-ink)", border: "1px solid var(--as-line)" }}>
+                  <option value="pending">{L("Pending Review", "در انتظار تأیید")}</option>
+                  <option value="approved">{L("Approved / Published", "منتشرشده")}</option>
+                  <option value="hidden">{L("Hidden", "مخفی")}</option>
+                  <option value="all">{L("All Comments", "همه دیدگاه‌ها")}</option>
+                </select>
+              )}
             </div>
+
             {contentSubTab === "comments" ? (
               <div className="as-subsection" data-tint="rose">
-                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                  <strong>{L("Community Comment Moderation", "بررسی و انتشار دیدگاه‌های خوانندگان")}</strong>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    {(["pending", "published", "hidden", "all"] as const).map((st) => (
-                      <button key={st} type="button" className={`as-btn${commentFilter === st ? " rose" : ""}`} style={{ minHeight: 32, padding: "4px 10px", fontSize: 12 }} onClick={() => setCommentFilter(st)}>
-                        {st === "pending" ? L("Pending", "در انتظار تأیید") : st === "published" ? L("Published", "منتشرشده") : st === "hidden" ? L("Hidden", "مخفی") : L("All", "همه")}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                {contentLoading ? <div style={{ padding: 12, fontSize: 13 }}>{L("Loading comments…", "در حال بارگذاری دیدگاه‌ها…")}</div>
-                  : contentComments.length === 0 ? <div style={{ padding: 12, fontSize: 13, color: "var(--as-muted)" }}>{L("No comments in this filter.", "دیدگاهی در این وضعیت وجود ندارد.")}</div>
-                  : <div style={{ display: "grid", gap: 8, maxHeight: 460, overflowY: "auto" }}>
+                <strong>{L("Reader Comments Moderation", "بررسی و تأیید دیدگاه‌های خوانندگان")}</strong>
+                {contentLoading ? (
+                  <div className="as-empty-state">{L("Loading comments…", "در حال بارگذاری دیدگاه‌ها…")}</div>
+                ) : contentComments.length === 0 ? (
+                  <div className="as-empty-state">{L("No comments in this filter.", "دیدگاهی در این بخش وجود ندارد.")}</div>
+                ) : (
+                  <div style={{ display: "grid", gap: 8 }}>
                     {contentComments.map((c) => (
                       <article key={c.id} className="as-list-item" style={{ cursor: "default", alignItems: "flex-start", flexWrap: "wrap" }}>
-                        <div style={{ flex: "1 1 260px", minWidth: 0 }}>
-                          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontSize: 12 }}><strong>{c.author_name}</strong><span style={{ color: "var(--as-muted)" }}>· {c.post_id} · {c.status} · {c.created_at?.slice(0, 10)}</span></div>
-                          <p dir="auto" style={{ margin: "6px 0 0", fontSize: 13, lineHeight: 1.5 }}>{c.body}</p>
+                        <div style={{ flex: "1 1 280px", minWidth: 0 }}>
+                          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", fontSize: 12 }}>
+                            <strong>{c.author_name || L("Member", "کاربر")}</strong>
+                            <span style={{ color: "var(--as-muted)" }}>· {c.status} · {c.created_at.slice(0, 10)}</span>
+                          </div>
+                          <p dir="auto" style={{ margin: "6px 0 0", fontSize: 13.5, lineHeight: 1.6 }}>{c.body}</p>
                         </div>
-                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                          {c.status !== "published" && <button type="button" className="as-btn emerald" style={{ minHeight: 32, padding: "4px 10px", fontSize: 12 }} disabled={contentBusyId === c.id} onClick={() => void handleModerateComment(c.id, "approve")}>✓ {L("Approve", "تأیید")}</button>}
-                          {c.status !== "hidden" && <button type="button" className="as-btn" style={{ minHeight: 32, padding: "4px 10px", fontSize: 12 }} disabled={contentBusyId === c.id} onClick={() => void handleModerateComment(c.id, "hide")}>{L("Hide", "مخفی")}</button>}
-                          <button type="button" className="as-btn danger" style={{ minHeight: 32, padding: "4px 10px", fontSize: 12 }} disabled={contentBusyId === c.id} onClick={() => void handleModerateComment(c.id, "delete")}>{L("Delete", "حذف")}</button>
+                        <div className="as-topbar-actions">
+                          {c.status !== "published" && (
+                            <button type="button" className="as-btn emerald sm" disabled={contentBusyId === c.id} onClick={() => void handleModerateComment(c.id, "approve")}>{L("Approve", "تأیید")}</button>
+                          )}
+                          {c.status !== "hidden" && (
+                            <button type="button" className="as-btn sm" disabled={contentBusyId === c.id} onClick={() => void handleModerateComment(c.id, "hide")}>{L("Hide", "مخفی")}</button>
+                          )}
+                          <button type="button" className="as-btn danger sm" disabled={contentBusyId === c.id} onClick={() => void handleModerateComment(c.id, "delete")}>{L("Delete", "حذف")}</button>
                         </div>
                       </article>
                     ))}
-                  </div>}
+                  </div>
+                )}
               </div>
             ) : (
               <div className="as-subsection" data-tint="rose">
                 <strong>{L("Latest Newsroom Articles & News", "آخرین اخبار و مقالات خبرخانه")}</strong>
-                {contentLoading ? <div style={{ padding: 12, fontSize: 13 }}>{L("Loading posts…", "در حال بارگذاری مقالات…")}</div>
-                  : <div style={{ display: "grid", gap: 8, maxHeight: 480, overflowY: "auto" }}>
+                {contentLoading ? (
+                  <div className="as-empty-state">{L("Loading posts…", "در حال بارگذاری مقالات…")}</div>
+                ) : (
+                  <div style={{ display: "grid", gap: 8, maxHeight: 480, overflowY: "auto" }}>
                     {contentPosts.map((post) => (
                       <article key={post.id} className="as-list-item" style={{ cursor: "default", flexWrap: "wrap" }}>
                         <div style={{ flex: "1 1 280px", minWidth: 0 }}>
                           <strong dir="auto" style={{ display: "block", fontSize: 13 }}>{isFa ? (post.title_fa || post.title_en) : (post.title_en || post.title_fa)}</strong>
-                          <small style={{ color: "var(--as-muted)" }}>{post.kind} · {post.status} · {(post.published_at || post.created_at || "").slice(0, 10)} · {post.cover_image_url ? "WebP ✓" : L("No cover", "بدون تصویر")}</small>
+                          <small style={{ color: "var(--as-muted)" }}>{post.kind} · {post.status} · {(post.published_at || post.created_at || "").slice(0, 10)} · {post.cover_image_url ? L("Has cover", "دارای تصویر") : L("No cover", "بدون تصویر")}</small>
                         </div>
-                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                          <button type="button" className="as-btn" style={{ minHeight: 32, padding: "4px 10px", fontSize: 12 }} onClick={() => navigate(`/newsroom/${post.slug}`)}>{L("Read", "مشاهده")}</button>
-                          <button type="button" className={`as-btn${post.status === "published" ? "" : " emerald"}`} style={{ minHeight: 32, padding: "4px 10px", fontSize: 12 }} disabled={contentBusyId === post.id} onClick={() => void handleTogglePostStatus(post)}>{post.status === "published" ? L("Archive", "بایگانی") : L("Publish", "انتشار")}</button>
+                        <div className="as-topbar-actions">
+                          <button type="button" className="as-btn sm" onClick={() => navigate(`/newsroom/${post.slug}`)}>{L("Read", "مشاهده")}</button>
+                          <button type="button" className={`as-btn sm${post.status === "published" ? "" : " emerald"}`} disabled={contentBusyId === post.id} onClick={() => void handleTogglePostStatus(post)}>{post.status === "published" ? L("Archive", "بایگانی") : L("Publish", "انتشار")}</button>
                         </div>
                       </article>
                     ))}
-                  </div>}
+                  </div>
+                )}
               </div>
             )}
           </div>
         </section>
       )}
 
-      {/* ZONE 6: AUDIT TIMELINE & EXISTING ADVANCED WORKBENCHES               */}
-      {/* ==================================================================== */}
+      {/* ZONE 6: AUDIT TIMELINE & ADVANCED TOOLS */}
       {zone === "tools" && (
         <div style={{ display: "grid", gap: 14 }}>
           <section className="as-zone-panel" data-zone="tools">
             <div className="as-zone-header">
               <div>
-                <h2>◈ {L("Database Health & Parity Status", "وضعیت سلامت و همگام‌سازی پایگاه داده")}</h2>
+                <h2>
+                  <Wrench className="as-icon" />
+                  <span>{L("Registry Health & Synchronization Status", "وضعیت سلامت و همگام‌سازی پایگاه داده")}</span>
+                </h2>
                 <p>{L("Live canonical authority and multi-frontend synchronization overview.", "مرجع فعال پایگاه داده و وضعیت همگام‌سازی تمام رابط‌ها.")}</p>
               </div>
             </div>
             <div style={{ padding: 14, display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
-              <div className="as-subsection" data-tint="teal"><small style={{ color: "var(--as-muted)" }}>{L("Active Authority", "مرجع فعال")}</small><strong style={{ fontSize: 15 }}>{dbHealth?.active || "turso"} ({dbHealth?.mode || "turso_primary_with_read_failover"})</strong></div>
+              <div className="as-subsection" data-tint="teal"><small style={{ color: "var(--as-muted)" }}>{L("Active Authority", "مرجع فعال")}</small><strong style={{ fontSize: 15 }}>{dbHealth?.active || "turso"} ({dbHealth?.mode || "primary"})</strong></div>
               <div className="as-subsection" data-tint="emerald"><small style={{ color: "var(--as-muted)" }}>{L("Active Horses", "اسب‌های فعال")}</small><strong style={{ fontSize: 15 }}>{dbHealth?.horses != null ? n(dbHealth.horses) : "…"}</strong></div>
               <div className="as-subsection" data-tint="rose"><small style={{ color: "var(--as-muted)" }}>{L("Published News & Articles", "اخبار و مقالات")}</small><strong style={{ fontSize: 15 }}>{contentPostsTotal > 0 ? n(contentPostsTotal) : "…"}</strong></div>
             </div>
           </section>
+
           {can("audit.read") && (
             <section className="as-zone-panel">
               <div className="as-zone-header">
                 <div>
-                  <h2>⚙ {L("Chronological Audit Timeline", "تاریخچه دقیق تغییرات (ممیزی)")}</h2>
+                  <h2>{L("Chronological Audit Timeline", "تاریخچه دقیق تغییرات (ممیزی)")}</h2>
                   <p>{L("Every horse, human, role, and permission mutation is permanently logged.", "تمام تغییرات اسب‌ها، اشخاص، نقش‌ها و دسترسی‌ها به‌صورت دائمی ثبت می‌شوند.")}</p>
                 </div>
                 <button type="button" className="as-btn" onClick={() => platform.admin.audit().then((r) => setAudits(r.events))}>
@@ -1879,7 +2423,7 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
               </div>
               <div style={{ maxHeight: 340, overflowY: "auto" }}>
                 {audits.length === 0 ? (
-                  <div style={{ padding: 14, fontSize: 12, color: "var(--as-muted)" }}>{L("No audit events yet.", "رویداد ممیزی ثبت نشده است.")}</div>
+                  <div className="as-empty-state">{L("No audit events yet.", "رویداد ممیزی ثبت نشده است.")}</div>
                 ) : (
                   audits.slice(0, 30).map((a) => (
                     <div key={a.id} className="as-perm-row">
@@ -1894,7 +2438,7 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
             </section>
           )}
 
-          <React.Suspense fallback={<div style={{ padding: 14 }}>{L("Loading security & tools…", "در حال بارگذاری ابزارها…")}</div>}>
+          <React.Suspense fallback={<div className="as-empty-state">{L("Loading security & tools…", "در حال بارگذاری ابزارها…")}</div>}>
             <AccountSecurityPanel platform={platform} locale={locale} scope={scope} />
             {can("audit.read") && <ProfessionalGrantWorkbench platform={platform} locale={locale} scope={scope} canRead={can("audit.read")} canManage={can("maintenance.run")} />}
             {can("content.manage") && <HeritageAdminAiSettings platform={platform} user={user} permissions={activePermissions} />}
@@ -1904,29 +2448,168 @@ export function AdminStudioPage({ user, platform, permissions, navigate, initial
         </div>
       )}
 
-      {/* ==================================================================== */}
-      {/* FIXED COMPACT MOBILE THUMB NAVIGATION DOCK (<= 900px)                */}
-      {/* ==================================================================== */}
+      {/* IN-STUDIO MODAL DECISION / CONFIRMATION DIALOG */}
+      {dialog && (
+        <div
+          className="as-dialog-backdrop"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeDialog();
+          }}
+        >
+          <div className="as-dialog" role="dialog" aria-modal="true" aria-labelledby="as-dialog-title">
+            <div className="as-dialog-head">
+              <h3 id="as-dialog-title">{dialog.title}</h3>
+              <button type="button" className="as-btn sm" onClick={closeDialog} disabled={dialogBusy} aria-label={L("Close", "بستن")}>
+                <X className="as-icon-sm" />
+              </button>
+            </div>
+            <p className="as-dialog-body">{dialog.description}</p>
+
+            {dialog.kind === "prompt" && (
+              <>
+                {dialog.presets && dialog.presets.length > 0 && (
+                  <div className="as-dialog-chips">
+                    {dialog.presets.map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => {
+                          setDialogNote(preset);
+                          setDialogErr("");
+                        }}
+                      >
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <textarea
+                  className="as-dialog-textarea"
+                  dir="auto"
+                  autoFocus
+                  maxLength={dialog.maxLength}
+                  value={dialogNote}
+                  onChange={(e) => {
+                    setDialogNote(e.target.value);
+                    setDialogErr("");
+                  }}
+                  placeholder={dialog.placeholder ?? L("Write decision note…", "یادداشت تصمیم را بنویسید…")}
+                />
+                <div className="as-dialog-meta">
+                  <span className="as-dialog-err">{dialogErr}</span>
+                  <span>{n(dialogNote.trim().length)} / {n(dialog.maxLength)}</span>
+                </div>
+              </>
+            )}
+
+            <div className="as-dialog-actions">
+              <button type="button" className="as-btn" onClick={closeDialog} disabled={dialogBusy}>
+                {L("Cancel", "انصراف")}
+              </button>
+              <button
+                type="button"
+                className={`as-btn ${dialog.tone}`}
+                disabled={dialogBusy}
+                onClick={async () => {
+                  if (dialog.kind === "confirm") {
+                    setDialogBusy(true);
+                    try {
+                      await dialog.onConfirm();
+                      setDialog(null);
+                    } finally {
+                      setDialogBusy(false);
+                    }
+                    return;
+                  }
+                  const trimmed = dialogNote.trim();
+                  if (dialog.required && trimmed.length < dialog.minLength) {
+                    setDialogErr(
+                      L(
+                        `Enter at least ${dialog.minLength} characters.`,
+                        `حداقل ${n(dialog.minLength)} نویسه وارد کنید.`,
+                      ),
+                    );
+                    return;
+                  }
+                  if (trimmed.length > dialog.maxLength) {
+                    setDialogErr(
+                      L(
+                        `Maximum ${dialog.maxLength} characters allowed.`,
+                        `حداکثر ${n(dialog.maxLength)} نویسه مجاز است.`,
+                      ),
+                    );
+                    return;
+                  }
+                  setDialogBusy(true);
+                  try {
+                    await dialog.onSubmit(trimmed);
+                    setDialog(null);
+                  } finally {
+                    setDialogBusy(false);
+                  }
+                }}
+              >
+                {dialogBusy ? L("Working…", "در حال انجام…") : dialog.confirmLabel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MOBILE "MORE" SHEET SO NEWS & TOOLS ARE REACHABLE ON <= 900px */}
+      {mobileMoreOpen && (
+        <div className="as-mobile-more-sheet" role="menu" aria-label={L("More studio sections", "سایر بخش‌های استودیو")}>
+          <button
+            type="button"
+            className={`as-btn${zone === "content" ? " rose" : ""}`}
+            onClick={() => setZone("content")}
+          >
+            <Newspaper className="as-icon-sm" />
+            <span>{L("News & Comments", "اخبار و دیدگاه‌ها")}</span>
+          </button>
+          <button
+            type="button"
+            className={`as-btn${zone === "tools" ? " teal" : ""}`}
+            onClick={() => setZone("tools")}
+          >
+            <Wrench className="as-icon-sm" />
+            <span>{L("Audit & Tools", "ممیزی و ابزارها")}</span>
+          </button>
+        </div>
+      )}
+
+      {/* FIXED COMPACT MOBILE THUMB NAVIGATION DOCK (<= 900px) */}
       <nav className="as-mobile-dock" aria-label={L("Mobile Studio Navigation", "ناوبری موبایل استودیو")}>
         <button type="button" className={`as-dock-btn${zone === "overview" ? " is-active" : ""}`} data-zone="overview" onClick={() => setZone("overview")}>
-          <span>◈</span>
+          <LayoutGrid className="as-icon-sm" />
           <span>{L("Home", "خلاصه")}</span>
         </button>
         <button type="button" className={`as-dock-btn${zone === "horses" ? " is-active" : ""}`} data-zone="horses" onClick={() => { setZone("horses"); setHorseMobilePane("list"); }}>
-          <span>♞</span>
+          <Award className="as-icon-sm" />
           <span>{L("Horses", "اسب‌ها")}</span>
         </button>
         <button type="button" className={`as-dock-btn${zone === "humans" ? " is-active" : ""}`} data-zone="humans" onClick={() => { setZone("humans"); setHumanMobilePane("list"); }}>
-          <span>☺</span>
+          <Users className="as-icon-sm" />
           <span>{L("Humans", "افراد")}</span>
         </button>
         <button type="button" className={`as-dock-btn${zone === "queue" ? " is-active" : ""}`} data-zone="queue" onClick={() => setZone("queue")}>
-          <span>✓</span>
+          <CheckSquare className="as-icon-sm" />
           <span>{L("Queue", "بررسی")}</span>
         </button>
         <button type="button" className={`as-dock-btn${zone === "access" ? " is-active" : ""}`} data-zone="access" onClick={() => { setZone("access"); setAccessMobilePane("list"); }}>
-          <span>⛨</span>
+          <KeyRound className="as-icon-sm" />
           <span>{L("Access", "دسترسی")}</span>
+        </button>
+        <button
+          type="button"
+          className={`as-dock-btn${zone === "content" || zone === "tools" || mobileMoreOpen ? " is-active" : ""}`}
+          data-zone="more"
+          aria-expanded={mobileMoreOpen}
+          onClick={() => setMobileMoreOpen((v) => !v)}
+        >
+          <MoreHorizontal className="as-icon-sm" />
+          <span>{L("More", "بیشتر")}</span>
         </button>
       </nav>
     </main>
