@@ -14,6 +14,7 @@ import type {
   ExactIdentifierResponse,
 } from "../../contracts/platform";
 import { useI18n } from "../i18n";
+import "../styles/heritage.admin-workbenches.css";
 import { uiText } from "../../shared/uiLocale";
 
 /**

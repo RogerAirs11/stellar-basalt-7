@@ -15,6 +15,7 @@ import type {
   PlatformUser,
 } from "../../contracts/platform";
 import { useI18n } from "../i18n";
+import "../styles/heritage.admin-workbenches.css";
 import { resolveExternalImage } from "../../frontend-kit";
 
 type Props = {

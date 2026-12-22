@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import type { AiAdminKeyRecord, AiAdminKeyTestResponse, AiAdminKeysResponse, AiAdminSettings, AiAdminSettingsResponse, PlatformClient, PlatformPermission, PlatformUser } from "../../contracts/platform";
 import { useI18n } from "../i18n";
+import "../styles/heritage.admin-workbenches.css";
 
 interface RingKeyRow {
   id: string;

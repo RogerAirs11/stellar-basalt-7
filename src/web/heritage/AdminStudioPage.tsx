@@ -26,6 +26,7 @@ import { useI18n } from "../i18n";
 import { principalScopeKey } from "../../frontend-kit";
 import { HorseCurationForm } from "../shared/HorseCurationForm";
 import "../styles/heritage.admin-studio.css";
+import "../styles/heritage.admin-workbenches.css";
 import type {
   AdminClaimRecord,
   AdminDashboardResponse,
@@ -234,6 +235,44 @@ function renderKVEntries(obj: unknown, L: (en: string, fa: string) => string): A
   return out;
 }
 
+
+function statusPillTone(status: string): string {
+  switch (status) {
+    case "approved":
+    case "published":
+    case "resolved":
+    case "active":
+      return "emerald";
+    case "pending":
+    case "open":
+    case "assigned":
+    case "needs_changes":
+    case "draft":
+      return "amber";
+    case "rejected":
+    case "hidden":
+    case "deleted":
+      return "rose";
+    default:
+      return "slate";
+  }
+}
+
+function severityPillTone(severity: string): string {
+  const sv = severity.toLowerCase();
+  if (sv === "critical" || sv === "high" || sv === "error") return "rose";
+  if (sv === "medium" || sv === "warning" || sv === "warn") return "amber";
+  return "slate";
+}
+
+function auditActionTone(action: string): string {
+  const a = action.toLowerCase();
+  if (a.includes("delete") || a.includes("reject") || a.includes("archive") || a.includes("deny")) return "rose";
+  if (a.includes("create") || a.includes("approve") || a.includes("publish") || a.includes("resolve") || a.includes("restore")) return "emerald";
+  if (a.includes("rbac") || a.includes("role") || a.includes("permission")) return "violet";
+  return "teal";
+}
+
 export function AdminStudioPage({
   user,
   platform,
@@ -284,6 +323,11 @@ export function AdminStudioPage({
   const notify = useCallback((text: string, ok = true) => {
     setToast({ text, ok });
   }, []);
+  useEffect(() => {
+    if (!toast || !toast.ok) return;
+    const t = window.setTimeout(() => setToast(null), 5500);
+    return () => window.clearTimeout(t);
+  }, [toast]);
 
   // In-studio modal dialog state (eliminates window.prompt / window.confirm)
   const [dialog, setDialog] = useState<StudioDialogState | null>(null);
@@ -413,6 +457,15 @@ export function AdminStudioPage({
   const [audits, setAudits] = useState<AuditEventSummary[]>([]);
   const [toolsLoaded, setToolsLoaded] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileMoreOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileMoreOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileMoreOpen]);
 
   const loadContentModeration = useCallback(async () => {
     setContentLoading(true);
@@ -1672,7 +1725,7 @@ export function AdminStudioPage({
               </button>
 
               {creatingHuman || selectedHuman ? (
-                <form onSubmit={saveHuman} style={{ display: "grid", gap: 12 }}>
+                <form onSubmit={saveHuman} className="as-grid-stack">
                   <div className="as-topbar-actions" style={{ justifyContent: "space-between" }}>
                     <h3 className="as-heading-indigo">
                       {creatingHuman
@@ -1763,7 +1816,7 @@ export function AdminStudioPage({
             </button>
           </div>
 
-          <div style={{ padding: 14, display: "grid", gap: 14 }}>
+          <div className="as-zone-body">
             <div className="as-form-grid">
               {/* Ownership Claims */}
               <div className="as-perm-group">
@@ -1786,10 +1839,14 @@ export function AdminStudioPage({
                       <div key={c.id} className="as-perm-row">
                         <div className="as-perm-info">
                           <strong dir="auto">{isFa ? c.name_native || c.name_latin || `#${c.horse_id}` : c.name_latin || `#${c.horse_id}`}</strong>
-                          <small>{c.claimant || "—"} · #{c.horse_id} · {workflowStatusLabel(c.status, locale)}</small>
+                          <div className="as-meta-row">
+                            <span className={`as-pill ${statusPillTone(c.status)}`}>{workflowStatusLabel(c.status, locale)}</span>
+                            <span>{c.claimant || "—"}</span>
+                            <span dir="ltr"><bdi>#{c.horse_id}</bdi></span>
+                          </div>
                           <details className="as-review-details">
                             <summary>{L("Review evidence & applicant statement", "بررسی مدارک و اظهار متقاضی")}</summary>
-                            <p style={{ margin: "6px 0 0", fontSize: 12, color: "var(--as-muted)" }}>
+                            <p className="as-card-note">
                               {L("Applicant statement (requires independent verification against registry records).", "اظهار متقاضی؛ نیازمند تطبیق با اسناد رسمی سامانه است.")}
                             </p>
                             <dl className="as-review-kv">
@@ -1806,7 +1863,7 @@ export function AdminStudioPage({
                                 </div>
                               ))}
                             </dl>
-                            {c.review_note && <p dir="auto" style={{ marginTop: 8, fontSize: 12 }}><strong>{L("Review note:", "یادداشت بررسی:")}</strong> {c.review_note}</p>}
+                            {c.review_note && <p dir="auto" className="as-card-note"><strong>{L("Review note:", "یادداشت بررسی:")}</strong> {c.review_note}</p>}
                           </details>
                         </div>
                         <div className="as-topbar-actions">
@@ -1855,14 +1912,19 @@ export function AdminStudioPage({
                       <div key={req.id} className="as-perm-row">
                         <div className="as-perm-info">
                           <strong dir="auto">{req.summary || req.request_type}</strong>
-                          <small>{req.submitted_by || "—"} · {workflowStatusLabel(req.status, locale)} · {req.horse_id ? `#${n(req.horse_id)}` : L("New request", "درخواست جدید")}</small>
+                          <div className="as-meta-row">
+                            <span className={`as-pill ${statusPillTone(req.status)}`}>{workflowStatusLabel(req.status, locale)}</span>
+                            <span className="as-pill slate">{req.request_type}</span>
+                            <span>{req.submitted_by || "—"}</span>
+                            <span>{req.horse_id ? `#${n(req.horse_id)}` : L("New request", "درخواست جدید")}</span>
+                          </div>
                           {req.request_type === "ownership" && (
-                            <p style={{ margin: "4px 0 0", fontSize: 12, color: "var(--as-muted)" }}>
+                            <p className="as-card-note">
                               {L("Review only — no automatic ownership transfer or access grant.", "فقط بررسی؛ بدون انتقال مالکیت یا مجوز دسترسی خودکار.")}
                             </p>
                           )}
                           {req.evidence?.kind === "competition_result_dispute" && (
-                            <p style={{ margin: "4px 0 0", fontSize: 12, color: "var(--as-muted)" }}>
+                            <p className="as-card-note">
                               {L("Result dispute — review does not edit the published placing directly.", "اعتراض به نتیجه؛ بررسی، نتیجه منتشرشده را مستقیماً تغییر نمی‌دهد.")}
                             </p>
                           )}
@@ -1907,7 +1969,7 @@ export function AdminStudioPage({
                               <pre dir="ltr">{JSON.stringify({ type: req.request_type, revision: req.content_revision, evidence: req.evidence, submission: req.submission, parents: req.parent_correction, items: req.items }, null, 2)}</pre>
                             </details>
                           </details>
-                          {req.review_note && <p dir="auto" style={{ marginTop: 6, fontSize: 12 }}><strong>{L("Review note:", "یادداشت:")}</strong> {req.review_note}</p>}
+                          {req.review_note && <p dir="auto" className="as-card-note"><strong>{L("Review note:", "یادداشت:")}</strong> {req.review_note}</p>}
                         </div>
                         <div className="as-topbar-actions">
                           {req.horse_id && can("horse.read") && (
@@ -1945,9 +2007,10 @@ export function AdminStudioPage({
                   <span>{L("Data Quality Alerts", "هشدارهای کیفیت و تکمیل اطلاعات")}</span>
                   <div className="as-topbar-actions">
                     <select
+                      className="as-select sm"
+                      aria-label={L("Filter quality alerts", "فیلتر هشدارهای کیفیت")}
                       value={qualityStatus}
                       onChange={(e) => setQualityStatus(e.target.value as typeof qualityStatus)}
-                      style={{ minHeight: 32, borderRadius: 7, padding: "2px 8px", background: "var(--as-bg)", color: "var(--as-ink)", border: "1px solid var(--as-line)" }}
                     >
                       <option value="open">{L("Open", "باز")}</option>
                       <option value="assigned">{L("Assigned", "واگذارشده")}</option>
@@ -1969,7 +2032,11 @@ export function AdminStudioPage({
                   issues.map((issue) => (
                     <div key={issue.id} className="as-perm-row">
                       <div className="as-perm-info">
-                        <strong>[{issue.severity.toUpperCase()}] {issue.name_latin || `#${issue.horse_id ?? 0}`} — {issue.issue_code}</strong>
+                        <div className="as-meta-row">
+                          <span className={`as-pill ${severityPillTone(issue.severity)}`}>{issue.severity.toUpperCase()}</span>
+                          <span className="as-pill slate">{issue.issue_code}</span>
+                          <strong>{issue.name_latin || `#${issue.horse_id ?? 0}`}</strong>
+                        </div>
                         <small>{issue.message}</small>
                       </div>
                       <div className="as-topbar-actions">
@@ -2212,9 +2279,9 @@ export function AdminStudioPage({
                     </div>
                     <div className="as-field">
                       <select value={newRole.base_role} onChange={(e) => setNewRole({ ...newRole, base_role: e.target.value as AdminRbacRole["base_role"] })}>
-                        <option value="editor">Base: editor</option>
-                        <option value="admin">Base: admin</option>
-                        <option value="owner">Base: owner</option>
+                        <option value="editor">{L("Base: Editor", "پایه: ویراستار")}</option>
+                        <option value="admin">{L("Base: Admin", "پایه: مدیر")}</option>
+                        <option value="owner">{L("Base: Owner", "پایه: مالک")}</option>
                       </select>
                     </div>
                     <button type="submit" className="as-btn violet" disabled={rbacBusy}>
@@ -2313,7 +2380,7 @@ export function AdminStudioPage({
             </div>
           </div>
 
-          <div style={{ padding: 14, display: "grid", gap: 14 }}>
+          <div className="as-zone-body">
             <div className="as-topbar-actions">
               <button type="button" className={`as-btn${contentSubTab === "comments" ? " rose" : ""}`} onClick={() => setContentSubTab("comments")}>
                 {L("Reader Comments Queue", "صف مدیریت دیدگاه‌ها")} ({n(contentComments.length)})
@@ -2322,9 +2389,9 @@ export function AdminStudioPage({
                 {L("Newsroom Articles & Reports", "فهرست اخبار و مقالات")} ({n(contentPosts.length)})
               </button>
               {contentSubTab === "comments" && (
-                <select value={commentFilter} onChange={(e) => setCommentFilter(e.target.value as ContentCommentStatus | "all")} style={{ minHeight: 38, borderRadius: 9, padding: "4px 10px", background: "var(--as-bg)", color: "var(--as-ink)", border: "1px solid var(--as-line)" }}>
+                <select className="as-select" aria-label={L("Comment moderation status", "فیلتر وضعیت دیدگاه‌ها")} value={commentFilter} onChange={(e) => setCommentFilter(e.target.value as ContentCommentStatus | "all")}>
                   <option value="pending">{L("Pending Review", "در انتظار تأیید")}</option>
-                  <option value="approved">{L("Approved / Published", "منتشرشده")}</option>
+                  <option value="published">{L("Approved / Published", "منتشرشده")}</option>
                   <option value="hidden">{L("Hidden", "مخفی")}</option>
                   <option value="all">{L("All Comments", "همه دیدگاه‌ها")}</option>
                 </select>
@@ -2339,15 +2406,16 @@ export function AdminStudioPage({
                 ) : contentComments.length === 0 ? (
                   <div className="as-empty-state">{L("No comments in this filter.", "دیدگاهی در این بخش وجود ندارد.")}</div>
                 ) : (
-                  <div style={{ display: "grid", gap: 8 }}>
+                  <div className="as-grid-stack">
                     {contentComments.map((c) => (
-                      <article key={c.id} className="as-list-item" style={{ cursor: "default", alignItems: "flex-start", flexWrap: "wrap" }}>
-                        <div style={{ flex: "1 1 280px", minWidth: 0 }}>
-                          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", fontSize: 12 }}>
-                            <strong>{c.author_name || L("Member", "کاربر")}</strong>
-                            <span style={{ color: "var(--as-muted)" }}>· {c.status} · {c.created_at.slice(0, 10)}</span>
+                      <article key={c.id} className="as-perm-row">
+                        <div className="as-item-col">
+                          <div className="as-meta-row">
+                            <strong style={{ color: "var(--as-ink)" }}>{c.author_name || L("Member", "کاربر")}</strong>
+                            <span className={`as-pill ${statusPillTone(c.status)}`}>{c.status}</span>
+                            <span>{c.created_at.slice(0, 10)}</span>
                           </div>
-                          <p dir="auto" style={{ margin: "6px 0 0", fontSize: 13.5, lineHeight: 1.6 }}>{c.body}</p>
+                          <p dir="auto" className="as-comment-body">{c.body}</p>
                         </div>
                         <div className="as-topbar-actions">
                           {c.status !== "published" && (
@@ -2369,12 +2437,17 @@ export function AdminStudioPage({
                 {contentLoading ? (
                   <div className="as-empty-state">{L("Loading posts…", "در حال بارگذاری مقالات…")}</div>
                 ) : (
-                  <div style={{ display: "grid", gap: 8, maxHeight: 480, overflowY: "auto" }}>
+                  <div className="as-scroll-panel">
                     {contentPosts.map((post) => (
-                      <article key={post.id} className="as-list-item" style={{ cursor: "default", flexWrap: "wrap" }}>
-                        <div style={{ flex: "1 1 280px", minWidth: 0 }}>
-                          <strong dir="auto" style={{ display: "block", fontSize: 13 }}>{isFa ? (post.title_fa || post.title_en) : (post.title_en || post.title_fa)}</strong>
-                          <small style={{ color: "var(--as-muted)" }}>{post.kind} · {post.status} · {(post.published_at || post.created_at || "").slice(0, 10)} · {post.cover_image_url ? L("Has cover", "دارای تصویر") : L("No cover", "بدون تصویر")}</small>
+                      <article key={post.id} className="as-perm-row">
+                        <div className="as-item-col">
+                          <strong dir="auto">{isFa ? (post.title_fa || post.title_en) : (post.title_en || post.title_fa)}</strong>
+                          <div className="as-meta-row">
+                            <span className="as-pill indigo">{post.kind}</span>
+                            <span className={`as-pill ${statusPillTone(post.status)}`}>{post.status}</span>
+                            <span>{(post.published_at || post.created_at || "").slice(0, 10)}</span>
+                            <span>{post.cover_image_url ? L("Has cover", "دارای تصویر") : L("No cover", "بدون تصویر")}</span>
+                          </div>
                         </div>
                         <div className="as-topbar-actions">
                           <button type="button" className="as-btn sm" onClick={() => navigate(`/newsroom/${post.slug}`)}>{L("Read", "مشاهده")}</button>
@@ -2392,7 +2465,7 @@ export function AdminStudioPage({
 
       {/* ZONE 6: AUDIT TIMELINE & ADVANCED TOOLS */}
       {zone === "tools" && (
-        <div style={{ display: "grid", gap: 14 }}>
+        <div className="as-grid-stack">
           <section className="as-zone-panel" data-zone="tools">
             <div className="as-zone-header">
               <div>
@@ -2403,32 +2476,36 @@ export function AdminStudioPage({
                 <p>{L("Live canonical authority and multi-frontend synchronization overview.", "مرجع فعال پایگاه داده و وضعیت همگام‌سازی تمام رابط‌ها.")}</p>
               </div>
             </div>
-            <div style={{ padding: 14, display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
-              <div className="as-subsection" data-tint="teal"><small style={{ color: "var(--as-muted)" }}>{L("Active Authority", "مرجع فعال")}</small><strong style={{ fontSize: 15 }}>{dbHealth?.active || "turso"} ({dbHealth?.mode || "primary"})</strong></div>
-              <div className="as-subsection" data-tint="emerald"><small style={{ color: "var(--as-muted)" }}>{L("Active Horses", "اسب‌های فعال")}</small><strong style={{ fontSize: 15 }}>{dbHealth?.horses != null ? n(dbHealth.horses) : "…"}</strong></div>
-              <div className="as-subsection" data-tint="rose"><small style={{ color: "var(--as-muted)" }}>{L("Published News & Articles", "اخبار و مقالات")}</small><strong style={{ fontSize: 15 }}>{contentPostsTotal > 0 ? n(contentPostsTotal) : "…"}</strong></div>
+            <div className="as-telemetry-grid">
+              <div className="as-subsection as-stat-tile" data-tint="teal"><small>{L("Active Authority", "مرجع فعال")}</small><strong>{dbHealth?.active || "turso"} ({dbHealth?.mode || "primary"})</strong></div>
+              <div className="as-subsection as-stat-tile" data-tint="emerald"><small>{L("Active Horses", "اسب‌های فعال")}</small><strong>{dbHealth?.horses != null ? n(dbHealth.horses) : "…"}</strong></div>
+              <div className="as-subsection as-stat-tile" data-tint="rose"><small>{L("Published News & Articles", "اخبار و مقالات")}</small><strong>{contentPostsTotal > 0 ? n(contentPostsTotal) : "…"}</strong></div>
             </div>
           </section>
 
           {can("audit.read") && (
-            <section className="as-zone-panel">
+            <section className="as-zone-panel" data-zone="tools">
               <div className="as-zone-header">
                 <div>
                   <h2>{L("Chronological Audit Timeline", "تاریخچه دقیق تغییرات (ممیزی)")}</h2>
                   <p>{L("Every horse, human, role, and permission mutation is permanently logged.", "تمام تغییرات اسب‌ها، اشخاص، نقش‌ها و دسترسی‌ها به‌صورت دائمی ثبت می‌شوند.")}</p>
                 </div>
-                <button type="button" className="as-btn" onClick={() => platform.admin.audit().then((r) => setAudits(r.events))}>
-                  {L("Refresh Log", "تازه‌سازی")}
+                <button type="button" className="as-btn sm" onClick={() => platform.admin.audit().then((r) => setAudits(r.events))}>
+                  <RefreshCw className="as-icon-sm" />
+                  <span>{L("Refresh Log", "تازه‌سازی")}</span>
                 </button>
               </div>
-              <div style={{ maxHeight: 340, overflowY: "auto" }}>
+              <div className="as-scroll-panel compact">
                 {audits.length === 0 ? (
                   <div className="as-empty-state">{L("No audit events yet.", "رویداد ممیزی ثبت نشده است.")}</div>
                 ) : (
                   audits.slice(0, 30).map((a) => (
                     <div key={a.id} className="as-perm-row">
                       <div className="as-perm-info">
-                        <strong>{a.action} · {a.entity_type} #{a.entity_id}</strong>
+                        <div className="as-meta-row">
+                          <span className={`as-pill ${auditActionTone(a.action)}`}>{a.action}</span>
+                          <strong>{a.entity_type} #{a.entity_id}</strong>
+                        </div>
                         <small>{a.actor || "system"} · {a.created_at}</small>
                       </div>
                     </div>
@@ -2559,7 +2636,9 @@ export function AdminStudioPage({
 
       {/* MOBILE "MORE" SHEET SO NEWS & TOOLS ARE REACHABLE ON <= 900px */}
       {mobileMoreOpen && (
-        <div className="as-mobile-more-sheet" role="menu" aria-label={L("More studio sections", "سایر بخش‌های استودیو")}>
+        <>
+          <div className="as-mobile-more-backdrop" aria-hidden="true" onClick={() => setMobileMoreOpen(false)} />
+          <div className="as-mobile-more-sheet" role="menu" aria-label={L("More studio sections", "سایر بخش‌های استودیو")}>
           <button
             type="button"
             className={`as-btn${zone === "content" ? " rose" : ""}`}
@@ -2577,6 +2656,7 @@ export function AdminStudioPage({
             <span>{L("Audit & Tools", "ممیزی و ابزارها")}</span>
           </button>
         </div>
+        </>
       )}
 
       {/* FIXED COMPACT MOBILE THUMB NAVIGATION DOCK (<= 900px) */}

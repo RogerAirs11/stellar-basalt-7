@@ -861,6 +861,11 @@ html[data-theme="dark"] .as-btn:is(.emerald, .indigo, .amber, .violet, .rose, .t
 
 /* Status & Toast Feedback */
 .as-toast {
+  position: sticky;
+  top: 8px;
+  z-index: 45;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+  backdrop-filter: blur(8px);
   padding: 10px 14px;
   border-radius: 10px;
   font-size: 13px;
@@ -1011,6 +1016,105 @@ html[data-theme="dark"] .as-btn:is(.emerald, .indigo, .amber, .violet, .rose, .t
   margin-top: 2px;
 }
 
+
+/* Unified Semantic Badges, Zone Body Containers, Telemetry, & Sticky Feedback */
+.as-zone-body {
+  padding: 14px;
+  display: grid;
+  gap: 14px;
+}
+.as-grid-stack {
+  display: grid;
+  gap: 12px;
+}
+.as-scroll-panel {
+  max-height: 440px;
+  overflow-y: auto;
+  display: grid;
+  gap: 8px;
+}
+.as-scroll-panel.compact {
+  max-height: 360px;
+}
+.as-telemetry-grid {
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+.as-stat-tile strong {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.as-stat-tile small {
+  color: var(--as-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.as-select {
+  min-height: 36px;
+  border-radius: 9px;
+  padding: 4px 10px;
+  background: var(--as-bg);
+  color: var(--as-ink);
+  border: 1px solid var(--as-line);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.as-select.sm {
+  min-height: 32px;
+  padding: 2px 8px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+.as-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--as-muted);
+}
+.as-card-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--as-muted);
+  line-height: 1.5;
+}
+.as-comment-body {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.as-item-col {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.as-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.3;
+  border: 1px solid var(--as-line);
+  background: var(--as-bg-soft);
+  color: var(--as-ink);
+}
+.as-pill.emerald { background: var(--zone-emerald-soft); border-color: var(--zone-emerald-border); color: var(--zone-emerald); }
+.as-pill.amber { background: var(--zone-amber-soft); border-color: var(--zone-amber-border); color: var(--zone-amber); }
+.as-pill.rose { background: var(--zone-rose-soft); border-color: var(--zone-rose-border); color: var(--zone-rose); }
+.as-pill.violet { background: var(--zone-violet-soft); border-color: var(--zone-violet-border); color: var(--zone-violet); }
+.as-pill.indigo { background: var(--zone-indigo-soft); border-color: var(--zone-indigo-border); color: var(--zone-indigo); }
+.as-pill.teal { background: var(--zone-teal-soft); border-color: var(--zone-teal-border); color: var(--zone-teal); }
+.as-pill.slate { background: var(--zone-slate-soft); border-color: var(--zone-slate-border); color: var(--zone-slate); }
+.as-mobile-more-backdrop { display: none; }
+
 /* Mobile Back & Mobile Dock */
 .as-mobile-back { display: none; }
 .as-mobile-dock { display: none; }
@@ -1039,6 +1143,19 @@ html[data-theme="dark"] .as-btn:is(.emerald, .indigo, .amber, .violet, .rose, .t
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
+  .as-kpi-grid > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .as-preview-select {
+    width: 100%;
+  }
+  .as-list-scroll {
+    max-height: 58vh;
+  }
+  .as-cap-matrix {
+    padding: 10px;
+    gap: 8px;
+  }
   .as-domain-card-body { padding: 10px; }
   .as-domain-card-num { font-size: 20px; }
   .as-split {
@@ -1059,6 +1176,26 @@ html[data-theme="dark"] .as-btn:is(.emerald, .indigo, .amber, .violet, .rose, .t
     grid-template-columns: 1fr;
   }
 
+  .as-mobile-more-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 92;
+    display: block;
+    background: rgba(8, 17, 22, 0.28);
+  }
+  .as-zone-body,
+  .as-telemetry-grid {
+    padding: 10px;
+    gap: 10px;
+  }
+  .as-perm-row {
+    padding: 10px;
+    gap: 8px;
+  }
+  .as-zone-header {
+    padding: 11px 12px;
+    gap: 8px;
+  }
   .as-mobile-more-sheet {
     position: fixed;
     left: 10px;

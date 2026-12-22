@@ -49,7 +49,7 @@
 .mh-desk :is(.h-mod-auth,.h-account-page,.mh-account-nav) :is(input,select,button,a):focus-visible{outline:3px solid #bc8845;outline-offset:3px}
 .mh-desk .h-mod-auth .h-mod-note,.mh-desk .h-mod-demo-code{font-size:13px;line-height:1.75;color:var(--member-muted);margin:0;text-align:center}
 .mh-desk .h-mod-auth [role=alert],.mh-desk .h-account-page [role=alert]{padding:12px;border-radius:10px;background:#fff0ed;color:#902e22;margin-block:12px;font-size:14px}
-.mh-desk .mh-account-nav{max-width:1120px;margin:6px auto 14px;gap:8px}
+.mh-desk .mh-account-nav{max-width:1680px;margin:4px auto 10px;gap:7px}
 .mh-desk .mh-account-nav a{background:var(--member-panel);display:flex;align-items:center;font-size:14px;font-weight:600;border-color:var(--member-border)}
 .mh-desk .mh-account-nav a:hover,.mh-desk .mh-account-nav a:focus-visible{background:#10544c;color:white}
 .mh-desk .h-account-page{max-width:1120px;margin:auto;display:grid;gap:18px;padding-bottom:32px}
@@ -170,7 +170,10 @@
   .mh-desk :where(h1, h2, h3) {
     margin-block: 0.4rem 0.35rem;
   }
-  .mh-desk :where(nav a, button, input, textarea, select) {
+  .mh-desk:has(> .as-root) {
+    padding: 0.2rem 0.2rem 0;
+  }
+  .mh-desk :where(nav a, button, input, textarea, select):not(.as-dock-btn):not(.as-btn):not(.as-tri-toggle button):not(.curation-section-tab):not(.curation-parent-unlink):not(.as-dialog-chips button) {
     padding: 0.4rem 0.65rem;
     min-height: 40px;
     border-radius: 9px;

@@ -1,3 +1,4 @@
+import "../styles/heritage.admin-workbenches.css";
 import React,{useRef,useState} from 'react';
 import type {MetadataDefinition,MetadataField,MetadataFieldDetail,MetadataValue,PlatformClient} from '../../contracts/platform';
 import {useDomainResource,usePlatformCommand} from '../../frontend-kit';
