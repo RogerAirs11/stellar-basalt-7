@@ -936,3 +936,17 @@ html[data-theme="dark"] .parent-inline-alert li em { color: #fde68a; }
   .dual-cal-day { min-height: 40px; height: 40px; }
   .dual-cal-year-input { flex: 0 0 58px; width: 58px; }
 }
+
+/* Auto-derived birth year summary & RTL placeholder hygiene */
+.curation-derived-year { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.84rem; }
+.curation-derived-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+.curation-derived-pill { display: inline-flex; align-items: center; padding: 0.35rem 0.65rem; border-radius: 8px; background: rgba(15, 118, 110, 0.08); border: 1px solid rgba(15, 118, 110, 0.22); color: #0f766e; font-size: 0.8rem; font-weight: 600; }
+.curation-inline-jump { border: 1px solid var(--hc-border, #cbd5e1); background: var(--hc-surface, #fff); color: var(--hc-accent, #1e3a5f); border-radius: 8px; padding: 0.32rem 0.65rem; font-size: 0.78rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.curation-inline-jump:hover { background: rgba(30, 58, 95, 0.06); }
+.curation-legacy-year { margin-top: 0.1rem; font-size: 0.78rem; }
+.curation-legacy-year summary { cursor: pointer; color: var(--hc-muted, #64748b); user-select: none; }
+.curation-legacy-year input { margin-top: 0.35rem; width: 100%; max-width: 11rem; }
+.submission-derived-year { margin: -0.25rem 0 0; padding: 0.3rem 0.65rem; border-radius: 7px; background: rgba(15, 118, 110, 0.07); border: 1px solid rgba(15, 118, 110, 0.2); color: #0f766e; font-size: 0.78rem; font-weight: 600; width: fit-content; }
+[dir="rtl"] .horse-curation-workspace input::placeholder,
+[dir="rtl"] .dual-cal-input-wrap input::placeholder,
+[dir="rtl"] .submission-field-group input::placeholder { text-align: right; }

@@ -17,7 +17,7 @@ import type {
 } from "../../contracts/platform";
 import { hasPlatformPermission, supportsPlatformFeature } from "../../frontend-kit";
 import { useI18n } from "../i18n";
-import { parseRegistryDate } from "../../registry/dates";
+import { parseRegistryDate , toPersianDigits } from "../../registry/dates";
 import { classifyHorseSex, isEligibleParentSex, localizedSexLabel } from "../../registry/parentageRules";
 import { DualCalendarDatePicker } from "../../frontend-kit/DualCalendarDatePicker";
 import { GeoCombobox } from "../../frontend-kit/GeoCombobox";
@@ -737,15 +737,16 @@ function HorseSubmissionForm({
     add(L("Previous names", "نام‌های قبلی"), form.previous_names, "identity");
     add(L("Passport number", "شماره پاسپورت / دفترچه تبارنامه"), form.passport_no, "passport", { dir: "ltr" });
     add(L("Passport issuer", "صادرکننده پاسپورت / دفترچه تبارنامه"), form.passport_issuer, "passport");
-    add(L("Passport issue date", "تاریخ صدور پاسپورت / دفترچه تبارنامه"), form.passport_issue_value ? `${form.passport_issue_value} · ${L(form.passport_issue_calendar === "solar_hijri" ? "Solar Hijri" : "Gregorian", form.passport_issue_calendar === "solar_hijri" ? "هجری شمسی" : "میلادی")}` : "", "passport");
-    add(L("Passport expiry date", "تاریخ انقضای پاسپورت / دفترچه تبارنامه"), form.passport_expiry_value ? `${form.passport_expiry_value} · ${L(form.passport_expiry_calendar === "solar_hijri" ? "Solar Hijri" : "Gregorian", form.passport_expiry_calendar === "solar_hijri" ? "هجری شمسی" : "میلادی")}` : "", "passport");
+    const fmtRevDate = (val: string, cal: string) => locale === "fa" ? toPersianDigits(cal === "solar_hijri" ? val.replace(/-/g, "/") : val) : val;
+    add(L("Passport issue date", "تاریخ صدور پاسپورت / دفترچه تبارنامه"), form.passport_issue_value ? `${fmtRevDate(form.passport_issue_value, form.passport_issue_calendar)} · ${L(form.passport_issue_calendar === "solar_hijri" ? "Solar Hijri" : "Gregorian", form.passport_issue_calendar === "solar_hijri" ? "هجری شمسی" : "میلادی")}` : "", "passport");
+    add(L("Passport expiry date", "تاریخ انقضای پاسپورت / دفترچه تبارنامه"), form.passport_expiry_value ? `${fmtRevDate(form.passport_expiry_value, form.passport_expiry_calendar)} · ${L(form.passport_expiry_calendar === "solar_hijri" ? "Solar Hijri" : "Gregorian", form.passport_expiry_calendar === "solar_hijri" ? "هجری شمسی" : "میلادی")}` : "", "passport");
     add(L("UELN", "کد بین‌المللی UELN"), form.uel_no, "passport", { dir: "ltr" });
     add(L("Life number", "شماره مادام‌العمر"), form.life_number, "passport", { dir: "ltr" });
     add(L("Foreign registration number", "شماره ثبت خارجی"), form.foreign_registration_no, "passport", { dir: "ltr" });
     add(L("Foreign registry issuer", "مرجع ثبت خارجی"), form.foreign_registration_issuer, "passport");
     add(L("Birth year", "سال تولد"), form.birth_year.trim() && /^\d+$/.test(form.birth_year.trim()) ? year(Number(form.birth_year.trim())) : form.birth_year, "birth");
     add(L("Birth date", "تاریخ تولد"),
-      form.birth_date_value ? `${form.birth_date_value} (${precisionLabel(form.birth_date_precision, locale)} · ${L(form.birth_date_calendar === "solar_hijri" ? "Solar Hijri" : "Gregorian", form.birth_date_calendar === "solar_hijri" ? "هجری شمسی" : "میلادی")})` : "", "birth");
+      form.birth_date_value ? `${fmtRevDate(form.birth_date_value, form.birth_date_calendar)} (${precisionLabel(form.birth_date_precision, locale)} · ${L(form.birth_date_calendar === "solar_hijri" ? "Solar Hijri" : "Gregorian", form.birth_date_calendar === "solar_hijri" ? "هجری شمسی" : "میلادی")})` : "", "birth");
     add(L("Birth place", "محل تولد"), form.birth_place_desc, "birth");
     add(L("Birth city / province", "شهر / استان تولد"), [form.birth_city, form.birth_province].filter(Boolean).join(" / "), "birth");
     add(L("Keeping city / province", "شهر / استان نگهداری"), [form.keeping_city, form.keeping_province].filter(Boolean).join(" / "), "birth");
@@ -785,7 +786,7 @@ function HorseSubmissionForm({
       <div className="curation-date-head">
         <strong>{label}</strong>
         {form[`${prefix}_value`].trim() && (
-          <button type="button" className="curation-inline-clear" onClick={() => { markEdited(); setForm(current => ({ ...current, [`${prefix}_value`]: "" })); }}>
+          <button type="button" className="curation-inline-clear" onClick={() => { markEdited(); setForm(current => ({ ...current, [`${prefix}_value`]: "", ...(prefix === "birth_date" ? { birth_year: "" } : {}) })); }}>
             {L("Clear date", "پاک کردن تاریخ")}
           </button>
         )}
@@ -896,8 +897,13 @@ function HorseSubmissionForm({
     </section>
     <section className="submission-field-group" data-zone="birth">
       <h3>{L("Birth & location", "تولد و محل نگهداری")}</h3>
-      <div><label>{L("Birth year (Gregorian, optional)", "سال تولد (میلادی، اختیاری)")}<input inputMode="numeric" dir="ltr" maxLength={4} value={form.birth_year} onChange={event => setForm(current => ({ ...current, birth_year: digitsOnly(event.target.value) }))} /><small>{L("Picking a Shamsi or Miladi birth date below fills this Gregorian year automatically.", "با انتخاب تاریخ تولد شمسی یا میلادی در کادر پایین، این سال میلادی خودکار پر می‌شود.")}</small></label>{field(L("Birth place", "محل تولد"), "birth_place_desc")}</div>
-      {dateField(L("Birth date (optional; retain its recorded precision)", "تاریخ تولد (اختیاری؛ با دقت ثبت‌شده)"), "birth_date")}
+      {dateField(L("Birth date (optional; Shamsi or Miladi)", "تاریخ تولد (اختیاری؛ شمسی یا میلادی)"), "birth_date")}
+      {form.birth_year.trim() && (
+        <p className="submission-derived-year">
+          {L(`Indexed Gregorian year: ${form.birth_year.trim()}`, `سال میلادی ثبت‌شده در فهرست: ${year(Number(toAsciiDigits(form.birth_year.trim())))}`)}
+        </p>
+      )}
+      <div>{field(L("Birth place", "محل تولد"), "birth_place_desc")}</div>
       <div>
         <GeoCombobox
           kind="province"

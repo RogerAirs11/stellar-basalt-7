@@ -12,7 +12,7 @@ export const HORSE_CURATION_FIELD_SPECS = [
   field("name_native", "identity", "Persian name (studbook)", "نام فارسی (تبارنامه)"),
   field("birth_name", "identity", "Foal / birth name", "نام زمان تولد (کرگی)"),
   field("previous_names", "identity", "Previous names — one per line", "نام‌های قبلی — هر نام در یک خط", "names", 6030),
-  field("birth_year", "identity", "Birth year (Gregorian search bucket)", "سال تولد (میلادی برای جست‌وجو)", "number", 4),
+  field("birth_year", "identity", "Birth year (Gregorian index · auto-filled)", "سال تولد (شاخص میلادی · خودکار از تقویم)", "number", 4),
   field("breed_desc", "identity", "Breed", "نژاد", "text", 120),
   field("sex_desc", "identity", "Sex / role", "جنسیت (سیلمی / نریان / مادیان / اخته)", "text", 80),
   field("color_desc", "identity", "Color", "رنگ", "text", 80),

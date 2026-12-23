@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { AdminHorseRecord, DamFoalingConflictItem, DuplicateQuickMatch, HorseRecord, PlatformClient } from "../contracts/platform";
 import { DualCalendarDatePicker } from "./DualCalendarDatePicker";
+import { toPersianDigits } from "../registry/dates";
 import { GeoCombobox } from "./GeoCombobox";
 import { hasLatinLetters, hasPersianScript } from "../search/normalize";
 import { draftTransliteratePersian } from "../search/phonetic";
@@ -486,7 +487,44 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
       );
     }
 
-    const isNumericId = spec.key === "birth_year" || spec.key === "height_cm" || spec.key === "register_no" || spec.key === "microchip_no" || spec.key === "passport_no" || spec.key === "uel_no" || spec.key === "life_number";
+    if (spec.key === "birth_year") {
+      const displayYear = value.trim() ? (locale === "fa" ? toPersianDigits(value.trim()) : value.trim()) : "";
+      const jumpToBirthDate = () => {
+        setSection("dates");
+        requestAnimationFrame(() => {
+          const target = document.querySelector<HTMLElement>('[data-date-field="birth_date"]');
+          target?.scrollIntoView({ behavior: "smooth", block: "center" });
+          target?.querySelector<HTMLButtonElement>(".dual-cal-open-btn")?.focus();
+        });
+      };
+      return (
+        <div key={spec.key} className={`curation-derived-year${isDirty ? " is-dirty" : ""}`}>
+          {fieldLabel}
+          <div className="curation-derived-row">
+            <span className="curation-derived-pill">
+              {displayYear ? L(`Indexed Gregorian year: ${displayYear}`, `سال میلادی ثبت‌شده: ${displayYear}`) : L("Auto-filled from birth date", "خودکار از تاریخ تولد پر می‌شود")}
+            </span>
+            <button type="button" className="curation-inline-jump" onClick={jumpToBirthDate} disabled={!canEdit}>
+              {L("Set in calendar", "تنظیم در تقویم")}
+            </button>
+          </div>
+          <details className="curation-legacy-year">
+            <summary>{L("Only know the Gregorian year?", "فقط سال میلادی را می‌دانید؟")}</summary>
+            <input
+              name={spec.key}
+              value={value}
+              dir={locale === "fa" && !value ? "rtl" : "ltr"}
+              inputMode="numeric"
+              maxLength={4}
+              readOnly={!canEdit}
+              onChange={event => set(spec.key, event.target.value)}
+              placeholder={L("e.g. 2019", "مثلاً ۲۰۱۹")}
+            />
+          </details>
+        </div>
+      );
+    }
+    const isNumericId = spec.key === "height_cm" || spec.key === "register_no" || spec.key === "microchip_no" || spec.key === "passport_no" || spec.key === "uel_no" || spec.key === "life_number";
     return (
       <label key={spec.key} className={spec.key === "precise_address" ? `curation-wide${isDirty ? " is-dirty" : ""}` : (isDirty ? "is-dirty" : undefined)}>
         {fieldLabel}
@@ -494,11 +532,11 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
           name={spec.key}
           value={value}
           list={geoListId}
-          dir={isNumericId ? "ltr" : "auto"}
+          dir={isNumericId ? (locale === "fa" && !value ? "rtl" : "ltr") : "auto"}
           inputMode={spec.kind === "number" ? "decimal" : undefined}
           readOnly={!canEdit}
           onChange={event => set(spec.key, event.target.value)}
-          placeholder={spec.key === "birth_year" ? "e.g. 2019" : spec.key === "microchip_no" ? "15 digits" : undefined}
+          placeholder={spec.key === "microchip_no" ? L("15 digits", "۱۵ رقم") : undefined}
         />
       </label>
     );
@@ -567,7 +605,7 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
       {dupMatches.length > 0 && (
         <div className="curation-dup-alert" role="alert">
           <strong>{L(`Possible duplicate(s) already in registry (${dupMatches.length})`, `احتمال وجود رکورد تکراری در دفتر کل (${dupMatches.length})`)}</strong>
-          <ul>{dupMatches.map((m) => <li key={m.id}><span dir="auto"><strong>#{m.id}</strong> · {m.name_latin || "—"} / {m.name_native || "—"}</span><small>{[m.birth_year ? String(m.birth_year) : null, m.register_no, m.microchip_no, m.reasons.join(", ")].filter(Boolean).join(" · ")}</small></li>)}</ul>
+          <ul>{dupMatches.map((m) => <li key={m.id}><span dir="auto"><strong>#{m.id}</strong> · {m.name_latin || "—"} / {m.name_native || "—"}</span><small>{[m.birth_year ? (locale === "fa" ? toPersianDigits(String(m.birth_year)) : String(m.birth_year)) : null, m.register_no, m.microchip_no, m.reasons.join(", ")].filter(Boolean).join(" · ")}</small></li>)}</ul>
         </div>
       )}
       <form className="horse-curation-form" onSubmit={save} noValidate>
@@ -608,7 +646,7 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
             {CURATION_DATE_KEYS.map(key => {
               const dateDirty = JSON.stringify(draft.dates[key]) !== JSON.stringify(baseline.dates[key]);
               return (
-                <div key={key} className={`curation-date${dateDirty ? " is-dirty" : ""}`}>
+                <div key={key} data-date-field={key} className={`curation-date${dateDirty ? " is-dirty" : ""}`}>
                   <div className="curation-date-head">
                     <h4>{L(HORSE_CURATION_DATE_FIELDS[key].en, HORSE_CURATION_DATE_FIELDS[key].fa)}</h4>
                     {draft.dates[key].value && (
@@ -756,7 +794,7 @@ function CurationParent({
         if (controller.signal.aborted || !res?.horse) return;
         const h = res.horse;
         const hName = locale === "fa" ? (h.name_native || h.name_latin || `#${h.id}`) : (h.name_latin || h.name_native || `#${h.id}`);
-        const meta = [h.breed_desc, h.birth_year ? String(h.birth_year) : null].filter(Boolean).join(" · ");
+        const meta = [h.breed_desc, h.birth_year ? (locale === "fa" ? toPersianDigits(String(h.birth_year)) : String(h.birth_year)) : null].filter(Boolean).join(" · ");
         setPicked({ id: h.id, name: hName, meta, sex: h.sex_desc });
       })
       .catch(() => {
@@ -803,9 +841,10 @@ function CurationParent({
 
   const formatConflictDate = (c: DamFoalingConflictItem) => {
     if (c.birth_date_value && (c.birth_date_precision === "day" || c.birth_date_precision === "month")) {
-      return c.birth_date_value + (c.birth_date_calendar === "solar_hijri" ? L(" (SH)", " (شمسی)") : "");
+      const dv = locale === "fa" ? toPersianDigits(c.birth_date_calendar === "solar_hijri" ? c.birth_date_value.replace(/-/g, "/") : c.birth_date_value) : c.birth_date_value;
+      return dv + (c.birth_date_calendar === "solar_hijri" ? L(" (SH)", " (شمسی)") : "");
     }
-    return c.birth_year ? String(c.birth_year) : L("unknown date", "تاریخ نامشخص");
+    return c.birth_year ? (locale === "fa" ? toPersianDigits(String(c.birth_year)) : String(c.birth_year)) : L("unknown date", "تاریخ نامشخص");
   };
 
   return (
@@ -875,7 +914,7 @@ function CurationParent({
                   type="button"
                   onClick={() => {
                     const rowName = locale === "fa" ? (row.name_native || row.name_latin || `#${row.id}`) : (row.name_latin || row.name_native || `#${row.id}`);
-                    const meta = [row.breed_desc, row.birth_year ? String(row.birth_year) : null].filter(Boolean).join(" · ");
+                    const meta = [row.breed_desc, row.birth_year ? (locale === "fa" ? toPersianDigits(String(row.birth_year)) : String(row.birth_year)) : null].filter(Boolean).join(" · ");
                     setPicked({ id: row.id, name: rowName, meta, sex: row.sex_desc });
                     onChange(String(row.id));
                     setQuery("");

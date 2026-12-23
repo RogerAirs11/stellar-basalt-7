@@ -241,7 +241,7 @@ export interface FormattedRegistryDate {
   calendar: CalendarSystem;
 }
 
-function toPersianDigits(text: string): string {
+export function toPersianDigits(text: string): string {
   return text.replace(/[0-9]/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]!);
 }
 
@@ -279,7 +279,7 @@ export function formatRegistryDate(
   if (date.precision === "day") {
     const [y, m, d] = convert(year!, month, day);
     const text = date.calendar === outputCalendar
-      ? digits(date.value)
+      ? digits(outputCalendar === "solar_hijri" && locale === "fa" ? date.value.replace(/-/g, "/") : date.value)
       : outputCalendar === "solar_hijri" && locale === "fa"
         ? `${digits(String(d))} ${monthLabel(y, m)}`
         : digits(`${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`);
