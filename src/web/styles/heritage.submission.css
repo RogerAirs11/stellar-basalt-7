@@ -1689,3 +1689,48 @@ html.dark .mh-desk .submission-date-field .dual-cal-popover,
 html[data-theme="dark"] .mh-desk .submission-date-field .dual-cal-popover {
   box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48);
 }
+
+/* Cohesive L2 tinted sub-cards & L3 elevated inputs inside Add Horse registration */
+.submission-field-group[data-zone] {
+  background: color-mix(in srgb, var(--zone, var(--sub-accent)) 5.5%, var(--sub-surface));
+  border-color: color-mix(in srgb, var(--zone, var(--sub-accent)) 26%, var(--sub-line));
+  border-top: 3px solid var(--zone, var(--sub-accent));
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.045);
+}
+.submission-field-group[data-zone] .submission-date-field,
+.submission-field-group[data-zone] .curation-name-field,
+.submission-parent[data-zone],
+.submission-person-lookup[data-zone] {
+  background: color-mix(in srgb, var(--zone, var(--sub-accent)) 8.5%, var(--sub-surface));
+  border: 1px solid color-mix(in srgb, var(--zone, var(--sub-accent)) 24%, var(--sub-line));
+  border-inline-start: 3px solid color-mix(in srgb, var(--zone, var(--sub-accent)) 62%, transparent);
+  border-radius: 11px;
+}
+.submission-field-group[data-zone] :is(input:not(.dual-cal-year-input), select, textarea),
+.submission-parent[data-zone] :is(input, textarea),
+.submission-person-lookup[data-zone] input {
+  background: var(--sub-surface);
+  border-color: color-mix(in srgb, var(--zone, var(--sub-accent)) 22%, var(--sub-line));
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.submission-field-group[data-zone] :is(input:not(.dual-cal-year-input), select, textarea):focus,
+.submission-parent[data-zone] :is(input, textarea):focus,
+.submission-person-lookup[data-zone] input:focus {
+  border-color: var(--zone, var(--sub-accent));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--zone, var(--sub-accent)) 18%, transparent);
+}
+html.dark .submission-field-group[data-zone],
+html[data-theme="dark"] .submission-field-group[data-zone] {
+  background: color-mix(in srgb, var(--zone, var(--sub-accent)) 11%, var(--sub-surface));
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+html.dark .submission-field-group[data-zone] .submission-date-field,
+html[data-theme="dark"] .submission-field-group[data-zone] .submission-date-field,
+html.dark .submission-field-group[data-zone] .curation-name-field,
+html[data-theme="dark"] .submission-field-group[data-zone] .curation-name-field,
+html.dark .submission-parent[data-zone],
+html[data-theme="dark"] .submission-parent[data-zone],
+html.dark .submission-person-lookup[data-zone],
+html[data-theme="dark"] .submission-person-lookup[data-zone] {
+  background: color-mix(in srgb, var(--zone, var(--sub-accent)) 14%, var(--sub-surface));
+}

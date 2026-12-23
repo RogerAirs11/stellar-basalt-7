@@ -1355,3 +1355,39 @@ html[data-theme="dark"] .as-btn:is(.emerald, .indigo, .amber, .violet, .rose, .t
   .as-conflict-resolve { flex-direction: column; align-items: stretch; }
   .as-conflict-resolve > * { width: 100%; min-height: 40px; }
 }
+
+/* Semantic 4-level shading & tinting upgrade for Admin Studio */
+.as-domain-card[data-zone="horses"] { background: linear-gradient(180deg, var(--zone-emerald-wash) 0%, var(--as-bg) 100%); }
+.as-domain-card[data-zone="humans"] { background: linear-gradient(180deg, var(--zone-indigo-wash) 0%, var(--as-bg) 100%); }
+.as-domain-card[data-zone="queue"] { background: linear-gradient(180deg, var(--zone-amber-wash) 0%, var(--as-bg) 100%); }
+.as-domain-card[data-zone="content"] { background: linear-gradient(180deg, var(--zone-rose-wash) 0%, var(--as-bg) 100%); }
+.as-domain-card[data-zone="access"] { background: linear-gradient(180deg, var(--zone-violet-wash) 0%, var(--as-bg) 100%); }
+.as-domain-card[data-zone="horses"] .as-domain-card-head { border-bottom: 1px solid var(--zone-emerald-border); }
+.as-domain-card[data-zone="humans"] .as-domain-card-head { border-bottom: 1px solid var(--zone-indigo-border); }
+.as-domain-card[data-zone="queue"] .as-domain-card-head { border-bottom: 1px solid var(--zone-amber-border); }
+.as-domain-card[data-zone="content"] .as-domain-card-head { border-bottom: 1px solid var(--zone-rose-border); }
+.as-domain-card[data-zone="access"] .as-domain-card-head { border-bottom: 1px solid var(--zone-violet-border); }
+
+.as-cap-group {
+  border-top: 3px solid var(--zone-teal, #0f766e);
+  background: linear-gradient(180deg, var(--zone-teal-wash, rgba(15, 118, 110, 0.06)) 0%, var(--as-bg-soft) 100%);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+.as-cap-group-head {
+  background: color-mix(in srgb, var(--zone-teal, #0f766e) 10%, var(--as-bg));
+  border-bottom: 1px solid color-mix(in srgb, var(--zone-teal, #0f766e) 18%, var(--as-line));
+}
+.as-subsection {
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+.as-subsection[data-tint="emerald"] { border-top: 3px solid var(--zone-emerald); }
+.as-subsection[data-tint="indigo"] { border-top: 3px solid var(--zone-indigo); }
+.as-subsection[data-tint="amber"] { border-top: 3px solid var(--zone-amber); }
+.as-subsection[data-tint="rose"] { border-top: 3px solid var(--zone-rose); }
+.as-subsection[data-tint="violet"] { border-top: 3px solid var(--zone-violet); }
+.as-subsection[data-tint="teal"] { border-top: 3px solid var(--zone-teal); }
+.as-form-grid :is(input, select, textarea) {
+  background: var(--as-bg);
+  border-color: color-mix(in srgb, var(--as-active-zone, var(--zone-slate)) 22%, var(--as-line));
+}
