@@ -1,0 +1,1 @@
+import{A as m,B as p}from"./Desk-BZ9DKYln.js";import"./index-CKy9PuMO.js";import"./vendor-react-aRZFjGTM.js";import"./vendor-icons-CbHiQ2OT.js";import"./platformClient-CAJIqqXJ.js";export{m as AccountSecurityPanel,p as AccountSecuritySessionNotice};

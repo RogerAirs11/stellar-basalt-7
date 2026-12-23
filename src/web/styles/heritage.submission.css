@@ -1361,3 +1361,42 @@ html[data-theme="dark"] .mh-desk .submission-page {
     grid-column: 1 / -1;
   }
 }
+
+/* Database-backed GeoCombobox & color swatch select inside HorseSubmissionPage */
+.submission-page .geo-combo {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.submission-page .geo-combo-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.submission-page .geo-combo-menu {
+  background: var(--sub-surface);
+  color: var(--sub-ink);
+  border: 1px solid var(--sub-line);
+  border-radius: var(--sub-radius);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.18);
+  z-index: 60;
+}
+.submission-page .geo-combo-menu [role="option"] {
+  color: var(--sub-ink);
+}
+.submission-page .geo-combo-menu [role="option"].is-active,
+.submission-page .geo-combo-menu [role="option"]:hover {
+  background: color-mix(in srgb, var(--zone, var(--sub-accent)) 14%, var(--sub-surface));
+}
+.submission-page .geo-combo-clear {
+  min-height: var(--sub-control-h);
+  min-width: 38px;
+  border: 1px solid var(--sub-line);
+  border-radius: var(--sub-radius);
+  background: var(--sub-surface-2);
+  color: var(--sub-ink);
+}
+.submission-page .ref-color-select-wrap select {
+  width: 100%;
+}

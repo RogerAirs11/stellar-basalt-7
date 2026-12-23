@@ -2401,7 +2401,26 @@ export interface AdminIdentifierConflictsResponse {
   nextOffset: number | null;
 }
 
+export interface RefBreedItem {
+  code: string;
+  canonical_en: string;
+  name_fa: string;
+  sort_order: number;
+}
+
+export interface RefColorItem {
+  code: string;
+  canonical_en: string;
+  name_fa: string;
+  swatch_hex: string | null;
+  sort_order: number;
+}
+
 export interface PlatformClient {
+  ref?: {
+    breeds(options?: PlatformRequestOptions): Promise<{ breeds: RefBreedItem[] }>;
+    colors(options?: PlatformRequestOptions): Promise<{ colors: RefColorItem[] }>;
+  };
   transliterate?(input: { text: string; direction: "fa_to_en" | "en_to_fa"; entity_type?: "horse" | "person" }, options?: PlatformRequestOptions): Promise<AdminTransliterateResponse>;
   readonly contractVersion: typeof PLATFORM_CONTRACT_VERSION;
   care: CareClient;

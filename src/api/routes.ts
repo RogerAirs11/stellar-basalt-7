@@ -388,6 +388,8 @@ export async function routeApi(request: Request, env: Env): Promise<Response> {
   if (path === "/api/admin/content/generate" && method === "POST") return generateAdminContent(request, env);
   if (path === "/api/geo/provinces" && method === "GET") return listGeoProvinces(env.DB);
   if (path === "/api/geo/cities" && method === "GET") return listGeoCities(env.DB, url);
+  if (path === "/api/ref/breeds" && method === "GET") return listRefBreeds(env.DB);
+  if (path === "/api/ref/colors" && method === "GET") return listRefColors(env.DB);
   if (path === "/api/registry/facets" && method === "GET") return registryFacets(env.DB);
   if (path === "/api/registry/export" && method === "GET") return exportRegistry(request, env, url);
   if (path === "/api/quality/summary" && method === "GET") return publicQualitySummary(env.DB);
@@ -1414,6 +1416,55 @@ async function registryAnalytics(db: D1Database): Promise<Response> {
     return json(JSON.parse(row.payload_json));
   } catch {
     return error(503, "analytics_unavailable", "Registry analytics snapshot is unavailable; rebuild derived analytics for this database revision");
+  }
+}
+
+async function listRefBreeds(db: D1Database): Promise<Response> {
+  try {
+    const { results } = await db.prepare(
+      "SELECT code, canonical_en, name_fa, sort_order FROM ref_breeds WHERE is_active = 1 ORDER BY sort_order ASC, canonical_en ASC"
+    ).all<{ code: string; canonical_en: string; name_fa: string; sort_order: number }>();
+    return json({ breeds: results ?? [] }, {
+      headers: { "cache-control": "public, max-age=3600, s-maxage=3600" },
+    });
+  } catch {
+    const { results } = await db.prepare(
+      "SELECT breed_desc AS canonical_en, COUNT(*) AS cnt FROM horses WHERE breed_desc IS NOT NULL AND TRIM(breed_desc) <> '' AND breed_desc NOT IN ('UNKNOWN', '---') GROUP BY breed_desc ORDER BY cnt DESC, breed_desc ASC LIMIT 40"
+    ).all<{ canonical_en: string; cnt: number }>();
+    const breeds = (results ?? []).map((r, i) => ({
+      code: r.canonical_en.toLowerCase().replace(/[^a-z0-9]+/g, "_"),
+      canonical_en: r.canonical_en,
+      name_fa: r.canonical_en,
+      sort_order: (i + 1) * 10,
+    }));
+    return json({ breeds }, {
+      headers: { "cache-control": "public, max-age=600, s-maxage=600" },
+    });
+  }
+}
+
+async function listRefColors(db: D1Database): Promise<Response> {
+  try {
+    const { results } = await db.prepare(
+      "SELECT code, canonical_en, name_fa, swatch_hex, sort_order FROM ref_colors WHERE is_active = 1 ORDER BY sort_order ASC, canonical_en ASC"
+    ).all<{ code: string; canonical_en: string; name_fa: string; swatch_hex: string | null; sort_order: number }>();
+    return json({ colors: results ?? [] }, {
+      headers: { "cache-control": "public, max-age=3600, s-maxage=3600" },
+    });
+  } catch {
+    const { results } = await db.prepare(
+      "SELECT color_desc AS canonical_en, COUNT(*) AS cnt FROM horses WHERE color_desc IS NOT NULL AND TRIM(color_desc) <> '' AND color_desc NOT IN ('UNKNOWN', '---') GROUP BY color_desc ORDER BY cnt DESC, color_desc ASC LIMIT 40"
+    ).all<{ canonical_en: string; cnt: number }>();
+    const colors = (results ?? []).map((r, i) => ({
+      code: r.canonical_en.toLowerCase().replace(/[^a-z0-9]+/g, "_"),
+      canonical_en: r.canonical_en,
+      name_fa: r.canonical_en,
+      swatch_hex: null,
+      sort_order: (i + 1) * 10,
+    }));
+    return json({ colors }, {
+      headers: { "cache-control": "public, max-age=600, s-maxage=600" },
+    });
   }
 }
 

@@ -55,6 +55,28 @@ function loadIranGeo(platform: PlatformClient): Promise<{ provinces: GeoProvince
   return pending;
 }
 
+type RefBreed = { code: string; canonical_en: string; name_fa: string; sort_order: number };
+type RefColor = { code: string; canonical_en: string; name_fa: string; swatch_hex: string | null; sort_order: number };
+const refCacheByClient = new WeakMap<PlatformClient, Promise<{ breeds: RefBreed[]; colors: RefColor[] }>>();
+
+function loadRefLookups(platform: PlatformClient): Promise<{ breeds: RefBreed[]; colors: RefColor[] }> {
+  const existing = refCacheByClient.get(platform);
+  if (existing) return existing;
+  const refApi = (platform as Partial<PlatformClient>).ref;
+  if (!refApi?.breeds || !refApi?.colors) return Promise.resolve({ breeds: [], colors: [] });
+  const pending = Promise.all([
+    refApi.breeds().catch(() => null),
+    refApi.colors().catch(() => null),
+  ]).then(([b, c]) => {
+    const breeds = Array.isArray(b?.breeds) ? b.breeds : [];
+    const colors = Array.isArray(c?.colors) ? c.colors : [];
+    if (!breeds.length && !colors.length) refCacheByClient.delete(platform);
+    return { breeds, colors };
+  });
+  refCacheByClient.set(platform, pending);
+  return pending;
+}
+
 const SEX_SUGGESTIONS: Array<[string, string, string]> = [
   ["stallion", "Stallion", "سیلمی"],
   ["colt", "Colt", "کره نریان"],
@@ -104,6 +126,7 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [geo, setGeo] = useState<{ provinces: GeoProvince[]; cities: GeoCity[] }>({ provinces: [], cities: [] });
+  const [refs, setRefs] = useState<{ breeds: RefBreed[]; colors: RefColor[] }>({ breeds: [], colors: [] });
   const [dupMatches, setDupMatches] = useState<DuplicateQuickMatch[]>([]);
   const [nameAiBusy, setNameAiBusy] = useState<"fa_to_en" | "en_to_fa" | null>(null);
   const [nameSuggestion, setNameSuggestion] = useState<{ target: "name_latin" | "name_native"; text: string; source: string; warning: string | null } | null>(null);
@@ -114,6 +137,7 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
   useEffect(() => {
     alive.current = true;
     void loadIranGeo(platform).then(data => { if (alive.current) setGeo(data); });
+    void loadRefLookups(platform).then(data => { if (alive.current) setRefs(data); });
     return () => { alive.current = false; controller.current?.abort(); };
   }, [platform]);
 
@@ -388,7 +412,41 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
       );
     }
 
-    const geoListId = spec.key === "sex_desc" ? "curation-sex-options" : spec.key === "breed_desc" ? "curation-breed-options" : spec.key === "color_desc" ? "curation-color-options" : undefined;
+    if (spec.key === "breed_desc") {
+      const hasCurrent = !value || refs.breeds.some(b => b.canonical_en === value);
+      return (
+        <label key={spec.key} className={isDirty ? "is-dirty" : undefined}>
+          {fieldLabel}
+          <select name={spec.key} value={value} onChange={event => set(spec.key, event.target.value)} disabled={!canEdit}>
+            <option value="">{L("— Select breed —", "— انتخاب نژاد —")}</option>
+            {refs.breeds.map(b => (
+              <option key={b.code} value={b.canonical_en}>{locale === "fa" ? `${b.name_fa} (${b.canonical_en})` : `${b.canonical_en} (${b.name_fa})`}</option>
+            ))}
+            {!hasCurrent && <option value={value}>{value} ({L("legacy", "قدیمی")})</option>}
+          </select>
+        </label>
+      );
+    }
+    if (spec.key === "color_desc") {
+      const match = refs.colors.find(c => c.canonical_en === value);
+      const hasCurrent = !value || Boolean(match);
+      return (
+        <label key={spec.key} className={isDirty ? "is-dirty" : undefined}>
+          {fieldLabel}
+          <div className="ref-color-select-wrap">
+            <span className="ref-color-swatch" style={match?.swatch_hex ? { backgroundColor: match.swatch_hex } : undefined} aria-hidden="true" />
+            <select name={spec.key} value={value} onChange={event => set(spec.key, event.target.value)} disabled={!canEdit}>
+              <option value="">{L("— Select coat color —", "— انتخاب رنگ پوشش —")}</option>
+              {refs.colors.map(c => (
+                <option key={c.code} value={c.canonical_en}>{locale === "fa" ? `${c.name_fa} (${c.canonical_en})` : `${c.canonical_en} (${c.name_fa})`}</option>
+              ))}
+              {!hasCurrent && <option value={value}>{value} ({L("legacy", "قدیمی")})</option>}
+            </select>
+          </div>
+        </label>
+      );
+    }
+    const geoListId = spec.key === "sex_desc" ? "curation-sex-options" : undefined;
 
     if (spec.key === "life_status") {
       return (
@@ -583,12 +641,7 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
         <datalist id="curation-sex-options">
           {SEX_SUGGESTIONS.map(([val, en, fa]) => <option key={val} value={val}>{L(en, fa)}</option>)}
         </datalist>
-        <datalist id="curation-breed-options">
-          {BREED_SUGGESTIONS.map(([en, fa]) => <option key={en} value={en}>{L(en, fa)}</option>)}
-        </datalist>
-        <datalist id="curation-color-options">
-          {COLOR_SUGGESTIONS.map(([en, fa]) => <option key={en} value={en}>{L(en, fa)}</option>)}
-        </datalist>
+
 
 
         {canEdit && (

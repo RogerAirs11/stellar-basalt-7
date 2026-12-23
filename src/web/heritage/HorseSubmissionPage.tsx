@@ -18,6 +18,7 @@ import { hasPlatformPermission, supportsPlatformFeature } from "../../frontend-k
 import { useI18n } from "../i18n";
 import { parseRegistryDate } from "../../registry/dates";
 import { DualCalendarDatePicker } from "../../frontend-kit/DualCalendarDatePicker";
+import { GeoCombobox } from "../../frontend-kit/GeoCombobox";
 import { draftTransliteratePersian } from "../../search/phonetic";
 import { SubmissionEvidencePanel } from "./SubmissionEvidencePanel";
 import { forgetSubmissionDraft, readSubmissionDraft, rememberSubmissionDraft, setSubmissionDraftPrincipal } from "./submissionDraftMemory";
@@ -194,15 +195,21 @@ function HorseSubmissionForm({
   const [viewEvidenceRequestId, setViewEvidenceRequestId] = useState<string | null>(null);
   const [geoProvinces, setGeoProvinces] = useState<Array<{ code: string; name_fa: string; name_en: string }>>([]);
   const [geoCities, setGeoCities] = useState<Array<{ code: string; province_code: string; name_fa: string; name_en: string }>>([]);
+  const [refBreeds, setRefBreeds] = useState<Array<{ code: string; canonical_en: string; name_fa: string }>>([]);
+  const [refColors, setRefColors] = useState<Array<{ code: string; canonical_en: string; name_fa: string; swatch_hex: string | null }>>([]);
   useEffect(() => {
     let active = true;
     void Promise.all([
       platform.geo?.provinces?.().catch(() => null) ?? Promise.resolve(null),
       platform.geo?.cities?.().catch(() => null) ?? Promise.resolve(null),
-    ]).then(([provData, cityData]) => {
+      platform.ref?.breeds?.().catch(() => null) ?? Promise.resolve(null),
+      platform.ref?.colors?.().catch(() => null) ?? Promise.resolve(null),
+    ]).then(([provData, cityData, breedData, colorData]) => {
       if (!active) return;
       if (Array.isArray(provData?.provinces)) setGeoProvinces(provData.provinces);
       if (Array.isArray(cityData?.cities)) setGeoCities(cityData.cities);
+      if (Array.isArray(breedData?.breeds)) setRefBreeds(breedData.breeds);
+      if (Array.isArray(colorData?.colors)) setRefColors(colorData.colors);
     });
     return () => { active = false; };
   }, [platform]);
@@ -212,14 +219,17 @@ function HorseSubmissionForm({
     const match = geoProvinces.find(p => p.name_fa.trim().toLowerCase() === trimmed || p.name_en.trim().toLowerCase() === trimmed || p.code.toLowerCase() === trimmed);
     return match?.code ?? "";
   };
-  const birthCityOptions = useMemo(() => {
-    const code = resolveProvinceCode(form.birth_province);
-    return code ? geoCities.filter(c => c.province_code === code) : geoCities;
-  }, [geoCities, geoProvinces, form.birth_province]);
-  const keepingCityOptions = useMemo(() => {
-    const code = resolveProvinceCode(form.keeping_province);
-    return code ? geoCities.filter(c => c.province_code === code) : geoCities;
-  }, [geoCities, geoProvinces, form.keeping_province]);
+  const birthProvinceCode = useMemo(() => resolveProvinceCode(form.birth_province), [geoProvinces, form.birth_province]);
+  const keepingProvinceCode = useMemo(() => resolveProvinceCode(form.keeping_province), [geoProvinces, form.keeping_province]);
+  const resolveCityCode = (value: string, provCode: string) => {
+    const trimmed = value.trim().toLowerCase();
+    if (!trimmed) return "";
+    const pool = provCode ? geoCities.filter(c => c.province_code === provCode) : geoCities;
+    const match = pool.find(c => c.name_fa.trim().toLowerCase() === trimmed || c.name_en.trim().toLowerCase() === trimmed || c.code.toLowerCase() === trimmed);
+    return match?.code ?? "";
+  };
+  const birthCityCode = useMemo(() => resolveCityCode(form.birth_city, birthProvinceCode), [geoCities, form.birth_city, birthProvinceCode]);
+  const keepingCityCode = useMemo(() => resolveCityCode(form.keeping_city, keepingProvinceCode), [geoCities, form.keeping_city, keepingProvinceCode]);
 
   const changesAvailable = supportsPlatformFeature(platformMeta, "change_requests");
   const canCreate = Boolean(user && hasPlatformPermission(permissions, "change.create"));
@@ -785,22 +795,93 @@ function HorseSubmissionForm({
       <h3>{L("Birth & location", "تولد و محل نگهداری")}</h3>
       <div><label>{L("Birth year (Gregorian, optional)", "سال تولد (میلادی، اختیاری)")}<input inputMode="numeric" dir="ltr" maxLength={4} value={form.birth_year} onChange={event => setForm(current => ({ ...current, birth_year: digitsOnly(event.target.value) }))} /><small>{L("Picking a Shamsi or Miladi birth date below fills this Gregorian year automatically.", "با انتخاب تاریخ تولد شمسی یا میلادی در کادر پایین، این سال میلادی خودکار پر می‌شود.")}</small></label>{field(L("Birth place", "محل تولد"), "birth_place_desc")}</div>
       {dateField(L("Birth date (optional; retain its recorded precision)", "تاریخ تولد (اختیاری؛ با دقت ثبت‌شده)"), "birth_date")}
-      <div>{field(L("Birth city", "شهر تولد"), "birth_city", { list: "ir-birth-city-options" })}{field(L("Birth province", "استان تولد"), "birth_province", { list: "ir-province-options" })}</div>
-      <div>{field(L("Current keeping city", "شهر نگهداری فعلی"), "keeping_city", { list: "ir-keeping-city-options" })}{field(L("Current keeping province", "استان نگهداری فعلی"), "keeping_province", { list: "ir-province-options" })}</div>
-      <datalist id="submission-breed-options">
-        {["Arabian","Persian Arabian","Turkmen","Akhal-Teke","Kurdish","Caspian","Darehshori","Thoroughbred","Warmblood","Crossbreed","عرب ایرانی","ترکمن","آخال‌تکه","کرد","دره‌شوری","خزری","تروبرد","دوخون"].map(b => <option key={b} value={b} />)}
-      </datalist>
-      <datalist id="submission-color-options">
-        {["Bay","Dark Bay","Chestnut","Grey","Black","Roan","Palomino","Pinto","White","کهر","قزل","کرنگ","نیله","سمند","سیاه","ابرش","سفید"].map(c => <option key={c} value={c} />)}
-      </datalist>
-      {geoProvinces.length > 0 && <datalist id="ir-province-options">{geoProvinces.map(p => <option key={p.code} value={locale === "fa" ? p.name_fa : p.name_en}>{locale === "fa" ? p.name_en : p.name_fa}</option>)}</datalist>}
-      {birthCityOptions.length > 0 && <datalist id="ir-birth-city-options">{birthCityOptions.map(c => <option key={c.code} value={locale === "fa" ? c.name_fa : c.name_en}>{locale === "fa" ? c.name_en : c.name_fa}</option>)}</datalist>}
-      {keepingCityOptions.length > 0 && <datalist id="ir-keeping-city-options">{keepingCityOptions.map(c => <option key={c.code} value={locale === "fa" ? c.name_fa : c.name_en}>{locale === "fa" ? c.name_en : c.name_fa}</option>)}</datalist>}
+      <div>
+        <GeoCombobox
+          kind="province"
+          name="birth_province"
+          label={L("Birth province", "استان تولد")}
+          codeValue={birthProvinceCode}
+          textValue={form.birth_province}
+          provinces={geoProvinces}
+          cities={geoCities}
+          locale={locale}
+          L={L}
+          onSelectProvince={(prov, freeText) => {
+            markEdited();
+            setForm(current => ({
+              ...current,
+              birth_province: prov ? (locale === "fa" ? prov.name_fa : prov.name_en) : (freeText ?? ""),
+              ...(prov && birthProvinceCode && prov.code !== birthProvinceCode ? { birth_city: "" } : {}),
+            }));
+          }}
+        />
+        <GeoCombobox
+          kind="city"
+          name="birth_city"
+          label={L("Birth city", "شهر تولد")}
+          codeValue={birthCityCode}
+          textValue={form.birth_city}
+          provinces={geoProvinces}
+          cities={geoCities}
+          selectedProvinceCode={birthProvinceCode || undefined}
+          locale={locale}
+          L={L}
+          onSelectCity={(city, prov, freeText) => {
+            markEdited();
+            setForm(current => ({
+              ...current,
+              birth_city: city ? (locale === "fa" ? city.name_fa : city.name_en) : (freeText ?? ""),
+              ...(prov ? { birth_province: locale === "fa" ? prov.name_fa : prov.name_en } : {}),
+            }));
+          }}
+        />
+      </div>
+      <div>
+        <GeoCombobox
+          kind="province"
+          name="keeping_province"
+          label={L("Current keeping province", "استان نگهداری فعلی")}
+          codeValue={keepingProvinceCode}
+          textValue={form.keeping_province}
+          provinces={geoProvinces}
+          cities={geoCities}
+          locale={locale}
+          L={L}
+          onSelectProvince={(prov, freeText) => {
+            markEdited();
+            setForm(current => ({
+              ...current,
+              keeping_province: prov ? (locale === "fa" ? prov.name_fa : prov.name_en) : (freeText ?? ""),
+              ...(prov && keepingProvinceCode && prov.code !== keepingProvinceCode ? { keeping_city: "" } : {}),
+            }));
+          }}
+        />
+        <GeoCombobox
+          kind="city"
+          name="keeping_city"
+          label={L("Current keeping city", "شهر نگهداری فعلی")}
+          codeValue={keepingCityCode}
+          textValue={form.keeping_city}
+          provinces={geoProvinces}
+          cities={geoCities}
+          selectedProvinceCode={keepingProvinceCode || undefined}
+          locale={locale}
+          L={L}
+          onSelectCity={(city, prov, freeText) => {
+            markEdited();
+            setForm(current => ({
+              ...current,
+              keeping_city: city ? (locale === "fa" ? city.name_fa : city.name_en) : (freeText ?? ""),
+              ...(prov ? { keeping_province: locale === "fa" ? prov.name_fa : prov.name_en } : {}),
+            }));
+          }}
+        />
+      </div>
     </section>
     <section className="submission-field-group" data-zone="traits">
       <h3>{L("Description & life status", "مشخصات و وضعیت حیات")}</h3>
-      <div><label>{L("Sex", "جنسیت")}<select value={form.sex_desc} onChange={event => setForm(current => ({ ...current, sex_desc: event.target.value }))}><option value="">{L("Unknown / not recorded", "نامشخص / ثبت نشده")}</option><option value="male">{L("Stallion / colt", "سیلمی / نریان")}</option><option value="female">{L("Mare / filly", "مادیان")}</option><option value="gelding">{L("Gelding", "اخته")}</option>{form.sex_desc && !["male","female","gelding"].includes(form.sex_desc) && <option value={form.sex_desc}>{form.sex_desc}</option>}</select></label>{field(L("Color (recorded appearance)", "رنگ (ظاهر ثبت‌شده)"), "color_desc", { maxLength: 80, list: "submission-color-options" })}</div>
-      <div>{field(L("Breed", "نژاد"), "breed_desc", { maxLength: 120, list: "submission-breed-options" })}<label>{L("Life status", "وضعیت حیات")}<select value={form.life_status} onChange={event => setForm(current => ({ ...current, life_status: event.target.value as SubmissionFormState["life_status"] }))}>{(["unknown","alive","dead","missing"] as const).map(value => <option key={value} value={value}>{lifeStatusLabel(value, locale)}</option>)}</select></label></div>
+      <div><label>{L("Sex", "جنسیت")}<select value={form.sex_desc} onChange={event => setForm(current => ({ ...current, sex_desc: event.target.value }))}><option value="">{L("Unknown / not recorded", "نامشخص / ثبت نشده")}</option><option value="male">{L("Stallion / colt", "سیلمی / نریان")}</option><option value="female">{L("Mare / filly", "مادیان")}</option><option value="gelding">{L("Gelding", "اخته")}</option>{form.sex_desc && !["male","female","gelding"].includes(form.sex_desc) && <option value={form.sex_desc}>{form.sex_desc}</option>}</select></label><label>{L("Coat color", "رنگ پوشش")}<div className="ref-color-select-wrap"><span className="ref-color-swatch" style={refColors.find(c => c.canonical_en === form.color_desc)?.swatch_hex ? { backgroundColor: refColors.find(c => c.canonical_en === form.color_desc)!.swatch_hex! } : undefined} aria-hidden="true" /><select value={form.color_desc} onChange={event => { markEdited(); setForm(current => ({ ...current, color_desc: event.target.value })); }}><option value="">{L("— Select coat color —", "— انتخاب رنگ پوشش —")}</option>{refColors.map(c => <option key={c.code} value={c.canonical_en}>{locale === "fa" ? `${c.name_fa} (${c.canonical_en})` : `${c.canonical_en} (${c.name_fa})`}</option>)}{form.color_desc && !refColors.some(c => c.canonical_en === form.color_desc) && <option value={form.color_desc}>{form.color_desc}</option>}</select></div></label></div>
+      <div><label>{L("Breed", "نژاد")}<select value={form.breed_desc} onChange={event => { markEdited(); setForm(current => ({ ...current, breed_desc: event.target.value })); }}><option value="">{L("— Select breed —", "— انتخاب نژاد —")}</option>{refBreeds.map(b => <option key={b.code} value={b.canonical_en}>{locale === "fa" ? `${b.name_fa} (${b.canonical_en})` : `${b.canonical_en} (${b.name_fa})`}</option>)}{form.breed_desc && !refBreeds.some(b => b.canonical_en === form.breed_desc) && <option value={form.breed_desc}>{form.breed_desc}</option>}</select></label><label>{L("Life status", "وضعیت حیات")}<select value={form.life_status} onChange={event => setForm(current => ({ ...current, life_status: event.target.value as SubmissionFormState["life_status"] }))}>{(["unknown","alive","dead","missing"] as const).map(value => <option key={value} value={value}>{lifeStatusLabel(value, locale)}</option>)}</select></label></div>
       {form.life_status === "dead" && <>{dateField(L("Death date (optional; retain its recorded precision)", "تاریخ تلف / فوت (اختیاری؛ با دقت ثبت‌شده)"), "death_date")}<p className="submission-step-hint">{L("Leave the death date blank when unknown. A year or month is kept at that precision; an exact day is never inferred.", "اگر تاریخ تلف نامعلوم است خالی بگذارید. سال یا ماه با همان دقت حفظ می‌شود؛ روز دقیق حدس زده نمی‌شود.")}</p></>}
       <div>{field(L("Main strain", "تیره / خط خونی اصلی"), "main_strain_desc")}{field(L("Sub strain", "تیره فرعی"), "sub_strain_desc")}</div>
       {field(L("Height at withers (cm, optional)", "قد تا جدوگاه (سانتی‌متر، اختیاری)"), "height_cm", { inputMode: "decimal", dir: "ltr", maxLength: 6 })}
