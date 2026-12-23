@@ -196,6 +196,7 @@ export function DualCalendarDatePicker({ namePrefix, label, value, locale, disab
   const rawPlaceholder = activePrecision === "year" ? (activeCal === "solar_hijri" ? "1402" : "2023") : activePrecision === "month" ? (activeCal === "solar_hijri" ? "1402-05" : "2023-08") : (activeCal === "solar_hijri" ? "1402-05-14" : "2023-08-05");
   const placeholder = displayDateToken(rawPlaceholder, activeCal, locale);
   const displayedInputValue = displayDateToken(value.value, activeCal, locale);
+  const isRtl = locale === "fa";
   const yearOptions = Array.from({ length: 12 }, (_, i) => view.year - 5 + i);
 
   return (
@@ -238,18 +239,18 @@ export function DualCalendarDatePicker({ namePrefix, label, value, locale, disab
       {open && !disabled && (
         <div className="dual-cal-popover" dir={locale === "fa" ? "rtl" : "ltr"}>
           <div className="dual-cal-nav">
-            <button type="button" className="dual-cal-nav-btn" aria-label={L("Previous year", "سال قبل")} onClick={() => setView((v) => ({ ...v, year: v.year - 1 }))}>«</button>
-            {activePrecision !== "year" && <button type="button" className="dual-cal-nav-btn" aria-label={L("Previous month", "ماه قبل")} onClick={() => shiftMonth(-1)}>‹</button>}
+            <button type="button" className="dual-cal-nav-btn" aria-label={L("Previous year", "سال قبل")} onClick={() => setView((v) => ({ ...v, year: v.year - 1 }))}>{isRtl ? "»" : "«"}</button>
+            {activePrecision !== "year" && <button type="button" className="dual-cal-nav-btn" aria-label={L("Previous month", "ماه قبل")} onClick={() => shiftMonth(-1)}>{isRtl ? "›" : "‹"}</button>}
             <div className="dual-cal-title">
               {activePrecision !== "year" && <span className="dual-cal-month-label">{monthNames[view.month - 1]}</span>}
               <input type="text" inputMode="numeric" aria-label={L("Year", "سال")} className="dual-cal-year-input" value={displayDigits(view.year, locale)} dir={locale === "fa" ? "rtl" : "ltr"} onChange={(e) => { const y = Number(toAsciiDigits(e.target.value)); if (Number.isInteger(y) && y >= 1000 && y <= 2300) setView((v) => ({ ...v, year: y })); }} />
             </div>
-            {activePrecision !== "year" && <button type="button" className="dual-cal-nav-btn" aria-label={L("Next month", "ماه بعد")} onClick={() => shiftMonth(1)}>›</button>}
-            <button type="button" className="dual-cal-nav-btn" aria-label={L("Next year", "سال بعد")} onClick={() => setView((v) => ({ ...v, year: v.year + 1 }))}>»</button>
+            {activePrecision !== "year" && <button type="button" className="dual-cal-nav-btn" aria-label={L("Next month", "ماه بعد")} onClick={() => shiftMonth(1)}>{isRtl ? "‹" : "›"}</button>}
+            <button type="button" className="dual-cal-nav-btn" aria-label={L("Next year", "سال بعد")} onClick={() => setView((v) => ({ ...v, year: v.year + 1 }))}>{isRtl ? "«" : "»"}</button>
           </div>
           {activePrecision === "day" && (
             <>
-              <div className="dual-cal-weekdays">{weekdays.map((wd, idx) => <span key={idx}>{wd}</span>)}</div>
+              <div className="dual-cal-weekdays">{weekdays.map((wd, idx) => <span key={idx} className={activeCal === "solar_hijri" ? (idx === 6 ? "is-weekend" : undefined) : (idx === 0 ? "is-weekend" : undefined)}>{wd}</span>)}</div>
               <div className="dual-cal-days">
                 {Array.from({ length: firstWeekday }, (_, i) => <span key={`e-${i}`} />)}
                 {Array.from({ length: daysInView }, (_, i) => {
@@ -257,7 +258,7 @@ export function DualCalendarDatePicker({ namePrefix, label, value, locale, disab
                   const isSel = Boolean(parsedParts && parsedParts.year === view.year && parsedParts.month === view.month && parsedParts.day === day);
                   const isT = view.year === tY && view.month === tM && day === tD;
                   const alt = activeCal === "solar_hijri" ? (() => { const g = toGregorian(view.year, view.month, day); return `${g.gm}/${g.gd}`; })() : (() => { const s = toSolarHijri(view.year, view.month, day); return `${s.jm}/${s.jd}`; })();
-                  return <button key={day} type="button" className={`dual-cal-day${isSel ? " is-selected" : ""}${isT ? " is-today" : ""}`} onClick={() => handlePickDay(view.year, view.month, day)}><strong>{displayDigits(day, locale)}</strong><small dir="ltr">{displayDigits(alt, locale)}</small></button>;
+                  return <button key={day} type="button" className={`dual-cal-day${isSel ? " is-selected" : ""}${isT ? " is-today" : ""}${(activeCal === "solar_hijri" ? ((firstWeekday + i) % 7 === 6) : ((firstWeekday + i) % 7 === 0)) ? " is-weekend" : ""}`} onClick={() => handlePickDay(view.year, view.month, day)}><strong>{displayDigits(day, locale)}</strong><small dir="ltr">{displayDigits(alt, locale)}</small></button>;
                 })}
               </div>
             </>
