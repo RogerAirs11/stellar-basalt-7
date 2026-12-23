@@ -50,7 +50,7 @@ export function Platform() {
             <p className="mt-2 text-[11px] leading-snug text-fg-navy-500">{tx('Below 20% projected completeness a pairing is excluded — and the weaker side is named.', 'زیر ۲۰٪ کامل بودن پیش‌بینی‌شده، جفت‌گیری حذف می‌شود و سمت ضعیف‌تر نام برده می‌شود.')}</p>
           </Card>
           <Card className="p-3">
-            <PanelHeader phase="admin" icon={<Hourglass />} title={tx('Known data debt', 'بدهی داده شناخته‌شده')} sub={tx('Tracked and seeded into the quality queue', 'ردیابی‌شده و واردشده به صف کیفیت')} action={<a href="#/admin/quality" className="text-xs font-semibold text-fg-violet-700 hover:underline">{tx('Open queue', 'صف')} →</a>} />
+            <PanelHeader phase="admin" icon={<Hourglass />} title={tx('Data cleanup queue', 'موارد نیازمند اصلاح داده')} sub={tx('Tracked in the quality queue', 'ثبت‌شده در صف بررسی کیفیت')} action={<a href="#/admin/quality" className="text-xs font-semibold text-fg-violet-700 hover:underline">{tx('Open queue', 'صف')} →</a>} />
             <ul className="space-y-2">{SNAPSHOT.debt.map((d) => <li key={d.k} className="rounded-lg bg-surface-2/70 px-2.5 py-2 text-xs leading-snug text-fg-navy-700">{lang === 'fa' ? d.fa : d.en}</li>)}</ul>
           </Card>
         </div>

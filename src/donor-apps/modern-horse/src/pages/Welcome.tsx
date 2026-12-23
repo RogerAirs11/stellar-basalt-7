@@ -52,7 +52,7 @@ function WelcomeModern() {
     { q: 'Turkoman', label: tx('Turkoman', 'ترکمن') },
     { q: 'Caspian', label: tx('Caspian', 'خزری') },
   ];
-  const stats: [number, string][] = [[totalHorses, tx('registered horses', 'اسب ثبت‌شده')], [7, tx('generations of pedigree', 'نسل شجره')], [2, tx('languages · RTL ready', 'زبان · چیدمان راست‌به‌چپ')]];
+  const stats: [number, string][] = [[totalHorses, tx('registered horses', 'اسب ثبت‌شده')], [7, tx('generations of pedigree', 'نسل شجره')], [2, tx('languages', 'زبان (فارسی و انگلیسی)')]];
 
   return (
     <Page phase="home">
@@ -162,7 +162,7 @@ function WelcomeClassic() {
     { to: '/sport', verb: tx('Compete', 'رقابت'), line: tx('Results linked to the horse’s ID, with the source of every placing shown.', 'نتایج متصل به شناسه اسب، با نمایش منبع هر رتبه.') },
     { to: '/horses/advanced', verb: tx('Preserve', 'حفظ'), line: tx('Lineages, DNA and records kept safe — and open to inspection for future generations.', 'تبارها، DNA و سوابق ایمن و قابل بررسی برای نسل‌های آینده.') },
   ];
-  const stats: [number, string][] = [[totalHorses, tx('registered horses', 'اسب ثبت‌شده')], [7, tx('generations of pedigree', 'نسل شجره')], [2, tx('languages · RTL ready', 'زبان · چیدمان راست‌به‌چپ')]];
+  const stats: [number, string][] = [[totalHorses, tx('registered horses', 'اسب ثبت‌شده')], [7, tx('generations of pedigree', 'نسل شجره')], [2, tx('languages', 'زبان (فارسی و انگلیسی)')]];
 
   return (
     <Page phase="home">

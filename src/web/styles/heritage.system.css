@@ -2808,6 +2808,9 @@ html[dir="rtl"][data-frontend="heritage"] :is(.breeding-parent,.breeding-partner
 }
 @media (max-width:640px){
   :root[data-frontend="heritage"] .pedigree-radial-head{flex-direction:column}
+  :root[data-frontend="heritage"] .pedigree-radial-head strong,
+  :root[data-frontend="heritage"] .pedigree-radial>footer,
+  :root[data-frontend="heritage"] .people-registry-hint{display:none}
   :root[data-frontend="heritage"] .pedigree-radial-host{min-height:320px}
   :root[data-frontend="heritage"] .heritage-record-ledger>header>h3{font-size:24px}
   :root[data-frontend="heritage"] .heritage-record-ledger>dl{grid-template-columns:1fr}

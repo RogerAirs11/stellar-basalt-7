@@ -109,7 +109,7 @@ export function HorseDetail({ id, tab }: { id: string; tab: string }) {
       fill={tab === 'pedigree'}
       leading={<Img eager src={horsePhotoSrc(horse, 160, 160)} placeholder={horse.photo <= 0} alt="" pos={horse.pos} className="h-12 w-12 shrink-0 rounded-2xl ring-2 ring-surface sm:h-14 sm:w-14" />}
       title={<span className="flex flex-wrap items-center gap-x-2 gap-y-1">{tr(horse.name)}{!horse.registryFacts && <TrustBadge level={primaryTrust(horse)} />}{st.s !== 'alive' && <Pill tone={st.s === 'deceased' ? 'slate' : 'red'}>{st.s === 'deceased' ? tx('Deceased', 'تلف‌شده') : tx('Missing', 'مفقود')}</Pill>}{st.s === 'alive' && liveExtraOf(horse.id)?.deceased && <Pill tone="slate">{tx('Deceased', 'تلف‌شده')}</Pill>}{horse.sale && <Pill tone="gold" icon={<Tag className="h-3 w-3" />}>{tx('For sale', 'فروشی')}</Pill>}</span>}
-      subtitle={<span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">{isLiveRecord(horse.id)&&<><a className="underline" href={`#/dashboard/claim/${horse.id}`}>{tx('Ownership claim','درخواست مالکیت')}</a><a className="underline" href={`#/dashboard/requests?horseId=${horse.id}`}>{tx('Suggest correction','پیشنهاد اصلاح')}</a><a className="underline" href={`#/dashboard/pairing/${horse.id}`}>{tx('Analyze pairing','تحلیل آمیزش')}</a></>}<span className="font-mono text-fg-navy-800" dir="ltr">{horse.regId}</span>{sep()}{tr(horse.breed)}{sep('max-sm:hidden')}<span className="max-sm:hidden">{tr(sexDisplay(horse))}</span>{sep('max-sm:hidden')}<span className="max-sm:hidden">{ageText(horse)==='—' ? tx('Age not recorded','سن ثبت نشده') : `${n(ageText(horse))} ${tx('years','ساله')}`} </span>{al.previous[0] && <>{sep('max-sm:hidden')}<span className="max-sm:hidden">{tx('formerly', 'پیشتر')} {tr(al.previous[0])}</span></>}</span>}
+      subtitle={<span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">{isLiveRecord(horse.id)&&<><a className="underline" href={`#/dashboard/claim/${horse.id}`}>{tx('Ownership claim','درخواست مالکیت')}</a><a className="underline" href={`#/dashboard/requests?horseId=${horse.id}`}>{tx('Suggest correction','پیشنهاد اصلاح')}</a><a className="underline" href={`#/dashboard/pairing/${horse.id}`}>{tx('Analyze pairing','تحلیل آمیزش')}</a></>}<span className="font-mono text-fg-navy-800" dir="ltr">{horse.regId}</span>{sep()}{tr(horse.breed)}{sep('max-sm:hidden')}<span className="max-sm:hidden">{tr(sexDisplay(horse))}</span>{sep('max-sm:hidden')}<span className="max-sm:hidden">{ageText(horse)==='—' ? tx('Age not recorded','سن ثبت نشده') : `${n(ageText(horse))} ${tx('years','ساله')}`} </span>{al.previous[0] && <>{sep('max-sm:hidden')}<span className="max-sm:hidden">{tx('formerly', 'نام قبلی:')} {tr(al.previous[0])}</span></>}</span>}
       actions={(horse.registryFacts ? horse.registryFacts.breedingSex && !liveExtraOf(horse.id)?.deceased : horse.gender !== 'gelding') && st.s === 'alive' ? <button onClick={plan} aria-label={tx('Plan a mating', 'برنامه‌ریزی کشش')} className="inline-flex items-center gap-2 rounded-xl bg-fuchsia-600 px-3.5 py-2 text-[13px] font-semibold text-white shadow-md shadow-fuchsia-600/20 transition hover:bg-fuchsia-700 max-sm:h-10 max-sm:w-10 max-sm:justify-center max-sm:px-0"><Heart className="h-4 w-4" /><span className="max-sm:hidden">{tx('Plan a mating', 'برنامه‌ریزی کشش')}</span></button> : undefined}
       tabs={horseTabs(horse.id, tx)}
     >
@@ -120,7 +120,7 @@ export function HorseDetail({ id, tab }: { id: string; tab: string }) {
           {coeffs.done&&(!coeffs.data||coeffs.data.status!=='ok')&&<small role="status">{tx('Estimate unavailable. Check pedigree integrity.','برآورد در دسترس نیست. صحت تبارنامه را بررسی کنید.')}</small>}
         </> : <>
           <MiniStat label={tx('Known · 5 gen','شناخته‌شده · ۵ نسل')} value={`${n(stats.known)}/${n(stats.total)}`}/>
-          <MiniStat label={tx('Repeated ancestors','تکرار نیا')} value={n(stats.rep)} gold/>
+          <MiniStat label={tx('Repeated ancestors','نیای تکراری')} value={n(stats.rep)} gold/>
         </>}
       </>} />
         : tab === 'offspring' ? (isLiveRecord(horse.id) ? <LiveOffspring read={sections.offspring} /> : <OffspringTab horse={horse} />)
@@ -408,7 +408,7 @@ function Overview({ horse, sections, roles }: { horse: Horse; sections: ProfileS
               </div>
             )}
             <Card tint="breeding" className="p-3">
-              <PanelHeader phase="breeding" icon={<Link2 />} title={tx('Pedigree', 'شجره‌نامه')} sub={<span className="max-sm:hidden">{tx('Tap an ancestor to open their profile', 'برای باز کردن پروفایل روی نیا بزنید')}</span>}
+              <PanelHeader phase="breeding" icon={<Link2 />} title={tx('Pedigree', 'شجره‌نامه')} sub={<span className="max-sm:hidden">{tx('Select an ancestor to open their profile', 'برای مشاهده پروفایل، هر نام را انتخاب کنید')}</span>}
                 action={<a href={`#/horses/${horse.id}/pedigree`} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-700">{tx('Full view', 'نمای کامل')}<ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" /></a>} />
               <Pedigree horse={horse} depth={3} compact dense={short} />
             </Card>

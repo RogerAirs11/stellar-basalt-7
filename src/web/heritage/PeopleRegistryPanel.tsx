@@ -144,7 +144,7 @@ export function PeopleRegistryPanel({
         <button type="button" disabled={!canPrev} onClick={() => setOffset(Math.max(0, offset - limit))} aria-label={uiText(locale, "Previous page", "صفحه قبل")}>‹</button>
         <button type="button" disabled={!canNext} onClick={() => setOffset(nextOffset ?? offset)} aria-label={uiText(locale, "Next page", "صفحه بعد")}>›</button>
       </div>
-      {!platformMeta && <small className="people-registry-hint">{uiText(locale, "Open any person for the full registry profile.", "برای جزئیات روی هر فرد کلیک کنید.")}</small>}
+      {!platformMeta && <small className="people-registry-hint">{uiText(locale, "Open any person for the full registry profile.", "برای مشاهده پروفایل، روی هر فرد بزنید.")}</small>}
     </div>
   </div>;
 }

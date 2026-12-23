@@ -76,7 +76,7 @@ export function LayoutSwitcherButton({ locale }: { locale: NavigationLocale }) {
   const preferenceLabel = preference === "auto" ? NAVIGATION_LABELS.auto[locale] : preference === "both" ? NAVIGATION_LABELS.both[locale] : preference === "sidebar" ? NAVIGATION_LABELS.sidebar[locale] : NAVIGATION_LABELS.tabs[locale];
   // R125: translate the title prefix through the shared AR copy (the labels
   // themselves are already four-locale via NAVIGATION_LABELS[locale]).
-  const title = locale === "fa" ? "چیدمان منو — برای تغییر کلیک کنید" : `${uiText(locale, "Navigation layout", "چیدمان منو")}: ${effectiveLabel} · ${preferenceLabel}`;
+  const title = locale === "fa" ? "تغییر نمایش منو" : `${uiText(locale, "Navigation layout", "چیدمان منو")}: ${effectiveLabel} · ${preferenceLabel}`;
   return <div ref={rootRef} className={`h122-layout-switcher${open ? " open" : ""}`}>
     <button ref={triggerRef} type="button" className="h122-layout-toggle" aria-haspopup="menu" aria-expanded={open} title={title} aria-label={title} onClick={() => setOpen(value => !value)}>
       {glyph[effective]}

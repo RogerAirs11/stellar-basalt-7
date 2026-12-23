@@ -158,7 +158,7 @@ export function Pedigree({ horse, depth: d0 = 4, compact = false, controls = fal
           {meta && <div className="ms-auto hidden items-center gap-5 xl:flex">{meta}</div>}
           <div className={cn('flex items-center gap-0.5', !meta && 'ms-auto')}>
             {view === 'vertical' && (
-              <button type="button" onClick={() => setDiagMode((m) => (isAngled ? 'off' : 'on'))} title={tx('Toggle 45° compact card labels', 'تغییر چیدمان مورب ۴۵ درجه')} aria-pressed={isAngled}
+              <button type="button" onClick={() => setDiagMode((m) => (isAngled ? 'off' : 'on'))} title={tx('Toggle 45° compact labels', 'نمایش مورب ۴۵ درجه')} aria-pressed={isAngled}
                 className={cn('me-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition', isAngled ? 'border-navy-700 bg-navy-900 text-white' : 'border-line bg-surface text-fg-navy-600 hover:bg-surface-2')}>
                 45°
               </button>
@@ -183,7 +183,7 @@ export function Pedigree({ horse, depth: d0 = 4, compact = false, controls = fal
       </div>
 
       {controls && (
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 min-h-[48px] border-t border-line bg-surface px-3 py-2 text-xs">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-h-[34px] border-t border-line bg-surface px-2.5 py-1.5 text-[11px] sm:min-h-[44px] sm:gap-x-5 sm:gap-y-1.5 sm:px-3 sm:py-2 sm:text-xs">
           {selNode && selNode.name ? (
             <>
               <span className="flex items-center gap-2">
@@ -193,21 +193,21 @@ export function Pedigree({ horse, depth: d0 = 4, compact = false, controls = fal
               <Meta k={tx('Foaled', 'متولد')} v={n(String(selNode.year ?? ''))} />
               <Meta k={tx('Colour', 'رنگ')} v={selNode.colour ? tr(COLOUR_L[selNode.colour]) : '—'} dot={selNode.colour ? COLOUR_HEX[selNode.colour] : undefined} />
               <Meta k={tx('Generation', 'نسل')} v={n(selNode.gen)} />
-              {repeats.get(selNode.key) ? <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-100 px-2.5 py-1 font-semibold text-fg-gold-700 ring-1 ring-gold-300"><Link2 className="h-3 w-3" />{tx(`Linebred · ${repeats.get(selNode.key)}×`, `تکرار نیا · ${n(repeats.get(selNode.key)!)} بار`)}</span> : null}
+              {repeats.get(selNode.key) ? <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-100 px-2.5 py-1 font-semibold text-fg-gold-700 ring-1 ring-gold-300"><Link2 className="h-3 w-3" />{tx(`Repeated · ${repeats.get(selNode.key)}×`, `نیای تکراری · ${n(repeats.get(selNode.key)!)} بار`)}</span> : null}
             </>
           ) : (
-            <span className="flex items-center gap-2 text-fg-navy-500"><Sparkles className="h-3.5 w-3.5 text-fg-gold-500" />{tx('Hover to trace a bloodline · click an ancestor for details', 'برای ردیابی خط خونی نشانگر ببرید · برای جزئیات کلیک کنید')}</span>
+            <span className="hidden items-center gap-1.5 text-fg-navy-500 sm:flex"><Sparkles className="h-3.5 w-3.5 text-fg-gold-500" />{tx('Hover to trace · click for details', 'برای مشاهده جزئیات روی هر نام کلیک کنید')}</span>
           )}
-          <span className="ms-auto flex flex-wrap items-center gap-3.5 text-fg-navy-600">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-fg-navy-600 sm:ms-auto sm:gap-3.5">
             {mode === 'line' ? (
               <>
-                <Leg c={MALE} l={tx('Sire / male', 'پدر (سیلمی)')} />
-                <Leg c={FEMALE} l={tx('Dam / female', 'مادر (مادیان)')} />
+                <Leg c={MALE} l={tx('Sire', 'پدر')} />
+                <Leg c={FEMALE} l={tx('Dam', 'مادر')} />
               </>
             ) : (
               (['grey', 'bay', 'chestnut', 'black'] as Colour[]).map((c) => <Leg key={c} c={COLOUR_HEX[c]} l={tr(COLOUR_L[c])} />)
             )}
-            <span className="flex items-center gap-1.5 font-semibold text-fg-gold-700"><span className="grid h-4 w-4 place-items-center rounded-full bg-gold-500 text-white"><Link2 className="h-2.5 w-2.5" /></span>{tx(`Linebred in view (${repeats.size})`, `تکرار نیا در نما (${n(repeats.size)})`)}</span>
+            <span className="flex items-center gap-1.5 font-semibold text-fg-gold-700"><span className="grid h-4 w-4 place-items-center rounded-full bg-gold-500 text-white"><Link2 className="h-2.5 w-2.5" /></span>{tx(`Repeated (${repeats.size})`, `نیای تکراری (${n(repeats.size)})`)}</span>
           </span>
         </div>
       )}

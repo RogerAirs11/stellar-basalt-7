@@ -334,7 +334,7 @@ export function RegisterWizard() {
                 {UP.map(([k, l]) => (
                   <button key={k} type="button" onClick={() => setWork((w) => ({ ...w, d: { ...w.d, files: { ...w.d.files, [k]: !w.d.files[k] }, ack: false } }))} className={cn('flex w-full items-center gap-3 rounded-xl border-2 border-dashed p-2.5 text-start transition', d.files[k] ? 'border-amber-400 bg-amber-100/50' : 'border-line hover:border-sky-300 hover:bg-sky-50/50')}>
                     {d.files[k] ? <TrustBadge level="uploaded" compact className="!h-8 !w-8 !justify-center !rounded-full" /> : <span className="grid h-8 w-8 place-items-center rounded-full bg-sky-100 text-fg-sky-700"><Upload className="h-4 w-4" /></span>}
-                    <span className="min-w-0 flex-1 leading-tight"><span className="block text-[13px] font-semibold">{l}</span><span className="block text-[11px] text-fg-navy-500">{d.files[k] ? tx('Uploaded · not reviewed (demo)', 'ارائه شده · بررسی نشده (نمایشی)') : tx('Click to attach · PDF, JPG, PNG', 'برای پیوست کلیک کنید · PDF, JPG, PNG')}</span></span>
+                    <span className="min-w-0 flex-1 leading-tight"><span className="block text-[13px] font-semibold">{l}</span><span className="block text-[11px] text-fg-navy-500">{d.files[k] ? tx('Uploaded · not reviewed (demo)', 'ارائه شده · بررسی نشده (نمایشی)') : tx('Attach · PDF, JPG, PNG', 'پیوست فایل · PDF, JPG, PNG')}</span></span>
                   </button>
                 ))}
                 <div className="pt-1 text-xs font-bold uppercase tracking-wider text-fg-navy-500">{tx('What may be public?', 'چه چیزی عمومی باشد؟')}</div>
