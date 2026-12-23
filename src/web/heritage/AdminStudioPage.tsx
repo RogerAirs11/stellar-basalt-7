@@ -978,12 +978,12 @@ export function AdminStudioPage({
       maxLength: 2000,
       presets: decision === "approved"
         ? [
-            L("Verified against official registry passport and claimant identity.", "هویت و مالکیت بر اساس گذرنامه رسمی و مدارک ثبتی تأیید شد."),
+            L("Verified against official registry passport and claimant identity.", "هویت و مالکیت بر اساس پاسپورت رسمی و مدارک ثبتی تأیید شد."),
             L("Confirmed by studbook authority for breeder/owner attribution.", "انتساب مالکیت توسط مرجع ثبت تایید گردید."),
           ]
         : [
             L("Submitted documentation does not sufficiently match canonical registry records.", "مدارک ارسالی با سوابق رسمی ثبت هم‌خوانی کافی ندارد."),
-            L("Official passport or signed transfer document is required for verification.", "برای تایید، ارائه تصویر گذرنامه رسمی یا سند انتقال الزامی است."),
+            L("Official passport or signed transfer document is required for verification.", "برای تایید، ارائه تصویر پاسپورت رسمی یا سند انتقال الزامی است."),
           ],
       onSubmit: async (note) => {
         setReviewBusy(true);

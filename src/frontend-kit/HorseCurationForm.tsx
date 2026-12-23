@@ -56,8 +56,11 @@ function loadIranGeo(platform: PlatformClient): Promise<{ provinces: GeoProvince
 }
 
 const SEX_SUGGESTIONS: Array<[string, string, string]> = [
-  ["male", "Male / Stallion", "نریان"],
-  ["female", "Female / Mare", "مادیان"],
+  ["stallion", "Stallion", "سیلمی"],
+  ["colt", "Colt", "کره نریان"],
+  ["male", "Male", "نریان"],
+  ["mare", "Mare / Broodmare", "مادیان"],
+  ["filly", "Filly", "کره مادیان"],
   ["gelding", "Gelding", "اخته"],
 ];
 
@@ -71,6 +74,7 @@ const BREED_SUGGESTIONS: Array<[string, string]> = [
   ["Darehshori", "دره‌شوری"],
   ["Thoroughbred", "تروبرد"],
   ["Warmblood", "وارم‌بلاد"],
+  ["Do-Khun (Half-blood)", "دوخون"],
   ["Crossbreed", "دورگه"],
 ];
 
@@ -305,7 +309,7 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
     if (spec.key === "name_latin" || spec.key === "name_native") {
       const isLatin = spec.key === "name_latin";
       const scriptWarn = isLatin
-        ? hasPersianScript(value) && L("Contains Persian script — move Persian spelling to Native name.", "دارای حروف فارسی است؛ نام فارسی را در فیلد نام بومی وارد کنید.")
+        ? hasPersianScript(value) && L("Contains Persian script — move Persian spelling to Persian name (studbook).", "دارای حروف فارسی است؛ نام فارسی را در فیلد نام فارسی (تبارنامه) وارد کنید.")
         : hasLatinLetters(value) && !/\([A-Z]{2,3}\)/.test(value) && L("Contains Latin letters — enter Persian spelling here.", "دارای حروف لاتین است؛ املای فارسی را اینجا وارد کنید.");
       const canDraft = !isLatin && hasPersianScript(value) && !(draft.fields.name_latin ?? "").trim();
       const canAiSuggest = canEdit && Boolean(platform.admin?.transliterate) && (isLatin ? hasLatinLetters(value) : hasPersianScript(value));
@@ -466,7 +470,7 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
           <p className="curation-help">
             {record
               ? L("Private fields stay hidden from public profiles. Partial dates preserve source precision and calendar.", "فیلدهای خصوصی در پروفایل عمومی نمایش داده نمی‌شوند. تاریخ‌های ناقص تقویم و دقت منبع را حفظ می‌کنند.")
-              : L("Enter the authoritative horse identity first. Passport and private contact facts remain restricted to authorized staff.", "ابتدا هویت رسمی اسب را وارد کنید. شماره گذرنامه و نشانی خصوصی فقط برای کارکنان مجاز است.")}
+              : L("Enter the authoritative horse identity first. Passport and private contact facts remain restricted to authorized staff.", "ابتدا هویت رسمی اسب را وارد کنید. شماره پاسپورت و نشانی خصوصی فقط برای کارکنان مجاز است.")}
           </p>
         </div>
         <div className="curation-progress-box" aria-label={L("Record completeness", "تکمیل پرونده")}>
@@ -567,7 +571,7 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
 
         {(passportCheckMissing || foreignCheckMissing || deathStatusMismatch) && (
           <div className="curation-preflight" role="note">
-            {passportCheckMissing && <p>{L("Passport number is filled — also enter Passport issuing authority before saving.", "شماره گذرنامه وارد شده است؛ پیش از ذخیره مرجع صادرکننده گذرنامه را نیز وارد کنید.")}</p>}
+            {passportCheckMissing && <p>{L("Passport number is filled — also enter Passport issuing authority before saving.", "شماره پاسپورت وارد شده است؛ پیش از ذخیره مرجع صادرکننده پاسپورت را نیز وارد کنید.")}</p>}
             {foreignCheckMissing && <p>{L("Foreign registration number is filled — also enter its issuing authority before saving.", "شماره ثبت خارجی وارد شده است؛ مرجع صادرکننده را نیز وارد کنید.")}</p>}
             {deathStatusMismatch && <p>{L("A death date is set — switch Life status to Deceased before saving.", "تاریخ تلف ثبت شده است؛ پیش از ذخیره وضعیت حیات را روی «تلف‌شده» قرار دهید.")}</p>}
           </div>
