@@ -604,7 +604,7 @@ function HorseSubmissionForm({
 
   const parentFields = (label: "father" | "mother", pick: typeof father, setPick: React.Dispatch<React.SetStateAction<typeof father>>, isNative: boolean, setNative: (value: boolean) => void) => {
     const title = label === "father" ? L("Sire", "پدر") : L("Dam", "مادر");
-    return <fieldset className="submission-parent">
+    return <fieldset className="submission-parent" data-zone={label === "father" ? "sire" : "dam"}>
       <legend>{title}</legend>
       <div className="submission-parent-modes">
         <label><input type="radio" name={`${label}-mode`} checked={pick.mode === "none"} onChange={() => setPick(EMPTY_PARENT)} />{L("Unknown / not stated", "نامشخص / ذکر نشده")}</label>
@@ -703,7 +703,7 @@ function HorseSubmissionForm({
   );
 
   const identityStep = <>
-    <section className="submission-field-group">
+    <section className="submission-field-group" data-zone="identity">
       <h3>{L("Names & identity", "نام‌ها و هویت")}</h3>
       <p>{L("At least one name is required. Leave unknown details blank.", "حداقل یک نام لازم است. اطلاعات نامشخص را خالی بگذارید.")}</p>
       <div>{(["name_native", "name_latin"] as const).map(key => {
@@ -772,7 +772,7 @@ function HorseSubmissionForm({
       <div>{field(L("Birth / foal name (if different)", "نام زمان تولد (کرگی)"), "birth_name")}<label>{L("Previous names — one per line", "نام‌های قبلی — هر نام در یک خط")}<textarea dir="auto" rows={2} maxLength={6030} value={form.previous_names} onChange={event => setForm(current => ({ ...current, previous_names: event.target.value }))} /></label></div>
       <div>{field(L("Registry number", "شماره ثبت"), "register_no", { dir: "ltr", maxLength: 120 })}{field(L("Microchip (15 digits)", "میکروچیپ (۱۵ رقمی)"), "microchip_no", { dir: "ltr", maxLength: 120 })}</div>
     </section>
-    <section className="submission-field-group">
+    <section className="submission-field-group" data-zone="passport">
       <h3>{L("Passport & external identifiers", "پاسپورت / دفترچه تبارنامه و شناسه‌ها")}</h3>
       <p>{L("Record the issuing authority along with each passport or foreign registration number.", "مرجع صادرکننده را همراه شماره پاسپورت / دفترچه تبارنامه یا ثبت خارجی وارد کنید.")}</p>
       <div>{field(L("Passport number", "شماره پاسپورت / دفترچه تبارنامه"), "passport_no", { dir: "ltr", maxLength: 120 })}{field(L("Passport issuer", "مرجع صادرکننده پاسپورت / دفترچه تبارنامه"), "passport_issuer")}</div>
@@ -781,7 +781,7 @@ function HorseSubmissionForm({
       <div>{field(L("UELN (international ID)", "کد بین‌المللی UELN"), "uel_no", { dir: "ltr", maxLength: 120 })}{field(L("Life number", "شماره مادام‌العمر"), "life_number", { dir: "ltr", maxLength: 120 })}</div>
       <div>{field(L("Foreign registration number", "شماره ثبت خارجی"), "foreign_registration_no", { dir: "ltr", maxLength: 120 })}{field(L("Foreign registry issuer", "مرجع ثبت خارجی"), "foreign_registration_issuer")}</div>
     </section>
-    <section className="submission-field-group">
+    <section className="submission-field-group" data-zone="birth">
       <h3>{L("Birth & location", "تولد و محل نگهداری")}</h3>
       <div><label>{L("Birth year (Gregorian, optional)", "سال تولد (میلادی، اختیاری)")}<input inputMode="numeric" dir="ltr" maxLength={4} value={form.birth_year} onChange={event => setForm(current => ({ ...current, birth_year: digitsOnly(event.target.value) }))} /><small>{L("Picking a Shamsi or Miladi birth date below fills this Gregorian year automatically.", "با انتخاب تاریخ تولد شمسی یا میلادی در کادر پایین، این سال میلادی خودکار پر می‌شود.")}</small></label>{field(L("Birth place", "محل تولد"), "birth_place_desc")}</div>
       {dateField(L("Birth date (optional; retain its recorded precision)", "تاریخ تولد (اختیاری؛ با دقت ثبت‌شده)"), "birth_date")}
@@ -797,7 +797,7 @@ function HorseSubmissionForm({
       {birthCityOptions.length > 0 && <datalist id="ir-birth-city-options">{birthCityOptions.map(c => <option key={c.code} value={locale === "fa" ? c.name_fa : c.name_en}>{locale === "fa" ? c.name_en : c.name_fa}</option>)}</datalist>}
       {keepingCityOptions.length > 0 && <datalist id="ir-keeping-city-options">{keepingCityOptions.map(c => <option key={c.code} value={locale === "fa" ? c.name_fa : c.name_en}>{locale === "fa" ? c.name_en : c.name_fa}</option>)}</datalist>}
     </section>
-    <section className="submission-field-group">
+    <section className="submission-field-group" data-zone="traits">
       <h3>{L("Description & life status", "مشخصات و وضعیت حیات")}</h3>
       <div><label>{L("Sex", "جنسیت")}<select value={form.sex_desc} onChange={event => setForm(current => ({ ...current, sex_desc: event.target.value }))}><option value="">{L("Unknown / not recorded", "نامشخص / ثبت نشده")}</option><option value="male">{L("Stallion / colt", "سیلمی / نریان")}</option><option value="female">{L("Mare / filly", "مادیان")}</option><option value="gelding">{L("Gelding", "اخته")}</option>{form.sex_desc && !["male","female","gelding"].includes(form.sex_desc) && <option value={form.sex_desc}>{form.sex_desc}</option>}</select></label>{field(L("Color (recorded appearance)", "رنگ (ظاهر ثبت‌شده)"), "color_desc", { maxLength: 80, list: "submission-color-options" })}</div>
       <div>{field(L("Breed", "نژاد"), "breed_desc", { maxLength: 120, list: "submission-breed-options" })}<label>{L("Life status", "وضعیت حیات")}<select value={form.life_status} onChange={event => setForm(current => ({ ...current, life_status: event.target.value as SubmissionFormState["life_status"] }))}>{(["unknown","alive","dead","missing"] as const).map(value => <option key={value} value={value}>{lifeStatusLabel(value, locale)}</option>)}</select></label></div>
@@ -809,12 +809,12 @@ function HorseSubmissionForm({
   </>;
 
   const peopleStep = <>
-    <PersonLookup platform={platform} label={L("Breeder (optional)", "پرورش‌دهنده (اختیاری)")} value={form.breeder_person_id} onChange={value => { markEdited(); setForm(current => ({ ...current, breeder_person_id: value })); }} />
-    <PersonLookup platform={platform} label={L("Current owner (optional)", "مالک فعلی (اختیاری)")} value={form.current_owner_person_id} onChange={value => { markEdited(); setForm(current => ({ ...current, current_owner_person_id: value })); }} />
+    <div className="submission-people-stack" data-zone="people"><PersonLookup platform={platform} label={L("Breeder (optional)", "پرورش‌دهنده (اختیاری)")} value={form.breeder_person_id} onChange={value => { markEdited(); setForm(current => ({ ...current, breeder_person_id: value })); }} />
+    <PersonLookup platform={platform} label={L("Current owner (optional)", "مالک فعلی (اختیاری)")} value={form.current_owner_person_id} onChange={value => { markEdited(); setForm(current => ({ ...current, current_owner_person_id: value })); }} /></div>
     <p className="submission-step-hint">{L("Selecting a person records a proposed relationship. Registry review and access authorization are separate decisions.", "انتخاب فرد، یک رابطه پیشنهادی را ثبت می‌کند. بررسی ثبت و اعطای دسترسی تصمیم‌های جداگانه‌اند.")}</p>
     <label>{L("Public profile description (optional)", "توضیح عمومی پرونده (اختیاری)")}<textarea dir="auto" maxLength={4000} value={form.description} onChange={event => setForm(current => ({ ...current, description: event.target.value }))} /><small>{L("This description may appear on the horse's profile after approval. Keep private information out of it.", "این توضیح ممکن است پس از پذیرش در پرونده اسب نمایش داده شود. اطلاعات خصوصی را در آن ننویسید.")}</small></label>
     <label>{L("Private notes for the reviewer (source context, unresolved parents)", "یادداشت خصوصی برای بررسی‌کننده (منابع، والدین نامشخص)")}<textarea dir="auto" maxLength={4000} rows={4} value={form.reviewer_note} onChange={event => setForm(current => ({ ...current, reviewer_note: event.target.value }))} /></label>
-    {activeDraftId ? <SubmissionEvidencePanel key={activeDraftId} platform={platform} requestId={activeDraftId} onBusyChange={handleEvidenceBusy} disabled={busy || evidenceBusy} /> : <section className="submission-evidence"><h3>{L("Attach private supporting documents", "افزودن مدارک پشتیبان خصوصی")}</h3><p>{L("Save this draft to your account first. Then attach passport scans, identity photos or reports to this specific request.", "ابتدا پیش‌نویس را در حساب خود ذخیره کنید؛ سپس پاسپورت / دفترچه تبارنامه، عکس شناسایی یا گزارش را به همین درخواست پیوست کنید.")}</p><button type="button" disabled={busy || evidenceBusy} onClick={() => void save(false)}>{L("Save draft to attach files", "ذخیره پیش‌نویس و افزودن پیوست")}</button></section>}
+    {activeDraftId ? <SubmissionEvidencePanel key={activeDraftId} platform={platform} requestId={activeDraftId} onBusyChange={handleEvidenceBusy} disabled={busy || evidenceBusy} /> : <section className="submission-evidence" data-zone="evidence"><h3>{L("Attach private supporting documents", "افزودن مدارک پشتیبان خصوصی")}</h3><p>{L("Save this draft to your account first. Then attach passport scans, identity photos or reports to this specific request.", "ابتدا پیش‌نویس را در حساب خود ذخیره کنید؛ سپس پاسپورت / دفترچه تبارنامه، عکس شناسایی یا گزارش را به همین درخواست پیوست کنید.")}</p><button type="button" disabled={busy || evidenceBusy} onClick={() => void save(false)}>{L("Save draft to attach files", "ذخیره پیش‌نویس و افزودن پیوست")}</button></section>}
   </>;
 
   const reviewStep = <>
@@ -853,7 +853,7 @@ function HorseSubmissionForm({
             <article data-h-surface-role="panel" className="desk-panel h-glass-1 submission-form-panel">
               <header><span><small>{L("Submission", "درخواست")}</small><h2>{activeDraftId ? L("Edit your draft", "ویرایش پیش‌نویس") : L("Horse details", "مشخصات اسب")}</h2></span></header>
               {stepChips}
-              <div className="submission-save-state"><strong>{busy ? L("Saving…", "در حال ذخیره…") : dirty ? L("Unsaved changes", "تغییرات ذخیره‌نشده") : activeDraftId ? L("Saved draft", "پیش‌نویس ذخیره‌شده") : L("New record", "پرونده جدید")}</strong><span>{L("Save to your account before refreshing or signing out. Unsaved input stays only in this tab.", "پیش از تازه‌سازی صفحه یا خروج، در حساب خود ذخیره کنید. اطلاعات ذخیره‌نشده فقط در این برگه می‌ماند.")}</span></div>
+              <div className="submission-save-state" data-state={busy ? "saving" : dirty ? "dirty" : activeDraftId ? "saved" : "new"}><strong>{busy ? L("Saving…", "در حال ذخیره…") : dirty ? L("Unsaved changes", "تغییرات ذخیره‌نشده") : activeDraftId ? L("Saved draft", "پیش‌نویس ذخیره‌شده") : L("New record", "پرونده جدید")}</strong><span>{L("Save to your account before refreshing or signing out. Unsaved input stays only in this tab.", "پیش از تازه‌سازی صفحه یا خروج، در حساب خود ذخیره کنید. اطلاعات ذخیره‌نشده فقط در این برگه می‌ماند.")}</span></div>
               {/* Capture protects new input from a late draft hydrate without
                   rerendering a controlled field before its change is read. */}
               <form className="desk-change-form submission-form" onSubmit={onFormSubmit}

@@ -744,3 +744,620 @@ html[data-theme="dark"] .mh-desk .desk-error {
     max-width: 100%;
   }
 }
+
+/* ============================================================================
+   Horse Submission Form — Precision Color-Coded Responsive Design System
+   Strict 4px/8px rhythm · 44px unified control height · RTL-native logical CSS
+   ============================================================================ */
+
+:where(html[data-frontend="heritage"]) .submission-page,
+.mh-desk .submission-page {
+  --sub-space-1: 4px;
+  --sub-space-2: 8px;
+  --sub-space-3: 12px;
+  --sub-space-4: 16px;
+  --sub-space-5: 20px;
+  --sub-radius-sm: 8px;
+  --sub-radius: 10px;
+  --sub-radius-lg: 14px;
+  --sub-control-h: 44px;
+
+  --sub-surface: var(--color-surface, var(--panel-solid, #ffffff));
+  --sub-surface-2: var(--color-surface-2, var(--bg-soft, #f3f6f5));
+  --sub-ink: var(--color-ink, var(--ink, #10201d));
+  --sub-muted: var(--color-ink-2, var(--muted, #4a605b));
+  --sub-line: var(--color-line, var(--line, #cbd5d1));
+  --sub-accent: #0f766e;
+
+  /* Export --hc-* tokens so DualCalendarDatePicker & AI chips match seamlessly */
+  --hc-surface: var(--sub-surface);
+  --hc-surface-soft: var(--sub-surface-2);
+  --hc-ink: var(--sub-ink);
+  --hc-muted: var(--sub-muted);
+  --hc-line: var(--sub-line);
+  --hc-border: var(--sub-line);
+  --hc-accent: var(--sub-accent);
+  --hc-accent-soft: color-mix(in srgb, var(--sub-accent) 12%, var(--sub-surface));
+  --hc-warn: #b45309;
+  --hc-ok: #0f766e;
+  --hc-danger: #b42318;
+
+  /* Semantic zone accents (light mode) */
+  --zone-identity: #0f766e;
+  --zone-passport: #1d4ed8;
+  --zone-birth: #b45309;
+  --zone-traits: #6d28d9;
+  --zone-sire: #2563eb;
+  --zone-dam: #be123c;
+  --zone-people: #0e7490;
+  --zone-evidence: #a16207;
+}
+
+html.dark :where(html[data-frontend="heritage"]) .submission-page,
+html[data-theme="dark"] :where(html[data-frontend="heritage"]) .submission-page,
+:root[data-mode="dark"] .submission-page,
+html.dark .mh-desk .submission-page,
+html[data-theme="dark"] .mh-desk .submission-page {
+  --sub-surface: var(--dk-surface, var(--color-surface, #0d1d24));
+  --sub-surface-2: var(--dk-surface-2, var(--color-surface-2, #132831));
+  --sub-ink: var(--dk-ink, var(--color-ink, #edf4f2));
+  --sub-muted: var(--dk-ink-2, var(--color-ink-2, #a8beb8));
+  --sub-line: var(--dk-line, var(--color-line, #2a4750));
+  --sub-accent: #2dd4bf;
+  --hc-warn: #fcd34d;
+  --hc-ok: #5eead4;
+  --hc-danger: #fca5a5;
+
+  /* Semantic zone accents (dark mode) */
+  --zone-identity: #2dd4bf;
+  --zone-passport: #60a5fa;
+  --zone-birth: #fbbf24;
+  --zone-traits: #a78bfa;
+  --zone-sire: #60a5fa;
+  --zone-dam: #fb7185;
+  --zone-people: #22d3ee;
+  --zone-evidence: #facc15;
+}
+
+/* Zone mapping */
+.submission-page [data-zone="identity"] { --zone: var(--zone-identity); }
+.submission-page [data-zone="passport"] { --zone: var(--zone-passport); }
+.submission-page [data-zone="birth"] { --zone: var(--zone-birth); }
+.submission-page [data-zone="traits"] { --zone: var(--zone-traits); }
+.submission-page [data-zone="sire"] { --zone: var(--zone-sire); }
+.submission-page [data-zone="dam"] { --zone: var(--zone-dam); }
+.submission-page [data-zone="people"] { --zone: var(--zone-people); }
+.submission-page [data-zone="evidence"] { --zone: var(--zone-evidence); }
+
+/* Mathematical 4-column stepper bar */
+:where(html[data-frontend="heritage"]) .submission-steps,
+.mh-desk .submission-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sub-space-2);
+  margin-block-end: var(--sub-space-3);
+}
+
+:where(html[data-frontend="heritage"]) .submission-step,
+.mh-desk .submission-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sub-space-2);
+  min-height: var(--sub-control-h);
+  padding: 0 var(--sub-space-3);
+  border: 1px solid var(--sub-line);
+  border-radius: var(--sub-radius);
+  background: var(--sub-surface-2);
+  color: var(--sub-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:where(html[data-frontend="heritage"]) .submission-step b,
+.mh-desk .submission-step b {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sub-ink) 10%, transparent);
+  color: var(--sub-ink);
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+:where(html[data-frontend="heritage"]) .submission-step.done,
+.mh-desk .submission-step.done {
+  border-color: color-mix(in srgb, var(--zone-identity) 45%, var(--sub-line));
+  background: color-mix(in srgb, var(--zone-identity) 8%, var(--sub-surface));
+  color: var(--sub-ink);
+}
+
+:where(html[data-frontend="heritage"]) .submission-step.done b,
+.mh-desk .submission-step.done b {
+  background: var(--zone-identity);
+  color: #ffffff;
+}
+
+:where(html[data-frontend="heritage"]) .submission-step.current,
+.mh-desk .submission-step.current {
+  border-color: var(--sub-accent);
+  background: color-mix(in srgb, var(--sub-accent) 13%, var(--sub-surface));
+  color: var(--sub-ink);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sub-accent) 18%, transparent);
+}
+
+:where(html[data-frontend="heritage"]) .submission-step.current b,
+.mh-desk .submission-step.current b {
+  background: var(--sub-accent);
+  color: #ffffff;
+}
+
+/* Color-coded compact save-state pill bar */
+:where(html[data-frontend="heritage"]) .submission-save-state,
+.mh-desk .submission-save-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sub-space-2) var(--sub-space-3);
+  padding: 10px var(--sub-space-3);
+  margin-block-end: var(--sub-space-3);
+  border: 1px solid var(--sub-line);
+  border-inline-start: 3px solid var(--save-tone, var(--sub-muted));
+  border-radius: var(--sub-radius);
+  background: color-mix(in srgb, var(--save-tone, var(--sub-muted)) 7%, var(--sub-surface));
+  font-size: 0.8rem;
+}
+
+.submission-save-state[data-state="new"] { --save-tone: #64748b; }
+.submission-save-state[data-state="saved"] { --save-tone: var(--zone-identity); }
+.submission-save-state[data-state="dirty"] { --save-tone: var(--zone-birth); }
+.submission-save-state[data-state="saving"] { --save-tone: var(--zone-passport); }
+
+.submission-save-state strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--save-tone, var(--sub-ink));
+  font-weight: 800;
+}
+
+.submission-save-state strong::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--save-tone, var(--sub-muted));
+  flex: 0 0 8px;
+}
+
+/* Color-coded section cards with mathematical vertical rhythm */
+:where(html[data-frontend="heritage"]) .submission-fields,
+.mh-desk .submission-fields {
+  display: grid;
+  gap: 14px;
+}
+
+:where(html[data-frontend="heritage"]) .submission-field-group,
+.mh-desk .submission-field-group,
+:where(html[data-frontend="heritage"]) .submission-parent,
+.mh-desk .submission-parent,
+:where(html[data-frontend="heritage"]) .submission-evidence,
+.mh-desk .submission-evidence {
+  position: relative;
+  display: grid;
+  gap: var(--sub-space-3);
+  padding: var(--sub-space-4);
+  margin: 0;
+  border: 1px solid color-mix(in srgb, var(--zone, var(--sub-line)) 26%, var(--sub-line));
+  border-inline-start: 4px solid var(--zone, var(--sub-accent));
+  border-radius: var(--sub-radius-lg);
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--zone, var(--sub-accent)) 5%, var(--sub-surface)),
+    var(--sub-surface) 84px
+  );
+  box-shadow: 0 1px 2px rgba(16, 32, 29, 0.04);
+}
+
+:where(html[data-frontend="heritage"]) .submission-field-group h3,
+.mh-desk .submission-field-group h3,
+:where(html[data-frontend="heritage"]) .submission-evidence h3,
+.mh-desk .submission-evidence h3,
+:where(html[data-frontend="heritage"]) .submission-parent legend,
+.mh-desk .submission-parent legend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sub-space-2);
+  margin: 0;
+  padding: 0;
+  color: var(--sub-ink);
+  font-size: 0.96rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+:where(html[data-frontend="heritage"]) .submission-field-group h3::before,
+.mh-desk .submission-field-group h3::before,
+:where(html[data-frontend="heritage"]) .submission-evidence h3::before,
+.mh-desk .submission-evidence h3::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--zone, var(--sub-accent));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--zone, var(--sub-accent)) 18%, transparent);
+  flex: 0 0 9px;
+}
+
+:where(html[data-frontend="heritage"]) .submission-field-group p,
+.mh-desk .submission-field-group p {
+  margin: -4px 0 0;
+  color: var(--sub-muted);
+  font-size: 0.81rem;
+  line-height: 1.5;
+}
+
+/* Unified 44px controls & baseline alignment */
+:where(html[data-frontend="heritage"]) .submission-field-group input,
+:where(html[data-frontend="heritage"]) .submission-field-group select,
+:where(html[data-frontend="heritage"]) .submission-parent input[type="text"],
+:where(html[data-frontend="heritage"]) .submission-parent input:not([type="radio"]):not([type="checkbox"]),
+:where(html[data-frontend="heritage"]) .submission-person-lookup input,
+.mh-desk .submission-field-group input,
+.mh-desk .submission-field-group select,
+.mh-desk .submission-parent input:not([type="radio"]):not([type="checkbox"]),
+.mh-desk .submission-person-lookup input {
+  width: 100%;
+  min-height: var(--sub-control-h);
+  padding: 0 12px;
+  border: 1px solid var(--sub-line);
+  border-radius: var(--sub-radius);
+  background: var(--sub-surface);
+  color: var(--sub-ink);
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+:where(html[data-frontend="heritage"]) .submission-field-group textarea,
+:where(html[data-frontend="heritage"]) .submission-parent textarea,
+.mh-desk .submission-field-group textarea,
+.mh-desk .submission-parent textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--sub-line);
+  border-radius: var(--sub-radius);
+  background: var(--sub-surface);
+  color: var(--sub-ink);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  resize: vertical;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+:where(html[data-frontend="heritage"]) .submission-page :is(input, select, textarea):focus-visible,
+.mh-desk .submission-page :is(input, select, textarea):focus-visible {
+  outline: none;
+  border-color: var(--zone, var(--sub-accent));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--zone, var(--sub-accent)) 22%, transparent);
+}
+
+:where(html[data-frontend="heritage"]) .submission-field-group label,
+.mh-desk .submission-field-group label {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--sub-ink);
+}
+
+/* People lookup cards */
+.submission-people-stack {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sub-space-3);
+}
+
+:where(html[data-frontend="heritage"]) .submission-person-lookup,
+.mh-desk .submission-person-lookup {
+  margin: 0;
+  padding: var(--sub-space-3) var(--sub-space-4);
+  border: 1px solid color-mix(in srgb, var(--zone-people) 28%, var(--sub-line));
+  border-inline-start: 4px solid var(--zone-people);
+  border-radius: var(--sub-radius-lg);
+  background: color-mix(in srgb, var(--zone-people) 4%, var(--sub-surface));
+}
+
+/* DualCalendarDatePicker inside submission form — pixel-sharp & dark-mode safe */
+:where(html[data-frontend="heritage"]) .submission-date-field,
+.mh-desk .submission-date-field {
+  display: grid;
+  gap: var(--sub-space-2);
+  padding: var(--sub-space-3);
+  border: 1px solid color-mix(in srgb, var(--zone, var(--sub-accent)) 22%, var(--sub-line));
+  border-radius: var(--sub-radius);
+  background: var(--sub-surface-2);
+}
+
+.submission-date-field .curation-date-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sub-space-2);
+}
+
+.submission-date-field .curation-date-head strong {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--sub-ink);
+}
+
+.submission-date-field .dual-cal-toggle {
+  min-height: var(--sub-control-h);
+  border-radius: var(--sub-radius);
+  border: 1px solid var(--sub-line);
+  background: var(--sub-surface);
+}
+
+.submission-date-field .dual-cal-toggle button {
+  min-height: 42px;
+  padding-inline: 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--sub-muted);
+}
+
+.submission-date-field .dual-cal-toggle button.is-active {
+  background: var(--zone, var(--sub-accent));
+  color: #ffffff;
+}
+
+.submission-date-field .dual-cal-open-btn {
+  min-height: var(--sub-control-h);
+  padding-inline: 12px;
+  border-radius: var(--sub-radius);
+  border: 1px solid color-mix(in srgb, var(--zone, var(--sub-accent)) 35%, var(--sub-line));
+  background: var(--sub-surface);
+  color: var(--sub-ink);
+  font-weight: 700;
+}
+
+.submission-date-field .dual-cal-readout {
+  border: 1px solid color-mix(in srgb, var(--zone, var(--sub-accent)) 22%, var(--sub-line));
+  border-radius: var(--sub-radius-sm);
+  background: color-mix(in srgb, var(--zone, var(--sub-accent)) 9%, var(--sub-surface));
+  color: var(--sub-ink);
+  font-variant-numeric: tabular-nums;
+  padding: 6px 10px;
+}
+
+.submission-date-field .dual-cal-popover {
+  border: 1px solid var(--sub-line);
+  border-radius: var(--sub-radius-lg);
+  background: var(--sub-surface);
+  color: var(--sub-ink);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.16);
+}
+
+/* AI transliteration chips & suggestion pill */
+.submission-field-group .curation-draft-btn {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--zone, var(--sub-accent)) 35%, var(--sub-line));
+  border-radius: var(--sub-radius-sm);
+  background: color-mix(in srgb, var(--zone, var(--sub-accent)) 9%, var(--sub-surface));
+  color: var(--sub-ink);
+  font-size: 0.76rem;
+  font-weight: 700;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.submission-field-group .curation-draft-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--zone, var(--sub-accent)) 18%, var(--sub-surface));
+}
+
+.submission-field-group .curation-ai-suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-block-start: 4px;
+  border: 1px solid color-mix(in srgb, var(--zone-passport) 35%, var(--sub-line));
+  border-radius: var(--sub-radius-sm);
+  background: color-mix(in srgb, var(--zone-passport) 8%, var(--sub-surface));
+  color: var(--sub-ink);
+  font-size: 0.8rem;
+}
+
+.submission-field-group .curation-script-warn {
+  color: var(--hc-warn);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Review step ledger table */
+:where(html[data-frontend="heritage"]) .submission-review-grid,
+.mh-desk .submission-review-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  border: 1px solid var(--sub-line);
+  border-radius: var(--sub-radius-lg);
+  overflow: hidden;
+  background: var(--sub-surface);
+}
+
+.submission-review-row {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--sub-line) 65%, transparent);
+  border-inline-end: 1px solid color-mix(in srgb, var(--sub-line) 65%, transparent);
+}
+
+.submission-review-row:nth-child(even) {
+  background: color-mix(in srgb, var(--sub-surface-2) 60%, var(--sub-surface));
+}
+
+.submission-review-row dt {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--sub-muted);
+}
+
+.submission-review-row dd {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--sub-ink);
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+}
+
+/* Crisp unified action bar */
+:where(html[data-frontend="heritage"]) .submission-actions,
+.mh-desk .submission-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sub-space-2);
+  margin-block-start: var(--sub-space-4);
+  padding-block-start: var(--sub-space-3);
+  border-top: 1px solid var(--sub-line);
+}
+
+:where(html[data-frontend="heritage"]) .submission-actions button,
+.mh-desk .submission-actions button {
+  min-height: var(--sub-control-h);
+  padding: 0 18px;
+  border-radius: var(--sub-radius);
+  font-size: 0.88rem;
+  font-weight: 800;
+  transition: transform 120ms ease, filter 120ms ease, box-shadow 120ms ease;
+}
+
+:where(html[data-frontend="heritage"]) .submission-actions button.primary,
+.mh-desk .submission-actions button.primary {
+  background: var(--sub-accent);
+  border-color: var(--sub-accent);
+  color: #ffffff;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--sub-accent) 28%, transparent);
+}
+
+/* Parent mode pill tabs */
+:where(html[data-frontend="heritage"]) .submission-parent-modes,
+.mh-desk .submission-parent-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sub-space-2);
+}
+
+:where(html[data-frontend="heritage"]) .submission-parent-modes label,
+.mh-desk .submission-parent-modes label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--sub-line);
+  border-radius: var(--sub-radius);
+  background: var(--sub-surface);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:where(html[data-frontend="heritage"]) .submission-parent-modes label:has(input:checked),
+.mh-desk .submission-parent-modes label:has(input:checked) {
+  border-color: var(--zone, var(--sub-accent));
+  background: color-mix(in srgb, var(--zone, var(--sub-accent)) 10%, var(--sub-surface));
+  color: var(--sub-ink);
+  font-weight: 800;
+}
+
+/* Mobile precision (360px - 640px): zero wasted space, zero overflow, crisp touch targets */
+@media (max-width: 640px) {
+  .submission-people-stack,
+  :where(html[data-frontend="heritage"]) .submission-parent-modes,
+  .mh-desk .submission-parent-modes,
+  :where(html[data-frontend="heritage"]) .submission-review-grid,
+  .mh-desk .submission-review-grid {
+    grid-template-columns: 1fr;
+  }
+
+  :where(html[data-frontend="heritage"]) .submission-steps,
+  .mh-desk .submission-steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  :where(html[data-frontend="heritage"]) .submission-step,
+  .mh-desk .submission-step {
+    flex-direction: column;
+    gap: 3px;
+    min-height: 52px;
+    padding: 6px 4px;
+    font-size: 0.7rem;
+  }
+
+  :where(html[data-frontend="heritage"]) .submission-step span,
+  .mh-desk .submission-step span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  :where(html[data-frontend="heritage"]) .submission-save-state,
+  .mh-desk .submission-save-state {
+    padding: 8px 10px;
+  }
+
+  /* Save vertical height on phones: keep the color-coded status pill, hide the 2-line reminder */
+  .submission-save-state > span {
+    display: none;
+  }
+
+  :where(html[data-frontend="heritage"]) .submission-field-group,
+  .mh-desk .submission-field-group,
+  :where(html[data-frontend="heritage"]) .submission-parent,
+  .mh-desk .submission-parent,
+  :where(html[data-frontend="heritage"]) .submission-evidence,
+  .mh-desk .submission-evidence,
+  :where(html[data-frontend="heritage"]) .submission-person-lookup,
+  .mh-desk .submission-person-lookup {
+    padding: var(--sub-space-3);
+    gap: 10px;
+    border-radius: 12px;
+  }
+
+  :where(html[data-frontend="heritage"]) .submission-date-field,
+  .mh-desk .submission-date-field {
+    padding: 10px;
+  }
+
+  :where(html[data-frontend="heritage"]) .submission-actions,
+  .mh-desk .submission-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  :where(html[data-frontend="heritage"]) .submission-actions button.primary,
+  .mh-desk .submission-actions button.primary {
+    grid-column: 1 / -1;
+  }
+}
