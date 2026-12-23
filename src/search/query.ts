@@ -121,6 +121,26 @@ export function toPhoneticFtsExpression(parsed: ParsedQuery): string | null {
   return clauses.length ? clauses.join(" AND ") : null;
 }
 
+/** Build a cross-script phonetic PostgreSQL tsquery matching ph_<skeleton> tokens in all_text. */
+export function toPhoneticPostgresTsQuery(parsed: ParsedQuery): string | null {
+  const parts: string[] = [];
+  const seen = new Set<string>();
+  const sourceTokens = [
+    ...parsed.freeTokens,
+    ...Object.entries(parsed.fields)
+      .filter(([field]) => field !== "id" && field !== "year")
+      .flatMap(([, vals]) => (vals ?? []).flatMap((v) => tokens(v))),
+  ];
+  for (const tok of sourceTokens) {
+    if (tok.length < 2 || /^\d+$/.test(tok)) continue;
+    const sk = phoneticSkeletonToken(tok).replace(/[^a-z0-9]/g, "");
+    if (sk.length < 2 || seen.has(sk)) continue;
+    seen.add(sk);
+    parts.push(`ph_${sk}`);
+    if (parts.length >= 6) break;
+  }
+  return parts.length ? parts.join(" & ") : null;
+}
 /** Safely quote a string for FTS5 trigram MATCH. */
 export function toSafeTrigramPhrase(input: string): string | null {
   const phrase = quoteFtsPhrase(input);

@@ -1,7 +1,7 @@
 import type { SearchHorseRow } from "../db/types";
 import { SEARCH_HORSE_COLUMNS_H } from "../db/types";
 import { normalizePublicHorseRecord } from "../db/publicProjection";
-import { parseSearchQuery, toFtsExpression, toPhoneticFtsExpression, toSafeTrigramPhrase, type ParsedQuery } from "./query";
+import { parseSearchQuery, toFtsExpression, toPhoneticFtsExpression, toPhoneticPostgresTsQuery, toSafeTrigramPhrase, type ParsedQuery } from "./query";
 import { phoneticSkeletonMatch } from "./phonetic";
 import { fuzzySimilarity, buildFuzzyTrigramExpression } from "./fuzzy";
 import { normalizeText, tokens, compactText } from "./normalize";
@@ -102,6 +102,11 @@ export async function searchHorses(db: D1Database, query: string, limit = 25): P
       if (pgFtsExpression) {
         wave1.push(collect(db.prepare(`SELECT horse_id AS id FROM horse_search_source WHERE to_tsvector('simple',all_text) @@ to_tsquery('simple', ?) ORDER BY horse_id LIMIT 160`)
           .bind(pgFtsExpression).all<{ id: number }>()));
+      }
+      const pgPhoneticExpression = toPhoneticPostgresTsQuery(parsed);
+      if (pgPhoneticExpression) {
+        wave1.push(collect(db.prepare(`SELECT horse_id AS id FROM horse_search_source WHERE to_tsvector('simple',all_text) @@ to_tsquery('simple', ?) ORDER BY horse_id LIMIT 120`)
+          .bind(pgPhoneticExpression).all<{ id: number }>()));
       }
     } else {
       if (ftsExpression) {

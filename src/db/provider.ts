@@ -90,7 +90,7 @@ function healthStateFor(env: Env): ProviderHealthState {
 // their mirror catch-up, so failover modes must arm those env vars (or remain
 // unused) until then.
 const DEFAULT_REQUIRED_SOURCE_SHA = "36fea1dcc2e5bee3b406a153f71e54b752417b6754820259aa4a6ad93ac02a68";
-const DEFAULT_REQUIRED_HORSES = 91_883;
+const DEFAULT_REQUIRED_HORSES = 91_286;
 const DEFAULT_REQUIRED_CANONICAL_REVISION = 0;
 const DEFAULT_REQUIRED_ANALYTICS_SOURCE_REVISION = "sha256:6127041eb5b9ce53e0965d2d027819cccb3af83bd54cadcba9af626a674adde6";
 const DEFAULT_HEALTH_TIMEOUT_MS = 2_500;
