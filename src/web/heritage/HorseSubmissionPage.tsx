@@ -822,42 +822,78 @@ function HorseSubmissionForm({
       <p>{L("At least one name is required. Leave unknown details blank.", "حداقل یک نام لازم است. اطلاعات نامشخص را خالی بگذارید.")}</p>
       <div>{(["name_native", "name_latin"] as const).map(key => {
         const isLatin = key === "name_latin";
+        const otherKey: "name_latin" | "name_native" = isLatin ? "name_native" : "name_latin";
         const value = form[key];
+        const otherVal = form[otherKey].trim();
         const direction: "fa_to_en" | "en_to_fa" = isLatin ? "en_to_fa" : "fa_to_en";
-        const targetKey: "name_latin" | "name_native" = isLatin ? "name_native" : "name_latin";
+        const targetKey: "name_latin" | "name_native" = otherKey;
         const translitFn = platform.transliterate ?? platform.admin?.transliterate;
         const canAi = Boolean(translitFn) && (isLatin ? hasLatinLetters(value) : hasPersianScript(value));
-        const canDraft = !isLatin && hasPersianScript(value) && !form.name_latin.trim();
+        const canDraft = !isLatin && hasPersianScript(value);
         const scriptWarn = isLatin
-          ? hasPersianScript(value) && L("Contains Persian script — enter Persian spelling in the Persian name field.", "دارای حروف فارسی است؛ املای فارسی را در فیلد نام فارسی وارد کنید.")
-          : hasLatinLetters(value) && !/\([A-Z]{2,3}\)/.test(value) && L("Contains Latin letters — enter Persian spelling here.", "دارای حروف لاتین است؛ املای فارسی را اینجا وارد کنید.");
+          ? hasPersianScript(value) && L("Contains Persian script — move to Persian name.", "دارای حروف فارسی است؛ به فیلد نام فارسی منتقل کنید.")
+          : hasLatinLetters(value) && !/\([A-Z]{2,3}\)/.test(value) && L("Contains Latin letters — move to Latin name.", "دارای حروف لاتین است؛ به فیلد نام لاتین منتقل کنید.");
+        const otherWrong = isLatin
+          ? hasLatinLetters(otherVal) && !/\([A-Z]{2,3}\)/.test(otherVal)
+          : hasPersianScript(otherVal);
+        const localizeWarn = (raw?: string | null) => {
+          if (!raw) return L("AI suggestion is unavailable right now.", "پیشنهاد هوش مصنوعی در حال حاضر در دسترس نیست.");
+          if (/not configured/i.test(raw)) return L("AI key is not configured on this server. Use the quick offline draft for FA → EN.", "کلید هوش مصنوعی روی این سرور فعال نیست؛ برای تبدیل فارسی به انگلیسی از پیش‌نویس سریع استفاده کنید.");
+          if (/rate|429/i.test(raw)) return L("AI rate limit reached — please try again shortly.", "محدودیت موقت درخواست هوش مصنوعی؛ لطفاً چند لحظه بعد دوباره تلاش کنید.");
+          return raw;
+        };
         const runAi = async () => {
           if (!translitFn || !value.trim()) return;
           setNameAiBusy(direction);
           try {
             const res = await translitFn({ text: value.trim(), direction, entity_type: "horse" });
-            setNameSuggestion(res.suggestion
-              ? { target: targetKey, text: res.suggestion, source: res.source === "ai" ? "AI" : L("Offline draft", "پیش‌نویس آفلاین"), warning: res.warning }
-              : { target: targetKey, text: "", source: L("Unavailable", "در دسترس نیست"), warning: res.warning || L("No transliteration available right now.", "پیشنهاد هوش مصنوعی در دسترس نیست.") });
+            if (res.suggestion) {
+              setNameSuggestion({
+                target: targetKey,
+                text: res.suggestion,
+                source: res.source === "ai" ? "AI" : L("Offline draft", "پیش‌نویس آفلاین"),
+                warning: res.warning ? localizeWarn(res.warning) : undefined,
+              });
+            } else {
+              setNameSuggestion({ target: targetKey, text: "", source: L("Unavailable", "در دسترس نیست"), warning: localizeWarn(res.warning) });
+            }
           } catch (err) {
-            setNameSuggestion({ target: targetKey, text: "", source: L("Error", "خطا"), warning: (err as Error).message });
+            setNameSuggestion({ target: targetKey, text: "", source: L("Error", "خطا"), warning: localizeWarn((err as Error).message) });
           } finally { setNameAiBusy(null); }
         };
+        const moveOrSwap = () => {
+          markEdited();
+          if (otherWrong || otherVal) {
+            setForm(current => ({ ...current, [key]: otherVal, [otherKey]: value.trim() }));
+          } else {
+            setForm(current => ({ ...current, [otherKey]: value.trim(), [key]: "" }));
+          }
+        };
         return (
-          <label key={key}>
-            {isLatin ? L("Name (Latin / English)", "نام لاتین / انگلیسی (تبارنامه)") : L("Name (Persian studbook)", "نام فارسی (تبارنامه)")}
-            <input dir={isLatin ? "ltr" : "rtl"} maxLength={200} value={value} placeholder={isLatin ? "CHABOCK" : "چابک"} onChange={event => { markEdited(); setForm(current => ({ ...current, [key]: event.target.value })); }} />
-            {scriptWarn && <small className="curation-script-warn" role="note">{scriptWarn}</small>}
+          <div key={key} className="curation-name-field">
+            <label>
+              {isLatin ? L("Name (Latin / English)", "نام لاتین / انگلیسی (تبارنامه)") : L("Name (Persian studbook)", "نام فارسی (تبارنامه)")}
+              <input dir={isLatin ? "ltr" : "rtl"} maxLength={200} value={value} placeholder={isLatin ? "CHABOCK" : "چابک"} onChange={event => { markEdited(); setForm(current => ({ ...current, [key]: event.target.value })); }} />
+            </label>
+            {scriptWarn && (
+              <div className="curation-script-warn-box" role="note">
+                <span>{scriptWarn}</span>
+                <button type="button" className="curation-move-btn" onClick={moveOrSwap}>
+                  {otherWrong ? L("⇄ Swap names", "⇄ جابه‌جایی نام‌ها") : isLatin ? L("Move to Persian", "انتقال به فارسی") : L("Move to Latin", "انتقال به لاتین")}
+                </button>
+              </div>
+            )}
             {(canAi || canDraft) && (
               <div className="curation-name-actions">
                 {canAi && (
-                  <button type="button" className="curation-draft-btn" disabled={nameAiBusy !== null} onClick={() => void runAi()}>
-                    {nameAiBusy === direction ? L("Suggesting…", "در حال پیشنهاد…") : isLatin ? L("Suggest Persian (AI)", "پیشنهاد فارسی (AI)") : L("Suggest English (AI)", "پیشنهاد انگلیسی (AI)")}
+                  <button type="button" className="curation-draft-btn is-ai" disabled={nameAiBusy !== null} onClick={() => void runAi()}>
+                    <span aria-hidden="true">✦</span>{" "}
+                    {nameAiBusy === direction ? L("Converting…", "در حال تبدیل…") : isLatin ? L("Convert EN → FA (AI)", "تبدیل انگلیسی ← فارسی (AI)") : L("Convert FA → EN (AI)", "تبدیل فارسی ← انگلیسی (AI)")}
                   </button>
                 )}
                 {canDraft && (
                   <button type="button" className="curation-draft-btn" onClick={() => { markEdited(); setForm(current => ({ ...current, name_latin: draftTransliteratePersian(value).toUpperCase() })); }}>
-                    {L("Quick offline EN draft", "پیش‌نویس سریع لاتین")}
+                    {L("Quick EN draft", "پیش‌نویس سریع EN")}
                   </button>
                 )}
               </div>
@@ -866,25 +902,29 @@ function HorseSubmissionForm({
               <div className="curation-ai-suggestion" role="status">
                 {nameSuggestion.text ? (
                   <>
-                    <span dir="auto"><strong>{nameSuggestion.source}:</strong> {nameSuggestion.text}</span>
+                    <div className="curation-ai-preview">
+                      <span className="curation-ai-badge">{nameSuggestion.source === "AI" ? "✦ AI" : nameSuggestion.source}</span>
+                      <strong dir={targetKey === "name_latin" ? "ltr" : "rtl"}><bdi>{nameSuggestion.text}</bdi></strong>
+                      {nameSuggestion.warning && <small className="curation-ai-subwarn">{nameSuggestion.warning}</small>}
+                    </div>
                     <div className="curation-subpanel-actions">
-                      <button type="button" className="curation-draft-btn" onClick={() => { markEdited(); setForm(current => ({ ...current, [targetKey]: nameSuggestion.text })); setNameSuggestion(null); }}>{L("Apply", "اعمال")}</button>
+                      <button type="button" className="curation-draft-btn is-apply" onClick={() => { markEdited(); setForm(current => ({ ...current, [targetKey]: nameSuggestion.text })); setNameSuggestion(null); }}>{L("Apply", "اعمال")}</button>
                       <button type="button" className="curation-draft-btn" onClick={() => setNameSuggestion(null)}>{L("Dismiss", "رد")}</button>
                     </div>
                   </>
                 ) : (
                   <>
-                    <span>{nameSuggestion.warning}</span>
+                    <span className="curation-ai-subwarn">{nameSuggestion.warning}</span>
                     <button type="button" className="curation-draft-btn" onClick={() => setNameSuggestion(null)}>{L("Close", "بستن")}</button>
                   </>
                 )}
               </div>
             )}
-          </label>
+          </div>
         );
       })}</div>
       <div>{field(L("Birth / foal name (if different)", "نام زمان تولد (کرگی)"), "birth_name")}<label>{L("Previous names — one per line", "نام‌های قبلی — هر نام در یک خط")}<textarea dir="auto" rows={2} maxLength={6030} value={form.previous_names} onChange={event => setForm(current => ({ ...current, previous_names: event.target.value }))} /></label></div>
-      <div>{field(L("Registry number", "شماره ثبت"), "register_no", { dir: "ltr", maxLength: 120 })}{field(L("Microchip (15 digits)", "میکروچیپ (۱۵ رقمی)"), "microchip_no", { dir: "ltr", maxLength: 120 })}</div>
+      <div>{field(L("Registry number", "شماره ثبت"), "register_no", { dir: "ltr", maxLength: 120 })}<div className="submission-chip-wrap">{field(L("Microchip (15 digits)", "میکروچیپ (۱۵ رقمی)"), "microchip_no", { dir: "ltr", maxLength: 120, inputMode: "numeric" })}{form.microchip_no.trim() && (() => { const len = toAsciiDigits(form.microchip_no).replace(/\D/g, "").length; const ok = len === 15; return <small className={`curation-chip-counter${ok ? " is-ok" : " is-warn"}`}>{ok ? L("15/15 digits ✓", "۱۵/۱۵ رقم ✓") : L(`${len}/15 digits`, `${toPersianDigits(String(len))}/۱۵ رقم`)}</small>; })()}</div></div>
     </section>
     <section className="submission-field-group" data-zone="passport">
       <h3>{L("Passport & external identifiers", "پاسپورت / دفترچه تبارنامه و شناسه‌ها")}</h3>

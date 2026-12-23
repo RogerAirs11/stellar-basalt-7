@@ -121,6 +121,13 @@ export function HorseCurationForm(props: Props) {
 
 function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirtyChange }: Props) {
   const L = (en: string, fa: string) => uiText(locale, en, fa);
+  const fmtN = (v: string | number) => locale === "fa" ? toPersianDigits(String(v)) : String(v);
+  const localizeAiWarn = (raw?: string | null) => {
+    if (!raw) return L("AI suggestion is unavailable right now.", "پیشنهاد هوش مصنوعی در حال حاضر در دسترس نیست.");
+    if (/not configured/i.test(raw)) return L("AI key is not configured on this server. Use the quick offline draft for FA → EN.", "کلید هوش مصنوعی روی این سرور فعال نیست؛ برای تبدیل فارسی به انگلیسی از پیش‌نویس سریع استفاده کنید.");
+    if (/rate|429/i.test(raw)) return L("AI rate limit reached — please try again shortly.", "محدودیت موقت درخواست هوش مصنوعی؛ لطفاً چند لحظه بعد دوباره تلاش کنید.");
+    return raw;
+  };
   const [record, setRecord] = useState(horse);
   const [draft, setDraft] = useState(() => horseCurationDraft(horse));
   const [section, setSection] = useState<CurationSectionId>("all");
@@ -340,67 +347,109 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
 
     if (spec.key === "name_latin" || spec.key === "name_native") {
       const isLatin = spec.key === "name_latin";
-      const scriptWarn = isLatin
-        ? hasPersianScript(value) && L("Contains Persian script — move Persian spelling to Persian name (studbook).", "دارای حروف فارسی است؛ نام فارسی را در فیلد نام فارسی (تبارنامه) وارد کنید.")
-        : hasLatinLetters(value) && !/\([A-Z]{2,3}\)/.test(value) && L("Contains Latin letters — enter Persian spelling here.", "دارای حروف لاتین است؛ املای فارسی را اینجا وارد کنید.");
-      const canDraft = !isLatin && hasPersianScript(value) && !(draft.fields.name_latin ?? "").trim();
-      const canAiSuggest = canEdit && Boolean(platform.admin?.transliterate) && (isLatin ? hasLatinLetters(value) : hasPersianScript(value));
+      const otherKey: "name_latin" | "name_native" = isLatin ? "name_native" : "name_latin";
+      const otherVal = (draft.fields[otherKey] ?? "").trim();
+      const hasWrongScript = isLatin
+        ? hasPersianScript(value)
+        : hasLatinLetters(value) && !/\([A-Z]{2,3}\)/.test(value);
+      const otherHasOppositeWrong = isLatin
+        ? hasLatinLetters(otherVal) && !/\([A-Z]{2,3}\)/.test(otherVal)
+        : hasPersianScript(otherVal);
+      const scriptWarn = hasWrongScript
+        ? (isLatin
+            ? L("Contains Persian script — move to Persian name (studbook).", "دارای حروف فارسی است؛ به فیلد نام فارسی منتقل کنید.")
+            : L("Contains Latin letters — move to Latin name.", "دارای حروف لاتین است؛ به فیلد نام لاتین منتقل کنید."))
+        : false;
+      const canDraft = !isLatin && hasPersianScript(value);
+      const translitFn = platform.admin?.transliterate ?? platform.transliterate;
+      const canAiSuggest = canEdit && Boolean(translitFn) && (isLatin ? hasLatinLetters(value) : hasPersianScript(value));
       const direction: "fa_to_en" | "en_to_fa" = isLatin ? "en_to_fa" : "fa_to_en";
-      const targetKey: "name_latin" | "name_native" = isLatin ? "name_native" : "name_latin";
+      const targetKey: "name_latin" | "name_native" = otherKey;
       const requestSuggest = async () => {
-        if (!platform.admin?.transliterate || !value.trim()) return;
+        if (!translitFn || !value.trim()) return;
         setNameAiBusy(direction);
         try {
-          const res = await platform.admin.transliterate({ text: value.trim(), direction, entity_type: "horse" });
+          const res = await translitFn({ text: value.trim(), direction, entity_type: "horse" });
           if (res.suggestion) {
             setNameSuggestion({
               target: targetKey,
               text: res.suggestion,
               source: res.source === "ai" ? "AI" : L("Offline draft", "پیش‌نویس آفلاین"),
-              warning: res.warning,
+              warning: res.warning ? localizeAiWarn(res.warning) : null,
             });
           } else {
             setNameSuggestion({
               target: targetKey,
               text: "",
               source: L("Unavailable", "در دسترس نیست"),
-              warning: res.warning || L("No transliteration available right now.", "پیشنهاد هوش مصنوعی در دسترس نیست."),
+              warning: localizeAiWarn(res.warning),
             });
           }
         } catch (err) {
-          setNameSuggestion({ target: targetKey, text: "", source: L("Error", "خطا"), warning: (err as Error).message });
+          setNameSuggestion({ target: targetKey, text: "", source: L("Error", "خطا"), warning: localizeAiWarn((err as Error).message) });
         } finally {
           setNameAiBusy(null);
         }
       };
+      const moveOrSwap = () => {
+        if (otherHasOppositeWrong) {
+          setMany({ [spec.key]: otherVal, [otherKey]: value.trim() });
+        } else if (!otherVal) {
+          setMany({ [otherKey]: value.trim(), [spec.key]: "" });
+        } else {
+          setMany({ [spec.key]: otherVal, [otherKey]: value.trim() });
+        }
+      };
       return (
-        <label key={spec.key} className={isDirty ? "is-dirty" : undefined}>
-          {fieldLabel}
-          <input name={spec.key} value={value} dir={isLatin ? "ltr" : "rtl"} readOnly={!canEdit} onChange={event => set(spec.key, event.target.value)} placeholder={isLatin ? L("e.g. CHABOCK", "مثال: CHABOCK") : "مثال: چابک"} />
-          {scriptWarn && <small className="curation-script-warn" role="note">{scriptWarn}</small>}
-          <div className="curation-name-actions">
-            {canAiSuggest && (
-              <button type="button" className="curation-draft-btn" disabled={nameAiBusy !== null} onClick={() => void requestSuggest()}>
-                {nameAiBusy === direction
-                  ? L("Suggesting…", "در حال پیشنهاد…")
-                  : isLatin
-                    ? L("Suggest Persian (AI)", "پیشنهاد فارسی (هوش مصنوعی)")
-                    : L("Suggest English (AI)", "پیشنهاد انگلیسی (هوش مصنوعی)")}
-              </button>
-            )}
-            {canDraft && canEdit && (
-              <button type="button" className="curation-draft-btn" onClick={() => set("name_latin", draftTransliteratePersian(value))}>
-                {L("Quick offline EN draft", "پیش‌نویس سریع آفلاین لاتین")}
-              </button>
-            )}
-          </div>
+        <div key={spec.key} className={`curation-name-field${isDirty ? " is-dirty" : ""}`}>
+          <label>
+            {fieldLabel}
+            <input name={spec.key} value={value} dir={isLatin ? "ltr" : "rtl"} readOnly={!canEdit} onChange={event => set(spec.key, event.target.value)} placeholder={isLatin ? L("e.g. CHABOCK", "مثال: CHABOCK") : "مثال: چابک"} />
+          </label>
+          {scriptWarn && (
+            <div className="curation-script-warn-box" role="note">
+              <span>{scriptWarn}</span>
+              {canEdit && (
+                <button type="button" className="curation-move-btn" onClick={moveOrSwap}>
+                  {otherHasOppositeWrong
+                    ? L("⇄ Swap names", "⇄ جابه‌جایی نام‌ها")
+                    : isLatin
+                      ? L("Move to Persian", "انتقال به فارسی")
+                      : L("Move to Latin", "انتقال به لاتین")}
+                </button>
+              )}
+            </div>
+          )}
+          {(canAiSuggest || (canDraft && canEdit)) && (
+            <div className="curation-name-actions">
+              {canAiSuggest && (
+                <button type="button" className="curation-draft-btn is-ai" disabled={nameAiBusy !== null} onClick={() => void requestSuggest()}>
+                  <span aria-hidden="true">✦</span>{" "}
+                  {nameAiBusy === direction
+                    ? L("Converting…", "در حال تبدیل…")
+                    : isLatin
+                      ? L("Convert EN → FA (AI)", "تبدیل انگلیسی ← فارسی (AI)")
+                      : L("Convert FA → EN (AI)", "تبدیل فارسی ← انگلیسی (AI)")}
+                </button>
+              )}
+              {canDraft && canEdit && (
+                <button type="button" className="curation-draft-btn" onClick={() => set("name_latin", draftTransliteratePersian(value).toUpperCase())}>
+                  {L("Quick EN draft", "پیش‌نویس سریع EN")}
+                </button>
+              )}
+            </div>
+          )}
           {nameSuggestion && nameSuggestion.target === targetKey && (
             <div className="curation-ai-suggestion" role="status">
               {nameSuggestion.text ? (
                 <>
-                  <span dir="auto"><strong>{nameSuggestion.source}:</strong> {nameSuggestion.text}</span>
+                  <div className="curation-ai-preview">
+                    <span className="curation-ai-badge">{nameSuggestion.source === "AI" ? "✦ AI" : nameSuggestion.source}</span>
+                    <strong dir={targetKey === "name_latin" ? "ltr" : "rtl"}><bdi>{nameSuggestion.text}</bdi></strong>
+                    {nameSuggestion.warning && <small className="curation-ai-subwarn">{nameSuggestion.warning}</small>}
+                  </div>
                   <div className="curation-subpanel-actions">
-                    <button type="button" className="curation-draft-btn" onClick={() => { set(targetKey, nameSuggestion.text); setNameSuggestion(null); }}>
+                    <button type="button" className="curation-draft-btn is-apply" onClick={() => { set(targetKey, nameSuggestion.text); setNameSuggestion(null); }}>
                       {L("Apply", "اعمال")}
                     </button>
                     <button type="button" className="curation-draft-btn" onClick={() => setNameSuggestion(null)}>
@@ -410,13 +459,13 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
                 </>
               ) : (
                 <>
-                  <span>{nameSuggestion.warning}</span>
-                  <button type="button" className="curation-draft-btn" onClick={() => setNameSuggestion(null)}>{L("Dismiss", "بستن")}</button>
+                  <span className="curation-ai-subwarn">{nameSuggestion.warning}</span>
+                  <button type="button" className="curation-draft-btn" onClick={() => setNameSuggestion(null)}>{L("Close", "بستن")}</button>
                 </>
               )}
             </div>
           )}
-        </label>
+        </div>
       );
     }
 
@@ -454,7 +503,24 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
         </label>
       );
     }
-    const geoListId = spec.key === "sex_desc" ? "curation-sex-options" : undefined;
+    if (spec.key === "sex_desc") {
+      const normSex = value.trim().toLowerCase();
+      const matchedVal = SEX_SUGGESTIONS.find(([v]) => v === normSex)?.[0] ?? "";
+      const hasLegacy = Boolean(value.trim()) && !matchedVal;
+      return (
+        <label key={spec.key} className={isDirty ? "is-dirty" : undefined}>
+          {fieldLabel}
+          <select name={spec.key} value={matchedVal || value} onChange={event => set(spec.key, event.target.value)} disabled={!canEdit}>
+            <option value="">{L("Unknown / not recorded", "نامشخص / ثبت نشده")}</option>
+            {SEX_SUGGESTIONS.map(([val, en, fa]) => (
+              <option key={val} value={val}>{L(en, fa)}</option>
+            ))}
+            {hasLegacy && <option value={value}>{value} ({L("legacy", "قدیمی")})</option>}
+          </select>
+        </label>
+      );
+    }
+    const geoListId = undefined;
 
     if (spec.key === "life_status") {
       return (
@@ -538,6 +604,11 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
           onChange={event => set(spec.key, event.target.value)}
           placeholder={spec.key === "microchip_no" ? L("15 digits", "۱۵ رقم") : undefined}
         />
+        {spec.key === "microchip_no" && value.trim() && (() => {
+          const len = value.replace(/\D/g, "").length;
+          const ok = len === 15;
+          return <small className={`curation-chip-counter${ok ? " is-ok" : " is-warn"}`}>{ok ? L("15/15 digits ✓", "۱۵/۱۵ رقم ✓") : L(`${len}/15 digits`, `${fmtN(len)}/۱۵ رقم`)}</small>;
+        })()}
       </label>
     );
   };
@@ -549,13 +620,13 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
   const completionPct = Math.round((filledTotal / Math.max(1, totalSpecs)) * 100);
 
   const navItems: Array<[CurationSectionId, string, string]> = [
-    ["all", L("All sections", "همه بخش‌ها"), `${filledTotal}/${totalSpecs}`],
-    ["identity", L("Identity", "هویت"), `${groupMetrics.identity.filled}/${groupMetrics.identity.total}`],
-    ["identifiers", L("Identifiers", "شناسه‌ها"), `${groupMetrics.identifiers.filled}/${groupMetrics.identifiers.total}`],
-    ["parents", L("Pedigree", "شجره"), `${groupMetrics.parents.filled}/${groupMetrics.parents.total}`],
-    ["dates", L("Dates", "تاریخ‌ها"), `${groupMetrics.dates.filled}/${groupMetrics.dates.total}`],
-    ["places", L("Places", "مکان‌ها"), `${groupMetrics.places.filled}/${groupMetrics.places.total}`],
-    ["notes", L("Notes", "یادداشت‌ها"), `${groupMetrics.notes.filled}/${groupMetrics.notes.total}`],
+    ["all", L("All sections", "همه بخش‌ها"), `${fmtN(filledTotal)}/${fmtN(totalSpecs)}`],
+    ["identity", L("Identity", "هویت"), `${fmtN(groupMetrics.identity.filled)}/${fmtN(groupMetrics.identity.total)}`],
+    ["identifiers", L("Identifiers", "شناسه‌ها"), `${fmtN(groupMetrics.identifiers.filled)}/${fmtN(groupMetrics.identifiers.total)}`],
+    ["parents", L("Pedigree", "شجره"), `${fmtN(groupMetrics.parents.filled)}/${fmtN(groupMetrics.parents.total)}`],
+    ["dates", L("Dates", "تاریخ‌ها"), `${fmtN(groupMetrics.dates.filled)}/${fmtN(groupMetrics.dates.total)}`],
+    ["places", L("Places", "مکان‌ها"), `${fmtN(groupMetrics.places.filled)}/${fmtN(groupMetrics.places.total)}`],
+    ["notes", L("Notes", "یادداشت‌ها"), `${fmtN(groupMetrics.notes.filled)}/${fmtN(groupMetrics.notes.total)}`],
   ];
 
   const passportCheckMissing = Boolean((draft.fields.passport_no ?? "").trim() && (draft.fields.passport_issuer ?? "").trim().length < 2);
@@ -568,7 +639,7 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
         <div className="curation-record-meta">
           <div className="curation-record-title">
             <strong dir="auto">{record ? (locale === "fa" ? (record.name_native || record.name_latin) : (record.name_latin || record.name_native)) : L("New canonical horse record", "ثبت پرونده اسب جدید در مرجع")}</strong>
-            {record ? <span className="curation-version-tag">#{record.id} · v{record.row_version}</span> : <span className="curation-version-tag">{L("Create mode", "حالت ایجاد")}</span>}
+            {record ? <span className="curation-version-tag">#{fmtN(record.id)} · v{fmtN(record.row_version)}</span> : <span className="curation-version-tag">{L("Create mode", "حالت ایجاد")}</span>}
           </div>
           <p className="curation-help">
             {record
@@ -579,10 +650,10 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
         <div className="curation-progress-box" aria-label={L("Record completeness", "تکمیل پرونده")}>
           <div className="curation-progress-row">
             <span>{L("Field coverage", "پوشش فیلدها")}</span>
-            <strong>{completionPct}% ({filledTotal}/{totalSpecs})</strong>
+            <strong>{fmtN(completionPct)}% ({fmtN(filledTotal)}/{fmtN(totalSpecs)})</strong>
           </div>
           <div className="curation-progress-track"><span style={{ width: `${completionPct}%` }} /></div>
-          {changedFieldCount > 0 && <small className="curation-unsaved-badge">{changedFieldCount} {L("unsaved change(s)", "تغییر ذخیره‌نشده")}</small>}
+          {changedFieldCount > 0 && <small className="curation-unsaved-badge">{fmtN(changedFieldCount)} {L("unsaved change(s)", "تغییر ذخیره‌نشده")}</small>}
         </div>
       </div>
 
@@ -605,27 +676,27 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
       {dupMatches.length > 0 && (
         <div className="curation-dup-alert" role="alert">
           <strong>{L(`Possible duplicate(s) already in registry (${dupMatches.length})`, `احتمال وجود رکورد تکراری در دفتر کل (${dupMatches.length})`)}</strong>
-          <ul>{dupMatches.map((m) => <li key={m.id}><span dir="auto"><strong>#{m.id}</strong> · {m.name_latin || "—"} / {m.name_native || "—"}</span><small>{[m.birth_year ? (locale === "fa" ? toPersianDigits(String(m.birth_year)) : String(m.birth_year)) : null, m.register_no, m.microchip_no, m.reasons.join(", ")].filter(Boolean).join(" · ")}</small></li>)}</ul>
+          <ul>{dupMatches.map((m) => <li key={m.id}><span dir="auto"><strong>#{fmtN(m.id)}</strong> · {m.name_latin || "—"} / {m.name_native || "—"}</span><small>{[m.birth_year ? (locale === "fa" ? toPersianDigits(String(m.birth_year)) : String(m.birth_year)) : null, m.register_no, m.microchip_no, m.reasons.join(", ")].filter(Boolean).join(" · ")}</small></li>)}</ul>
         </div>
       )}
       <form className="horse-curation-form" onSubmit={save} noValidate>
         <fieldset disabled={!canEdit || busy} hidden={section !== "all" && section !== "identity"}>
-          <div className="curation-group-card">
+          <div className="curation-group-card" data-zone="identity">
             <div className="curation-group-head">
               <h4>{groups[0][1]}</h4>
-              <span className="curation-group-count">{groupMetrics.identity.filled}/{groupMetrics.identity.total}</span>
+              <span className="curation-group-count">{fmtN(groupMetrics.identity.filled)}/{fmtN(groupMetrics.identity.total)}</span>
             </div>
             <div className="curation-grid">{identitySpecs.map(input)}</div>
           </div>
         </fieldset>
 
         {secondaryGroups.map(([group, label]) => (
-          <details key={group} className="curation-group" open hidden={section !== "all" && section !== group}>
+          <details key={group} className="curation-group" data-zone={group} open hidden={section !== "all" && section !== group}>
             <summary>
               <span>{label}</span>
               <span className="curation-group-pills">
-                {groupMetrics[group].dirty > 0 && <em className="curation-dirty-dot">{groupMetrics[group].dirty} {L("edited", "ویرایش‌شده")}</em>}
-                <small className="curation-group-count">{groupMetrics[group].filled}/{groupMetrics[group].total}</small>
+                {groupMetrics[group].dirty > 0 && <em className="curation-dirty-dot">{fmtN(groupMetrics[group].dirty)} {L("edited", "ویرایش‌شده")}</em>}
+                <small className="curation-group-count">{fmtN(groupMetrics[group].filled)}/{fmtN(groupMetrics[group].total)}</small>
               </span>
             </summary>
             <div className="curation-grid">
@@ -635,12 +706,12 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
         ))}
 
         <fieldset disabled={!canEdit || busy} hidden={section !== "all" && section !== "dates"}>
-          <details className="curation-group" open>
+          <details className="curation-group" data-zone="dates" open>
             <summary>
               <span>{L("Dated source facts", "تاریخ‌های دارای منبع")}</span>
               <span className="curation-group-pills">
-                {groupMetrics.dates.dirty > 0 && <em className="curation-dirty-dot">{groupMetrics.dates.dirty} {L("edited", "ویرایش‌شده")}</em>}
-                <small className="curation-group-count">{groupMetrics.dates.filled}/{groupMetrics.dates.total}</small>
+                {groupMetrics.dates.dirty > 0 && <em className="curation-dirty-dot">{fmtN(groupMetrics.dates.dirty)} {L("edited", "ویرایش‌شده")}</em>}
+                <small className="curation-group-count">{fmtN(groupMetrics.dates.filled)}/{fmtN(groupMetrics.dates.total)}</small>
               </span>
             </summary>
             {CURATION_DATE_KEYS.map(key => {
@@ -693,7 +764,7 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
           <footer className="curation-action-bar">
             <span className="curation-action-meta">
               {changedFieldCount > 0
-                ? L(`${changedFieldCount} field(s) ready to commit`, `${changedFieldCount} فیلد آماده ثبت`)
+                ? L(`${changedFieldCount} field(s) ready to commit`, `${fmtN(changedFieldCount)} فیلد آماده ثبت`)
                 : L("No unsaved changes", "بدون تغییر ذخیره‌نشده")}
             </span>
             <div className="curation-action-buttons">
