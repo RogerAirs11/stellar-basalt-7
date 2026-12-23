@@ -795,11 +795,11 @@ export async function adminIdentifierConflicts(request: Request, env: QualityAut
       `SELECT c.id, c.kind, c.issuer_namespace, c.normalized_value, c.raw_value,
               c.kept_horse_id, c.conflicting_horse_id, c.detected_at, c.resolved_at, c.resolution_note,
               h1.name_latin AS kept_name_latin, h1.name_native AS kept_name_native,
-              h1.register_no AS kept_register_no, h1.microchip AS kept_microchip,
-              h1.birth_year AS kept_birth_year, h1.sex AS kept_sex, h1.deleted_at AS kept_deleted_at,
+              h1.register_no AS kept_register_no, h1.microchip_no AS kept_microchip,
+              h1.birth_year AS kept_birth_year, h1.sex_desc AS kept_sex, h1.deleted_at AS kept_deleted_at,
               h2.name_latin AS conflict_name_latin, h2.name_native AS conflict_name_native,
-              h2.register_no AS conflict_register_no, h2.microchip AS conflict_microchip,
-              h2.birth_year AS conflict_birth_year, h2.sex AS conflict_sex, h2.deleted_at AS conflict_deleted_at
+              h2.register_no AS conflict_register_no, h2.microchip_no AS conflict_microchip,
+              h2.birth_year AS conflict_birth_year, h2.sex_desc AS conflict_sex, h2.deleted_at AS conflict_deleted_at
        FROM identifier_conflicts c
        LEFT JOIN horses h1 ON h1.id=c.kept_horse_id
        LEFT JOIN horses h2 ON h2.id=c.conflicting_horse_id
