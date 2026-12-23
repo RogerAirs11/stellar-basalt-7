@@ -158,7 +158,7 @@ function HorseSubmissionForm({
   permissions,
   navigate,
 }: SubmissionPageProps) {
-  const { t, n, locale } = useI18n();
+  const { t, n, year, locale } = useI18n();
   const L = (en: string, fa: string) => (uiText(locale, en, fa));
 
   const initialDraft = useRef(readSubmissionDraft<UnsavedDraft>(user?.id ?? null));
@@ -199,6 +199,8 @@ function HorseSubmissionForm({
   const [geoCities, setGeoCities] = useState<Array<{ code: string; province_code: string; name_fa: string; name_en: string }>>([]);
   const [refBreeds, setRefBreeds] = useState<Array<{ code: string; canonical_en: string; name_fa: string }>>([]);
   const [refColors, setRefColors] = useState<Array<{ code: string; canonical_en: string; name_fa: string; swatch_hex: string | null }>>([]);
+  const [resolvedPeopleNames, setResolvedPeopleNames] = useState<Record<string, string>>({});
+  const [resolvedParentNames, setResolvedParentNames] = useState<Record<string, string>>({});
   useEffect(() => {
     let active = true;
     void Promise.all([
@@ -592,7 +594,7 @@ function HorseSubmissionForm({
   const STEPS: Array<readonly [string, string]> = [
     [L("Identity", "هویت"), L("Names, numbers, birth", "نام‌ها، شماره‌ها، تولد")],
     [L("Parents", "والدین"), L("Sire and dam of the horse", "پدر و مادر اسب")],
-    [L("People & evidence", "افراد و شواهد"), L("Breeder, owner, notes", "پرورش‌دهنده، مالک، یادداشت‌ها")],
+    [L("People", "افراد"), L("Breeder, owner, evidence & notes", "پرورش‌دهنده، مالک، شواهد و یادداشت‌ها")],
     [L("Review", "بازبینی"), L("Check and submit", "بررسی و ارسال")],
   ];
 
@@ -619,7 +621,19 @@ function HorseSubmissionForm({
   }), [form.birth_year, form.birth_date_value, form.birth_date_precision, form.birth_date_calendar]);
 
   const parentHorseLookup = (label: "father" | "mother", pick: ParentPick, setPick: React.Dispatch<React.SetStateAction<ParentPick>>) =>
-    <ParentHorseLookup platform={platform} locale={locale} n={n} L={L} navigate={navigate} label={label} pick={pick} setPick={setPick} candidateBirth={label === "mother" ? candidateBirthForDam : undefined} />;
+    <ParentHorseLookup
+      platform={platform}
+      locale={locale}
+      n={n}
+      fmtId={year}
+      L={L}
+      navigate={navigate}
+      label={label}
+      pick={pick}
+      setPick={setPick}
+      candidateBirth={label === "mother" ? candidateBirthForDam : undefined}
+      onResolvedName={(id, name) => setResolvedParentNames((prev) => (prev[String(id)] === name ? prev : { ...prev, [String(id)]: name }))}
+    />;
 
   const parentFields = (label: "father" | "mother", pick: typeof father, setPick: React.Dispatch<React.SetStateAction<typeof father>>, isNative: boolean, setNative: (value: boolean) => void) => {
     const title = label === "father" ? L("Sire", "پدر") : L("Dam", "مادر");
@@ -639,51 +653,131 @@ function HorseSubmissionForm({
     </fieldset>;
   };
 
-  const reviewRows = useMemo<Array<readonly [string, string]>>(() => {
-    const rows: Array<readonly [string, string]> = [];
-    const add = (label: string, value: string) => { if (value.trim()) rows.push([label, value]); };
-    add(L("Name (Persian)", "نام (فارسی)"), form.name_native);
-    add(L("Name (Latin)", "نام لاتین"), form.name_latin);
-    add(L("Registry number", "شماره ثبت"), form.register_no);
-    add(L("Microchip (15 digits)", "میکروچیپ (۱۵ رقمی)"), form.microchip_no);
-    add(L("Birth / foal name", "نام زمان تولد (کرگی)"), form.birth_name);
-    add(L("Previous names", "نام‌های قبلی"), form.previous_names);
-    add(L("Passport number", "شماره پاسپورت / دفترچه تبارنامه"), form.passport_no);
-    add(L("Passport issuer", "صادرکننده پاسپورت / دفترچه تبارنامه"), form.passport_issuer);
-    add(L("Passport issue date", "تاریخ صدور پاسپورت / دفترچه تبارنامه"), form.passport_issue_value ? `${form.passport_issue_value} · ${L(form.passport_issue_calendar === "solar_hijri" ? "Solar Hijri" : "Gregorian", form.passport_issue_calendar === "solar_hijri" ? "هجری شمسی" : "میلادی")}` : "");
-    add(L("Passport expiry date", "تاریخ انقضای پاسپورت / دفترچه تبارنامه"), form.passport_expiry_value ? `${form.passport_expiry_value} · ${L(form.passport_expiry_calendar === "solar_hijri" ? "Solar Hijri" : "Gregorian", form.passport_expiry_calendar === "solar_hijri" ? "هجری شمسی" : "میلادی")}` : "");
-    add(L("UELN", "کد بین‌المللی UELN"), form.uel_no);
-    add(L("Life number", "شماره مادام‌العمر"), form.life_number);
-    add(L("Foreign registration number", "شماره ثبت خارجی"), form.foreign_registration_no);
-    add(L("Foreign registry issuer", "مرجع ثبت خارجی"), form.foreign_registration_issuer);
-    add(L("Height (cm)", "قد (سانتی‌متر)"), form.height_cm);
-    add(L("Markings", "نشانه‌های ظاهری"), form.markings);
-    add(L("Life status", "وضعیت حیات"), lifeStatusLabel(form.life_status, locale));
-    if (form.life_status === "dead") add(L("Death date", "تاریخ تلف / فوت"), form.death_date_value ? `${form.death_date_value} (${precisionLabel(form.death_date_precision, locale)} · ${L(form.death_date_calendar === "solar_hijri" ? "Solar Hijri" : "Gregorian", form.death_date_calendar === "solar_hijri" ? "هجری شمسی" : "میلادی")})` : "");
-    add(L("Birth year", "سال تولد"), form.birth_year);
-    add(L("Birth date", "تاریخ تولد"),
-      form.birth_date_value ? `${form.birth_date_value} (${precisionLabel(form.birth_date_precision, locale)} · ${L(form.birth_date_calendar === "solar_hijri" ? "Solar Hijri" : "Gregorian", form.birth_date_calendar === "solar_hijri" ? "هجری شمسی" : "میلادی")})` : "");
-    add(L("Birth place", "محل تولد"), form.birth_place_desc);
-    add(L("Birth city / province", "شهر / استان تولد"), [form.birth_city, form.birth_province].filter(Boolean).join(" / "));
-    add(L("Keeping city / province", "شهر / استان نگهداری"), [form.keeping_city, form.keeping_province].filter(Boolean).join(" / "));
-    add(L("Sex", "جنسیت"), form.sex_desc);
-    add(L("Color", "رنگ"), form.color_desc);
-    add(L("Breed", "نژاد"), form.breed_desc);
-    add(L("Main strain", "تیره / خط خونی اصلی"), form.main_strain_desc);
-    add(L("Sub strain", "تیره فرعی"), form.sub_strain_desc);
-    add(L("Breeder person no.", "شماره پرورش‌دهنده"), form.breeder_person_id);
-    add(L("Current owner person no.", "شماره مالک فعلی"), form.current_owner_person_id);
-    add(L("Public profile description", "توضیح عمومی پرونده"), form.description);
-    add(L("Private notes for the reviewer", "یادداشت خصوصی برای بررسی‌کننده"), form.reviewer_note);
-    for (const [label, pick, isNative] of [["father", father, fatherIsNative], ["mother", mother, motherIsNative]] as const) {
-      const title = label === "father" ? L("Sire", "پدر") : L("Dam", "مادر");
-      if (pick.mode === "id" && pick.horse_id) rows.push([title, `${L("Registry horse", "اسب سامانه")} #${pick.horse_id}`]);
-      if (pick.mode === "unresolved" && pick.unresolved_name.trim()) {
-        rows.push([title, `${L("Unresolved source assertion", "استناد منبع نامشخص")}: ${pick.unresolved_name}${pick.unresolved_note.trim() ? ` — ${pick.unresolved_note}` : ""}${isNative ? ` (${L("Persian script", "خط فارسی")})` : ""}`]);
+  useEffect(() => {
+    if (step !== STEP_COUNT - 1) return;
+    const idsToFetch = [form.breeder_person_id, form.current_owner_person_id]
+      .map((v) => v.trim())
+      .filter((v) => /^\d+$/.test(v) && !resolvedPeopleNames[v]);
+    const parentIdsToFetch = [father.mode === "id" ? father.horse_id : "", mother.mode === "id" ? mother.horse_id : ""]
+      .map((v) => v.trim())
+      .filter((v) => /^\d+$/.test(v) && !resolvedParentNames[v]);
+    if (!idsToFetch.length && !parentIdsToFetch.length) return;
+    const controller = new AbortController();
+    for (const pid of idsToFetch) {
+      platform.people.get(Number(pid), { signal: controller.signal })
+        .then((res) => {
+          if (controller.signal.aborted || !res?.person) return;
+          const pr = res.person;
+          const label = locale === "fa" ? (pr.name_native || pr.name_latin) : (pr.name_latin || pr.name_native);
+          if (label) setResolvedPeopleNames((prev) => ({ ...prev, [pid]: label }));
+        })
+        .catch(() => {});
+    }
+    const getHorse = (platform as Partial<PlatformClient>).horses?.get;
+    if (getHorse) {
+      for (const hid of parentIdsToFetch) {
+        getHorse(Number(hid), { signal: controller.signal })
+          .then((res) => {
+            if (controller.signal.aborted || !res?.horse) return;
+            const h = res.horse;
+            const label = locale === "fa" ? (h.name_native || h.name_latin) : (h.name_latin || h.name_native);
+            if (label) setResolvedParentNames((prev) => ({ ...prev, [hid]: label }));
+          })
+          .catch(() => {});
       }
     }
+    return () => controller.abort();
+  }, [step, form.breeder_person_id, form.current_owner_person_id, father, mother, platform, locale, resolvedPeopleNames, resolvedParentNames]);
+
+  const formatReviewPerson = (rawId: string) => {
+    const id = rawId.trim();
+    if (!id) return "";
+    const num = Number(id);
+    const idText = Number.isSafeInteger(num) && num > 0 ? `#${year(num)}` : id;
+    const nm = resolvedPeopleNames[id];
+    return nm ? `${nm} · ${idText}` : idText;
+  };
+  const formatReviewSex = (raw: string) => {
+    const v = raw.trim();
+    if (!v) return "";
+    const lower = v.toLowerCase();
+    if (lower === "male") return L("Stallion / colt", "نریان / سیلمی");
+    if (lower === "female") return L("Mare / filly", "مادیان");
+    if (lower === "gelding") return L("Gelding", "اخته");
+    return localizedSexLabel(v, locale);
+  };
+  const formatReviewColor = (raw: string) => {
+    const v = raw.trim();
+    if (!v) return { text: "", hex: null as string | null };
+    const found = refColors.find((c) => c.canonical_en.toLowerCase() === v.toLowerCase() || c.name_fa === v);
+    if (!found) return { text: v, hex: null as string | null };
+    return {
+      text: locale === "fa" ? `${found.name_fa} (${found.canonical_en})` : `${found.canonical_en} (${found.name_fa})`,
+      hex: found.swatch_hex,
+    };
+  };
+  const formatReviewBreed = (raw: string) => {
+    const v = raw.trim();
+    if (!v) return "";
+    const found = refBreeds.find((b) => b.canonical_en.toLowerCase() === v.toLowerCase() || b.name_fa === v);
+    if (!found) return v;
+    return locale === "fa" ? `${found.name_fa} (${found.canonical_en})` : `${found.canonical_en} (${found.name_fa})`;
+  };
+
+  const reviewRows = useMemo<Array<{ label: string; value: string; zone: string; swatch?: string | null; dir?: "ltr" | "rtl" | "auto" }>>(() => {
+    const rows: Array<{ label: string; value: string; zone: string; swatch?: string | null; dir?: "ltr" | "rtl" | "auto" }> = [];
+    const add = (label: string, value: string, zone: string, extra?: { swatch?: string | null; dir?: "ltr" | "rtl" | "auto" }) => {
+      if (value.trim()) rows.push({ label, value, zone, ...extra });
+    };
+    add(L("Name (Persian)", "نام (فارسی)"), form.name_native, "identity");
+    add(L("Name (Latin)", "نام لاتین"), form.name_latin, "identity", { dir: "ltr" });
+    add(L("Registry number", "شماره ثبت"), form.register_no, "passport", { dir: "ltr" });
+    add(L("Microchip (15 digits)", "میکروچیپ (۱۵ رقمی)"), form.microchip_no, "passport", { dir: "ltr" });
+    add(L("Birth / foal name", "نام زمان تولد (کرگی)"), form.birth_name, "identity");
+    add(L("Previous names", "نام‌های قبلی"), form.previous_names, "identity");
+    add(L("Passport number", "شماره پاسپورت / دفترچه تبارنامه"), form.passport_no, "passport", { dir: "ltr" });
+    add(L("Passport issuer", "صادرکننده پاسپورت / دفترچه تبارنامه"), form.passport_issuer, "passport");
+    add(L("Passport issue date", "تاریخ صدور پاسپورت / دفترچه تبارنامه"), form.passport_issue_value ? `${form.passport_issue_value} · ${L(form.passport_issue_calendar === "solar_hijri" ? "Solar Hijri" : "Gregorian", form.passport_issue_calendar === "solar_hijri" ? "هجری شمسی" : "میلادی")}` : "", "passport");
+    add(L("Passport expiry date", "تاریخ انقضای پاسپورت / دفترچه تبارنامه"), form.passport_expiry_value ? `${form.passport_expiry_value} · ${L(form.passport_expiry_calendar === "solar_hijri" ? "Solar Hijri" : "Gregorian", form.passport_expiry_calendar === "solar_hijri" ? "هجری شمسی" : "میلادی")}` : "", "passport");
+    add(L("UELN", "کد بین‌المللی UELN"), form.uel_no, "passport", { dir: "ltr" });
+    add(L("Life number", "شماره مادام‌العمر"), form.life_number, "passport", { dir: "ltr" });
+    add(L("Foreign registration number", "شماره ثبت خارجی"), form.foreign_registration_no, "passport", { dir: "ltr" });
+    add(L("Foreign registry issuer", "مرجع ثبت خارجی"), form.foreign_registration_issuer, "passport");
+    add(L("Birth year", "سال تولد"), form.birth_year.trim() && /^\d+$/.test(form.birth_year.trim()) ? year(Number(form.birth_year.trim())) : form.birth_year, "birth");
+    add(L("Birth date", "تاریخ تولد"),
+      form.birth_date_value ? `${form.birth_date_value} (${precisionLabel(form.birth_date_precision, locale)} · ${L(form.birth_date_calendar === "solar_hijri" ? "Solar Hijri" : "Gregorian", form.birth_date_calendar === "solar_hijri" ? "هجری شمسی" : "میلادی")})` : "", "birth");
+    add(L("Birth place", "محل تولد"), form.birth_place_desc, "birth");
+    add(L("Birth city / province", "شهر / استان تولد"), [form.birth_city, form.birth_province].filter(Boolean).join(" / "), "birth");
+    add(L("Keeping city / province", "شهر / استان نگهداری"), [form.keeping_city, form.keeping_province].filter(Boolean).join(" / "), "birth");
+    const colorInfo = formatReviewColor(form.color_desc);
+    add(L("Sex", "جنسیت"), formatReviewSex(form.sex_desc), "traits");
+    add(L("Color", "رنگ پوشش"), colorInfo.text, "traits", { swatch: colorInfo.hex });
+    add(L("Breed", "نژاد"), formatReviewBreed(form.breed_desc), "traits");
+    add(L("Main strain", "تیره / خط خونی اصلی"), form.main_strain_desc, "traits");
+    add(L("Sub strain", "تیره فرعی"), form.sub_strain_desc, "traits");
+    add(L("Height (cm)", "قد (سانتی‌متر)"), form.height_cm.trim() && /^\d+(\.\d+)?$/.test(form.height_cm.trim()) ? `${locale === "fa" ? form.height_cm.trim().replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]) : form.height_cm.trim()} ${L("cm", "سانتی‌متر")}` : form.height_cm, "traits");
+    add(L("Markings", "نشانه‌های ظاهری"), form.markings, "traits");
+    add(L("Life status", "وضعیت حیات"), lifeStatusLabel(form.life_status, locale), "traits");
+    if (form.life_status === "dead") add(L("Death date", "تاریخ تلف / فوت"), form.death_date_value ? `${form.death_date_value} (${precisionLabel(form.death_date_precision, locale)} · ${L(form.death_date_calendar === "solar_hijri" ? "Solar Hijri" : "Gregorian", form.death_date_calendar === "solar_hijri" ? "هجری شمسی" : "میلادی")})` : "", "traits");
+    for (const [label, pick, isNative] of [["father", father, fatherIsNative], ["mother", mother, motherIsNative]] as const) {
+      const title = label === "father" ? L("Sire", "پدر") : L("Dam", "مادر");
+      const zone = label === "father" ? "sire" : "dam";
+      if (pick.mode === "id" && pick.horse_id) {
+        const nm = resolvedParentNames[pick.horse_id.trim()];
+        const num = Number(pick.horse_id.trim());
+        const idText = Number.isSafeInteger(num) && num > 0 ? `#${year(num)}` : `#${pick.horse_id}`;
+        rows.push({ label: title, value: nm ? `${nm} · ${idText}` : `${L("Registry horse", "اسب سامانه")} ${idText}`, zone });
+      }
+      if (pick.mode === "unresolved" && pick.unresolved_name.trim()) {
+        rows.push({ label: title, value: `${L("Unresolved source assertion", "استناد منبع نامشخص")}: ${pick.unresolved_name}${pick.unresolved_note.trim() ? ` — ${pick.unresolved_note}` : ""}${isNative ? ` (${L("Persian script", "خط فارسی")})` : ""}`, zone });
+      }
+    }
+    add(L("Breeder", "پرورش‌دهنده"), formatReviewPerson(form.breeder_person_id), "people");
+    add(L("Current owner", "مالک فعلی"), formatReviewPerson(form.current_owner_person_id), "people");
+    add(L("Public profile description", "توضیح عمومی پرونده"), form.description, "evidence");
+    add(L("Private notes for the reviewer", "یادداشت خصوصی برای بررسی‌کننده"), form.reviewer_note, "evidence");
     return rows;
-  }, [form, father, mother, fatherIsNative, motherIsNative, locale]);
+  }, [form, father, mother, fatherIsNative, motherIsNative, locale, refBreeds, refColors, resolvedPeopleNames, resolvedParentNames, year]);
 
   const field = (label: string, key: keyof SubmissionFormState, options: { dir?: "ltr" | "rtl" | "auto"; maxLength?: number; inputMode?: "text" | "numeric" | "decimal"; placeholder?: string; list?: string } = {}) => <label>{label}<input dir={options.dir ?? "auto"} maxLength={options.maxLength ?? 200} inputMode={options.inputMode} placeholder={options.placeholder} list={options.list} value={form[key]} onChange={event => setForm(current => ({ ...current, [key]: event.target.value }))} /></label>;
   const dateField = (label: string, prefix: "birth_date" | "death_date" | "passport_issue" | "passport_expiry") => (
@@ -817,11 +911,21 @@ function HorseSubmissionForm({
           L={L}
           onSelectProvince={(prov, freeText) => {
             markEdited();
-            setForm(current => ({
-              ...current,
-              birth_province: prov ? (locale === "fa" ? prov.name_fa : prov.name_en) : (freeText ?? ""),
-              ...(prov && birthProvinceCode && prov.code !== birthProvinceCode ? { birth_city: "" } : {}),
-            }));
+            setForm(current => {
+              const nextProvText = prov ? (locale === "fa" ? prov.name_fa : prov.name_en) : (freeText ?? "");
+              const nextCode = prov?.code ?? "";
+              const cityStillValid = !current.birth_city.trim() || !nextCode
+                ? true
+                : geoCities.some(c => c.province_code === nextCode && (
+                    c.name_fa.trim().toLowerCase() === current.birth_city.trim().toLowerCase() ||
+                    c.name_en.trim().toLowerCase() === current.birth_city.trim().toLowerCase()
+                  ));
+              return {
+                ...current,
+                birth_province: nextProvText,
+                ...((!cityStillValid || (!prov && !(freeText ?? "").trim())) ? { birth_city: "" } : {}),
+              };
+            });
           }}
         />
         <GeoCombobox
@@ -858,11 +962,21 @@ function HorseSubmissionForm({
           L={L}
           onSelectProvince={(prov, freeText) => {
             markEdited();
-            setForm(current => ({
-              ...current,
-              keeping_province: prov ? (locale === "fa" ? prov.name_fa : prov.name_en) : (freeText ?? ""),
-              ...(prov && keepingProvinceCode && prov.code !== keepingProvinceCode ? { keeping_city: "" } : {}),
-            }));
+            setForm(current => {
+              const nextProvText = prov ? (locale === "fa" ? prov.name_fa : prov.name_en) : (freeText ?? "");
+              const nextCode = prov?.code ?? "";
+              const cityStillValid = !current.keeping_city.trim() || !nextCode
+                ? true
+                : geoCities.some(c => c.province_code === nextCode && (
+                    c.name_fa.trim().toLowerCase() === current.keeping_city.trim().toLowerCase() ||
+                    c.name_en.trim().toLowerCase() === current.keeping_city.trim().toLowerCase()
+                  ));
+              return {
+                ...current,
+                keeping_province: nextProvText,
+                ...((!cityStillValid || (!prov && !(freeText ?? "").trim())) ? { keeping_city: "" } : {}),
+              };
+            });
           }}
         />
         <GeoCombobox
@@ -899,8 +1013,8 @@ function HorseSubmissionForm({
   </>;
 
   const peopleStep = <>
-    <div className="submission-people-stack" data-zone="people"><PersonLookup platform={platform} label={L("Breeder (optional)", "پرورش‌دهنده (اختیاری)")} value={form.breeder_person_id} onChange={value => { markEdited(); setForm(current => ({ ...current, breeder_person_id: value })); }} />
-    <PersonLookup platform={platform} label={L("Current owner (optional)", "مالک فعلی (اختیاری)")} value={form.current_owner_person_id} onChange={value => { markEdited(); setForm(current => ({ ...current, current_owner_person_id: value })); }} /></div>
+    <div className="submission-people-stack" data-zone="people"><PersonLookup platform={platform} label={L("Breeder (optional)", "پرورش‌دهنده (اختیاری)")} value={form.breeder_person_id} onChange={value => { markEdited(); setForm(current => ({ ...current, breeder_person_id: value })); }} onResolvedName={(id, name) => setResolvedPeopleNames(prev => prev[id] === name ? prev : ({ ...prev, [id]: name }))} />
+    <PersonLookup platform={platform} label={L("Current owner (optional)", "مالک فعلی (اختیاری)")} value={form.current_owner_person_id} onChange={value => { markEdited(); setForm(current => ({ ...current, current_owner_person_id: value })); }} onResolvedName={(id, name) => setResolvedPeopleNames(prev => prev[id] === name ? prev : ({ ...prev, [id]: name }))} /></div>
     <p className="submission-step-hint">{L("Selecting a person records a proposed relationship. Registry review and access authorization are separate decisions.", "انتخاب فرد، یک رابطه پیشنهادی را ثبت می‌کند. بررسی ثبت و اعطای دسترسی تصمیم‌های جداگانه‌اند.")}</p>
     <label>{L("Public profile description (optional)", "توضیح عمومی پرونده (اختیاری)")}<textarea dir="auto" maxLength={4000} value={form.description} onChange={event => setForm(current => ({ ...current, description: event.target.value }))} /><small>{L("This description may appear on the horse's profile after approval. Keep private information out of it.", "این توضیح ممکن است پس از پذیرش در پرونده اسب نمایش داده شود. اطلاعات خصوصی را در آن ننویسید.")}</small></label>
     <label>{L("Private notes for the reviewer (source context, unresolved parents)", "یادداشت خصوصی برای بررسی‌کننده (منابع، والدین نامشخص)")}<textarea dir="auto" maxLength={4000} rows={4} value={form.reviewer_note} onChange={event => setForm(current => ({ ...current, reviewer_note: event.target.value }))} /></label>
@@ -909,8 +1023,9 @@ function HorseSubmissionForm({
 
   const reviewStep = <>
     <dl className="submission-review-grid">
-      {reviewRows.map(([label, value]) => <div key={label} className="submission-review-row">
-        <dt>{label}</dt><dd dir="auto">{value}</dd>
+      {reviewRows.map((row) => <div key={row.label} className="submission-review-row" data-zone={row.zone}>
+        <dt><span className="submission-review-dot" aria-hidden="true" />{row.label}</dt>
+        <dd dir={row.dir ?? "auto"}>{row.swatch ? <span className="submission-review-swatch-wrap"><span className="ref-color-swatch" style={{ backgroundColor: row.swatch }} aria-hidden="true" />{row.value}</span> : row.value}</dd>
       </div>)}
       {reviewRows.length === 0 && <div className="submission-review-row"><dt>{L("Nothing entered yet", "هنوز چیزی وارد نشده")}</dt><dd /></div>}
     </dl>
@@ -1004,24 +1119,42 @@ function lifeStatusLabel(value: string, locale: string): string {
   return locale === "fa" ? ({ unknown: "نامشخص", alive: "زنده", dead: "تلف‌شده", missing: "مفقود" } as Record<string, string>)[value] ?? value : ({ unknown: "Unknown", alive: "Alive", dead: "Deceased", missing: "Missing" } as Record<string, string>)[value] ?? value;
 }
 
-function PersonLookup({ platform, label, value, onChange }: {
+function personNameParts(person: Pick<PersonSummary, "name_native" | "name_latin">, locale: string, fallback: string) {
+  const native = person.name_native?.trim() || "";
+  const latin = person.name_latin?.trim() || "";
+  const primary = (locale === "fa" ? (native || latin) : (latin || native)) || fallback;
+  const secondary = native && latin && native.toLowerCase() !== latin.toLowerCase()
+    ? (locale === "fa" ? latin : native)
+    : "";
+  const scriptTag = !native && latin ? "EN" : native && !latin ? (locale === "fa" ? "" : "فا") : "";
+  const primaryDir: "rtl" | "ltr" | "auto" = primary === native && native ? "rtl" : primary === latin && latin ? "ltr" : "auto";
+  const secondaryDir: "rtl" | "ltr" = secondary === latin ? "ltr" : "rtl";
+  return { primary, secondary, scriptTag, primaryDir, secondaryDir };
+}
+
+function PersonLookup({ platform, label, value, onChange, onResolvedName }: {
   platform: PlatformClient; label: string; value: string; onChange: (value: string) => void;
+  onResolvedName?: (id: string, name: string) => void;
 }) {
-  const { locale, n } = useI18n();
+  const { locale, year } = useI18n();
   const L = (en: string, fa: string) => uiText(locale, en, fa);
   const [query, setQuery] = useState("");
   const [people, setPeople] = useState<PersonSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [selectedName, setSelectedName] = useState("");
+  const [selectedPerson, setSelectedPerson] = useState<Pick<PersonSummary, "name_native" | "name_latin"> | null>(null);
   const [manualId, setManualId] = useState("");
   const chosen = Number(value);
-  const displayName = (person: Pick<PersonSummary,"name_native"|"name_latin">) => (locale === "fa" ? person.name_native || person.name_latin : person.name_latin || person.name_native) ?? L("Unnamed person", "فرد بدون نام");
   useEffect(() => {
-    setSelectedName("");
+    setSelectedPerson(null);
     if (!Number.isSafeInteger(chosen) || chosen <= 0) return;
     const controller = new AbortController();
-    platform.people.get(chosen, { signal: controller.signal }).then(response => { if (!controller.signal.aborted) setSelectedName(displayName(response.person)); }).catch(() => { /* The selected ID remains explicit if its public display name cannot load. */ });
+    platform.people.get(chosen, { signal: controller.signal }).then(response => {
+      if (controller.signal.aborted || !response?.person) return;
+      setSelectedPerson(response.person);
+      const parts = personNameParts(response.person, locale, "");
+      if (parts.primary) onResolvedName?.(String(chosen), parts.primary);
+    }).catch(() => { /* The selected ID remains explicit if its public display name cannot load. */ });
     return () => controller.abort();
   }, [platform, chosen, locale]);
   useEffect(() => {
@@ -1035,12 +1168,37 @@ function PersonLookup({ platform, label, value, onChange }: {
     }, 250);
     return () => { clearTimeout(timer); controller.abort(); };
   }, [platform, query, value]);
+  const chosenParts = selectedPerson
+    ? personNameParts(selectedPerson, locale, L("Selected person", "فرد انتخاب‌شده"))
+    : { primary: L("Selected person", "فرد انتخاب‌شده"), secondary: "", scriptTag: "", primaryDir: "auto" as const, secondaryDir: "ltr" as const };
   return <fieldset className="submission-person-lookup"><legend>{label}</legend>
-    {value ? <div className="submission-lookup-chosen"><span><strong dir="auto">{selectedName || L("Selected person", "فرد انتخاب‌شده")}</strong> · #{n(chosen)}</span><button type="button" onClick={() => { onChange(""); setQuery(""); }}>{L("Change", "تغییر")}</button></div> : <>
+    {value ? <div className="submission-lookup-chosen">
+      <div className="submission-lookup-chosen-main">
+        <div className="submission-lookup-chosen-line">
+          <strong dir={chosenParts.primaryDir}>{chosenParts.primary}</strong>
+          {chosenParts.scriptTag && <span className="person-script-tag" title={chosenParts.scriptTag === "EN" ? L("Only Latin name recorded in registry", "فقط نام لاتین در سامانه ثبت شده است") : L("Only Persian name recorded in registry", "فقط نام فارسی در سامانه ثبت شده است")}>{chosenParts.scriptTag}</span>}
+          <span className="submission-lookup-id" dir="ltr">#{year(chosen)}</span>
+        </div>
+        {chosenParts.secondary && <small className="submission-lookup-alt" dir={chosenParts.secondaryDir}>{chosenParts.secondary}</small>}
+      </div>
+      <button type="button" className="submission-lookup-change" onClick={() => { onChange(""); setQuery(""); setSelectedPerson(null); }}>{L("Change", "تغییر")}</button>
+    </div> : <>
       <label>{L("Search by name", "جست‌وجو بر اساس نام")}<input type="search" dir="auto" aria-label={`${label} · ${L("search by name", "جست‌وجوی نام")}`} value={query} maxLength={120} onChange={event => setQuery(event.target.value)} /></label>
       {loading && <small role="status">{L("Searching people…", "در حال جست‌وجوی افراد…")}</small>}
       {failed && <small role="alert">{L("People could not be loaded. Edit the search to retry.", "فهرست افراد بارگذاری نشد. برای تلاش دوباره، جست‌وجو را تغییر دهید.")}</small>}
-      {!loading && !failed && people.length > 0 && <ul className="submission-lookup-results">{people.map(person => <li key={person.id}><button type="button" onClick={() => { setSelectedName(displayName(person)); onChange(String(person.id)); setPeople([]); setQuery(""); }}><b dir="auto">{displayName(person)}</b><small>#{n(person.id)}</small></button></li>)}</ul>}
+      {!loading && !failed && people.length > 0 && <ul className="submission-lookup-results">{people.map(person => {
+        const parts = personNameParts(person, locale, L("Unnamed person", "فرد بدون نام"));
+        return <li key={person.id}><button type="button" onClick={() => { setSelectedPerson(person); onResolvedName?.(String(person.id), parts.primary); onChange(String(person.id)); setPeople([]); setQuery(""); }}>
+          <span className="person-result-names">
+            <b dir={parts.primaryDir}>{parts.primary}</b>
+            {parts.secondary && <em className="person-result-alt" dir={parts.secondaryDir}>{parts.secondary}</em>}
+          </span>
+          <span className="person-result-meta">
+            {parts.scriptTag && <span className="person-script-tag">{parts.scriptTag}</span>}
+            <small dir="ltr">#{year(person.id)}</small>
+          </span>
+        </button></li>;
+      })}</ul>}
       {!loading && !failed && query.trim().length >= 2 && !people.length && <small>{L("No person found. Leave the link unknown and explain the relationship in your private reviewer notes.", "فردی پیدا نشد. پیوند را خالی بگذارید و رابطه را در یادداشت خصوصی بررسی‌کننده توضیح دهید.")}</small>}
       <details><summary>{L("Enter a known internal person ID", "ورود شناسه داخلی فرد شناخته‌شده")}</summary><label>{L("Internal person ID", "شناسه داخلی فرد")}<input inputMode="numeric" dir="ltr" value={manualId} onChange={event => setManualId(digitsOnly(event.target.value))} /></label><button type="button" disabled={!Number.isSafeInteger(Number(manualId)) || Number(manualId) <= 0} onClick={() => { onChange(manualId); setManualId(""); }}>{L("Use this ID", "انتخاب این شناسه")}</button></details>
     </>}
@@ -1057,16 +1215,18 @@ function workflowStatus(status: string, locale: string): string {
 
 /** R143-C02: in-place registry search for a parent pick — a real component
  * (hooks live here, not inside the parent's conditional render tree). */
-function ParentHorseLookup({ platform, locale, n, L, navigate, label, pick, setPick, candidateBirth }: {
+function ParentHorseLookup({ platform, locale, n, fmtId, L, navigate, label, pick, setPick, candidateBirth, onResolvedName }: {
   platform: PlatformClient;
   locale: string;
   n: (value: number) => string;
+  fmtId: (value: number) => string;
   L: (en: string, fa: string) => string;
   navigate: (path: string) => void;
   label: "father" | "mother";
   pick: ParentPick;
   setPick: React.Dispatch<React.SetStateAction<ParentPick>>;
   candidateBirth?: { birth_year: number | null; birth_date_value: string | null; birth_date_precision: string | null; birth_date_calendar: string | null };
+  onResolvedName?: (id: number, name: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<HorseRecord[] | null>(null);
@@ -1090,8 +1250,9 @@ function ParentHorseLookup({ platform, locale, n, L, navigate, label, pick, setP
         if (controller.signal.aborted || !res?.horse) return;
         const h = res.horse;
         const name = locale === "fa" && h.name_native ? h.name_native : (h.name_latin ?? h.name_native ?? `#${h.id}`);
-        const meta = [h.breed_desc, h.birth_year ? n(h.birth_year) : null].filter(Boolean).join(" · ");
+        const meta = [h.breed_desc, h.birth_year ? fmtId(h.birth_year) : null].filter(Boolean).join(" · ");
         setChosenSummary({ id: h.id, name, meta, sex: h.sex_desc });
+        onResolvedName?.(h.id, name);
       })
       .catch(() => {});
     return () => controller.abort();
@@ -1155,15 +1316,21 @@ function ParentHorseLookup({ platform, locale, n, L, navigate, label, pick, setP
     if (c.birth_date_value && (c.birth_date_precision === "day" || c.birth_date_precision === "month")) {
       return c.birth_date_value + (c.birth_date_calendar === "solar_hijri" ? L(" (SH)", " (شمسی)") : "");
     }
-    return c.birth_year ? n(c.birth_year) : L("unknown date", "تاریخ نامشخص");
+    return c.birth_year ? fmtId(c.birth_year) : L("unknown date", "تاریخ نامشخص");
   };
 
   return <div className="submission-parent-id">
     {chosen != null && <div className="submission-lookup-chosen">
-      <span>
-        {chosenSummary ? <><strong dir="auto">{chosenSummary.name}</strong> · <b>#{n(chosen)}</b>{chosenSummary.meta ? <small> · {chosenSummary.meta}</small> : null} <span className={`parent-sex-badge is-${chosenSexClass ?? "unknown"}`}>{localizedSexLabel(chosenSummary.sex, locale)}</span></> : <>{L("Chosen registry horse", "اسب انتخاب‌شده")}: <b>#{n(chosen)}</b></>}
-      </span>
-      <button type="button" onClick={() => { setPick({ ...pick, horse_id: "" }); setChosenSummary(null); setFoalingConflicts([]); }}>{L("Change", "تغییر")}</button>
+      <div className="submission-lookup-chosen-main">
+        {chosenSummary ? <>
+          <div className="submission-lookup-chosen-line">
+            <strong dir="auto">{chosenSummary.name}</strong>
+            <span className={`parent-sex-badge is-${chosenSexClass ?? "unknown"}`}>{localizedSexLabel(chosenSummary.sex, locale)}</span>
+          </div>
+          <small className="submission-lookup-alt" dir="ltr">#{fmtId(chosen)}{chosenSummary.meta ? ` · ${chosenSummary.meta}` : ""}</small>
+        </> : <span className="submission-lookup-chosen-line">{L("Chosen registry horse", "اسب انتخاب‌شده")}: <b dir="ltr">#{fmtId(chosen)}</b></span>}
+      </div>
+      <button type="button" className="submission-lookup-change" onClick={() => { setPick({ ...pick, horse_id: "" }); setChosenSummary(null); setFoalingConflicts([]); }}>{L("Change", "تغییر")}</button>
     </div>}
     {sexWarning && <div className="parent-inline-alert is-sex" role="alert"><strong>{L("Sex mismatch warning", "هشدار مغایرت جنسیت")}</strong><span>{sexWarning}</span></div>}
     {label === "mother" && foalingChecking && <small className="submission-lookup-status" role="status">{L("Checking dam's foaling interval…", "در حال بررسی فاصله زایش‌های مادیان…")}</small>}
@@ -1178,7 +1345,7 @@ function ParentHorseLookup({ platform, locale, n, L, navigate, label, pick, setP
             : c.reason === "interval_months" && c.gap_months != null
               ? L(`~${c.gap_months} mo apart`, `فاصله حدود ${n(c.gap_months)} ماه`)
               : L("same birth year — verify exact dates", "هم‌سال تولد — تاریخ دقیق را بررسی کنید");
-          return <li key={c.foal_id}><strong dir="auto">{foalName}</strong> · #{n(c.foal_id)} · <b dir="ltr">{formatConflictDate(c)}</b> — <em>{gapText}</em></li>;
+          return <li key={c.foal_id}><strong dir="auto">{foalName}</strong> · #{fmtId(c.foal_id)} · <b dir="ltr">{formatConflictDate(c)}</b> — <em>{gapText}</em></li>;
         })}
       </ul>
     </div>}
@@ -1194,11 +1361,11 @@ function ParentHorseLookup({ platform, locale, n, L, navigate, label, pick, setP
         {results.map((horse) => {
           const sxClass = classifyHorseSex(horse.sex_desc);
           return <li key={horse.id}>
-            <button type="button" onClick={() => { const nm = locale === "fa" && horse.name_native ? horse.name_native : (horse.name_latin ?? horse.name_native ?? `#${horse.id}`); const mt = [horse.breed_desc, horse.birth_year ? n(horse.birth_year) : null].filter(Boolean).join(" · "); setChosenSummary({ id: horse.id, name: nm, meta: mt, sex: horse.sex_desc }); setPick({ ...pick, horse_id: String(horse.id) }); setQuery(""); setResults(null); }}>
+            <button type="button" onClick={() => { const nm = locale === "fa" && horse.name_native ? horse.name_native : (horse.name_latin ?? horse.name_native ?? `#${horse.id}`); const mt = [horse.breed_desc, horse.birth_year ? fmtId(horse.birth_year) : null].filter(Boolean).join(" · "); setChosenSummary({ id: horse.id, name: nm, meta: mt, sex: horse.sex_desc }); onResolvedName?.(horse.id, nm); setPick({ ...pick, horse_id: String(horse.id) }); setQuery(""); setResults(null); }}>
               <b dir="auto">{locale === "fa" && horse.name_native ? horse.name_native : horse.name_latin ?? horse.name_native}</b>
               <span className="parent-result-meta">
                 <span className={`parent-sex-badge is-${sxClass}`}>{localizedSexLabel(horse.sex_desc, locale)}</span>
-                <small>#{n(horse.id)}{horse.birth_year ? ` · ${n(horse.birth_year)}` : ""}</small>
+                <small dir="ltr">#{fmtId(horse.id)}{horse.birth_year ? ` · ${fmtId(horse.birth_year)}` : ""}</small>
               </span>
             </button>
           </li>;

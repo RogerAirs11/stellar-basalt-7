@@ -490,7 +490,7 @@ export async function resolveDatabaseForRequest(request: Request, env: Env): Pro
     // R59: in supabase_full the read path also uses the full-mode adapter —
     // hybrid AI requests resolve here and their state writes must be able to
     // use the same database object.
-    const db = providerDb(spec.primary, env, { write: mode === "supabase_full" });
+    const db = providerDb(spec.primary, env, { write: mode === "supabase_full" || Boolean(spec.write && spec.write === spec.primary) });
     return cloneEnvWithDb(env, db, runtime(
       mode,
       spec,
@@ -510,7 +510,7 @@ export async function resolveDatabaseForRequest(request: Request, env: Env): Pro
   const cached = healthCache.get(spec.primary);
 
   if (openUntil <= now && cached && cached.healthyUntil > now) {
-    const db = providerDb(spec.primary, env);
+    const db = providerDb(spec.primary, env, { write: Boolean(spec.write && spec.write === spec.primary) });
     return cloneEnvWithDb(env, db, runtime(mode, spec, spec.primary, false, true, "primary_cached_healthy"));
   }
 

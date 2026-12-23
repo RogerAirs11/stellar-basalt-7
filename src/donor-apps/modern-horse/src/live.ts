@@ -422,8 +422,8 @@ export function useLiveHorseState(id: string | null): LiveHorseStatus {
   useEffect(() => {
     let active=true, request:AbortController|undefined, timeout:ReturnType<typeof setTimeout>|undefined;
     function clear(){request?.abort();clearTimeout(timeout)}
-    async function load(){
-      clear();setState({horse:undefined,loading:!!id,failed:false});
+    async function load(silent = false){
+      clear();if(!silent)setState({horse:undefined,loading:!!id,failed:false});
       if(!id||document.hidden)return;
       const controller=new AbortController();request=controller;
       timeout=setTimeout(()=>controller.abort(),18000);
@@ -431,7 +431,7 @@ export function useLiveHorseState(id: string | null): LiveHorseStatus {
         const res=await fetch(`/api/horses/${encodeURIComponent(id)}`,{headers:{accept:'application/json'},credentials:'omit',cache:'no-store',signal:controller.signal});
         const body=res.ok?await res.json() as {horse?:RegistryRow;people?:HorsePersonLink[];people_truncated?:boolean}:null;
         if(!active||request!==controller||document.hidden)return;
-        if(!body?.horse||String(body.horse.id)!==id){setState({horse:undefined,loading:false,failed:res.status!==404});return}
+        if(!body?.horse||String(body.horse.id)!==id){if(!silent)setState({horse:undefined,loading:false,failed:res.status!==404});return}
         const mapped=mapRow(body.horse);registerHorse(mapped);
         const links = Array.isArray(body.people) ? body.people : [];
         const roles = {
@@ -439,12 +439,13 @@ export function useLiveHorseState(id: string | null): LiveHorseStatus {
           breeder: registryRole(links, 'breeder', body.horse.breeder_name, body.horse.breeder_name_native, body.people_truncated),
         };
         setState({horse:mapped,roles,loading:false,failed:false});
-      }catch{if(active&&request===controller&&!document.hidden)setState({horse:undefined,loading:false,failed:true})}
+      }catch{if(active&&request===controller&&!document.hidden&&!silent)setState({horse:undefined,loading:false,failed:true})}
       finally{if(controller===request)clearTimeout(timeout)}
     }
-    const restore=(e:PageTransitionEvent)=>{if(e.persisted)void load()};
-    void load();document.addEventListener('visibilitychange',load);window.addEventListener('pageshow',restore);
-    return ()=>{active=false;clear();document.removeEventListener('visibilitychange',load);window.removeEventListener('pageshow',restore)};
+    const onVisible=()=>{if(!document.hidden)void load(true)};
+    const restore=(e:PageTransitionEvent)=>{if(e.persisted)void load(true)};
+    void load(false);document.addEventListener('visibilitychange',onVisible);window.addEventListener('pageshow',restore);
+    return ()=>{active=false;clear();document.removeEventListener('visibilitychange',onVisible);window.removeEventListener('pageshow',restore)};
   },[id]);
   return state.horse&&state.horse.id!==id?{horse:undefined,loading:!!id,failed:false}:state;
 }

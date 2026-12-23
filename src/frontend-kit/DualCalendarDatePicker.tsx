@@ -189,15 +189,17 @@ export function DualCalendarDatePicker({ namePrefix, label, value, locale, disab
   return (
     <div className="dual-cal-picker">
       <div className="dual-cal-controls">
-        <div className="dual-cal-toggle" role="group" aria-label={L("Calendar system", "سیستم تقویم")}>
-          <button type="button" className={activeCal === "solar_hijri" ? "is-active" : undefined} disabled={disabled} onClick={() => handleCalendarSwitch("solar_hijri")}>{L("Shamsi", "شمسی")}</button>
-          <button type="button" className={activeCal === "gregorian" ? "is-active" : undefined} disabled={disabled} onClick={() => handleCalendarSwitch("gregorian")}>{L("Miladi", "میلادی")}</button>
+        <div className="dual-cal-row-top">
+          <div className="dual-cal-toggle" role="group" aria-label={L("Calendar system", "سیستم تقویم")}>
+            <button type="button" className={activeCal === "solar_hijri" ? "is-active" : undefined} disabled={disabled} onClick={() => handleCalendarSwitch("solar_hijri")}>{L("Shamsi", "شمسی")}</button>
+            <button type="button" className={activeCal === "gregorian" ? "is-active" : undefined} disabled={disabled} onClick={() => handleCalendarSwitch("gregorian")}>{L("Miladi", "میلادی")}</button>
+          </div>
+          <select name={`${namePrefix}_precision`} aria-label={`${label} — ${L("Precision", "دقت")}`} value={activePrecision} disabled={disabled} onChange={(e) => handlePrecisionChange(e.target.value as DatePrecision)}>
+            <option value="day">{L("Exact day", "روز دقیق")}</option>
+            <option value="month">{L("Month only", "فقط ماه")}</option>
+            <option value="year">{L("Year only", "فقط سال")}</option>
+          </select>
         </div>
-        <select name={`${namePrefix}_precision`} aria-label={`${label} — ${L("Precision", "دقت")}`} value={activePrecision} disabled={disabled} onChange={(e) => handlePrecisionChange(e.target.value as DatePrecision)}>
-          <option value="day">{L("Exact day", "روز دقیق")}</option>
-          <option value="month">{L("Month only", "فقط ماه")}</option>
-          <option value="year">{L("Year only", "فقط سال")}</option>
-        </select>
         <div className="dual-cal-input-wrap">
           <input name={`${namePrefix}_value`} value={value.value} dir="ltr" readOnly={disabled} placeholder={placeholder} aria-label={label}
             onChange={(e) => {
@@ -224,14 +226,14 @@ export function DualCalendarDatePicker({ namePrefix, label, value, locale, disab
       {open && !disabled && (
         <div className="dual-cal-popover" dir={activeCal === "solar_hijri" && locale === "fa" ? "rtl" : "ltr"}>
           <div className="dual-cal-nav">
-            <button type="button" onClick={() => setView((v) => ({ ...v, year: v.year - 1 }))}>«</button>
-            {activePrecision !== "year" && <button type="button" onClick={() => shiftMonth(-1)}>‹</button>}
+            <button type="button" className="dual-cal-nav-btn" aria-label={L("Previous year", "سال قبل")} onClick={() => setView((v) => ({ ...v, year: v.year - 1 }))}>«</button>
+            {activePrecision !== "year" && <button type="button" className="dual-cal-nav-btn" aria-label={L("Previous month", "ماه قبل")} onClick={() => shiftMonth(-1)}>‹</button>}
             <div className="dual-cal-title">
-              {activePrecision !== "year" && <span>{monthNames[view.month - 1]}</span>}
-              <input type="number" className="dual-cal-year-input" value={view.year} dir="ltr" onChange={(e) => { const y = Number(e.target.value); if (Number.isInteger(y) && y >= 1000 && y <= 2300) setView((v) => ({ ...v, year: y })); }} />
+              {activePrecision !== "year" && <span className="dual-cal-month-label">{monthNames[view.month - 1]}</span>}
+              <input type="number" inputMode="numeric" aria-label={L("Year", "سال")} className="dual-cal-year-input" value={view.year} dir="ltr" onChange={(e) => { const y = Number(e.target.value); if (Number.isInteger(y) && y >= 1000 && y <= 2300) setView((v) => ({ ...v, year: y })); }} />
             </div>
-            {activePrecision !== "year" && <button type="button" onClick={() => shiftMonth(1)}>›</button>}
-            <button type="button" onClick={() => setView((v) => ({ ...v, year: v.year + 1 }))}>»</button>
+            {activePrecision !== "year" && <button type="button" className="dual-cal-nav-btn" aria-label={L("Next month", "ماه بعد")} onClick={() => shiftMonth(1)}>›</button>}
+            <button type="button" className="dual-cal-nav-btn" aria-label={L("Next year", "سال بعد")} onClick={() => setView((v) => ({ ...v, year: v.year + 1 }))}>»</button>
           </div>
           {activePrecision === "day" && (
             <>
@@ -243,7 +245,7 @@ export function DualCalendarDatePicker({ namePrefix, label, value, locale, disab
                   const isSel = Boolean(parsedParts && parsedParts.year === view.year && parsedParts.month === view.month && parsedParts.day === day);
                   const isT = view.year === tY && view.month === tM && day === tD;
                   const alt = activeCal === "solar_hijri" ? (() => { const g = toGregorian(view.year, view.month, day); return `${g.gm}/${g.gd}`; })() : (() => { const s = toSolarHijri(view.year, view.month, day); return `${s.jm}/${s.jd}`; })();
-                  return <button key={day} type="button" className={`dual-cal-day${isSel ? " is-selected" : ""}${isT ? " is-today" : ""}`} onClick={() => handlePickDay(view.year, view.month, day)}><strong>{day}</strong><small>{alt}</small></button>;
+                  return <button key={day} type="button" className={`dual-cal-day${isSel ? " is-selected" : ""}${isT ? " is-today" : ""}`} onClick={() => handlePickDay(view.year, view.month, day)}><strong>{day}</strong><small dir="ltr">{alt}</small></button>;
                 })}
               </div>
             </>

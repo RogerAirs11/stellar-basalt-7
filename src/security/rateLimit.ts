@@ -108,7 +108,7 @@ async function enforceD1Window(
     const expensiveReadFailoverAdmit =
       kind === "expensive" &&
       ["d1_primary_with_read_failover", "supabase_primary_with_read_failover", "turso_primary_with_read_failover"].includes(mode);
-    if (isProductionAuth(env) && !expensiveReadFailoverAdmit && (kind === "auth" || !["supabase_full", "turso_full"].includes(mode))) {
+    if (isProductionAuth(env) && !expensiveReadFailoverAdmit && (kind === "auth" || !["supabase_full", "turso_full", "supabase_primary_with_read_failover", "turso_primary_with_read_failover"].includes(mode))) {
       throw new HttpError(503, "rate_limiter_unavailable", "The service is temporarily unavailable; please try again shortly.");
     }
     // Secondary-store availability exception requires an explicit non-D1

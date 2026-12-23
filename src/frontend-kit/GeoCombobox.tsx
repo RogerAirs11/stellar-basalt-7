@@ -55,11 +55,13 @@ export function GeoCombobox({ kind, name, label, codeValue, textValue, provinces
     const matchCity = (c: GeoCityItem) => {
       if (!q) return true;
       const prov = provinceByCode.get(c.province_code);
-      if (normalizeText(`${c.name_fa} ${c.name_en} ${c.code} ${c.legacy_place_code ?? ""} ${prov?.name_fa ?? ""} ${prov?.name_en ?? ""}`).includes(q)) return true;
+      const haystack = selectedProvinceCode
+        ? `${c.name_fa} ${c.name_en} ${c.code} ${c.legacy_place_code ?? ""}`
+        : `${c.name_fa} ${c.name_en} ${c.code} ${c.legacy_place_code ?? ""} ${prov?.name_fa ?? ""} ${prov?.name_en ?? ""}`;
+      if (normalizeText(haystack).includes(q)) return true;
       return qSkel.length >= 2 && (phoneticSkeletonToken(c.name_fa).startsWith(qSkel) || phoneticSkeletonToken(c.name_en).startsWith(qSkel));
     };
-    let filtered = baseCities.filter(matchCity);
-    if (!filtered.length && q && selectedProvinceCode) filtered = cities.filter(matchCity);
+    const filtered = baseCities.filter(matchCity);
     return filtered.slice(0, 45).map((c) => {
       const prov = provinceByCode.get(c.province_code) ?? null;
       return {
@@ -104,7 +106,7 @@ export function GeoCombobox({ kind, name, label, codeValue, textValue, provinces
       {open && !disabled && (
         <ul id={listId} role="listbox" className="geo-combo-menu">
           {options.length === 0
-            ? <li className="geo-combo-empty">{L("No dictionary match — custom text will be kept.", "موردی در فرهنگ مکان‌ها یافت نشد؛ متن دلخواه حفظ می‌شود.")}</li>
+            ? <li className="geo-combo-empty">{kind === "city" && selectedProvinceCode ? L("No city matched in the selected province — custom text will be kept.", "شهری با این نام در استان انتخاب‌شده یافت نشد؛ متن دلخواه حفظ می‌شود.") : L("No dictionary match — custom text will be kept.", "موردی در فرهنگ مکان‌ها یافت نشد؛ متن دلخواه حفظ می‌شود.")}</li>
             : options.map((opt, idx) => (
               <li key={opt.key} role="option" aria-selected={opt.code === codeValue || idx === activeIndex} className={idx === activeIndex ? "is-highlighted" : undefined}
                 onMouseEnter={() => setActiveIndex(idx)} onMouseDown={(e) => { e.preventDefault(); commit(opt); }}>

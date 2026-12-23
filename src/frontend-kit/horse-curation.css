@@ -861,3 +861,78 @@ html.dark .curation-foaling-warn li em,
 html[data-theme="dark"] .curation-foaling-warn li em,
 html.dark .parent-inline-alert li em,
 html[data-theme="dark"] .parent-inline-alert li em { color: #fde68a; }
+
+/* === Mobile-first rock-solid DualCalendarDatePicker (zero vertical wrapping) === */
+.dual-cal-picker { display: grid; gap: 0.45rem; position: relative; min-width: 0; width: 100%; }
+.dual-cal-controls { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.45rem; align-items: stretch; }
+.dual-cal-row-top { display: grid; grid-template-columns: auto minmax(112px, 1fr); gap: 0.45rem; align-items: stretch; min-width: 0; }
+.dual-cal-toggle { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--hc-border, #cbd5e1); border-radius: 10px; overflow: hidden; background: var(--hc-surface-soft, #f4f7f6); padding: 2px; gap: 2px; }
+.dual-cal-toggle button { border: 0; border-radius: 7px; background: transparent; padding: 0 0.7rem; min-height: 38px; font-size: 0.8rem; font-weight: 700; cursor: pointer; color: var(--hc-muted, #475569); white-space: nowrap; }
+.dual-cal-toggle button.is-active { background: var(--hc-accent, #0f766e); color: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16); }
+.dual-cal-input-wrap { display: flex; align-items: stretch; gap: 0.35rem; min-width: 0; }
+.dual-cal-input-wrap input { flex: 1 1 auto; min-width: 0; width: 100%; }
+.dual-cal-open-btn { flex: 0 0 auto; border: 1px solid var(--hc-border, #cbd5e1); background: var(--hc-surface, #fff); border-radius: 10px; padding: 0 0.75rem; min-height: 42px; font-size: 0.8rem; font-weight: 700; cursor: pointer; white-space: nowrap; color: var(--hc-ink, #0f172a); }
+.dual-cal-popover {
+  margin-top: 0.25rem;
+  border: 1px solid var(--hc-border, #cbd5e1);
+  border-radius: 12px;
+  background: var(--hc-surface, #fff);
+  color: var(--hc-ink, #0f172a);
+  padding: 0.55rem;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.16);
+  width: 100%;
+  max-width: 380px;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  z-index: 40;
+}
+.dual-cal-nav { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 0.25rem; margin-bottom: 0.45rem; min-width: 0; }
+.dual-cal-nav button, .dual-cal-nav .dual-cal-nav-btn {
+  flex: 0 0 34px; width: 34px; height: 36px; min-width: 34px; min-height: 36px; padding: 0;
+  border: 1px solid var(--hc-border, #d4d4d8); background: var(--hc-surface-soft, #f8fafc); color: var(--hc-ink, #0f172a);
+  border-radius: 8px; cursor: pointer; font-weight: 800; font-size: 1rem; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+}
+.dual-cal-title { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 0.35rem; font-weight: 800; font-size: 0.88rem; white-space: nowrap; }
+.dual-cal-month-label { white-space: nowrap; font-weight: 800; font-size: 0.88rem; color: var(--hc-ink, #0f172a); }
+.dual-cal-year-input {
+  flex: 0 0 62px; width: 62px; max-width: 66px; min-width: 56px; min-height: 34px; height: 34px; padding: 0 4px;
+  font-size: 0.86rem; font-weight: 700; font-variant-numeric: tabular-nums; text-align: center;
+  border: 1px solid var(--hc-border, #cbd5e1); border-radius: 8px; background: var(--hc-surface, #fff); color: var(--hc-ink, #0f172a);
+}
+.dual-cal-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; font-size: 0.72rem; font-weight: 700; color: var(--hc-muted, #64748b); margin-bottom: 0.25rem; }
+.dual-cal-weekdays span { white-space: nowrap; overflow: hidden; text-overflow: clip; padding: 2px 0; }
+.dual-cal-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; width: 100%; min-width: 0; }
+.dual-cal-day {
+  min-width: 0; width: 100%; min-height: 42px; height: 42px; padding: 3px 1px;
+  border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--hc-ink, #0f172a);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  cursor: pointer; line-height: 1.08; font-variant-numeric: tabular-nums; overflow: hidden; white-space: nowrap;
+}
+.dual-cal-day strong { font-size: 0.84rem; font-weight: 800; line-height: 1.05; white-space: nowrap; }
+.dual-cal-day small { font-size: 0.58rem; font-weight: 600; opacity: 0.65; line-height: 1; letter-spacing: -0.03em; white-space: nowrap; }
+.dual-cal-day:hover { background: color-mix(in srgb, var(--hc-accent, #0f766e) 12%, transparent); }
+.dual-cal-day.is-today { border-color: var(--hc-accent, #0f766e); }
+.dual-cal-day.is-selected { background: var(--hc-accent, #0f766e); color: #fff; border-color: transparent; }
+.dual-cal-day.is-selected small { opacity: 0.88; color: #fff; }
+.dual-cal-months, .dual-cal-years { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.3rem; }
+.dual-cal-months button, .dual-cal-years button {
+  min-width: 0; min-height: 40px; border: 1px solid var(--hc-border, #e2e8f0); border-radius: 8px;
+  background: transparent; color: var(--hc-ink, #0f172a); padding: 0.35rem 0.2rem; cursor: pointer;
+  font-size: 0.8rem; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; white-space: nowrap;
+}
+.dual-cal-months button.is-selected, .dual-cal-years button.is-selected { background: var(--hc-accent, #0f766e); color: #fff; border-color: transparent; }
+.dual-cal-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.45rem; padding-top: 0.4rem; border-top: 1px solid var(--hc-border, #e2e8f0); }
+.dual-cal-foot button {
+  min-height: 36px; padding: 0 0.75rem; border: 1px solid color-mix(in srgb, var(--hc-accent, #0f766e) 30%, var(--hc-border, #cbd5e1));
+  border-radius: 8px; background: color-mix(in srgb, var(--hc-accent, #0f766e) 8%, transparent); color: var(--hc-accent, #0f766e);
+  font-weight: 800; font-size: 0.8rem; cursor: pointer; white-space: nowrap;
+}
+@media (max-width: 720px) {
+  .dual-cal-controls { grid-template-columns: minmax(0, 1fr); }
+  .dual-cal-row-top { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .dual-cal-popover { max-width: 100%; width: 100%; padding: 0.45rem; }
+  .dual-cal-day { min-height: 40px; height: 40px; }
+  .dual-cal-year-input { flex: 0 0 58px; width: 58px; }
+}

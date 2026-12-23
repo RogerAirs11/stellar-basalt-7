@@ -58,7 +58,24 @@ export function Pedigree({ horse, depth: d0 = 4, compact = false, controls = fal
   }, [cw, compact, view]);
 
   const maxD = view === 'vertical' ? 5 : view === 'tree' ? 5 : 7;
-  const fitDepth = (() => { if (!cw) return d0; let d = d0; while (d > 1 && (cw - 4 - d * 14) / (d + 1) < minNode) d--; return d; })();
+  // Hysteresis prevents compact depth from oscillating when a vertical scrollbar toggles container width by ~12–17px.
+  const compactDepthRef = useRef<{ horseId: string; depth: number; cw: number }>({ horseId: horse.id, depth: d0, cw: 0 });
+  const rawFitDepth = (() => { if (!cw) return d0; let d = d0; while (d > 1 && (cw - 4 - d * 14) / (d + 1) < minNode) d--; return d; })();
+  let fitDepth = rawFitDepth;
+  if (compact && cw > 0) {
+    const prev = compactDepthRef.current;
+    if (prev.horseId !== horse.id || prev.cw === 0) {
+      compactDepthRef.current = { horseId: horse.id, depth: rawFitDepth, cw };
+    } else if (rawFitDepth !== prev.depth) {
+      const threshD = Math.max(rawFitDepth, prev.depth);
+      const minWForHigher = threshD * 14 + (threshD + 1) * minNode + 4;
+      const shouldSwitch = rawFitDepth < prev.depth
+        ? cw < minWForHigher - 20
+        : cw > minWForHigher + 24;
+      if (shouldSwitch) compactDepthRef.current = { horseId: horse.id, depth: rawFitDepth, cw };
+    }
+    fitDepth = compactDepthRef.current.depth;
+  }
   const depth = compact ? fitDepth : Math.min(depthSel, maxD);
   const lineage = useLineageVersion(); // ancestor rows may land after mount
   const root = useMemo(() => buildPedigree(horse, depth), [horse, depth, lineage]);
@@ -69,9 +86,13 @@ export function Pedigree({ horse, depth: d0 = 4, compact = false, controls = fal
   const byPN = useMemo(() => new Map(nodes.map((x) => [x.id, x])), [nodes]);
   const selNode = active != null ? byPN.get(active) : null;
 
-  useEffect(() => { setSel(null); setHover(null); setReplay((r) => r + 1); }, [horse.id, depth, view]);
+  useEffect(() => {
+    setSel(null);
+    setHover(null);
+    if (!compact) setReplay((r) => r + 1);
+  }, [horse.id, depth, view, compact]);
 
-  const stepMs = compact ? 90 : 120;
+  const stepMs = compact ? 0 : 120;
   const stateOf = (id: number): 'idle' | 'focus' | 'path' | 'dim' => (!hl.has ? 'idle' : hl.same.has(id) ? 'focus' : hl.lineage.has(id) ? 'path' : 'dim');
 
   /* ---------- horizontal / vertical tree ---------- */
@@ -112,20 +133,20 @@ export function Pedigree({ horse, depth: d0 = 4, compact = false, controls = fal
   const oy = compact ? 0 : 10;
 
   const treeBox = (
-    <div key={replay + horse.id + view} className="relative" style={{ width: compact ? layout.width : Math.max(cw, layout.width + 20), height: compact ? layout.height : layout.height + 20 }}>
+    <div key={compact ? horse.id : replay + horse.id + view} className="relative" style={{ width: compact ? layout.width : Math.max(cw, layout.width + 20), height: compact ? layout.height : layout.height + 20 }}>
       <div className="absolute" style={{ left: ox, top: oy, width: layout.width, height: layout.height }} onMouseLeave={() => setHover(null)}>
         <svg className="absolute inset-0 overflow-visible" width={layout.width} height={layout.height} fill="none">
           {layout.edges.map((e) => {
             const on = hl.has && hl.lineage.has(e.child.node.id) && hl.lineage.has(e.parent.node.id);
             return (
-              <path key={e.parent.node.id} d={e.d} pathLength={1} className="draw-path" strokeLinecap="round"
+              <path key={e.parent.node.id} d={e.d} pathLength={1} className={compact ? undefined : "draw-path"} strokeLinecap="round"
                 style={{ animationDelay: `${(e.parent.node.gen - 1) * stepMs}ms`, stroke: on ? 'var(--color-gold-500)' : sexHex(e.parent.node), strokeWidth: on ? 3.2 : compact ? 1.5 : 2, opacity: on ? 1 : hl.has ? 0.14 : 0.62, transition: 'opacity .3s, stroke-width .3s' }} />
             );
           })}
           {orient === 'v' && layout.nodes.filter((l) => l.node.parents).map((l) => {
             const cx = l.x + dims.nodeW / 2, b = l.y + dims.nodeH, r = Math.min(6, dims.gapY / 4);
             const on = hl.has && hl.lineage.has(l.node.id);
-            return <path key={'t' + l.node.id} d={`M${cx} ${b} V${b + dims.gapY / 2 - r}`} pathLength={1} className="draw-path" strokeLinecap="round" style={{ stroke: on ? 'var(--color-gold-500)' : 'var(--color-od-navy-400)', strokeWidth: on ? 3.2 : 2, opacity: on ? 1 : hl.has ? 0.14 : 0.62, transition: 'opacity .3s, stroke-width .3s', animationDelay: `${l.node.gen * stepMs}ms` }} />;
+            return <path key={'t' + l.node.id} d={`M${cx} ${b} V${b + dims.gapY / 2 - r}`} pathLength={1} className={compact ? undefined : "draw-path"} strokeLinecap="round" style={{ stroke: on ? 'var(--color-gold-500)' : 'var(--color-od-navy-400)', strokeWidth: on ? 3.2 : 2, opacity: on ? 1 : hl.has ? 0.14 : 0.62, transition: 'opacity .3s, stroke-width .3s', animationDelay: `${l.node.gen * stepMs}ms` }} />;
           })}
         </svg>
         {layout.nodes.map((l) => (
@@ -284,7 +305,7 @@ const NodeCard = memo(function NodeCard({ l, w, h, vertical, angled = false, com
         left: cardLeft, top: l.y, width: cardW, height: h, background: bg,
         [vertical ? 'borderTopWidth' : 'borderInlineStartWidth']: unknown ? undefined : vertical ? 3 : 4,
         [vertical ? 'borderTopColor' : 'borderInlineStartColor']: unknown ? undefined : accent,
-        animation: `node-in .5s cubic-bezier(0.34,1.56,0.64,1) ${delay}ms both`,
+        animation: compact ? undefined : `node-in .5s cubic-bezier(0.34,1.56,0.64,1) ${delay}ms both`,
       }}
       title={unknown ? tx('Unknown ancestor', 'نیای نامشخص') : tr(node.name!)}
     >
@@ -564,7 +585,7 @@ function MiniTree({ horse, orient = 'h', maxDepth = 3 }: { horse: Horse; orient?
         <div key={`${horse.id}-${orient}-${depth}`} className="relative h-full w-full">
           <svg className="pointer-events-none absolute inset-0 overflow-visible" width={W} height={H} fill="none" aria-hidden>
             {edges.map((e) => (
-              <path key={e.id} d={e.d} pathLength={1} className="draw-path" strokeLinecap="round" style={{ stroke: e.color, strokeWidth: hot === e.id ? 2 : 1.4, opacity: hot === null ? 0.55 : hot === e.id ? 0.95 : 0.2, animationDelay: `${(e.gen - 1) * 90}ms`, transition: 'opacity .2s, stroke-width .2s' }} />
+              <path key={e.id} d={e.d} pathLength={1} strokeLinecap="round" style={{ stroke: e.color, strokeWidth: hot === e.id ? 2 : 1.4, opacity: hot === null ? 0.55 : hot === e.id ? 0.95 : 0.2, animationDelay: `${(e.gen - 1) * 90}ms`, transition: 'opacity .2s, stroke-width .2s' }} />
             ))}
             {!v && <circle cx={dot.x} cy={dot.y} r="3.2" style={{ fill: 'var(--color-od-gold-400)' }} />}
           </svg>
@@ -680,7 +701,7 @@ function StairPedigree({ horse, maxDepth = 3 }: { horse: Horse; maxDepth?: numbe
         <div key={`${horse.id}-${depth}`} className="relative h-full w-full">
           <svg className="pointer-events-none absolute inset-0 overflow-visible" width={W} height={H} fill="none" aria-hidden>
             {edges.map((e) => (
-              <path key={e.id} d={e.d} pathLength={1} className="draw-path" strokeLinecap="round" style={{ stroke: e.color, strokeWidth: chain.has(e.id) ? 2 : 1.4, opacity: hot === null ? 0.6 : chain.has(e.id) ? 1 : 0.18, animationDelay: `${(e.gen - 1) * 90}ms`, transition: 'opacity .2s, stroke-width .2s' }} />
+              <path key={e.id} d={e.d} pathLength={1} strokeLinecap="round" style={{ stroke: e.color, strokeWidth: chain.has(e.id) ? 2 : 1.4, opacity: hot === null ? 0.6 : chain.has(e.id) ? 1 : 0.18, animationDelay: `${(e.gen - 1) * 90}ms`, transition: 'opacity .2s, stroke-width .2s' }} />
             ))}
           </svg>
           {order.map((nd) => {

@@ -1302,7 +1302,13 @@ async function platformCapabilities(env: Env): Promise<PlatformCapabilities> {
   // serving image; it wrongly disabled frontends that require those features
   // (classic-registry became unselectable) and hid the login entry points in
   // the standalone frontends.
-  if (isSupabaseFullModeDatabase(env.DB)) return { ...BASE_PLATFORM_CAPABILITIES, ai_assistant: Boolean(ai.available) };
+  if (
+    isSupabaseFullModeDatabase(env.DB) ||
+    env.DB_PROVIDER_MODE === "supabase_primary_with_read_failover" ||
+    env.DB_PROVIDER_MODE === "supabase_full"
+  ) {
+    return { ...BASE_PLATFORM_CAPABILITIES, ai_assistant: Boolean(ai.available) };
+  }
   // Legacy public-read-only Supabase serving modes (supabase_only /
   // supabase_with_d1_read_failover): do not advertise workflows whose backing
   // tables/write journal are not part of the optimized serving image. Public

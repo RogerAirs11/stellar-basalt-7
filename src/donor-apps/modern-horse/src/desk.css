@@ -1,10 +1,10 @@
 .mh-desk{--ink:var(--color-fg,#172739);--surface:var(--color-surface,#fff);--muted:#64748b;--line:#94a3b84d;--accent:#047857;overflow-wrap:anywhere}
-.mh-desk :where(nav a,button,input,textarea,select){border:1px solid var(--line);border-radius:10px;padding:.55rem .8rem;max-width:100%;min-height:44px}
-.mh-desk :where(nav a,button):hover{background:#05966920}
-.mh-desk :where(section,form,fieldset){padding:.8rem;min-width:0}
+.mh-desk :where(nav a,button,input,textarea,select):not(.dual-cal-day,.dual-cal-nav-btn,.dual-cal-year-input,.dual-cal-toggle button,.dual-cal-months button,.dual-cal-years button,.dual-cal-foot button,.geo-combo-clear){border:1px solid var(--line);border-radius:10px;padding:.55rem .8rem;max-width:100%;min-height:44px}
+.mh-desk :where(nav a,button):not(.dual-cal-day,.dual-cal-nav-btn,.dual-cal-toggle button,.dual-cal-months button,.dual-cal-years button,.dual-cal-foot button,.geo-combo-clear):hover{background:#05966920}
+.mh-desk :where(section,form,fieldset):not(.submission-fields,.submission-form,.submission-field-group,.submission-parent,.submission-person-lookup,.submission-evidence){padding:.8rem;min-width:0}
 .mh-desk :where(label,form){display:grid;gap:.5rem}
 .mh-desk :where(h1,h2,h3){font-weight:700;margin-block:.75rem}
-.mh-desk :where(section,article){overflow-x:auto}
+.mh-desk :where(section,article):not(.submission-page section,.submission-page article){overflow-x:auto}
 /* Modern already has its own bottom navigation. Keep all seven zones reachable. */
 .mh-desk .as-mobile-dock{display:none}
 .mh-desk .as-tabs-desktop{display:flex;flex-wrap:wrap;max-width:100%;gap:4px}
