@@ -90,8 +90,8 @@ async function callGenerateContent(base: string, model: string, apiKey: string, 
   return text;
 }
 
-export async function adminTransliterateName(request: Request, env: Env): Promise<Response> {
-  const auth = await requireAuth(env.DB, request, env.SESSION_COOKIE_NAME, "editor");
+async function transliterateNameForRole(request: Request, env: Env, minRole: "user" | "editor"): Promise<Response> {
+  const auth = await requireAuth(env.DB, request, env.SESSION_COOKIE_NAME, minRole);
   requireCsrf(request, auth);
 
   const parsed = TransliterateSchema.safeParse(await readJson<unknown>(request, 4 * 1024));
@@ -153,4 +153,12 @@ export async function adminTransliterateName(request: Request, env: Env): Promis
   }
 
   return fallbackDraft(lastWarning);
+}
+
+export async function adminTransliterateName(request: Request, env: Env): Promise<Response> {
+  return transliterateNameForRole(request, env, "editor");
+}
+
+export async function userTransliterateName(request: Request, env: Env): Promise<Response> {
+  return transliterateNameForRole(request, env, "user");
 }

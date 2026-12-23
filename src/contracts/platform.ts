@@ -2402,6 +2402,7 @@ export interface AdminIdentifierConflictsResponse {
 }
 
 export interface PlatformClient {
+  transliterate?(input: { text: string; direction: "fa_to_en" | "en_to_fa"; entity_type?: "horse" | "person" }, options?: PlatformRequestOptions): Promise<AdminTransliterateResponse>;
   readonly contractVersion: typeof PLATFORM_CONTRACT_VERSION;
   care: CareClient;
   metadata: MetadataClient;

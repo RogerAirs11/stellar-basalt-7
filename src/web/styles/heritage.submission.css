@@ -716,3 +716,31 @@ html[data-theme="dark"] .mh-desk .desk-error {
     grid-template-columns: 1fr;
   }
 }
+
+/* Dual-calendar picker & bilingual name actions inside HorseSubmissionPage */
+:where(html[data-frontend="heritage"]) .submission-date-field,
+.mh-desk .submission-date-field {
+  display: grid;
+  gap: 8px;
+}
+:where(html[data-frontend="heritage"]) .submission-date-field .dual-cal-picker,
+.mh-desk .submission-date-field .dual-cal-picker {
+  width: 100%;
+  min-width: 0;
+}
+:where(html[data-frontend="heritage"]) .submission-field-group .curation-name-actions,
+.mh-desk .submission-field-group .curation-name-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+@media (max-width: 640px) {
+  :where(html[data-frontend="heritage"]) .submission-date-field .dual-cal-controls,
+  .mh-desk .submission-date-field .dual-cal-controls {
+    grid-template-columns: 1fr;
+  }
+  :where(html[data-frontend="heritage"]) .submission-date-field .dual-cal-popover,
+  .mh-desk .submission-date-field .dual-cal-popover {
+    max-width: 100%;
+  }
+}

@@ -17,8 +17,11 @@ import type {
 import { hasPlatformPermission, supportsPlatformFeature } from "../../frontend-kit";
 import { useI18n } from "../i18n";
 import { parseRegistryDate } from "../../registry/dates";
+import { DualCalendarDatePicker } from "../../frontend-kit/DualCalendarDatePicker";
+import { draftTransliteratePersian } from "../../search/phonetic";
 import { SubmissionEvidencePanel } from "./SubmissionEvidencePanel";
 import { forgetSubmissionDraft, readSubmissionDraft, rememberSubmissionDraft, setSubmissionDraftPrincipal } from "./submissionDraftMemory";
+import "../shared/horse-curation.css";
 import "../styles/heritage.submission.css";
 
 /**
@@ -115,6 +118,8 @@ const EMPTY_PARENT: ParentPick = { mode: "none", horse_id: "", unresolved_name: 
 // field got an empty value instead of 1400.
 const digitsOnly = (value: string) => toAsciiDigits(value).replace(/[^0-9]/g, "");
 export const normalizeRegistrationDateValue = (value: string) => toAsciiDigits(value.trim()).replace(/[\/／]/g, "-");
+const hasPersianScript = (value: string) => /[\u0600-\u06FF]/.test(value);
+const hasLatinLetters = (value: string) => /[A-Za-z]/.test(value);
 
 interface UnsavedDraft {
   form: SubmissionFormState;
@@ -164,6 +169,8 @@ function HorseSubmissionForm({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [errorText, setErrorText] = useState("");
+  const [nameAiBusy, setNameAiBusy] = useState<"fa_to_en" | "en_to_fa" | null>(null);
+  const [nameSuggestion, setNameSuggestion] = useState<{ target: "name_latin" | "name_native"; text: string; source: string; warning?: string | null } | null>(null);
   // R143-C03: after a successful submit the page shows the explicit
   // "register another horse" confirmation instead of silently reusing the
   // (now pending) request as the edit target.
@@ -364,7 +371,7 @@ function HorseSubmissionForm({
     if (form.name_latin.trim()) submission.name_latin = form.name_latin.trim();
     if (form.register_no.trim()) submission.register_no = toAsciiDigits(form.register_no.trim());
     if (form.microchip_no.trim()) submission.microchip_no = toAsciiDigits(form.microchip_no.trim());
-    if (form.passport_no.trim() && form.passport_issuer.trim().length < 2) return { error: L("Enter the issuing authority for this passport.", "مرجع صادرکننده این گذرنامه را وارد کنید.") };
+    if (form.passport_no.trim() && form.passport_issuer.trim().length < 2) return { error: L("Enter the issuing authority for this passport.", "مرجع صادرکننده این پاسپورت / دفترچه تبارنامه را وارد کنید.") };
     if (form.foreign_registration_no.trim() && form.foreign_registration_issuer.trim().length < 2) return { error: L("Enter the issuing authority for the foreign registration number.", "مرجع صادرکننده شماره ثبت خارجی را وارد کنید.") };
     for (const key of ["passport_no", "uel_no", "life_number", "foreign_registration_no"] as const) {
       if (form[key].trim()) submission[key] = toAsciiDigits(form[key].trim());
@@ -396,7 +403,7 @@ function HorseSubmissionForm({
       };
     }
     if (form.life_status === "dead" && form.death_date_value.trim()) submission.death_date = { value: normalizeRegistrationDateValue(form.death_date_value), precision: form.death_date_precision, calendar: form.death_date_calendar };
-    for (const [label, date, maximum] of [[L("Birth date", "تاریخ تولد"), submission.birth_date, new Date().getUTCFullYear() + 1], [L("Death date", "تاریخ تلف"), submission.death_date, new Date().getUTCFullYear()], [L("Passport issue date", "تاریخ صدور گذرنامه"), submission.passport_issue_date, 2300], [L("Passport expiry date", "تاریخ انقضای گذرنامه"), submission.passport_expiry, 2300]] as const) {
+    for (const [label, date, maximum] of [[L("Birth date", "تاریخ تولد"), submission.birth_date, new Date().getUTCFullYear() + 1], [L("Death date", "تاریخ تلف / فوت"), submission.death_date, new Date().getUTCFullYear()], [L("Passport issue date", "تاریخ صدور پاسپورت / دفترچه تبارنامه"), submission.passport_issue_date, 2300], [L("Passport expiry date", "تاریخ انقضای پاسپورت / دفترچه تبارنامه"), submission.passport_expiry, 2300]] as const) {
       if (date && !parseRegistryDate(date, maximum).ok) return { error: L(`${label}: enter a valid date for the selected calendar and precision.`, `${label}: تاریخ معتبر با تقویم و دقت انتخاب‌شده وارد کنید.`) };
     }
     for (const [key, value] of Object.entries({
@@ -619,21 +626,21 @@ function HorseSubmissionForm({
     add(L("Name (Persian)", "نام (فارسی)"), form.name_native);
     add(L("Name (Latin)", "نام لاتین"), form.name_latin);
     add(L("Registry number", "شماره ثبت"), form.register_no);
-    add(L("Microchip", "میکروچیپ"), form.microchip_no);
-    add(L("Birth name", "نام بدو تولد"), form.birth_name);
+    add(L("Microchip (15 digits)", "میکروچیپ (۱۵ رقمی)"), form.microchip_no);
+    add(L("Birth / foal name", "نام زمان تولد (کرگی)"), form.birth_name);
     add(L("Previous names", "نام‌های قبلی"), form.previous_names);
-    add(L("Passport number", "شماره گذرنامه"), form.passport_no);
-    add(L("Passport issuer", "صادرکننده گذرنامه"), form.passport_issuer);
-    add(L("Passport issue date", "تاریخ صدور گذرنامه"), form.passport_issue_value ? `${form.passport_issue_value} · ${L(form.passport_issue_calendar === "solar_hijri" ? "Solar Hijri" : "Gregorian", form.passport_issue_calendar === "solar_hijri" ? "هجری شمسی" : "میلادی")}` : "");
-    add(L("Passport expiry date", "تاریخ انقضای گذرنامه"), form.passport_expiry_value ? `${form.passport_expiry_value} · ${L(form.passport_expiry_calendar === "solar_hijri" ? "Solar Hijri" : "Gregorian", form.passport_expiry_calendar === "solar_hijri" ? "هجری شمسی" : "میلادی")}` : "");
-    add("UELN", form.uel_no);
+    add(L("Passport number", "شماره پاسپورت / دفترچه تبارنامه"), form.passport_no);
+    add(L("Passport issuer", "صادرکننده پاسپورت / دفترچه تبارنامه"), form.passport_issuer);
+    add(L("Passport issue date", "تاریخ صدور پاسپورت / دفترچه تبارنامه"), form.passport_issue_value ? `${form.passport_issue_value} · ${L(form.passport_issue_calendar === "solar_hijri" ? "Solar Hijri" : "Gregorian", form.passport_issue_calendar === "solar_hijri" ? "هجری شمسی" : "میلادی")}` : "");
+    add(L("Passport expiry date", "تاریخ انقضای پاسپورت / دفترچه تبارنامه"), form.passport_expiry_value ? `${form.passport_expiry_value} · ${L(form.passport_expiry_calendar === "solar_hijri" ? "Solar Hijri" : "Gregorian", form.passport_expiry_calendar === "solar_hijri" ? "هجری شمسی" : "میلادی")}` : "");
+    add(L("UELN", "کد بین‌المللی UELN"), form.uel_no);
     add(L("Life number", "شماره مادام‌العمر"), form.life_number);
     add(L("Foreign registration number", "شماره ثبت خارجی"), form.foreign_registration_no);
     add(L("Foreign registry issuer", "مرجع ثبت خارجی"), form.foreign_registration_issuer);
     add(L("Height (cm)", "قد (سانتی‌متر)"), form.height_cm);
     add(L("Markings", "نشانه‌های ظاهری"), form.markings);
     add(L("Life status", "وضعیت حیات"), lifeStatusLabel(form.life_status, locale));
-    if (form.life_status === "dead") add(L("Death date", "تاریخ تلف"), form.death_date_value ? `${form.death_date_value} (${precisionLabel(form.death_date_precision, locale)} · ${L(form.death_date_calendar === "solar_hijri" ? "Solar Hijri" : "Gregorian", form.death_date_calendar === "solar_hijri" ? "هجری شمسی" : "میلادی")})` : "");
+    if (form.life_status === "dead") add(L("Death date", "تاریخ تلف / فوت"), form.death_date_value ? `${form.death_date_value} (${precisionLabel(form.death_date_precision, locale)} · ${L(form.death_date_calendar === "solar_hijri" ? "Solar Hijri" : "Gregorian", form.death_date_calendar === "solar_hijri" ? "هجری شمسی" : "میلادی")})` : "");
     add(L("Birth year", "سال تولد"), form.birth_year);
     add(L("Birth date", "تاریخ تولد"),
       form.birth_date_value ? `${form.birth_date_value} (${precisionLabel(form.birth_date_precision, locale)} · ${L(form.birth_date_calendar === "solar_hijri" ? "Solar Hijri" : "Gregorian", form.birth_date_calendar === "solar_hijri" ? "هجری شمسی" : "میلادی")})` : "");
@@ -643,8 +650,8 @@ function HorseSubmissionForm({
     add(L("Sex", "جنسیت"), form.sex_desc);
     add(L("Color", "رنگ"), form.color_desc);
     add(L("Breed", "نژاد"), form.breed_desc);
-    add(L("Main strain", "شاخه اصلی"), form.main_strain_desc);
-    add(L("Sub strain", "شاخه فرعی"), form.sub_strain_desc);
+    add(L("Main strain", "تیره / خط خونی اصلی"), form.main_strain_desc);
+    add(L("Sub strain", "تیره فرعی"), form.sub_strain_desc);
     add(L("Breeder person no.", "شماره پرورش‌دهنده"), form.breeder_person_id);
     add(L("Current owner person no.", "شماره مالک فعلی"), form.current_owner_person_id);
     add(L("Public profile description", "توضیح عمومی پرونده"), form.description);
@@ -660,36 +667,131 @@ function HorseSubmissionForm({
   }, [form, father, mother, fatherIsNative, motherIsNative, locale]);
 
   const field = (label: string, key: keyof SubmissionFormState, options: { dir?: "ltr" | "rtl" | "auto"; maxLength?: number; inputMode?: "text" | "numeric" | "decimal"; placeholder?: string; list?: string } = {}) => <label>{label}<input dir={options.dir ?? "auto"} maxLength={options.maxLength ?? 200} inputMode={options.inputMode} placeholder={options.placeholder} list={options.list} value={form[key]} onChange={event => setForm(current => ({ ...current, [key]: event.target.value }))} /></label>;
-  const dateField = (label: string, prefix: "birth_date" | "death_date" | "passport_issue" | "passport_expiry") => <RegistrationDateField label={label} value={form[`${prefix}_value`]} precision={form[`${prefix}_precision`] as RegistryDateInput["precision"]} calendar={form[`${prefix}_calendar`] as RegistryDateInput["calendar"]} onChange={value => setForm(current => ({ ...current, [`${prefix}_value`]: value.value, [`${prefix}_precision`]: value.precision, [`${prefix}_calendar`]: value.calendar }))} />;
+  const dateField = (label: string, prefix: "birth_date" | "death_date" | "passport_issue" | "passport_expiry") => (
+    <div className="submission-date-field">
+      <div className="curation-date-head">
+        <strong>{label}</strong>
+        {form[`${prefix}_value`].trim() && (
+          <button type="button" className="curation-inline-clear" onClick={() => { markEdited(); setForm(current => ({ ...current, [`${prefix}_value`]: "" })); }}>
+            {L("Clear date", "پاک کردن تاریخ")}
+          </button>
+        )}
+      </div>
+      <DualCalendarDatePicker
+        namePrefix={`sub_${prefix}`}
+        label={label}
+        value={{
+          value: form[`${prefix}_value`],
+          precision: form[`${prefix}_precision`] as RegistryDateInput["precision"],
+          calendar: form[`${prefix}_calendar`] as RegistryDateInput["calendar"],
+        }}
+        locale={locale}
+        maxGregorianYear={prefix.startsWith("passport_") ? 2300 : new Date().getUTCFullYear() + (prefix === "birth_date" ? 1 : 0)}
+        L={L}
+        onChange={(next, gregorianYearHint) => {
+          markEdited();
+          setForm(current => ({
+            ...current,
+            [`${prefix}_value`]: next.value,
+            [`${prefix}_precision`]: next.precision || "day",
+            [`${prefix}_calendar`]: next.calendar || "gregorian",
+            ...(prefix === "birth_date" && gregorianYearHint ? { birth_year: String(gregorianYearHint) } : {}),
+          }));
+        }}
+      />
+    </div>
+  );
 
   const identityStep = <>
     <section className="submission-field-group">
       <h3>{L("Names & identity", "نام‌ها و هویت")}</h3>
       <p>{L("At least one name is required. Leave unknown details blank.", "حداقل یک نام لازم است. اطلاعات نامشخص را خالی بگذارید.")}</p>
-      <div>{field(L("Name (Persian)", "نام (فارسی)"), "name_native", { dir: "rtl" })}{field(L("Name (Latin, optional)", "نام لاتین (اختیاری)"), "name_latin", { dir: "ltr" })}</div>
-      <div>{field(L("Birth name (if different)", "نام بدو تولد (اگر متفاوت است)"), "birth_name")}<label>{L("Previous names — one per line", "نام‌های قبلی — هر نام در یک خط")}<textarea dir="auto" rows={2} maxLength={6030} value={form.previous_names} onChange={event => setForm(current => ({ ...current, previous_names: event.target.value }))} /></label></div>
-      <div>{field(L("Registry number", "شماره ثبت"), "register_no", { dir: "ltr", maxLength: 120 })}{field(L("Microchip", "میکروچیپ"), "microchip_no", { dir: "ltr", maxLength: 120 })}</div>
+      <div>{(["name_native", "name_latin"] as const).map(key => {
+        const isLatin = key === "name_latin";
+        const value = form[key];
+        const direction: "fa_to_en" | "en_to_fa" = isLatin ? "en_to_fa" : "fa_to_en";
+        const targetKey: "name_latin" | "name_native" = isLatin ? "name_native" : "name_latin";
+        const translitFn = platform.transliterate ?? platform.admin?.transliterate;
+        const canAi = Boolean(translitFn) && (isLatin ? hasLatinLetters(value) : hasPersianScript(value));
+        const canDraft = !isLatin && hasPersianScript(value) && !form.name_latin.trim();
+        const scriptWarn = isLatin
+          ? hasPersianScript(value) && L("Contains Persian script — enter Persian spelling in the Persian name field.", "دارای حروف فارسی است؛ املای فارسی را در فیلد نام فارسی وارد کنید.")
+          : hasLatinLetters(value) && !/\([A-Z]{2,3}\)/.test(value) && L("Contains Latin letters — enter Persian spelling here.", "دارای حروف لاتین است؛ املای فارسی را اینجا وارد کنید.");
+        const runAi = async () => {
+          if (!translitFn || !value.trim()) return;
+          setNameAiBusy(direction);
+          try {
+            const res = await translitFn({ text: value.trim(), direction, entity_type: "horse" });
+            setNameSuggestion(res.suggestion
+              ? { target: targetKey, text: res.suggestion, source: res.source === "ai" ? "AI" : L("Offline draft", "پیش‌نویس آفلاین"), warning: res.warning }
+              : { target: targetKey, text: "", source: L("Unavailable", "در دسترس نیست"), warning: res.warning || L("No transliteration available right now.", "پیشنهاد هوش مصنوعی در دسترس نیست.") });
+          } catch (err) {
+            setNameSuggestion({ target: targetKey, text: "", source: L("Error", "خطا"), warning: (err as Error).message });
+          } finally { setNameAiBusy(null); }
+        };
+        return (
+          <label key={key}>
+            {isLatin ? L("Name (Latin / English)", "نام لاتین / انگلیسی (تبارنامه)") : L("Name (Persian studbook)", "نام فارسی (تبارنامه)")}
+            <input dir={isLatin ? "ltr" : "rtl"} maxLength={200} value={value} placeholder={isLatin ? "CHABOCK" : "چابک"} onChange={event => { markEdited(); setForm(current => ({ ...current, [key]: event.target.value })); }} />
+            {scriptWarn && <small className="curation-script-warn" role="note">{scriptWarn}</small>}
+            {(canAi || canDraft) && (
+              <div className="curation-name-actions">
+                {canAi && (
+                  <button type="button" className="curation-draft-btn" disabled={nameAiBusy !== null} onClick={() => void runAi()}>
+                    {nameAiBusy === direction ? L("Suggesting…", "در حال پیشنهاد…") : isLatin ? L("Suggest Persian (AI)", "پیشنهاد فارسی (AI)") : L("Suggest English (AI)", "پیشنهاد انگلیسی (AI)")}
+                  </button>
+                )}
+                {canDraft && (
+                  <button type="button" className="curation-draft-btn" onClick={() => { markEdited(); setForm(current => ({ ...current, name_latin: draftTransliteratePersian(value).toUpperCase() })); }}>
+                    {L("Quick offline EN draft", "پیش‌نویس سریع لاتین")}
+                  </button>
+                )}
+              </div>
+            )}
+            {nameSuggestion && nameSuggestion.target === targetKey && (
+              <div className="curation-ai-suggestion" role="status">
+                {nameSuggestion.text ? (
+                  <>
+                    <span dir="auto"><strong>{nameSuggestion.source}:</strong> {nameSuggestion.text}</span>
+                    <div className="curation-subpanel-actions">
+                      <button type="button" className="curation-draft-btn" onClick={() => { markEdited(); setForm(current => ({ ...current, [targetKey]: nameSuggestion.text })); setNameSuggestion(null); }}>{L("Apply", "اعمال")}</button>
+                      <button type="button" className="curation-draft-btn" onClick={() => setNameSuggestion(null)}>{L("Dismiss", "رد")}</button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <span>{nameSuggestion.warning}</span>
+                    <button type="button" className="curation-draft-btn" onClick={() => setNameSuggestion(null)}>{L("Close", "بستن")}</button>
+                  </>
+                )}
+              </div>
+            )}
+          </label>
+        );
+      })}</div>
+      <div>{field(L("Birth / foal name (if different)", "نام زمان تولد (کرگی)"), "birth_name")}<label>{L("Previous names — one per line", "نام‌های قبلی — هر نام در یک خط")}<textarea dir="auto" rows={2} maxLength={6030} value={form.previous_names} onChange={event => setForm(current => ({ ...current, previous_names: event.target.value }))} /></label></div>
+      <div>{field(L("Registry number", "شماره ثبت"), "register_no", { dir: "ltr", maxLength: 120 })}{field(L("Microchip (15 digits)", "میکروچیپ (۱۵ رقمی)"), "microchip_no", { dir: "ltr", maxLength: 120 })}</div>
     </section>
     <section className="submission-field-group">
-      <h3>{L("Passport & external identifiers", "گذرنامه و شناسه‌های دیگر")}</h3>
-      <p>{L("Record the issuing authority along with each passport or foreign registration number.", "مرجع صادرکننده را همراه شماره گذرنامه یا ثبت خارجی وارد کنید.")}</p>
-      <div>{field(L("Passport number", "شماره گذرنامه"), "passport_no", { dir: "ltr", maxLength: 120 })}{field(L("Passport issuer", "مرجع صادرکننده گذرنامه"), "passport_issuer")}</div>
-      {dateField(L("Passport issue date (optional)", "تاریخ صدور گذرنامه (اختیاری)"), "passport_issue")}
-      {dateField(L("Passport expiry date (optional)", "تاریخ انقضای گذرنامه (اختیاری)"), "passport_expiry")}
-      <div>{field("UELN", "uel_no", { dir: "ltr", maxLength: 120 })}{field(L("Life number", "شماره مادام‌العمر"), "life_number", { dir: "ltr", maxLength: 120 })}</div>
+      <h3>{L("Passport & external identifiers", "پاسپورت / دفترچه تبارنامه و شناسه‌ها")}</h3>
+      <p>{L("Record the issuing authority along with each passport or foreign registration number.", "مرجع صادرکننده را همراه شماره پاسپورت / دفترچه تبارنامه یا ثبت خارجی وارد کنید.")}</p>
+      <div>{field(L("Passport number", "شماره پاسپورت / دفترچه تبارنامه"), "passport_no", { dir: "ltr", maxLength: 120 })}{field(L("Passport issuer", "مرجع صادرکننده پاسپورت / دفترچه تبارنامه"), "passport_issuer")}</div>
+      {dateField(L("Passport issue date (optional)", "تاریخ صدور پاسپورت / دفترچه تبارنامه (اختیاری)"), "passport_issue")}
+      {dateField(L("Passport expiry date (optional)", "تاریخ انقضای پاسپورت / دفترچه تبارنامه (اختیاری)"), "passport_expiry")}
+      <div>{field(L("UELN (international ID)", "کد بین‌المللی UELN"), "uel_no", { dir: "ltr", maxLength: 120 })}{field(L("Life number", "شماره مادام‌العمر"), "life_number", { dir: "ltr", maxLength: 120 })}</div>
       <div>{field(L("Foreign registration number", "شماره ثبت خارجی"), "foreign_registration_no", { dir: "ltr", maxLength: 120 })}{field(L("Foreign registry issuer", "مرجع ثبت خارجی"), "foreign_registration_issuer")}</div>
     </section>
     <section className="submission-field-group">
       <h3>{L("Birth & location", "تولد و محل نگهداری")}</h3>
-      <div><label>{L("Birth year (Gregorian, optional)", "سال تولد (میلادی، اختیاری)")}<input inputMode="numeric" dir="ltr" maxLength={4} value={form.birth_year} onChange={event => setForm(current => ({ ...current, birth_year: digitsOnly(event.target.value) }))} /><small>{L("For a Solar Hijri year, use the dated field and select its calendar below.", "برای سال هجری شمسی، از فیلد تاریخ با تقویم شمسی استفاده کنید.")}</small></label>{field(L("Birth place", "محل تولد"), "birth_place_desc")}</div>
+      <div><label>{L("Birth year (Gregorian, optional)", "سال تولد (میلادی، اختیاری)")}<input inputMode="numeric" dir="ltr" maxLength={4} value={form.birth_year} onChange={event => setForm(current => ({ ...current, birth_year: digitsOnly(event.target.value) }))} /><small>{L("Picking a Shamsi or Miladi birth date below fills this Gregorian year automatically.", "با انتخاب تاریخ تولد شمسی یا میلادی در کادر پایین، این سال میلادی خودکار پر می‌شود.")}</small></label>{field(L("Birth place", "محل تولد"), "birth_place_desc")}</div>
       {dateField(L("Birth date (optional; retain its recorded precision)", "تاریخ تولد (اختیاری؛ با دقت ثبت‌شده)"), "birth_date")}
       <div>{field(L("Birth city", "شهر تولد"), "birth_city", { list: "ir-birth-city-options" })}{field(L("Birth province", "استان تولد"), "birth_province", { list: "ir-province-options" })}</div>
       <div>{field(L("Current keeping city", "شهر نگهداری فعلی"), "keeping_city", { list: "ir-keeping-city-options" })}{field(L("Current keeping province", "استان نگهداری فعلی"), "keeping_province", { list: "ir-province-options" })}</div>
       <datalist id="submission-breed-options">
-        {["Arabian","Persian Arabian","Turkmen","Akhal-Teke","Kurdish","Caspian","Darehshori","Thoroughbred","Warmblood","Crossbreed"].map(b => <option key={b} value={b} />)}
+        {["Arabian","Persian Arabian","Turkmen","Akhal-Teke","Kurdish","Caspian","Darehshori","Thoroughbred","Warmblood","Crossbreed","عرب ایرانی","ترکمن","آخال‌تکه","کرد","دره‌شوری","خزری","تروبرد","دوخون"].map(b => <option key={b} value={b} />)}
       </datalist>
       <datalist id="submission-color-options">
-        {["Bay","Dark Bay","Chestnut","Grey","Black","Roan","Palomino","Pinto","White"].map(c => <option key={c} value={c} />)}
+        {["Bay","Dark Bay","Chestnut","Grey","Black","Roan","Palomino","Pinto","White","کهر","قزل","کرنگ","نیله","سمند","سیاه","ابرش","سفید"].map(c => <option key={c} value={c} />)}
       </datalist>
       {geoProvinces.length > 0 && <datalist id="ir-province-options">{geoProvinces.map(p => <option key={p.code} value={locale === "fa" ? p.name_fa : p.name_en}>{locale === "fa" ? p.name_en : p.name_fa}</option>)}</datalist>}
       {birthCityOptions.length > 0 && <datalist id="ir-birth-city-options">{birthCityOptions.map(c => <option key={c.code} value={locale === "fa" ? c.name_fa : c.name_en}>{locale === "fa" ? c.name_en : c.name_fa}</option>)}</datalist>}
@@ -697,12 +799,12 @@ function HorseSubmissionForm({
     </section>
     <section className="submission-field-group">
       <h3>{L("Description & life status", "مشخصات و وضعیت حیات")}</h3>
-      <div><label>{L("Sex", "جنسیت")}<select value={form.sex_desc} onChange={event => setForm(current => ({ ...current, sex_desc: event.target.value }))}><option value="">{L("Unknown / not recorded", "نامشخص / ثبت نشده")}</option><option value="male">{L("Male / stallion", "نر / نریان")}</option><option value="female">{L("Female / mare", "ماده / مادیان")}</option><option value="gelding">{L("Gelding", "اخته")}</option>{form.sex_desc && !["male","female","gelding"].includes(form.sex_desc) && <option value={form.sex_desc}>{form.sex_desc}</option>}</select></label>{field(L("Color (recorded appearance)", "رنگ (ظاهر ثبت‌شده)"), "color_desc", { maxLength: 80, list: "submission-color-options" })}</div>
+      <div><label>{L("Sex", "جنسیت")}<select value={form.sex_desc} onChange={event => setForm(current => ({ ...current, sex_desc: event.target.value }))}><option value="">{L("Unknown / not recorded", "نامشخص / ثبت نشده")}</option><option value="male">{L("Stallion / colt", "سیلمی / نریان")}</option><option value="female">{L("Mare / filly", "مادیان")}</option><option value="gelding">{L("Gelding", "اخته")}</option>{form.sex_desc && !["male","female","gelding"].includes(form.sex_desc) && <option value={form.sex_desc}>{form.sex_desc}</option>}</select></label>{field(L("Color (recorded appearance)", "رنگ (ظاهر ثبت‌شده)"), "color_desc", { maxLength: 80, list: "submission-color-options" })}</div>
       <div>{field(L("Breed", "نژاد"), "breed_desc", { maxLength: 120, list: "submission-breed-options" })}<label>{L("Life status", "وضعیت حیات")}<select value={form.life_status} onChange={event => setForm(current => ({ ...current, life_status: event.target.value as SubmissionFormState["life_status"] }))}>{(["unknown","alive","dead","missing"] as const).map(value => <option key={value} value={value}>{lifeStatusLabel(value, locale)}</option>)}</select></label></div>
-      {form.life_status === "dead" && <>{dateField(L("Death date (optional; retain its recorded precision)", "تاریخ تلف (اختیاری؛ با دقت ثبت‌شده)"), "death_date")}<p className="submission-step-hint">{L("Leave the death date blank when unknown. A year or month is kept at that precision; an exact day is never inferred.", "اگر تاریخ تلف نامعلوم است خالی بگذارید. سال یا ماه با همان دقت حفظ می‌شود؛ روز دقیق حدس زده نمی‌شود.")}</p></>}
-      <div>{field(L("Main strain", "شاخه اصلی"), "main_strain_desc")}{field(L("Sub strain", "شاخه فرعی"), "sub_strain_desc")}</div>
+      {form.life_status === "dead" && <>{dateField(L("Death date (optional; retain its recorded precision)", "تاریخ تلف / فوت (اختیاری؛ با دقت ثبت‌شده)"), "death_date")}<p className="submission-step-hint">{L("Leave the death date blank when unknown. A year or month is kept at that precision; an exact day is never inferred.", "اگر تاریخ تلف نامعلوم است خالی بگذارید. سال یا ماه با همان دقت حفظ می‌شود؛ روز دقیق حدس زده نمی‌شود.")}</p></>}
+      <div>{field(L("Main strain", "تیره / خط خونی اصلی"), "main_strain_desc")}{field(L("Sub strain", "تیره فرعی"), "sub_strain_desc")}</div>
       {field(L("Height at withers (cm, optional)", "قد تا جدوگاه (سانتی‌متر، اختیاری)"), "height_cm", { inputMode: "decimal", dir: "ltr", maxLength: 6 })}
-      <label>{L("Distinctive markings", "نشانه‌های ظاهری متمایز")}<textarea dir="auto" rows={3} maxLength={2000} value={form.markings} onChange={event => setForm(current => ({ ...current, markings: event.target.value }))} /></label>
+      <label>{L("Distinctive markings", "نشانه‌ها و علائم ظاهری")}<textarea dir="auto" rows={3} maxLength={2000} value={form.markings} onChange={event => setForm(current => ({ ...current, markings: event.target.value }))} /></label>
     </section>
   </>;
 
@@ -712,7 +814,7 @@ function HorseSubmissionForm({
     <p className="submission-step-hint">{L("Selecting a person records a proposed relationship. Registry review and access authorization are separate decisions.", "انتخاب فرد، یک رابطه پیشنهادی را ثبت می‌کند. بررسی ثبت و اعطای دسترسی تصمیم‌های جداگانه‌اند.")}</p>
     <label>{L("Public profile description (optional)", "توضیح عمومی پرونده (اختیاری)")}<textarea dir="auto" maxLength={4000} value={form.description} onChange={event => setForm(current => ({ ...current, description: event.target.value }))} /><small>{L("This description may appear on the horse's profile after approval. Keep private information out of it.", "این توضیح ممکن است پس از پذیرش در پرونده اسب نمایش داده شود. اطلاعات خصوصی را در آن ننویسید.")}</small></label>
     <label>{L("Private notes for the reviewer (source context, unresolved parents)", "یادداشت خصوصی برای بررسی‌کننده (منابع، والدین نامشخص)")}<textarea dir="auto" maxLength={4000} rows={4} value={form.reviewer_note} onChange={event => setForm(current => ({ ...current, reviewer_note: event.target.value }))} /></label>
-    {activeDraftId ? <SubmissionEvidencePanel key={activeDraftId} platform={platform} requestId={activeDraftId} onBusyChange={handleEvidenceBusy} disabled={busy || evidenceBusy} /> : <section className="submission-evidence"><h3>{L("Attach private supporting documents", "افزودن مدارک پشتیبان خصوصی")}</h3><p>{L("Save this draft to your account first. Then attach passport scans, identity photos or reports to this specific request.", "ابتدا پیش‌نویس را در حساب خود ذخیره کنید؛ سپس گذرنامه، عکس شناسایی یا گزارش را به همین درخواست پیوست کنید.")}</p><button type="button" disabled={busy || evidenceBusy} onClick={() => void save(false)}>{L("Save draft to attach files", "ذخیره پیش‌نویس و افزودن پیوست")}</button></section>}
+    {activeDraftId ? <SubmissionEvidencePanel key={activeDraftId} platform={platform} requestId={activeDraftId} onBusyChange={handleEvidenceBusy} disabled={busy || evidenceBusy} /> : <section className="submission-evidence"><h3>{L("Attach private supporting documents", "افزودن مدارک پشتیبان خصوصی")}</h3><p>{L("Save this draft to your account first. Then attach passport scans, identity photos or reports to this specific request.", "ابتدا پیش‌نویس را در حساب خود ذخیره کنید؛ سپس پاسپورت / دفترچه تبارنامه، عکس شناسایی یا گزارش را به همین درخواست پیوست کنید.")}</p><button type="button" disabled={busy || evidenceBusy} onClick={() => void save(false)}>{L("Save draft to attach files", "ذخیره پیش‌نویس و افزودن پیوست")}</button></section>}
   </>;
 
   const reviewStep = <>
@@ -810,19 +912,6 @@ function precisionLabel(value: string, locale: string): string {
 
 function lifeStatusLabel(value: string, locale: string): string {
   return locale === "fa" ? ({ unknown: "نامشخص", alive: "زنده", dead: "تلف‌شده", missing: "مفقود" } as Record<string, string>)[value] ?? value : ({ unknown: "Unknown", alive: "Alive", dead: "Deceased", missing: "Missing" } as Record<string, string>)[value] ?? value;
-}
-
-function RegistrationDateField({ label, value, precision, calendar, onChange }: {
-  label: string; value: string; precision: RegistryDateInput["precision"]; calendar: RegistryDateInput["calendar"];
-  onChange: (value: RegistryDateInput) => void;
-}) {
-  const { locale } = useI18n();
-  const L = (en: string, fa: string) => uiText(locale, en, fa);
-  return <fieldset className="submission-date-field"><legend>{label}</legend>
-    <label><small>{L("Recorded date", "تاریخ ثبت‌شده")}</small><input dir="ltr" aria-label={label} maxLength={10} placeholder={precision === "year" ? "YYYY" : precision === "month" ? "YYYY-MM" : "YYYY-MM-DD"} value={value} onChange={event => onChange({ value: normalizeRegistrationDateValue(event.target.value), precision, calendar })} /></label>
-    <label><small>{L("Precision", "دقت")}</small><select aria-label={`${label} · ${L("precision", "دقت")}`} value={precision} onChange={event => onChange({ value, precision: event.target.value as RegistryDateInput["precision"], calendar })}>{(["year","month","day"] as const).map(item => <option key={item} value={item}>{precisionLabel(item, locale)}</option>)}</select></label>
-    <label><small>{L("Calendar", "تقویم")}</small><select aria-label={`${label} · ${L("calendar", "تقویم")}`} value={calendar} onChange={event => onChange({ value, precision, calendar: event.target.value as RegistryDateInput["calendar"] })}><option value="gregorian">{L("Gregorian", "میلادی")}</option><option value="solar_hijri">{L("Solar Hijri", "هجری شمسی")}</option></select></label>
-  </fieldset>;
 }
 
 function PersonLookup({ platform, label, value, onChange }: {

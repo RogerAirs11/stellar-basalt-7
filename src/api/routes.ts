@@ -71,7 +71,7 @@ import { adminGetGeneticTestDisclosureHistory } from "./modules/genetics";
 import { adminDuplicateCandidates, adminMergeHistory, adminQuickDuplicateCheck } from "./modules/duplicates";
 import { adminQualityQueue, adminQualityIssueDetail, adminAssignQualityIssue, adminResolveQualityIssue, adminReopenQualityIssue, adminQualityIssueNote, adminBulkResolveQualityIssues, adminQualityScan, adminQualitySummary, adminIdentifierConflicts, adminResolveIdentifierConflict, adminCreateQualityFlag, adminHorseQualityFlags } from "./modules/qualityQueue";
 import { adminListHorseCoOwners, adminReplaceHorseCoOwners } from "./modules/coOwners";
-import { adminTransliterateName } from "./modules/transliterate";
+import { adminTransliterateName, userTransliterateName } from "./modules/transliterate";
 import { publicEvidenceSummary } from "./modules/evidenceSummary";
 import { exactIdentifierLookup } from "./modules/exactIdentifierLookup";
 import { listDirectoryPersons, directoryPersonDetail, listDirectoryOrganizations, createDirectoryClaim, myDirectoryClaims, reviewDirectoryClaim, updatePersonDirectoryProfile, getManagedPersonProfile, addPersonCredential, reviewPersonCredential } from "./modules/directory";
@@ -1006,6 +1006,7 @@ export async function routeApi(request: Request, env: Env): Promise<Response> {
   }
   // R145-E04: the usable data-quality queue (list/counts, detail+history,
   // assign, resolve, reopen, note, low-risk-only bulk resolve, idempotent scan).
+  if (path === "/api/transliterate" && method === "POST") return userTransliterateName(request, env);
   if (path === "/api/admin/transliterate" && method === "POST") return adminTransliterateName(request, env);
   const adminCoOwnersMatch = path.match(/^\/api\/admin\/horses\/(\d+)\/co-owners$/);
   if (adminCoOwnersMatch && method === "GET") return adminListHorseCoOwners(request, env, Number(adminCoOwnersMatch[1]));

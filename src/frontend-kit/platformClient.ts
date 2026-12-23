@@ -487,6 +487,9 @@ export function createPlatformClient(options: PlatformClientOptions): PlatformCl
       submit: (requestId: string, request) => write<ChangeRequestTransitionResponse>(`/api/change-requests/${encodeURIComponent(requestId)}/submit`, "POST", {}, request),
       withdraw: (requestId: string, request) => write<ChangeRequestTransitionResponse>(`/api/change-requests/${encodeURIComponent(requestId)}/withdraw`, "POST", {}, request),
     },
+    transliterate(input, request) {
+      return write<import("../contracts/platform").AdminTransliterateResponse>("/api/transliterate", "POST", input, request);
+    },
     admin: {
       dashboard: (request) => get<AdminDashboardResponse>("/api/admin/dashboard", request),
       content: {
