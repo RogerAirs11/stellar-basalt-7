@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import type { AdminHorseRecord, DuplicateQuickMatch, HorseRecord, PlatformClient } from "../contracts/platform";
+import type { AdminHorseRecord, DamFoalingConflictItem, DuplicateQuickMatch, HorseRecord, PlatformClient } from "../contracts/platform";
 import { DualCalendarDatePicker } from "./DualCalendarDatePicker";
 import { GeoCombobox } from "./GeoCombobox";
 import { hasLatinLetters, hasPersianScript } from "../search/normalize";
 import { draftTransliteratePersian } from "../search/phonetic";
+import { classifyHorseSex, isEligibleParentSex, localizedSexLabel } from "../registry/parentageRules";
 import { HorseCoOwnersEditor, HorseQualityFlagsPanel } from "./HorseCoOwnersEditor";
 import {
   CURATION_DATE_KEYS,
@@ -284,6 +285,12 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
           value={value}
           initialName={spec.key === "father_id" ? (record?.father_name_native || record?.father_name || null) : (record?.mother_name_native || record?.mother_name || null)}
           selfId={record?.id}
+          candidateBirth={spec.key === "mother_id" ? {
+            birth_year: /^\d{4}$/.test((draft.fields.birth_year ?? "").trim()) ? Number((draft.fields.birth_year ?? "").trim()) : null,
+            birth_date_value: draft.dates.birth_date?.value?.trim() || null,
+            birth_date_precision: draft.dates.birth_date?.value?.trim() ? draft.dates.birth_date.precision : null,
+            birth_date_calendar: draft.dates.birth_date?.value?.trim() ? draft.dates.birth_date.calendar : null,
+          } : undefined}
           isDirty={isDirty}
           locale={locale}
           onChange={next => set(spec.key, next)}
@@ -688,6 +695,7 @@ function CurationParent({
   value,
   initialName,
   selfId,
+  candidateBirth,
   isDirty,
   locale,
   onChange,
@@ -700,6 +708,7 @@ function CurationParent({
   value: string;
   initialName?: string | null;
   selfId?: number;
+  candidateBirth?: { birth_year: number | null; birth_date_value: string | null; birth_date_precision: string | null; birth_date_calendar: string | null };
   isDirty: boolean;
   locale: UiLocale;
   onChange: (value: string) => void;
@@ -709,6 +718,10 @@ function CurationParent({
   const [rows, setRows] = useState<HorseRecord[]>([]);
   const [picked, setPicked] = useState<{ id: number; name: string; meta: string; sex?: string | null } | null>(null);
   const [failed, setFailed] = useState(false);
+  const [includeUnknownSex, setIncludeUnknownSex] = useState(false);
+  const [foalingConflicts, setFoalingConflicts] = useState<DamFoalingConflictItem[]>([]);
+  const [foalingChecking, setFoalingChecking] = useState(false);
+  const searchSex = role === "father" ? "male" : "female";
 
   useEffect(() => {
     setRows([]);
@@ -716,14 +729,16 @@ function CurationParent({
     if (query.trim().length < 2) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      platform.search.horses(query.trim(), { limit: 8, signal: controller.signal })
+      platform.search.horses(query.trim(), { limit: 12, sex: searchSex, includeUnknownSex, signal: controller.signal })
         .then(result => {
-          if (!controller.signal.aborted) setRows(result.results.filter(row => row.id !== selfId));
+          if (!controller.signal.aborted) {
+            setRows(result.results.filter(row => row.id !== selfId && isEligibleParentSex(row.sex_desc, role, includeUnknownSex)));
+          }
         })
         .catch(() => { if (!controller.signal.aborted) setFailed(true); });
     }, 200);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [platform, query, selfId]);
+  }, [platform, query, selfId, searchSex, role, includeUnknownSex]);
 
   useEffect(() => {
     const trimmed = value.trim();
@@ -741,7 +756,7 @@ function CurationParent({
         if (controller.signal.aborted || !res?.horse) return;
         const h = res.horse;
         const hName = locale === "fa" ? (h.name_native || h.name_latin || `#${h.id}`) : (h.name_latin || h.name_native || `#${h.id}`);
-        const meta = [h.breed_desc, h.birth_year ? String(h.birth_year) : null, h.sex_desc].filter(Boolean).join(" · ");
+        const meta = [h.breed_desc, h.birth_year ? String(h.birth_year) : null].filter(Boolean).join(" · ");
         setPicked({ id: h.id, name: hName, meta, sex: h.sex_desc });
       })
       .catch(() => {
@@ -750,13 +765,48 @@ function CurationParent({
     return () => controller.abort();
   }, [value, platform, locale, initialName]);
 
-  const sexNorm = (picked?.sex || "").toLowerCase();
-  const sexWarning =
-    (role === "father" && (sexNorm.includes("female") || sexNorm.includes("mare") || sexNorm.includes("مادیان")))
-      ? L("Selected horse is recorded as female for a sire slot.", "اسب انتخاب‌شده برای جایگاه پدر، ماده/مادیان ثبت شده است.")
-      : (role === "mother" && (sexNorm.includes("male") && !sexNorm.includes("female") || sexNorm.includes("stallion") || sexNorm.includes("نریان")))
-        ? L("Selected horse is recorded as male for a dam slot.", "اسب انتخاب‌شده برای جایگاه مادر، نریان ثبت شده است.")
-        : "";
+  useEffect(() => {
+    setFoalingConflicts([]);
+    const trimmed = value.trim();
+    if (role !== "mother" || !/^\d+$/.test(trimmed)) { setFoalingChecking(false); return; }
+    const damId = Number(trimmed);
+    const hasBirth = Boolean(candidateBirth?.birth_year || candidateBirth?.birth_date_value);
+    const checkFn = (platform as Partial<PlatformClient>).horses?.foalingCheck;
+    if (!hasBirth || !checkFn || damId <= 0) { setFoalingChecking(false); return; }
+    const controller = new AbortController();
+    setFoalingChecking(true);
+    const timer = setTimeout(() => {
+      checkFn(damId, {
+        birth_year: candidateBirth?.birth_year ?? undefined,
+        birth_date_value: candidateBirth?.birth_date_value ?? undefined,
+        birth_date_precision: candidateBirth?.birth_date_precision ?? undefined,
+        birth_date_calendar: candidateBirth?.birth_date_calendar ?? undefined,
+        exclude_id: selfId ?? undefined,
+      }, { signal: controller.signal })
+        .then(res => { if (!controller.signal.aborted) setFoalingConflicts(res.conflicts ?? []); })
+        .catch(() => { if (!controller.signal.aborted) setFoalingConflicts([]); })
+        .finally(() => { if (!controller.signal.aborted) setFoalingChecking(false); });
+    }, 180);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [role, value, selfId, platform, candidateBirth?.birth_year, candidateBirth?.birth_date_value, candidateBirth?.birth_date_precision, candidateBirth?.birth_date_calendar]);
+
+  const pickedSexClass = picked ? classifyHorseSex(picked.sex) : null;
+  const sexWarning = picked && pickedSexClass != null && pickedSexClass !== "unknown" && !isEligibleParentSex(picked.sex, role, false)
+    ? role === "father"
+      ? pickedSexClass === "gelding"
+        ? L("Selected horse is recorded as a gelding and cannot normally be a sire.", "اسب انتخاب‌شده به‌عنوان اخته ثبت شده و معمولاً نمی‌تواند پدر باشد.")
+        : L("Selected horse is recorded as female for a sire slot.", "اسب انتخاب‌شده برای جایگاه پدر، مادیان ثبت شده است.")
+      : pickedSexClass === "gelding"
+        ? L("Selected horse is recorded as a gelding for a dam slot.", "اسب انتخاب‌شده برای جایگاه مادر، اخته ثبت شده است.")
+        : L("Selected horse is recorded as male for a dam slot.", "اسب انتخاب‌شده برای جایگاه مادر، نریان / سیلمی ثبت شده است.")
+    : "";
+
+  const formatConflictDate = (c: DamFoalingConflictItem) => {
+    if (c.birth_date_value && (c.birth_date_precision === "day" || c.birth_date_precision === "month")) {
+      return c.birth_date_value + (c.birth_date_calendar === "solar_hijri" ? L(" (SH)", " (شمسی)") : "");
+    }
+    return c.birth_year ? String(c.birth_year) : L("unknown date", "تاریخ نامشخص");
+  };
 
   return (
     <div className={`curation-parent${isDirty ? " is-dirty" : ""}`}>
@@ -771,44 +821,75 @@ function CurationParent({
         <div className="curation-parent-card">
           <div>
             <strong dir="auto">{picked?.name || initialName}</strong>
-            <small>#{value.trim()}{picked?.meta ? ` · ${picked.meta}` : ""}</small>
+            <small>
+              #{value.trim()}{picked?.meta ? ` · ${picked.meta}` : ""}{" "}
+              {picked && <span className={`parent-sex-badge is-${pickedSexClass ?? "unknown"}`}>{localizedSexLabel(picked.sex, locale)}</span>}
+            </small>
           </div>
-          <button type="button" className="curation-inline-clear" onClick={() => { onChange(""); setPicked(null); }}>
+          <button type="button" className="curation-inline-clear" onClick={() => { onChange(""); setPicked(null); setFoalingConflicts([]); }}>
             {L("Unlink", "حذف پیوند")}
           </button>
         </div>
       )}
-      {sexWarning && <small className="curation-parent-warn" role="note">{sexWarning}</small>}
+      {sexWarning && <small className="curation-parent-warn" role="alert">{sexWarning}</small>}
+      {role === "mother" && foalingChecking && <small className="curation-parent-hint" role="status">{L("Checking dam's foaling interval…", "در حال بررسی فاصله زایش‌های مادیان…")}</small>}
+      {role === "mother" && foalingConflicts.length > 0 && (
+        <div className="curation-foaling-warn" role="note">
+          <strong>{L("Foaling interval warning (under 11 months)", "هشدار فاصله زایش (کمتر از ۱۱ ماه)")}</strong>
+          <p>{L("Equine gestation is ~11 months. This dam already has another foal recorded close to this birth date:", "دوره آبستنی مادیان حدود ۱۱ ماه است. کره دیگری برای این مادیان نزدیک به این تاریخ تولد ثبت شده است:")}</p>
+          <ul>
+            {foalingConflicts.slice(0, 5).map(c => {
+              const foalName = locale === "fa" ? (c.name_native || c.name_latin || `#${c.foal_id}`) : (c.name_latin || c.name_native || `#${c.foal_id}`);
+              const gapText = c.reason === "interval_days" && c.gap_days != null
+                ? L(`${c.gap_days} days apart`, `فاصله ${c.gap_days} روز`)
+                : c.reason === "interval_months" && c.gap_months != null
+                  ? L(`~${c.gap_months} mo apart`, `فاصله حدود ${c.gap_months} ماه`)
+                  : L("same birth year — verify exact dates", "هم‌سال تولد — تاریخ دقیق را بررسی کنید");
+              return <li key={c.foal_id}><strong dir="auto">{foalName}</strong> · #{c.foal_id} · <b dir="ltr">{formatConflictDate(c)}</b> — <em>{gapText}</em></li>;
+            })}
+          </ul>
+        </div>
+      )}
       <label>
-        <span>{L("Find an existing parent", "یافتن والد موجود")}</span>
+        <span>{role === "father" ? L("Find an existing sire", "یافتن پدر موجود (نریان / سیلمی)") : L("Find an existing dam", "یافتن مادر موجود (مادیان)")}</span>
         <input
           aria-label={`${label} — ${L("search", "جست‌وجو")}`}
           value={query}
           onChange={event => setQuery(event.target.value)}
           dir="auto"
-          placeholder={L("Search name or registry number", "جست‌وجوی نام یا شماره ثبت")}
+          placeholder={role === "father" ? L("Search stallions/colts by name or ID", "جست‌وجوی نام یا شماره ثبت نریان / سیلمی") : L("Search mares/fillies by name or ID", "جست‌وجوی نام یا شماره ثبت مادیان")}
         />
+      </label>
+      <label className="parent-unknown-sex-toggle">
+        <input type="checkbox" checked={includeUnknownSex} onChange={event => setIncludeUnknownSex(event.target.checked)} />
+        <span>{role === "father" ? L("Include unknown sex (default: males only)", "نمایش موارد با جنسیت نامشخص (پیش‌فرض: فقط نریان)") : L("Include unknown sex (default: females only)", "نمایش موارد با جنسیت نامشخص (پیش‌فرض: فقط مادیان)")}</span>
       </label>
       {failed && <small role="alert">{L("Parent search failed. Enter a known registry ID or try again.", "جست‌وجوی والد ناموفق بود. شناسه ثبت معلوم را وارد کنید یا دوباره تلاش کنید.")}</small>}
       {rows.length > 0 && (
         <ul className="curation-parent-results">
-          {rows.map(row => (
-            <li key={row.id}>
-              <button
-                type="button"
-                onClick={() => {
-                  const rowName = locale === "fa" ? (row.name_native || row.name_latin || `#${row.id}`) : (row.name_latin || row.name_native || `#${row.id}`);
-                  const meta = [row.breed_desc, row.birth_year ? String(row.birth_year) : null, row.sex_desc].filter(Boolean).join(" · ");
-                  setPicked({ id: row.id, name: rowName, meta, sex: row.sex_desc });
-                  onChange(String(row.id));
-                  setQuery("");
-                }}
-              >
-                <span dir="auto">{locale === "fa" ? (row.name_native || row.name_latin) : (row.name_latin || row.name_native)}</span>
-                <small>#{row.id}{row.birth_year ? ` · ${row.birth_year}` : ""}{row.breed_desc ? ` · ${row.breed_desc}` : ""}</small>
-              </button>
-            </li>
-          ))}
+          {rows.map(row => {
+            const sxClass = classifyHorseSex(row.sex_desc);
+            return (
+              <li key={row.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const rowName = locale === "fa" ? (row.name_native || row.name_latin || `#${row.id}`) : (row.name_latin || row.name_native || `#${row.id}`);
+                    const meta = [row.breed_desc, row.birth_year ? String(row.birth_year) : null].filter(Boolean).join(" · ");
+                    setPicked({ id: row.id, name: rowName, meta, sex: row.sex_desc });
+                    onChange(String(row.id));
+                    setQuery("");
+                  }}
+                >
+                  <span dir="auto">{locale === "fa" ? (row.name_native || row.name_latin) : (row.name_latin || row.name_native)}</span>
+                  <small className="parent-result-meta">
+                    <span className={`parent-sex-badge is-${sxClass}`}>{localizedSexLabel(row.sex_desc, locale)}</span>
+                    <span>#{row.id}{row.birth_year ? ` · ${row.birth_year}` : ""}</span>
+                  </small>
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

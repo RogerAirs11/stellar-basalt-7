@@ -391,6 +391,7 @@ export function createMockPlatformClient(options: MockPlatformOptions = {}): Pla
       },
       // R145-C04: honest mock — a demo horse has no private evidence to hide,
       // so the summary is empty by construction.
+      foalingCheck: async (damId) => ({ mother_id: damId, total_foals: 0, conflicts: [] }),
       evidenceSummary: async (id) => {
         ensure("horse_profiles");
         const horse = requireHorse(horses, id);

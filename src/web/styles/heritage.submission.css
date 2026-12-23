@@ -1400,3 +1400,130 @@ html[data-theme="dark"] .mh-desk .submission-page {
 .submission-page .ref-color-select-wrap select {
   width: 100%;
 }
+
+/* Sex-filtered parent lookup badges, unknown-sex toggle & 11-month foaling warning */
+.parent-sex-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.parent-sex-badge.is-male {
+  background: color-mix(in srgb, #2563eb 13%, transparent);
+  color: #1d4ed8;
+  border-color: color-mix(in srgb, #2563eb 28%, transparent);
+}
+.parent-sex-badge.is-female {
+  background: color-mix(in srgb, #db2777 12%, transparent);
+  color: #be185d;
+  border-color: color-mix(in srgb, #db2777 28%, transparent);
+}
+.parent-sex-badge.is-gelding {
+  background: color-mix(in srgb, #d97706 13%, transparent);
+  color: #b45309;
+  border-color: color-mix(in srgb, #d97706 30%, transparent);
+}
+.parent-sex-badge.is-unknown {
+  background: color-mix(in srgb, #64748b 12%, transparent);
+  color: #475569;
+  border-color: color-mix(in srgb, #64748b 24%, transparent);
+}
+html.dark .parent-sex-badge.is-male,
+html[data-theme="dark"] .parent-sex-badge.is-male { color: #93c5fd; }
+html.dark .parent-sex-badge.is-female,
+html[data-theme="dark"] .parent-sex-badge.is-female { color: #f9a8d4; }
+html.dark .parent-sex-badge.is-gelding,
+html[data-theme="dark"] .parent-sex-badge.is-gelding { color: #fcd34d; }
+html.dark .parent-sex-badge.is-unknown,
+html[data-theme="dark"] .parent-sex-badge.is-unknown { color: #cbd5e1; }
+
+.parent-result-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.parent-unknown-sex-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--hc-muted, var(--sub-muted, #475569));
+  cursor: pointer;
+  line-height: 1.4;
+}
+.parent-unknown-sex-toggle input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  min-height: 16px;
+  flex-shrink: 0;
+  margin: 0;
+  accent-color: var(--hc-accent, var(--sub-accent, #0f766e));
+}
+
+.curation-parent-hint {
+  font-size: 0.75rem;
+  color: var(--hc-muted, #475569);
+}
+
+.curation-foaling-warn,
+.parent-inline-alert {
+  display: grid;
+  gap: 5px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  border: 1px solid color-mix(in srgb, #d97706 42%, var(--hc-line, var(--sub-line, #cbd5e1)));
+  background: color-mix(in srgb, #f59e0b 11%, var(--hc-surface, var(--sub-surface, #ffffff)));
+  color: var(--hc-ink, var(--sub-ink, #0f172a));
+}
+.parent-inline-alert.is-sex {
+  border-color: color-mix(in srgb, #dc2626 42%, var(--hc-line, var(--sub-line, #cbd5e1)));
+  background: color-mix(in srgb, #ef4444 10%, var(--hc-surface, var(--sub-surface, #ffffff)));
+}
+.curation-foaling-warn strong,
+.parent-inline-alert strong {
+  color: #92400e;
+  font-size: 0.82rem;
+}
+.parent-inline-alert.is-sex strong {
+  color: #b91c1c;
+}
+html.dark .curation-foaling-warn strong,
+html[data-theme="dark"] .curation-foaling-warn strong,
+html.dark .parent-inline-alert.is-foaling strong,
+html[data-theme="dark"] .parent-inline-alert.is-foaling strong { color: #fcd34d; }
+html.dark .parent-inline-alert.is-sex strong,
+html[data-theme="dark"] .parent-inline-alert.is-sex strong { color: #fca5a5; }
+.curation-foaling-warn p,
+.parent-inline-alert p {
+  margin: 0;
+  opacity: 0.92;
+}
+.curation-foaling-warn ul,
+.parent-inline-alert ul {
+  margin: 2px 0 0;
+  padding-inline-start: 18px;
+  display: grid;
+  gap: 3px;
+}
+.curation-foaling-warn li em,
+.parent-inline-alert li em {
+  font-style: normal;
+  font-weight: 700;
+  color: #b45309;
+}
+html.dark .curation-foaling-warn li em,
+html[data-theme="dark"] .curation-foaling-warn li em,
+html.dark .parent-inline-alert li em,
+html[data-theme="dark"] .parent-inline-alert li em { color: #fde68a; }

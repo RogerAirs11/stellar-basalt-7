@@ -5,6 +5,7 @@ export { toAsciiDigits } from "../../shared/numerals";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type {
   ChangeRequestRecord,
+  DamFoalingConflictItem,
   HorseRecord,
   HorseSubmission,
   PlatformClient,
@@ -17,6 +18,7 @@ import type {
 import { hasPlatformPermission, supportsPlatformFeature } from "../../frontend-kit";
 import { useI18n } from "../i18n";
 import { parseRegistryDate } from "../../registry/dates";
+import { classifyHorseSex, isEligibleParentSex, localizedSexLabel } from "../../registry/parentageRules";
 import { DualCalendarDatePicker } from "../../frontend-kit/DualCalendarDatePicker";
 import { GeoCombobox } from "../../frontend-kit/GeoCombobox";
 import { draftTransliteratePersian } from "../../search/phonetic";
@@ -609,8 +611,15 @@ function HorseSubmissionForm({
   // R143-C02: in-place parent lookup — search the registry while filling the
   // form instead of copying a number from another tab. Results come from the
   // same public search the browse page uses; nothing is created implicitly.
+  const candidateBirthForDam = useMemo(() => ({
+    birth_year: /^\d{4}$/.test(form.birth_year.trim()) ? Number(form.birth_year.trim()) : null,
+    birth_date_value: form.birth_date_value.trim() || null,
+    birth_date_precision: form.birth_date_value.trim() ? form.birth_date_precision : null,
+    birth_date_calendar: form.birth_date_value.trim() ? form.birth_date_calendar : null,
+  }), [form.birth_year, form.birth_date_value, form.birth_date_precision, form.birth_date_calendar]);
+
   const parentHorseLookup = (label: "father" | "mother", pick: ParentPick, setPick: React.Dispatch<React.SetStateAction<ParentPick>>) =>
-    <ParentHorseLookup platform={platform} locale={locale} n={n} L={L} navigate={navigate} label={label} pick={pick} setPick={setPick} />;
+    <ParentHorseLookup platform={platform} locale={locale} n={n} L={L} navigate={navigate} label={label} pick={pick} setPick={setPick} candidateBirth={label === "mother" ? candidateBirthForDam : undefined} />;
 
   const parentFields = (label: "father" | "mother", pick: typeof father, setPick: React.Dispatch<React.SetStateAction<typeof father>>, isNative: boolean, setNative: (value: boolean) => void) => {
     const title = label === "father" ? L("Sire", "پدر") : L("Dam", "مادر");
@@ -1048,7 +1057,7 @@ function workflowStatus(status: string, locale: string): string {
 
 /** R143-C02: in-place registry search for a parent pick — a real component
  * (hooks live here, not inside the parent's conditional render tree). */
-function ParentHorseLookup({ platform, locale, n, L, navigate, label, pick, setPick }: {
+function ParentHorseLookup({ platform, locale, n, L, navigate, label, pick, setPick, candidateBirth }: {
   platform: PlatformClient;
   locale: string;
   n: (value: number) => string;
@@ -1057,14 +1066,19 @@ function ParentHorseLookup({ platform, locale, n, L, navigate, label, pick, setP
   label: "father" | "mother";
   pick: ParentPick;
   setPick: React.Dispatch<React.SetStateAction<ParentPick>>;
+  candidateBirth?: { birth_year: number | null; birth_date_value: string | null; birth_date_precision: string | null; birth_date_calendar: string | null };
 }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<HorseRecord[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState(false);
+  const [includeUnknownSex, setIncludeUnknownSex] = useState(false);
   const [manualId, setManualId] = useState("");
-  const [chosenSummary, setChosenSummary] = useState<{ id: number; name: string; meta: string } | null>(null);
+  const [chosenSummary, setChosenSummary] = useState<{ id: number; name: string; meta: string; sex?: string | null } | null>(null);
+  const [foalingConflicts, setFoalingConflicts] = useState<DamFoalingConflictItem[]>([]);
+  const [foalingChecking, setFoalingChecking] = useState(false);
   const chosen = pick.horse_id ? Number(pick.horse_id) : null;
+  const searchSex = label === "father" ? "male" : "female";
   useEffect(() => {
     if (chosen == null || !Number.isSafeInteger(chosen) || chosen <= 0) { setChosenSummary(null); return; }
     if (chosenSummary?.id === chosen) return;
@@ -1076,8 +1090,8 @@ function ParentHorseLookup({ platform, locale, n, L, navigate, label, pick, setP
         if (controller.signal.aborted || !res?.horse) return;
         const h = res.horse;
         const name = locale === "fa" && h.name_native ? h.name_native : (h.name_latin ?? h.name_native ?? `#${h.id}`);
-        const meta = [h.breed_desc, h.birth_year ? n(h.birth_year) : null, h.sex_desc].filter(Boolean).join(" · ");
-        setChosenSummary({ id: h.id, name, meta });
+        const meta = [h.breed_desc, h.birth_year ? n(h.birth_year) : null].filter(Boolean).join(" · ");
+        setChosenSummary({ id: h.id, name, meta, sex: h.sex_desc });
       })
       .catch(() => {});
     return () => controller.abort();
@@ -1090,33 +1104,107 @@ function ParentHorseLookup({ platform, locale, n, L, navigate, label, pick, setP
     setSearching(true);
     const timer = setTimeout(() => {
       setSearching(true);
-      platform.search.horses(trimmed, { limit: 8, signal: controller.signal })
-        .then((value) => { if (!controller.signal.aborted) setResults(value.results); })
+      platform.search.horses(trimmed, { limit: 12, sex: searchSex, includeUnknownSex, signal: controller.signal })
+        .then((value) => {
+          if (!controller.signal.aborted) {
+            setResults(value.results.filter((horse) => isEligibleParentSex(horse.sex_desc, label, includeUnknownSex)));
+          }
+        })
         .catch(() => { if (!controller.signal.aborted) setSearchError(true); })
         .finally(() => { if (!controller.signal.aborted) setSearching(false); });
-    }, 300);
+    }, 260);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [query, platform]);
+  }, [query, platform, searchSex, label, includeUnknownSex]);
+  useEffect(() => {
+    setFoalingConflicts([]);
+    if (label !== "mother" || chosen == null || !Number.isSafeInteger(chosen) || chosen <= 0) {
+      setFoalingChecking(false);
+      return;
+    }
+    const hasBirth = Boolean(candidateBirth?.birth_year || candidateBirth?.birth_date_value);
+    const checkFn = (platform as Partial<PlatformClient>).horses?.foalingCheck;
+    if (!hasBirth || !checkFn) { setFoalingChecking(false); return; }
+    const controller = new AbortController();
+    setFoalingChecking(true);
+    const timer = setTimeout(() => {
+      checkFn(chosen, {
+        birth_year: candidateBirth?.birth_year ?? undefined,
+        birth_date_value: candidateBirth?.birth_date_value ?? undefined,
+        birth_date_precision: candidateBirth?.birth_date_precision ?? undefined,
+        birth_date_calendar: candidateBirth?.birth_date_calendar ?? undefined,
+      }, { signal: controller.signal })
+        .then((res) => { if (!controller.signal.aborted) setFoalingConflicts(res.conflicts ?? []); })
+        .catch(() => { if (!controller.signal.aborted) setFoalingConflicts([]); })
+        .finally(() => { if (!controller.signal.aborted) setFoalingChecking(false); });
+    }, 180);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [label, chosen, platform, candidateBirth?.birth_year, candidateBirth?.birth_date_value, candidateBirth?.birth_date_precision, candidateBirth?.birth_date_calendar]);
+
+  const chosenSexClass = chosenSummary ? classifyHorseSex(chosenSummary.sex) : null;
+  const sexWarning = chosenSummary && chosenSexClass != null && chosenSexClass !== "unknown" && !isEligibleParentSex(chosenSummary.sex, label, false)
+    ? label === "father"
+      ? chosenSexClass === "gelding"
+        ? L("Selected horse is recorded as a gelding and cannot normally be a sire.", "اسب انتخاب‌شده به‌عنوان اخته ثبت شده و معمولاً نمی‌تواند پدر باشد.")
+        : L("Selected horse is recorded as female for a sire slot.", "اسب انتخاب‌شده برای جایگاه پدر، مادیان ثبت شده است.")
+      : chosenSexClass === "gelding"
+        ? L("Selected horse is recorded as a gelding for a dam slot.", "اسب انتخاب‌شده برای جایگاه مادر، اخته ثبت شده است.")
+        : L("Selected horse is recorded as male for a dam slot.", "اسب انتخاب‌شده برای جایگاه مادر، نریان / سیلمی ثبت شده است.")
+    : "";
+
+  const formatConflictDate = (c: DamFoalingConflictItem) => {
+    if (c.birth_date_value && (c.birth_date_precision === "day" || c.birth_date_precision === "month")) {
+      return c.birth_date_value + (c.birth_date_calendar === "solar_hijri" ? L(" (SH)", " (شمسی)") : "");
+    }
+    return c.birth_year ? n(c.birth_year) : L("unknown date", "تاریخ نامشخص");
+  };
+
   return <div className="submission-parent-id">
     {chosen != null && <div className="submission-lookup-chosen">
       <span>
-        {chosenSummary ? <><strong dir="auto">{chosenSummary.name}</strong> · <b>#{n(chosen)}</b>{chosenSummary.meta ? <small> · {chosenSummary.meta}</small> : null}</> : <>{L("Chosen registry horse", "اسب انتخاب‌شده")}: <b>#{n(chosen)}</b></>}
+        {chosenSummary ? <><strong dir="auto">{chosenSummary.name}</strong> · <b>#{n(chosen)}</b>{chosenSummary.meta ? <small> · {chosenSummary.meta}</small> : null} <span className={`parent-sex-badge is-${chosenSexClass ?? "unknown"}`}>{localizedSexLabel(chosenSummary.sex, locale)}</span></> : <>{L("Chosen registry horse", "اسب انتخاب‌شده")}: <b>#{n(chosen)}</b></>}
       </span>
-      <button type="button" onClick={() => { setPick({ ...pick, horse_id: "" }); setChosenSummary(null); }}>{L("Change", "تغییر")}</button>
+      <button type="button" onClick={() => { setPick({ ...pick, horse_id: "" }); setChosenSummary(null); setFoalingConflicts([]); }}>{L("Change", "تغییر")}</button>
+    </div>}
+    {sexWarning && <div className="parent-inline-alert is-sex" role="alert"><strong>{L("Sex mismatch warning", "هشدار مغایرت جنسیت")}</strong><span>{sexWarning}</span></div>}
+    {label === "mother" && foalingChecking && <small className="submission-lookup-status" role="status">{L("Checking dam's foaling interval…", "در حال بررسی فاصله زایش‌های مادیان…")}</small>}
+    {label === "mother" && foalingConflicts.length > 0 && <div className="parent-inline-alert is-foaling" role="note">
+      <strong>{L("Foaling interval warning (under 11 months)", "هشدار فاصله زایش (کمتر از ۱۱ ماه)")}</strong>
+      <p>{L("Equine gestation is about 11 months. This dam already has another foal recorded too close to this birth date (twins or embryo transfer are rare exceptions):", "دوره آبستنی مادیان حدود ۱۱ ماه است. برای این مادیان کره دیگری نزدیک به این تاریخ تولد ثبت شده است (دوقلوزایی یا انتقال جنین استثنای نادر است):")}</p>
+      <ul>
+        {foalingConflicts.slice(0, 5).map((c) => {
+          const foalName = locale === "fa" && c.name_native ? c.name_native : (c.name_latin ?? c.name_native ?? `#${c.foal_id}`);
+          const gapText = c.reason === "interval_days" && c.gap_days != null
+            ? L(`${c.gap_days} days apart`, `فاصله ${n(c.gap_days)} روز`)
+            : c.reason === "interval_months" && c.gap_months != null
+              ? L(`~${c.gap_months} mo apart`, `فاصله حدود ${n(c.gap_months)} ماه`)
+              : L("same birth year — verify exact dates", "هم‌سال تولد — تاریخ دقیق را بررسی کنید");
+          return <li key={c.foal_id}><strong dir="auto">{foalName}</strong> · #{n(c.foal_id)} · <b dir="ltr">{formatConflictDate(c)}</b> — <em>{gapText}</em></li>;
+        })}
+      </ul>
     </div>}
     {chosen == null && <>
-      <input dir="auto" aria-label={label === "father" ? L("Search for the sire", "جست‌وجوی پدر") : L("Search for the dam", "جست‌وجوی مادر")} placeholder={L("Search the registry by name…", "جست‌وجوی نام در سامانه…")} value={query} onChange={(event) => setQuery(event.target.value)} />
+      <input dir="auto" aria-label={label === "father" ? L("Search for the sire", "جست‌وجوی پدر") : L("Search for the dam", "جست‌وجوی مادر")} placeholder={label === "father" ? L("Search stallions/colts by name…", "جست‌وجوی نام نریان / سیلمی در سامانه…") : L("Search mares/fillies by name…", "جست‌وجوی نام مادیان در سامانه…")} value={query} onChange={(event) => setQuery(event.target.value)} />
+      <label className="parent-unknown-sex-toggle">
+        <input type="checkbox" checked={includeUnknownSex} onChange={(event) => setIncludeUnknownSex(event.target.checked)} />
+        <span>{label === "father" ? L("Include horses with unknown sex (stallions/colts only by default)", "نمایش موارد با جنسیت نامشخص (پیش‌فرض: فقط نریان / سیلمی)") : L("Include horses with unknown sex (mares/fillies only by default)", "نمایش موارد با جنسیت نامشخص (پیش‌فرض: فقط مادیان)")}</span>
+      </label>
       {searching && <small className="submission-lookup-status" role="status">{L("Searching…", "در حال جست‌وجو…")}</small>}
       {searchError && <small className="submission-lookup-status" role="alert">{L("The registry search could not be completed. Change the query to retry.", "جست‌وجوی سامانه کامل نشد. برای تلاش دوباره عبارت جست‌وجو را تغییر دهید.")}</small>}
       {results != null && results.length > 0 && <ul className="submission-lookup-results">
-        {results.map((horse) => <li key={horse.id}>
-          <button type="button" onClick={() => { const nm = locale === "fa" && horse.name_native ? horse.name_native : (horse.name_latin ?? horse.name_native ?? `#${horse.id}`); const mt = [horse.breed_desc, horse.birth_year ? n(horse.birth_year) : null, horse.sex_desc].filter(Boolean).join(" · "); setChosenSummary({ id: horse.id, name: nm, meta: mt }); setPick({ ...pick, horse_id: String(horse.id) }); setQuery(""); setResults(null); }}>
-            <b dir="auto">{locale === "fa" && horse.name_native ? horse.name_native : horse.name_latin ?? horse.name_native}</b>
-            <small>#{n(horse.id)}{horse.birth_year ? ` · ${n(horse.birth_year)}` : ""}</small>
-          </button>
-        </li>)}
+        {results.map((horse) => {
+          const sxClass = classifyHorseSex(horse.sex_desc);
+          return <li key={horse.id}>
+            <button type="button" onClick={() => { const nm = locale === "fa" && horse.name_native ? horse.name_native : (horse.name_latin ?? horse.name_native ?? `#${horse.id}`); const mt = [horse.breed_desc, horse.birth_year ? n(horse.birth_year) : null].filter(Boolean).join(" · "); setChosenSummary({ id: horse.id, name: nm, meta: mt, sex: horse.sex_desc }); setPick({ ...pick, horse_id: String(horse.id) }); setQuery(""); setResults(null); }}>
+              <b dir="auto">{locale === "fa" && horse.name_native ? horse.name_native : horse.name_latin ?? horse.name_native}</b>
+              <span className="parent-result-meta">
+                <span className={`parent-sex-badge is-${sxClass}`}>{localizedSexLabel(horse.sex_desc, locale)}</span>
+                <small>#{n(horse.id)}{horse.birth_year ? ` · ${n(horse.birth_year)}` : ""}</small>
+              </span>
+            </button>
+          </li>;
+        })}
       </ul>}
-      {results != null && results.length === 0 && !searching && <small className="submission-lookup-status">{L("No registry horse matches — you can record the parent as an unresolved source assertion instead.", "هیچ اسبی در سامانه مطابقت ندارد — می‌توانید والد را به‌عنوان استناد منبع نامشخص ثبت کنید.")}</small>}
+      {results != null && results.length === 0 && !searching && <small className="submission-lookup-status">{includeUnknownSex ? L("No registry horse matches — you can record the parent as an unresolved source assertion instead.", "هیچ اسبی در سامانه مطابقت ندارد — می‌توانید والد را به‌عنوان استناد منبع نامشخص ثبت کنید.") : L("No eligible match found. If the horse's sex is missing in legacy records, enable 'Include horses with unknown sex' above.", "مورد منطبق با جنسیت یافت نشد. اگر جنسیت اسب در اطلاعات قدیمی ثبت نشده، گزینه «نمایش موارد با جنسیت نامشخص» را فعال کنید.")}</small>}
       <label className="submission-native-toggle">{L("Or enter the registry number directly", "یا شماره ثبت را مستقیم وارد کنید")}</label>
       <input inputMode="numeric" dir="ltr" aria-label={label === "father" ? L("Sire internal horse ID", "شناسه داخلی پدر") : L("Dam internal horse ID", "شناسه داخلی مادر")} placeholder={L("Internal horse ID", "شناسه داخلی اسب")} value={manualId} onChange={event => setManualId(digitsOnly(event.target.value))} />
       <button type="button" disabled={!Number.isSafeInteger(Number(manualId)) || Number(manualId) <= 0} onClick={() => { setPick({ ...pick, horse_id: manualId }); setManualId(""); }}>{L("Use this ID", "انتخاب این شناسه")}</button>

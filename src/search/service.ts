@@ -6,6 +6,7 @@ import { phoneticSkeletonMatch } from "./phonetic";
 import { fuzzySimilarity, buildFuzzyTrigramExpression } from "./fuzzy";
 import { normalizeText, tokens, compactText } from "./normalize";
 import { isSupabaseD1Database } from "../db/supabaseCompat";
+import { isEligibleParentSex, parentSexSqlPredicate, type ParentSearchSex } from "../registry/parentageRules";
 
 export interface SearchResult extends SearchHorseRow {
   father_name?: string | null;
@@ -35,11 +36,19 @@ export type Candidate = SearchHorseRow & {
   mother_name_native?: string | null;
 };
 
-export async function searchHorses(db: D1Database, query: string, limit = 25): Promise<SearchResult[]> {
+export interface SearchHorsesOptions {
+  sex?: ParentSearchSex;
+  includeUnknownSex?: boolean;
+}
+
+export async function searchHorses(db: D1Database, query: string, limit = 25, options?: SearchHorsesOptions): Promise<SearchResult[]> {
   const parsed = parseSearchQuery(query);
   if (!parsed.normalized) return [];
   const postgres = isSupabaseD1Database(db);
   const safeLimit = Math.max(1, Math.min(Number.isFinite(limit) ? limit : 25, 50));
+  const sexFilter = options?.sex;
+  const includeUnknownSex = Boolean(options?.includeUnknownSex);
+  const sexPredicate = sexFilter ? parentSexSqlPredicate("h.sex_desc", sexFilter, includeUnknownSex) : null;
   const candidateIds = new Set<number>();
 
   // Strong structured identifiers.
@@ -95,6 +104,16 @@ export async function searchHorses(db: D1Database, query: string, limit = 25): P
       SELECT id FROM horses WHERE deleted_at IS NULL AND register_no = ? COLLATE NOCASE
       ORDER BY id ASC LIMIT 25
     `).bind(exactRaw, parsed.normalized, exactRaw).all<{ id: number }>()));
+    if (sexFilter && parsed.freeTokens.length) {
+      const firstToken = truncateUtf8(parsed.freeTokens[0]!, 48);
+      const tokenSexSql = parentSexSqlPredicate("sex_desc", sexFilter, includeUnknownSex);
+      wave1.push(collect(
+        (postgres
+          ? db.prepare(`SELECT id FROM horses WHERE deleted_at IS NULL AND is_active=1 AND ${tokenSexSql} AND (lower(name_latin) LIKE ? OR name_native LIKE ?) ORDER BY id ASC LIMIT 120`).bind(`${firstToken.toLowerCase()}%`, `${firstToken}%`)
+          : db.prepare(`SELECT id FROM horses WHERE deleted_at IS NULL AND is_active=1 AND ${tokenSexSql} AND (name_latin LIKE ? COLLATE NOCASE OR name_native LIKE ?) ORDER BY id ASC LIMIT 120`).bind(`${firstToken}%`, `${firstToken}%`)
+        ).all<{ id: number }>()
+      ));
+    }
 
     const ftsExpression = toFtsExpression(parsed);
     if (postgres) {
@@ -237,7 +256,7 @@ export async function searchHorses(db: D1Database, query: string, limit = 25): P
       LEFT JOIN horses f ON f.id=h.father_id AND f.deleted_at IS NULL AND f.is_active=1
       LEFT JOIN horses m ON m.id=h.mother_id AND m.deleted_at IS NULL AND m.is_active=1
       LEFT JOIN horse_search_source s ON s.horse_id=h.id
-      WHERE h.id IN (${batch.map(() => "?").join(",")}) AND h.deleted_at IS NULL AND h.is_active=1
+      WHERE h.id IN (${batch.map(() => "?").join(",")}) AND h.deleted_at IS NULL AND h.is_active=1${sexPredicate ? ` AND ${sexPredicate}` : ""}
     `).bind(...batch).all<Candidate>().then((rows) => {
       for (const row of rows.results) {
         // Stale search indexes are candidate accelerators, never authorization.
@@ -255,6 +274,7 @@ export async function searchHorses(db: D1Database, query: string, limit = 25): P
 
 
   return candidates
+    .filter((row) => !sexFilter || isEligibleParentSex(row.sex_desc, sexFilter === "male" ? "father" : "mother", includeUnknownSex))
     .map((row) => scoreCandidate(row, parsed))
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || a.name_latin.localeCompare(b.name_latin) || a.id - b.id)

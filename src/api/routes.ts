@@ -20,6 +20,7 @@ import { verifyPassword } from "../auth/password";
 import { clearSessionCookie, createSession, getAuth, isSecureRequest, sessionCookie } from "../auth/session";
 import { requireAuth, requireCsrf } from "../auth/guards";
 import { searchHorses } from "../search/service";
+import { evaluateDamFoalingInterval, type DamFoalSummary, type ParentSearchSex } from "../registry/parentageRules";
 import { normalizeText, quoteFtsPhrase, tokens } from "../search/normalize";
 import { phoneticSkeletonToken } from "../search/phonetic";
 import { processSearchReindexQueue, refreshHorseSearch } from "../search/refresh";
@@ -433,7 +434,14 @@ export async function routeApi(request: Request, env: Env): Promise<Response> {
   if (path === "/api/search" && method === "GET") {
     const q = (url.searchParams.get("q") ?? "").slice(0, 300);
     const limit = parseBoundedIntegerParam(url.searchParams.get("limit"), 25, 1, 50, "limit");
-    return json({ query: q, results: await searchHorses(env.DB, q, limit) });
+    const rawSex = (url.searchParams.get("sex") ?? "").trim().toLowerCase();
+    let sex: ParentSearchSex | undefined;
+    if (rawSex === "male" || rawSex === "stallion" || rawSex === "sire") sex = "male";
+    else if (rawSex === "female" || rawSex === "mare" || rawSex === "dam") sex = "female";
+    else if (rawSex) throw new HttpError(400, "invalid_sex_filter", "sex must be male or female");
+    const rawUnknown = (url.searchParams.get("include_unknown_sex") ?? "").trim().toLowerCase();
+    const includeUnknownSex = rawUnknown === "1" || rawUnknown === "true";
+    return json({ query: q, results: await searchHorses(env.DB, q, limit, sex ? { sex, includeUnknownSex } : undefined) });
   }
 
   if (path === "/api/breeding/optimizer" && method === "POST") {
@@ -890,6 +898,32 @@ export async function routeApi(request: Request, env: Env): Promise<Response> {
   if (mediaOpsMatch && method === "DELETE") return deleteHorseMedia(request, env, mediaOpsMatch[1]);
   const mediaVerifyMatch = path.match(/^\/api\/admin\/media\/([a-f0-9-]{36})\/verify$/);
   if (mediaVerifyMatch && method === "POST") return verifyHorseMedia(request, env, mediaVerifyMatch[1]);
+
+  const foalingCheckMatch = path.match(/^\/api\/horses\/(\d+)\/foaling-check$/);
+  if (foalingCheckMatch && method === "GET") {
+    const motherId = Number(foalingCheckMatch[1]);
+    const rawYear = (url.searchParams.get("birth_year") ?? "").trim();
+    const birthYear = /^\d{4}$/.test(rawYear) ? Number(rawYear) : null;
+    const birthDateValue = (url.searchParams.get("birth_date_value") ?? "").trim().slice(0, 20) || null;
+    const rawPrec = (url.searchParams.get("birth_date_precision") ?? "").trim();
+    const birthDatePrecision = rawPrec === "day" || rawPrec === "month" || rawPrec === "year" ? rawPrec : null;
+    const rawCal = (url.searchParams.get("birth_date_calendar") ?? "").trim();
+    const birthDateCalendar = rawCal === "solar_hijri" || rawCal === "gregorian" ? rawCal : null;
+    const rawExclude = (url.searchParams.get("exclude_id") ?? "").trim();
+    const excludeId = /^\d+$/.test(rawExclude) ? Number(rawExclude) : null;
+    const rows = await env.DB.prepare(
+      `SELECT id, name_latin, name_native, sex_desc, birth_year, birth_date_value, birth_date_precision, birth_date_calendar
+       FROM horses WHERE mother_id = ? AND deleted_at IS NULL AND is_active = 1
+       ORDER BY birth_year DESC NULLS LAST, id DESC LIMIT 120`
+    ).bind(motherId).all<DamFoalSummary>();
+    const foals = rows.results ?? [];
+    const conflicts = evaluateDamFoalingInterval(
+      { birth_year: birthYear, birth_date_value: birthDateValue, birth_date_precision: birthDatePrecision, birth_date_calendar: birthDateCalendar },
+      foals,
+      excludeId,
+    );
+    return json({ mother_id: motherId, total_foals: foals.length, conflicts });
+  }
 
   const descendantsMatch = path.match(/^\/api\/horses\/(\d+)\/descendants$/);
   if (descendantsMatch && method === "GET") {

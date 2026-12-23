@@ -335,7 +335,7 @@ export function createPlatformClient(options: PlatformClientOptions): PlatformCl
     },
     search: {
       horses(query, request) {
-        return get<HorseSearchResponse>(`/api/search?${queryString({ q: query, limit: request?.limit })}`, request);
+        return get<HorseSearchResponse>(`/api/search?${queryString({ q: query, limit: request?.limit, sex: request?.sex, include_unknown_sex: request?.includeUnknownSex ? "1" : undefined })}`, request);
       },
       meta: (request) => get<SearchMetaResponse>("/api/search/meta", request),
       // R145-C05: authorized exact chip/passport lookup (staff capability).
@@ -380,6 +380,14 @@ export function createPlatformClient(options: PlatformClientOptions): PlatformCl
       // R145-C04: deliberately limited public evidence summary.
       evidenceSummary: (id: number, request?: PlatformRequestOptions) =>
         get<EvidenceSummaryResponse>(`/api/horses/${positiveId(id)}/evidence-summary`, request),
+      foalingCheck: (damId, params, request) =>
+        get<import("../contracts/platform").DamFoalingCheckResponse>(`/api/horses/${positiveId(damId)}/foaling-check?${queryString({
+          birth_year: params.birth_year ?? undefined,
+          birth_date_value: params.birth_date_value ?? undefined,
+          birth_date_precision: params.birth_date_precision ?? undefined,
+          birth_date_calendar: params.birth_date_calendar ?? undefined,
+          exclude_id: params.exclude_id ?? undefined,
+        })}`, request),
     },
     people: {
       list(params = {}, request) {

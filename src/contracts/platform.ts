@@ -501,6 +501,26 @@ export interface HorseProfileResponse {
   aliases: HorseAliasRecord[];
 }
 
+export interface DamFoalingConflictItem {
+  foal_id: number;
+  name_latin: string | null;
+  name_native: string | null;
+  sex_desc: string | null;
+  birth_year: number | null;
+  birth_date_value: string | null;
+  birth_date_precision: string | null;
+  birth_date_calendar: string | null;
+  reason: "interval_days" | "interval_months" | "same_year";
+  gap_days: number | null;
+  gap_months: number | null;
+}
+
+export interface DamFoalingCheckResponse {
+  mother_id: number;
+  total_foals: number;
+  conflicts: DamFoalingConflictItem[];
+}
+
 export interface HorseSearchResponse {
   query: string;
   results: HorseRecord[];
@@ -2446,7 +2466,7 @@ export interface PlatformClient {
     stream(id: string, input: { clientMessageId: string; text: string; mode?: AiExecutionMode; attachments?: AiImageReference[]; provider?: AiProviderName | null; model?: string | null; pageContext?: { route?: string; horseId?: number; personId?: number; articleSlug?: string } }, options?: PlatformRequestOptions): AsyncIterable<AiClientStreamEvent>;
   };
   search: {
-    horses(query: string, options?: PlatformRequestOptions & { limit?: number }): Promise<HorseSearchResponse>;
+    horses(query: string, options?: PlatformRequestOptions & { limit?: number; sex?: "male" | "female"; includeUnknownSex?: boolean }): Promise<HorseSearchResponse>;
     meta(options?: PlatformRequestOptions): Promise<SearchMetaResponse>;
     /** R145-C05: authorized exact chip/passport lookup — staff capability; a miss is indistinguishable from a concealed record. */
     exactIdentifier(kind: "microchip" | "passport" | "life_number" | "uel" | "register", value: string, options?: PlatformRequestOptions): Promise<ExactIdentifierResponse>;
@@ -2471,6 +2491,7 @@ export interface PlatformClient {
     ownership(id: number, options?: PlatformRequestOptions): Promise<HorseOwnershipResponse>;
     /** R145-C04: the deliberately limited public evidence summary. */
     evidenceSummary(id: number, options?: PlatformRequestOptions): Promise<EvidenceSummaryResponse>;
+    foalingCheck(damId: number, params: { birth_year?: string | number | null; birth_date_value?: string | null; birth_date_precision?: string | null; birth_date_calendar?: string | null; exclude_id?: number | null }, options?: PlatformRequestOptions): Promise<DamFoalingCheckResponse>;
   };
   people: {
     list(params?: { q?: string; role?: "breeder"; limit?: number; offset?: number }, options?: PlatformRequestOptions): Promise<PeopleListResponse>;
