@@ -36,6 +36,10 @@ export const HORSE_CURATION_FIELD_SPECS = [
   field("birth_province", "places", "Birth province", "استان تولد"),
   field("keeping_city", "places", "Keeping city", "شهر نگهداری"),
   field("keeping_province", "places", "Keeping province", "استان نگهداری"),
+  field("birth_province_code", "places", "Birth province code", "کد استان تولد", "text", 32),
+  field("birth_city_code", "places", "Birth city code", "کد شهر تولد", "text", 64),
+  field("keeping_province_code", "places", "Keeping province code", "کد استان نگهداری", "text", 32),
+  field("keeping_city_code", "places", "Keeping city code", "کد شهر نگهداری", "text", 64),
   field("precise_address", "places", "Precise keeping address (private)", "نشانی دقیق نگهداری (خصوصی)", "multiline", 2000),
   field("description", "notes", "Source description (staff)", "توضیحات منبع (کارکنان)", "multiline", 4000),
 ] as const;

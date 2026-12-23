@@ -710,6 +710,9 @@ export function createPlatformClient(options: PlatformClientOptions): PlatformCl
           if (params.limit != null) query.limit = params.limit;
           return get<DuplicateCandidatesResponse>(`/api/admin/duplicates?${queryString(query)}`, request);
         },
+        check(params, request) {
+          return get<{ matches: import("../contracts/platform").DuplicateQuickMatch[] }>(`/api/admin/duplicates/check?${queryString(params)}`, request);
+        },
         mergePreview(keptHorseId, mergeHorseId, request) {
           return get<MergePreviewResponse>(`/api/admin/horses/${positiveId(keptHorseId)}/merge-preview?merge_horse_id=${positiveId(mergeHorseId)}`, request);
         },

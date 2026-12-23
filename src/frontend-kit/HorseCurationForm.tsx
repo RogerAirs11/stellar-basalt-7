@@ -1,5 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import type { AdminHorseRecord, HorseRecord, PlatformClient } from "../contracts/platform";
+import type { AdminHorseRecord, DuplicateQuickMatch, HorseRecord, PlatformClient } from "../contracts/platform";
+import { DualCalendarDatePicker } from "./DualCalendarDatePicker";
+import { GeoCombobox } from "./GeoCombobox";
+import { hasLatinLetters, hasPersianScript } from "../search/normalize";
+import { draftTransliteratePersian } from "../search/phonetic";
 import {
   CURATION_DATE_KEYS,
   HORSE_CURATION_DATE_FIELDS,
@@ -95,6 +99,7 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [geo, setGeo] = useState<{ provinces: GeoProvince[]; cities: GeoCity[] }>({ provinces: [], cities: [] });
+  const [dupMatches, setDupMatches] = useState<DuplicateQuickMatch[]>([]);
   const alive = useRef(true);
   const working = useRef(false);
   const controller = useRef<AbortController | null>(null);
@@ -104,6 +109,24 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
     void loadIranGeo(platform).then(data => { if (alive.current) setGeo(data); });
     return () => { alive.current = false; controller.current?.abort(); };
   }, [platform]);
+
+  useEffect(() => {
+    const checkFn = (platform as Partial<PlatformClient>).admin?.duplicates?.check;
+    if (!checkFn) return;
+    const nameLatin = (draft.fields.name_latin ?? "").trim();
+    const nameNative = (draft.fields.name_native ?? "").trim();
+    const microchip = (draft.fields.microchip_no ?? "").trim();
+    const registerNo = (draft.fields.register_no ?? "").trim();
+    const birthYear = (draft.fields.birth_year ?? "").trim();
+    if (nameLatin.length < 3 && nameNative.length < 3 && microchip.length < 6 && registerNo.length < 3) { setDupMatches([]); return; }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => {
+      checkFn({ name_latin: nameLatin || undefined, name_native: nameNative || undefined, microchip_no: microchip || undefined, register_no: registerNo || undefined, birth_year: birthYear || undefined, exclude_id: record?.id }, { signal: ctrl.signal })
+        .then((res) => { if (!ctrl.signal.aborted) setDupMatches(Array.isArray(res?.matches) ? res.matches : []); })
+        .catch(() => { if (!ctrl.signal.aborted) setDupMatches([]); });
+    }, 420);
+    return () => { clearTimeout(timer); ctrl.abort(); };
+  }, [platform, record?.id, draft.fields.name_latin, draft.fields.name_native, draft.fields.microchip_no, draft.fields.register_no, draft.fields.birth_year]);
 
   const baseline = useMemo(() => horseCurationDraft(record), [record]);
 
@@ -122,19 +145,8 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
     onDirtyChange?.(changedFieldCount > 0);
   }, [changedFieldCount, onDirtyChange]);
 
-  const citiesForProvince = (provinceValue: string) => {
-    const trimmed = provinceValue.trim().toLowerCase();
-    if (!trimmed) return geo.cities;
-    const match = geo.provinces.find(
-      p => p.name_fa.trim().toLowerCase() === trimmed || p.name_en.trim().toLowerCase() === trimmed || p.code.toLowerCase() === trimmed,
-    );
-    return match ? geo.cities.filter(c => c.province_code === match.code) : geo.cities;
-  };
-
-  const set = (key: string, value: string) => {
-    setMessage("");
-    setDraft(previous => ({ ...previous, fields: { ...previous.fields, [key]: value } }));
-  };
+  const set = (key: string, value: string) => { setMessage(""); setDraft(previous => ({ ...previous, fields: { ...previous.fields, [key]: value } })); };
+  const setMany = (updates: Record<string, string>) => { setMessage(""); setDraft(previous => ({ ...previous, fields: { ...previous.fields, ...updates } })); };
 
   const setDate = (key: CurationDateField, part: "value" | "precision" | "calendar", value: string) => {
     setMessage("");
@@ -248,19 +260,7 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
         />
       );
     }
-    const geoListId = spec.key === "birth_province" || spec.key === "keeping_province"
-      ? (geo.provinces.length ? "curation-ir-provinces" : undefined)
-      : spec.key === "birth_city"
-        ? (geo.cities.length ? "curation-ir-birth-cities" : undefined)
-        : spec.key === "keeping_city"
-          ? (geo.cities.length ? "curation-ir-keeping-cities" : undefined)
-          : spec.key === "sex_desc"
-            ? "curation-sex-options"
-            : spec.key === "breed_desc"
-              ? "curation-breed-options"
-              : spec.key === "color_desc"
-                ? "curation-color-options"
-                : undefined;
+    if (spec.key === "birth_province_code" || spec.key === "birth_city_code" || spec.key === "keeping_province_code" || spec.key === "keeping_city_code") return null;
 
     const fieldLabel = (
       <span className="curation-field-label">
@@ -268,6 +268,54 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
         {isDirty && <em className="curation-dirty-dot">{L("modified", "تغییریافته")}</em>}
       </span>
     );
+
+    if (spec.key === "birth_province" || spec.key === "keeping_province") {
+      const codeKey = spec.key === "birth_province" ? "birth_province_code" : "keeping_province_code";
+      const cityKey = spec.key === "birth_province" ? "birth_city" : "keeping_city";
+      const cityCodeKey = spec.key === "birth_province" ? "birth_city_code" : "keeping_city_code";
+      return (
+        <GeoCombobox key={spec.key} kind="province" name={spec.key} label={label} codeValue={draft.fields[codeKey] ?? ""} textValue={value} provinces={geo.provinces} cities={geo.cities} locale={locale} disabled={!canEdit} isDirty={isDirty || (draft.fields[codeKey] ?? "") !== (baseline.fields[codeKey] ?? "")} L={L}
+          onSelectProvince={(prov, freeText) => {
+            if (prov) {
+              const keepCity = geo.cities.some(c => c.code === draft.fields[cityCodeKey] && c.province_code === prov.code);
+              setMany({ [spec.key]: locale === "fa" ? prov.name_fa : prov.name_en, [codeKey]: prov.code, ...(keepCity ? {} : { [cityKey]: "", [cityCodeKey]: "" }) });
+            } else setMany({ [spec.key]: freeText ?? "", [codeKey]: "" });
+          }}
+        />
+      );
+    }
+
+    if (spec.key === "birth_city" || spec.key === "keeping_city") {
+      const codeKey = spec.key === "birth_city" ? "birth_city_code" : "keeping_city_code";
+      const provKey = spec.key === "birth_city" ? "birth_province" : "keeping_province";
+      const provCodeKey = spec.key === "birth_city" ? "birth_province_code" : "keeping_province_code";
+      return (
+        <GeoCombobox key={spec.key} kind="city" name={spec.key} label={label} codeValue={draft.fields[codeKey] ?? ""} textValue={value} provinces={geo.provinces} cities={geo.cities} selectedProvinceCode={draft.fields[provCodeKey] || undefined} locale={locale} disabled={!canEdit} isDirty={isDirty || (draft.fields[codeKey] ?? "") !== (baseline.fields[codeKey] ?? "")} L={L}
+          onSelectCity={(city, prov, freeText) => {
+            if (city) setMany({ [spec.key]: locale === "fa" ? city.name_fa : city.name_en, [codeKey]: city.code, ...(prov ? { [provKey]: locale === "fa" ? prov.name_fa : prov.name_en, [provCodeKey]: prov.code } : {}) });
+            else setMany({ [spec.key]: freeText ?? "", [codeKey]: "" });
+          }}
+        />
+      );
+    }
+
+    if (spec.key === "name_latin" || spec.key === "name_native") {
+      const isLatin = spec.key === "name_latin";
+      const scriptWarn = isLatin
+        ? hasPersianScript(value) && L("Contains Persian script — move Persian spelling to Native name.", "دارای حروف فارسی است؛ نام فارسی را در فیلد نام بومی وارد کنید.")
+        : hasLatinLetters(value) && !/\([A-Z]{2,3}\)/.test(value) && L("Contains Latin letters — enter Persian spelling here.", "دارای حروف لاتین است؛ املای فارسی را اینجا وارد کنید.");
+      const canDraft = !isLatin && hasPersianScript(value) && !(draft.fields.name_latin ?? "").trim();
+      return (
+        <label key={spec.key} className={isDirty ? "is-dirty" : undefined}>
+          {fieldLabel}
+          <input name={spec.key} value={value} dir={isLatin ? "ltr" : "rtl"} readOnly={!canEdit} onChange={event => set(spec.key, event.target.value)} placeholder={isLatin ? L("e.g. CHABOCK", "مثال: CHABOCK") : "مثال: چابک"} />
+          {scriptWarn && <small className="curation-script-warn" role="note">{scriptWarn}</small>}
+          {canDraft && canEdit && <button type="button" className="curation-draft-btn" onClick={() => set("name_latin", draftTransliteratePersian(value))}>{L("Suggest Latin draft from Persian", "پیشنهاد املای لاتین از روی فارسی")}</button>}
+        </label>
+      );
+    }
+
+    const geoListId = spec.key === "sex_desc" ? "curation-sex-options" : spec.key === "breed_desc" ? "curation-breed-options" : spec.key === "color_desc" ? "curation-color-options" : undefined;
 
     if (spec.key === "life_status") {
       return (
@@ -378,6 +426,12 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
         ))}
       </div>
 
+      {dupMatches.length > 0 && (
+        <div className="curation-dup-alert" role="alert">
+          <strong>{L(`Possible duplicate(s) already in registry (${dupMatches.length})`, `احتمال وجود رکورد تکراری در دفتر کل (${dupMatches.length})`)}</strong>
+          <ul>{dupMatches.map((m) => <li key={m.id}><span dir="auto"><strong>#{m.id}</strong> · {m.name_latin || "—"} / {m.name_native || "—"}</span><small>{[m.birth_year ? String(m.birth_year) : null, m.register_no, m.microchip_no, m.reasons.join(", ")].filter(Boolean).join(" · ")}</small></li>)}</ul>
+        </div>
+      )}
       <form className="horse-curation-form" onSubmit={save} noValidate>
         <fieldset disabled={!canEdit || busy} hidden={section !== "all" && section !== "identity"}>
           <div className="curation-group-card">
@@ -425,46 +479,17 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
                       </button>
                     )}
                   </div>
-                  <div className="curation-grid">
-                    <label>
-                      <span>{L("Date value (YYYY, YYYY-MM or YYYY-MM-DD)", "مقدار تاریخ (سال، سال-ماه یا سال-ماه-روز)")}</span>
-                      <input
-                        name={`${key}_value`}
-                        value={draft.dates[key].value}
-                        onChange={event => setDate(key, "value", event.target.value)}
-                        dir="ltr"
-                        readOnly={!canEdit}
-                        placeholder={draft.dates[key].calendar === "solar_hijri" ? "1402-05-14" : "2023-08-05"}
-                      />
-                    </label>
-                    <label>
-                      <span>{L("Precision", "دقت")}</span>
-                      <select
-                        name={`${key}_precision`}
-                        value={draft.dates[key].precision}
-                        disabled={!canEdit}
-                        onChange={event => setDate(key, "precision", event.target.value)}
-                      >
-                        <option value="">{L("Choose precision", "انتخاب دقت")}</option>
-                        <option value="day">{L("Exact day", "روز دقیق")}</option>
-                        <option value="month">{L("Month only", "فقط ماه")}</option>
-                        <option value="year">{L("Year only", "فقط سال")}</option>
-                      </select>
-                    </label>
-                    <label>
-                      <span>{L("Calendar", "تقویم")}</span>
-                      <select
-                        name={`${key}_calendar`}
-                        value={draft.dates[key].calendar}
-                        disabled={!canEdit}
-                        onChange={event => setDate(key, "calendar", event.target.value)}
-                      >
-                        <option value="">{L("Choose source calendar", "انتخاب تقویم منبع")}</option>
-                        <option value="gregorian">{L("Gregorian", "میلادی")}</option>
-                        <option value="solar_hijri">{L("Solar Hijri", "هجری شمسی")}</option>
-                      </select>
-                    </label>
-                  </div>
+                  <DualCalendarDatePicker namePrefix={key} label={L(HORSE_CURATION_DATE_FIELDS[key].en, HORSE_CURATION_DATE_FIELDS[key].fa)} value={draft.dates[key]} locale={locale} disabled={!canEdit} maxGregorianYear={key.startsWith("passport_") ? 2300 : new Date().getUTCFullYear() + (key === "birth_date" ? 1 : 0)} L={L}
+                    onChange={(next, gregorianYearHint) => {
+                      setMessage("");
+                      setDraft((previous) => {
+                        const nextFields = { ...previous.fields };
+                        if (key === "birth_date" && gregorianYearHint) nextFields.birth_year = String(gregorianYearHint);
+                        if (key === "death_date" && next.value.trim() && nextFields.life_status !== "dead") nextFields.life_status = "dead";
+                        return { ...previous, fields: nextFields, dates: { ...previous.dates, [key]: next } };
+                      });
+                    }}
+                  />
                 </div>
               );
             })}
@@ -491,21 +516,7 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
         <datalist id="curation-color-options">
           {COLOR_SUGGESTIONS.map(([en, fa]) => <option key={en} value={en}>{L(en, fa)}</option>)}
         </datalist>
-        {geo.provinces.length > 0 && (
-          <datalist id="curation-ir-provinces">
-            {geo.provinces.map(p => <option key={p.code} value={locale === "fa" ? p.name_fa : p.name_en}>{locale === "fa" ? p.name_en : p.name_fa}</option>)}
-          </datalist>
-        )}
-        {geo.cities.length > 0 && (
-          <datalist id="curation-ir-birth-cities">
-            {citiesForProvince(draft.fields.birth_province ?? "").map(c => <option key={c.code} value={locale === "fa" ? c.name_fa : c.name_en}>{locale === "fa" ? c.name_en : c.name_fa}</option>)}
-          </datalist>
-        )}
-        {geo.cities.length > 0 && (
-          <datalist id="curation-ir-keeping-cities">
-            {citiesForProvince(draft.fields.keeping_province ?? "").map(c => <option key={c.code} value={locale === "fa" ? c.name_fa : c.name_en}>{locale === "fa" ? c.name_en : c.name_fa}</option>)}
-          </datalist>
-        )}
+
 
         {canEdit && (
           <footer className="curation-action-bar">

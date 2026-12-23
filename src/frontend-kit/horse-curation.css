@@ -581,3 +581,54 @@ html[data-theme="dark"] .curation-action-buttons .primary {
     font-size: 16px;
   }
 }
+
+.dual-cal-picker { display: grid; gap: 0.5rem; position: relative; }
+.dual-cal-controls { display: grid; grid-template-columns: auto minmax(120px, 0.7fr) minmax(180px, 1.4fr); gap: 0.5rem; align-items: center; }
+.dual-cal-toggle { display: inline-flex; border: 1px solid var(--hc-border, #d4d4d8); border-radius: 8px; overflow: hidden; }
+.dual-cal-toggle button { border: 0; background: transparent; padding: 0.45rem 0.75rem; font-size: 0.82rem; font-weight: 600; cursor: pointer; color: var(--hc-muted, #52525b); }
+.dual-cal-toggle button.is-active { background: var(--hc-accent, #1e3a5f); color: #fff; }
+.dual-cal-input-wrap { display: flex; gap: 0.35rem; }
+.dual-cal-input-wrap input { flex: 1; min-width: 0; }
+.dual-cal-open-btn { border: 1px solid var(--hc-border, #d4d4d8); background: var(--hc-surface, #fff); border-radius: 8px; padding: 0.4rem 0.65rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.dual-cal-readout { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; font-size: 0.82rem; padding: 0.35rem 0.6rem; border-radius: 6px; background: rgba(30, 58, 95, 0.06); }
+.dual-cal-sep { opacity: 0.5; }
+.dual-cal-invalid { color: #b45309; font-size: 0.78rem; }
+.dual-cal-popover { margin-top: 0.25rem; border: 1px solid var(--hc-border, #d4d4d8); border-radius: 10px; background: var(--hc-surface, #fff); padding: 0.75rem; box-shadow: 0 12px 30px rgba(0,0,0,0.12); max-width: 360px; z-index: 40; }
+.dual-cal-nav { display: flex; align-items: center; justify-content: space-between; gap: 0.35rem; margin-bottom: 0.5rem; }
+.dual-cal-nav button { border: 1px solid var(--hc-border, #e4e4e7); background: transparent; border-radius: 6px; padding: 0.25rem 0.5rem; cursor: pointer; font-weight: 700; }
+.dual-cal-title { display: flex; align-items: center; gap: 0.4rem; font-weight: 700; font-size: 0.88rem; }
+.dual-cal-year-input { width: 4.8rem; padding: 0.2rem 0.35rem; font-size: 0.85rem; text-align: center; border: 1px solid var(--hc-border, #d4d4d8); border-radius: 6px; }
+.dual-cal-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 0.72rem; color: var(--hc-muted, #71717a); margin-bottom: 0.25rem; }
+.dual-cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.dual-cal-day { border: 1px solid transparent; border-radius: 6px; background: transparent; padding: 0.25rem 0.1rem; display: flex; flex-direction: column; align-items: center; cursor: pointer; line-height: 1.1; }
+.dual-cal-day strong { font-size: 0.82rem; }
+.dual-cal-day small { font-size: 0.6rem; opacity: 0.58; }
+.dual-cal-day:hover { background: rgba(30, 58, 95, 0.08); }
+.dual-cal-day.is-today { border-color: var(--hc-accent, #1e3a5f); }
+.dual-cal-day.is-selected { background: var(--hc-accent, #1e3a5f); color: #fff; }
+.dual-cal-months, .dual-cal-years { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.35rem; }
+.dual-cal-months button, .dual-cal-years button { border: 1px solid var(--hc-border, #e4e4e7); border-radius: 6px; background: transparent; padding: 0.45rem 0.3rem; cursor: pointer; font-size: 0.8rem; display: flex; flex-direction: column; align-items: center; gap: 0.1rem; }
+.dual-cal-months button.is-selected, .dual-cal-years button.is-selected { background: var(--hc-accent, #1e3a5f); color: #fff; border-color: transparent; }
+.dual-cal-foot { display: flex; justify-content: space-between; margin-top: 0.6rem; padding-top: 0.45rem; border-top: 1px solid var(--hc-border, #e4e4e7); }
+.dual-cal-foot button { border: 0; background: transparent; color: var(--hc-accent, #1e3a5f); font-weight: 600; font-size: 0.8rem; cursor: pointer; }
+.geo-combo { display: flex; flex-direction: column; gap: 0.35rem; position: relative; }
+.geo-combo-code { font-size: 0.68rem; padding: 0.08rem 0.35rem; border-radius: 4px; background: rgba(30, 58, 95, 0.09); color: var(--hc-accent, #1e3a5f); font-family: ui-monospace, monospace; margin-inline-start: 0.35rem; }
+.geo-combo-control { display: flex; position: relative; }
+.geo-combo-control input { width: 100%; padding-inline-end: 2rem; }
+.geo-combo-clear { position: absolute; inset-inline-end: 0.35rem; top: 50%; transform: translateY(-50%); border: 0; background: transparent; font-size: 1.1rem; cursor: pointer; color: var(--hc-muted, #71717a); }
+.geo-combo-menu { position: absolute; top: 100%; inset-inline: 0; z-index: 50; margin: 0.25rem 0 0; padding: 0.25rem; list-style: none; border: 1px solid var(--hc-border, #d4d4d8); border-radius: 8px; background: var(--hc-surface, #fff); box-shadow: 0 12px 28px rgba(0,0,0,0.14); max-height: 240px; overflow-y: auto; }
+.geo-combo-menu li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.45rem 0.55rem; border-radius: 6px; cursor: pointer; }
+.geo-combo-menu li.is-highlighted { background: rgba(30, 58, 95, 0.09); }
+.geo-combo-opt-main { display: flex; flex-direction: column; min-width: 0; }
+.geo-combo-opt-main strong { font-size: 0.85rem; }
+.geo-combo-opt-main small { font-size: 0.72rem; color: var(--hc-muted, #71717a); }
+.geo-combo-opt-code { font-size: 0.68rem; font-family: ui-monospace, monospace; opacity: 0.65; white-space: nowrap; }
+.geo-combo-empty { font-size: 0.78rem; color: var(--hc-muted, #71717a); padding: 0.5rem; cursor: default !important; }
+.curation-script-warn { display: block; margin-top: 0.2rem; color: #b45309; font-size: 0.75rem; }
+.curation-draft-btn { margin-top: 0.25rem; align-self: flex-start; border: 1px solid var(--hc-border, #d4d4d8); background: rgba(30,58,95,0.06); border-radius: 6px; padding: 0.2rem 0.5rem; font-size: 0.74rem; font-weight: 600; cursor: pointer; }
+.curation-dup-alert { margin: 0.75rem 0; padding: 0.75rem 0.9rem; border: 1px solid #d97706; border-inline-start-width: 4px; border-radius: 8px; background: rgba(245,158,11,0.09); }
+.curation-dup-alert strong { display: block; font-size: 0.88rem; margin-bottom: 0.35rem; color: #92400e; }
+.curation-dup-alert ul { margin: 0; padding-inline-start: 1.1rem; display: grid; gap: 0.25rem; }
+.curation-dup-alert li { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: baseline; font-size: 0.82rem; }
+.curation-dup-alert small { opacity: 0.75; }
+@media (max-width: 720px) { .dual-cal-controls { grid-template-columns: minmax(0, 1fr); } }

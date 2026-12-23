@@ -1,11 +1,14 @@
 import { materializePendingMutationSearchWork } from "../audit/mutationJournal";
 import { normalizeText } from "./normalize";
+import { phoneticSkeletonText } from "./phonetic";
 import { isSupabaseD1Database } from "../db/supabaseCompat";
 
 type SearchSource = {
   id: number; name_latin: string; name_native: string | null;
   register_no: string | null; uel_no: string | null; life_number: string | null;
   birth_place_desc: string | null; imported_from_desc: string | null; birth_year: number | null;
+  birth_city: string | null; birth_province: string | null; keeping_city: string | null; keeping_province: string | null;
+  geo_places: string | null;
   sex_desc: string | null; color_desc: string | null; breed_desc: string | null;
   main_strain_desc: string | null; sub_strain_desc: string | null;
   father_name: string | null; mother_name: string | null; owners: string | null; breeders: string | null;
@@ -16,6 +19,8 @@ export async function refreshHorseSearch(db: D1Database, horseId: number): Promi
   const row = await db.prepare(`
     SELECT h.id,h.name_latin,h.name_native,h.register_no,h.uel_no,h.life_number,
            h.birth_place_desc,h.imported_from_desc,h.birth_year,h.sex_desc,h.color_desc,h.breed_desc,h.main_strain_desc,h.sub_strain_desc,
+           h.birth_city,h.birth_province,h.keeping_city,h.keeping_province,
+           trim(COALESCE(bp.name_en,'') || ' ' || COALESCE(bp.name_fa,'') || ' ' || COALESCE(bc.name_en,'') || ' ' || COALESCE(bc.name_fa,'') || ' ' || COALESCE(kp.name_en,'') || ' ' || COALESCE(kp.name_fa,'') || ' ' || COALESCE(kc.name_en,'') || ' ' || COALESCE(kc.name_fa,'')) AS geo_places,
            trim(COALESCE(f.name_latin,'') || ' ' || COALESCE(f.name_native,'')) AS father_name,
            trim(COALESCE(m.name_latin,'') || ' ' || COALESCE(m.name_native,'')) AS mother_name,
            (SELECT group_concat(trim(COALESCE(p.name_latin,'') || ' ' || COALESCE(p.name_native,'')),' ') FROM horse_people hp JOIN people p ON p.id=hp.person_id WHERE hp.horse_id=h.id AND hp.role='owner' AND p.deleted_at IS NULL) AS owners,
@@ -24,6 +29,8 @@ export async function refreshHorseSearch(db: D1Database, horseId: number): Promi
            (SELECT group_concat(trim(COALESCE(p.name_latin,'') || ' ' || COALESCE(p.name_native,'')),' ') FROM horse_people hp JOIN people p ON p.id=hp.person_id WHERE hp.horse_id=h.id AND hp.role='passport_receiver' AND p.deleted_at IS NULL) AS passport_receivers,
            (SELECT group_concat(a.alias,' ') FROM horse_aliases a WHERE a.horse_id=h.id) AS aliases
     FROM horses h LEFT JOIN horses f ON f.id=h.father_id AND f.deleted_at IS NULL AND f.is_active=1 LEFT JOIN horses m ON m.id=h.mother_id AND m.deleted_at IS NULL AND m.is_active=1
+      LEFT JOIN geo_provinces bp ON bp.code=h.birth_province_code LEFT JOIN geo_cities bc ON bc.code=h.birth_city_code
+      LEFT JOIN geo_provinces kp ON kp.code=h.keeping_province_code LEFT JOIN geo_cities kc ON kc.code=h.keeping_city_code
     WHERE h.id=? AND h.deleted_at IS NULL AND h.is_active=1
   `).bind(horseId).first<SearchSource>();
 
@@ -57,9 +64,16 @@ export async function refreshHorseSearch(db: D1Database, horseId: number): Promi
   const aliases = normalizeText(row.aliases);
   const fatherName = normalizeText(row.father_name);
   const motherName = normalizeText(row.mother_name);
-  const places = normalizeText([row.birth_place_desc,row.imported_from_desc].filter(Boolean).join(" "));
+  const cleanPlace = (v: string | null) => (!v || /^-{2,}$/.test(v.trim()) || /^sheyhe:(none|null|)$/i.test(v.trim())) ? "" : v;
+  const places = normalizeText([cleanPlace(row.birth_place_desc),cleanPlace(row.imported_from_desc),cleanPlace(row.birth_city),cleanPlace(row.birth_province),cleanPlace(row.keeping_city),cleanPlace(row.keeping_province),row.geo_places].filter(Boolean).join(" "));
   const breed = normalizeText([row.breed_desc,row.main_strain_desc,row.sub_strain_desc].filter(Boolean).join(" "));
-  const allText = normalizeText([row.id,nameLatin,nameNative,identifiers,owners,breeders,importers,passportReceivers,aliases,fatherName,motherName,places,breed,row.birth_year,row.sex_desc,row.color_desc].filter((v) => v !== null && v !== undefined).join(" "));
+  const baseText = normalizeText([row.id,nameLatin,nameNative,identifiers,owners,breeders,importers,passportReceivers,aliases,fatherName,motherName,places,breed,row.birth_year,row.sex_desc,row.color_desc].filter((v) => v !== null && v !== undefined).join(" "));
+  const phSet = new Set<string>();
+  for (const part of [row.name_latin,row.name_native,row.aliases,row.owners,row.breeders,row.father_name,row.mother_name,places]) {
+    if (!part) continue;
+    for (const sk of phoneticSkeletonText(part).split(" ")) if (sk.length >= 2) phSet.add(`ph_${sk}`);
+  }
+  const allText = [baseText, ...phSet].filter(Boolean).join(" ");
 
   if (isSupabaseD1Database(db)) {
     await db.batch([
@@ -72,7 +86,7 @@ export async function refreshHorseSearch(db: D1Database, horseId: number): Promi
       VALUES(?,?,?,?,?,?,?,?,?,?,?)`).bind(row.id,nameLatin,nameNative,identifiers,owners,breeders,fatherName,motherName,places,breed,allText),
       db.prepare(`INSERT INTO horse_search_fts(rowid,name_latin,name_native,identifiers,owners,breeders,father_name,mother_name,places,breed,all_text)
       VALUES(?,?,?,?,?,?,?,?,?,?,?)`).bind(row.id,nameLatin,nameNative,identifiers,owners,breeders,fatherName,motherName,places,breed,allText),
-      db.prepare("INSERT INTO horse_search_trigram(rowid,all_text) VALUES(?,?)").bind(row.id,allText),
+      db.prepare("INSERT INTO horse_search_trigram(rowid,all_text) VALUES(?,?)").bind(row.id,baseText),
     ]);
   }
 }

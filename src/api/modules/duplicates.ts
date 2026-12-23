@@ -1,6 +1,8 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { HttpError, json } from "../http";
 import { requirePermission } from "../../auth/guards";
+import { normalizeText, quoteFtsPhrase, tokens } from "../../search/normalize";
+import { phoneticSkeletonToken } from "../../search/phonetic";
 
 /**
  * R141 — duplicate-resolution workbench surfaces (read-only).
@@ -211,4 +213,70 @@ export async function adminMergeHistory(request: Request, env: { DB: D1Database;
     include_resolved: includeResolved,
     note: "Reversal always goes through the guarded unmerge command; the manifest is verified entry-by-entry before anything is restored.",
   });
+}
+
+export async function adminQuickDuplicateCheck(
+  request: Request,
+  env: { DB: D1Database; SESSION_COOKIE_NAME?: string },
+  url: URL,
+): Promise<Response> {
+  await requirePermission(env.DB, request, env.SESSION_COOKIE_NAME ?? "hr_session", "horse.edit");
+  const excludeRaw = (url.searchParams.get("exclude_id") ?? "").trim();
+  const excludeId = /^\d+$/.test(excludeRaw) ? Number(excludeRaw) : 0;
+  const microchip = (url.searchParams.get("microchip_no") ?? "").trim();
+  const registerNo = (url.searchParams.get("register_no") ?? "").trim();
+  const nameLatin = (url.searchParams.get("name_latin") ?? "").trim();
+  const nameNative = (url.searchParams.get("name_native") ?? "").trim();
+  const birthYearRaw = (url.searchParams.get("birth_year") ?? "").trim();
+  const birthYear = /^\d{4}$/.test(birthYearRaw) ? Number(birthYearRaw) : null;
+
+  const byId = new Map<number, { row: HorseMember; reasons: Set<string> }>();
+  const addRows = (rows: HorseMember[], reason: string) => {
+    for (const row of rows) {
+      if (!row || row.id === excludeId) continue;
+      let entry = byId.get(row.id);
+      if (!entry) { entry = { row, reasons: new Set() }; byId.set(row.id, entry); }
+      entry.reasons.add(reason);
+    }
+  };
+  const tasks: Array<Promise<void>> = [];
+  if (microchip.length >= 6 && !/^[0\-\s]+$/.test(microchip)) {
+    tasks.push(env.DB.prepare(`SELECT ${MEMBER_COLUMNS} FROM horses WHERE deleted_at IS NULL AND microchip_no = ? LIMIT 8`).bind(microchip).all<HorseMember>().then((r) => addRows(r.results ?? [], "microchip_exact")).catch(() => {}));
+  }
+  if (registerNo.length >= 3 && !/^[0\-\s]+$/.test(registerNo)) {
+    tasks.push(env.DB.prepare(`SELECT ${MEMBER_COLUMNS} FROM horses WHERE deleted_at IS NULL AND register_no = ? COLLATE NOCASE LIMIT 8`).bind(registerNo).all<HorseMember>().then((r) => addRows(r.results ?? [], "register_no_exact")).catch(() => {}));
+  }
+  const nameInputs = [nameLatin, nameNative].filter((v) => v.length >= 2);
+  if (nameInputs.length) {
+    const exactLat = normalizeText(nameLatin);
+    const exactNat = normalizeText(nameNative);
+    if (exactLat.length >= 2) tasks.push(env.DB.prepare(`SELECT ${MEMBER_COLUMNS} FROM horses WHERE deleted_at IS NULL AND LOWER(name_latin) = ? LIMIT 8`).bind(exactLat).all<HorseMember>().then((r) => addRows(r.results ?? [], "name_exact")).catch(() => {}));
+    if (exactNat.length >= 2) tasks.push(env.DB.prepare(`SELECT ${MEMBER_COLUMNS} FROM horses WHERE deleted_at IS NULL AND REPLACE(REPLACE(name_native,'ي','ی'),'ك','ک') = ? LIMIT 8`).bind(exactNat).all<HorseMember>().then((r) => addRows(r.results ?? [], "name_exact")).catch(() => {}));
+    const phClauses: string[] = [];
+    const seenPh = new Set<string>();
+    for (const val of nameInputs) {
+      const parts = tokens(val).filter((t) => t.length >= 2).slice(0, 3).map((t) => phoneticSkeletonToken(t)).filter((s) => s.length >= 3);
+      if (!parts.length) continue;
+      const expr = parts.map((s) => quoteFtsPhrase(`ph_${s}`)).join(" AND ");
+      if (expr && !seenPh.has(expr)) { seenPh.add(expr); phClauses.push(expr); }
+    }
+    for (const expr of phClauses.slice(0, 2)) {
+      tasks.push(env.DB.prepare(`SELECT ${MEMBER_COLUMNS.split(",").map((c) => "h." + c).join(",")} FROM horse_search_fts f JOIN horses h ON h.id = f.rowid WHERE horse_search_fts MATCH ? AND h.deleted_at IS NULL LIMIT 8`).bind(expr).all<HorseMember>().then((r) => addRows(r.results ?? [], "phonetic_match")).catch(() => {}));
+    }
+  }
+  await Promise.all(tasks);
+  const scoreMatch = (entry: { row: HorseMember; reasons: Set<string> }) => {
+    let s = 0;
+    if (entry.reasons.has("microchip_exact")) s += 100;
+    if (entry.reasons.has("register_no_exact")) s += 90;
+    if (entry.reasons.has("name_exact")) s += 70;
+    if (entry.reasons.has("phonetic_match")) s += 40;
+    if (birthYear && entry.row.birth_year === birthYear) { s += 25; entry.reasons.add("same_birth_year"); }
+    return s;
+  };
+  const matches = [...byId.values()].map((entry) => ({ entry, score: scoreMatch(entry) })).sort((a, b) => b.score - a.score || a.entry.row.id - b.entry.row.id).slice(0, 8).map(({ entry }) => ({
+    id: entry.row.id, name_latin: entry.row.name_latin, name_native: entry.row.name_native, register_no: entry.row.register_no,
+    microchip_no: entry.row.microchip_no, birth_year: entry.row.birth_year, sex_desc: entry.row.sex_desc, breed_desc: entry.row.breed_desc, reasons: [...entry.reasons],
+  }));
+  return json({ matches });
 }

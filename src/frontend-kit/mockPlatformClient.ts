@@ -794,6 +794,7 @@ export function createMockPlatformClient(options: MockPlatformOptions = {}): Pla
       // and the versioned merge commands must never be simulated.
       duplicates: {
         candidates: async () => { ensure("admin"); ensureAuthenticated(); return { generated: new Date().toISOString(), reasons: ["register_no_exact", "microchip_exact", "name_year_match", "same_parents"], group_limit: 20, groups: [], total_groups: 0, truncated: false, note: "Offline demo: no canonical duplicate candidates exist here." }; },
+        check: async () => ({ matches: [] }),
         mergePreview: async () => { ensure("admin"); ensureAuthenticated(); throw new Error("Offline demo cannot run merge previews."); },
         merge: async () => { ensure("admin"); ensureAuthenticated(); throw new Error("Offline demo cannot execute merges."); },
         unmerge: async () => { ensure("admin"); ensureAuthenticated(); throw new Error("Offline demo cannot execute unmerges."); },

@@ -16,6 +16,7 @@ const PUBLIC_OPTIONAL_TEXT_FIELDS = [
   // projected publicly and is absent from every public SELECT list.
   "birth_date_value", "death_date_value", "castration_date_value",
   "birth_city", "birth_province", "keeping_city", "keeping_province",
+  "birth_province_code", "birth_city_code", "keeping_province_code", "keeping_city_code",
 ] as const;
 
 export function normalizePublicText(value: unknown): string | null {
@@ -23,7 +24,7 @@ export function normalizePublicText(value: unknown): string | null {
   const text = String(value).trim();
   if (!text) return null;
   const normalized = text.toUpperCase();
-  if (["NULL", "N/A", "NA", "UNKNOWN", "NONE", "0"].includes(normalized)) return null;
+  if (["NULL", "N/A", "NA", "UNKNOWN", "NONE", "0", "SHEYHE:NONE", "SHEYHE:NULL", "SHEYHE:"].includes(normalized)) return null;
   if (/^-+$/.test(text)) return null;
   return text;
 }

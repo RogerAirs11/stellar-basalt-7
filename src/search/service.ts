@@ -1,7 +1,8 @@
 import type { SearchHorseRow } from "../db/types";
 import { SEARCH_HORSE_COLUMNS_H } from "../db/types";
 import { normalizePublicHorseRecord } from "../db/publicProjection";
-import { parseSearchQuery, toFtsExpression, type ParsedQuery } from "./query";
+import { parseSearchQuery, toFtsExpression, toPhoneticFtsExpression, toSafeTrigramPhrase, type ParsedQuery } from "./query";
+import { phoneticSkeletonMatch } from "./phonetic";
 import { fuzzySimilarity, buildFuzzyTrigramExpression } from "./fuzzy";
 import { normalizeText, tokens, compactText } from "./normalize";
 import { isSupabaseD1Database } from "../db/supabaseCompat";
@@ -89,11 +90,11 @@ export async function searchHorses(db: D1Database, query: string, limit = 25): P
 
     const exactRaw = query.trim();
     wave1.push(collect(db.prepare(`
-      SELECT id FROM horses WHERE deleted_at IS NULL AND name_latin = ? COLLATE NOCASE
+      SELECT id FROM horses WHERE deleted_at IS NULL AND (name_latin = ? COLLATE NOCASE OR name_native = ?)
       UNION
       SELECT id FROM horses WHERE deleted_at IS NULL AND register_no = ? COLLATE NOCASE
       ORDER BY id ASC LIMIT 25
-    `).bind(exactRaw, exactRaw).all<{ id: number }>()));
+    `).bind(exactRaw, parsed.normalized, exactRaw).all<{ id: number }>()));
 
     const ftsExpression = toFtsExpression(parsed);
     if (postgres) {
@@ -102,9 +103,16 @@ export async function searchHorses(db: D1Database, query: string, limit = 25): P
         wave1.push(collect(db.prepare(`SELECT horse_id AS id FROM horse_search_source WHERE to_tsvector('simple',all_text) @@ to_tsquery('simple', ?) ORDER BY horse_id LIMIT 160`)
           .bind(pgFtsExpression).all<{ id: number }>()));
       }
-    } else if (ftsExpression) {
-      wave1.push(collect(db.prepare(`SELECT rowid AS id FROM horse_search_fts WHERE horse_search_fts MATCH ? ORDER BY rank LIMIT 160`)
-        .bind(ftsExpression).all<{ id: number }>()));
+    } else {
+      if (ftsExpression) {
+        wave1.push(collect(db.prepare(`SELECT rowid AS id FROM horse_search_fts WHERE horse_search_fts MATCH ? ORDER BY rank LIMIT 160`)
+          .bind(ftsExpression).all<{ id: number }>()));
+      }
+      const phoneticExpression = toPhoneticFtsExpression(parsed);
+      if (phoneticExpression) {
+        wave1.push(collect(db.prepare(`SELECT rowid AS id FROM horse_search_fts WHERE horse_search_fts MATCH ? ORDER BY rank LIMIT 120`)
+          .bind(phoneticExpression).all<{ id: number }>()));
+      }
     }
 
     if (parsed.normalized.length >= 3) {
@@ -112,8 +120,11 @@ export async function searchHorses(db: D1Database, query: string, limit = 25): P
         wave1.push(collect(db.prepare(`SELECT horse_id AS id FROM horse_search_source WHERE name_latin % ? OR name_native % ? ORDER BY GREATEST(similarity(COALESCE(name_latin,''), ?), similarity(COALESCE(name_native,''), ?)) DESC, horse_id LIMIT 120`)
           .bind(parsed.normalized, parsed.normalized, parsed.normalized, parsed.normalized).all<{ id: number }>()));
       } else {
-        wave1.push(collect(db.prepare(`SELECT rowid AS id FROM horse_search_trigram WHERE horse_search_trigram MATCH ? ORDER BY rank LIMIT 120`)
-          .bind(parsed.normalized).all<{ id: number }>()));
+        const safeTri = toSafeTrigramPhrase(parsed.normalized);
+        if (safeTri) {
+          wave1.push(collect(db.prepare(`SELECT rowid AS id FROM horse_search_trigram WHERE horse_search_trigram MATCH ? ORDER BY rank LIMIT 120`)
+            .bind(safeTri).all<{ id: number }>()));
+        }
       }
     }
     for (const rows of await Promise.all(wave1)) {
@@ -140,8 +151,8 @@ export async function searchHorses(db: D1Database, query: string, limit = 25): P
       const first = truncateUtf8(parsed.freeTokens[0]!, 48);
       wave2.push(collect(
         (postgres
-          ? db.prepare(`SELECT id FROM horses WHERE deleted_at IS NULL AND lower(name_latin) LIKE ? LIMIT 100`).bind(`${first.toLowerCase()}%`)
-          : db.prepare(`SELECT id FROM horses WHERE deleted_at IS NULL AND name_latin LIKE ? COLLATE NOCASE LIMIT 100`).bind(`${first}%`)
+          ? db.prepare(`SELECT id FROM horses WHERE deleted_at IS NULL AND (lower(name_latin) LIKE ? OR name_native LIKE ?) LIMIT 100`).bind(`${first.toLowerCase()}%`, `${first}%`)
+          : db.prepare(`SELECT id FROM horses WHERE deleted_at IS NULL AND (name_latin LIKE ? COLLATE NOCASE OR name_native LIKE ?) LIMIT 100`).bind(`${first}%`, `${first}%`)
         ).all<{ id: number }>()
       ));
 
@@ -273,7 +284,8 @@ function scoreCandidate(row: Candidate, parsed: ParsedQuery): SearchResult {
 
   const normalizedFree = normalizeText(qTokens.join(" "));
   if (normalizedFree && (name === normalizedFree || native === normalizedFree)) { score += 120; matched.push("exact-name"); }
-  if (normalizedFree && name.startsWith(normalizedFree)) { score += 70; matched.push("name-prefix"); }
+  if (normalizedFree && (name.startsWith(normalizedFree) || native.startsWith(normalizedFree))) { score += 70; matched.push("name-prefix"); }
+  if (normalizedFree && (phoneticSkeletonMatch(normalizedFree, name) === 1 || phoneticSkeletonMatch(normalizedFree, native) === 1)) { score += 62; matched.push("phonetic-name"); }
   if (normalizedFree && haystack.includes(normalizedFree)) { score += 28; matched.push("phrase"); }
   if (normalizedFree && compactHay.includes(compactText(normalizedFree))) { score += 30; matched.push("compact-phrase"); }
 
@@ -282,12 +294,15 @@ function scoreCandidate(row: Candidate, parsed: ParsedQuery): SearchResult {
   for (const token of qTokens) {
     if (hayTokens.has(token)) { score += 18; tokensMatched += 1; continue; }
     if (token.length >= 4 && compactHay.includes(token)) { score += 12; tokensMatched += 1; matched.push("compact-token"); continue; }
-    const nameScore = Math.max(...[...tokens(name), ...tokens(native)].map((candidate) => fuzzySimilarity(token, candidate)), 0);
+    const nameCandidates = [...tokens(name), ...tokens(native)];
+    const phNameScore = Math.max(...nameCandidates.map((candidate) => phoneticSkeletonMatch(token, candidate)), 0);
+    if (phNameScore >= 0.85) { score += 22 * phNameScore; tokensMatched += 1; matched.push("phonetic-name"); continue; }
+    const nameScore = Math.max(...nameCandidates.map((candidate) => fuzzySimilarity(token, candidate)), 0);
     if (nameScore >= 0.65) { score += 18 * nameScore; tokensMatched += 1; matched.push("fuzzy-name"); continue; }
-    // R151: a typo inside any other recorded field (owner, breeder, place,
-    // parents) no longer zeroes the token — bounded in-memory fuzzy against
-    // those field token sets keeps mixed queries on the right horse.
-    const fieldScoreValue = Math.max(...fieldTokenSets.flatMap((set) => set.map((candidate) => fuzzySimilarity(token, candidate))), 0);
+    const fieldTokensFlat = fieldTokenSets.flatMap((set) => set);
+    const phFieldScore = Math.max(...fieldTokensFlat.map((candidate) => phoneticSkeletonMatch(token, candidate)), 0);
+    if (phFieldScore >= 0.85) { score += 14 * phFieldScore; tokensMatched += 1; matched.push("phonetic-field"); continue; }
+    const fieldScoreValue = Math.max(...fieldTokensFlat.map((candidate) => fuzzySimilarity(token, candidate)), 0);
     if (fieldScoreValue >= 0.7) { score += 14 * fieldScoreValue; tokensMatched += 1; matched.push("fuzzy-field"); continue; }
     if (haystack.includes(token)) { score += 5; tokensMatched += 1; }
   }
@@ -330,7 +345,14 @@ export function candidateMatchesStructuredFields(row: Candidate, parsed: ParsedQ
   const anyContains = (haystack: string | null | undefined, values: string[] | undefined) => {
     if (!values?.length) return true;
     const hay = normalizeText(haystack);
-    return values.some((value) => { const needle = normalizeText(value); return Boolean(needle) && hay.includes(needle); });
+    const hayToks = tokens(hay);
+    return values.some((value) => {
+      const needle = normalizeText(value);
+      if (!needle) return false;
+      if (hay.includes(needle)) return true;
+      const nToks = tokens(needle);
+      return nToks.length > 0 && nToks.every((nt) => hayToks.some((ht) => phoneticSkeletonMatch(nt, ht) >= 0.85));
+    });
   };
   const exactAny = (actual: string | number | null | undefined, values: string[] | undefined) =>
     !values?.length || values.some((value) => String(actual ?? "") === String(value));
@@ -361,7 +383,7 @@ function fieldScore(hay: string | null | undefined, needles: string[] | undefine
   let score = 0;
   for (const value of needles) {
     const v = normalizeText(value);
-    if (v && h.includes(v)) { score += weight; matched.push(label); }
+    if (v && (h.includes(v) || tokens(v).every((nt) => tokens(h).some((ht) => phoneticSkeletonMatch(nt, ht) >= 0.85)))) { score += weight; matched.push(label); }
   }
   return score;
 }

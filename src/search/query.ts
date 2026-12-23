@@ -1,4 +1,5 @@
-import { normalizeText, tokens } from "./normalize";
+import { normalizeText, quoteFtsPhrase, tokens } from "./normalize";
+import { phoneticSkeletonToken } from "./phonetic";
 
 export type SearchField = "name" | "father" | "mother" | "owner" | "breeder" | "importer" | "passportReceiver" | "year" | "breed" | "place" | "color" | "strain" | "imported" | "id";
 
@@ -10,18 +11,22 @@ export interface ParsedQuery {
 }
 
 const FIELD_ALIASES: Record<string, SearchField> = {
-  name: "name", horse: "name",
-  sire: "father", father: "father",
-  dam: "mother", mother: "mother",
-  owner: "owner", breeder: "breeder", importer: "importer",
+  name: "name", horse: "name", "نام": "name", "اسب": "name",
+  sire: "father", father: "father", "پدر": "father", "سیلمی": "father",
+  dam: "mother", mother: "mother", "مادر": "mother", "مادیان": "mother",
+  owner: "owner", "مالک": "owner",
+  breeder: "breeder", "تولیدکننده": "breeder",
+  importer: "importer", "واردکننده": "importer",
   passport: "passportReceiver", passportreceiver: "passportReceiver", passport_receiver: "passportReceiver",
-  year: "year", born: "year",
-  breed: "breed", place: "place",
-  color: "color", colour: "color", strain: "strain", bloodline: "strain", imported: "imported", origin: "imported",
-  id: "id", no: "id",
+  year: "year", born: "year", "سال": "year", "تولد": "year",
+  breed: "breed", "نژاد": "breed",
+  place: "place", city: "place", province: "place", ostan: "place", "شهر": "place", "استان": "place", "محل": "place",
+  color: "color", colour: "color", "رنگ": "color",
+  strain: "strain", bloodline: "strain", "تیره": "strain",
+  imported: "imported", origin: "imported", "وارداتی": "imported",
+  id: "id", no: "id", "کد": "id", "شناسه": "id",
 };
 
-// Splits on whitespace while keeping quoted phrases, e.g. owner:"ali reza".
 function lex(raw: string): string[] {
   const out: string[] = [];
   const re = /(?:[^\s"]+?:)?"[^"]*"|\S+/g;
@@ -37,7 +42,6 @@ export function parseSearchQuery(raw: string): ParsedQuery {
   const normalized = normalizeText(raw);
   const fields: ParsedQuery["fields"] = {};
   const freeTokens: string[] = [];
-
   for (const part of lex(raw)) {
     const colon = part.indexOf(":");
     if (colon > 0) {
@@ -50,7 +54,6 @@ export function parseSearchQuery(raw: string): ParsedQuery {
     }
     freeTokens.push(...tokens(unquote(part)));
   }
-
   return { raw, normalized, freeTokens, fields };
 }
 
@@ -84,16 +87,42 @@ export function toFtsExpression(parsed: ParsedQuery): string | null {
   };
   for (const [field, values] of Object.entries(parsed.fields) as [SearchField, string[]][]) {
     const columns = fieldMap[field];
-    if (!columns) continue; // year/id receive structured scoring instead.
+    if (!columns) continue;
     const alternatives: string[] = [];
     for (const value of values) {
       const expr = prefixPhrase(value);
       if (!expr) continue;
       alternatives.push(columns.length === 1 ? `${columns[0]}:(${expr})` : `(${columns.map((c) => `${c}:(${expr})`).join(" OR ")})`);
     }
-    // Same-field values are alternatives, matching the final structured
-    // predicate. Different fields and words within a value remain conjunctive.
     if (alternatives.length) clauses.push(`(${alternatives.join(" OR ")})`);
   }
   return clauses.length ? clauses.join(" AND ") : null;
+}
+
+/** Build a cross-script phonetic FTS5 expression matching ph_<skeleton> tokens in all_text. */
+export function toPhoneticFtsExpression(parsed: ParsedQuery): string | null {
+  const clauses: string[] = [];
+  const seen = new Set<string>();
+  const sourceTokens = [
+    ...parsed.freeTokens,
+    ...Object.entries(parsed.fields)
+      .filter(([field]) => field !== "id" && field !== "year")
+      .flatMap(([, vals]) => (vals ?? []).flatMap((v) => tokens(v))),
+  ];
+  for (const tok of sourceTokens) {
+    if (tok.length < 2 || /^\d+$/.test(tok)) continue;
+    const sk = phoneticSkeletonToken(tok);
+    if (sk.length < 2 || seen.has(sk)) continue;
+    seen.add(sk);
+    const phrase = quoteFtsPhrase(`ph_${sk}`);
+    if (phrase) clauses.push(`all_text:${phrase}`);
+    if (clauses.length >= 6) break;
+  }
+  return clauses.length ? clauses.join(" AND ") : null;
+}
+
+/** Safely quote a string for FTS5 trigram MATCH. */
+export function toSafeTrigramPhrase(input: string): string | null {
+  const phrase = quoteFtsPhrase(input);
+  return phrase.length >= 5 ? phrase : null; // at least 3 chars + 2 quotes
 }

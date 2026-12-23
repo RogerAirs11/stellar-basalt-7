@@ -466,6 +466,10 @@ export interface HorseRecord {
   birth_province?: string | null;
   keeping_city?: string | null;
   keeping_province?: string | null;
+  birth_province_code?: string | null;
+  birth_city_code?: string | null;
+  keeping_province_code?: string | null;
+  keeping_city_code?: string | null;
   /** Turn 32: representative profile photo (prominent records only). */
   profile_image_url?: string | null;
   profile_image_credit?: string | null;
@@ -1455,6 +1459,10 @@ export interface HorseSubmission {
   birth_province?: string | null;
   keeping_city?: string | null;
   keeping_province?: string | null;
+  birth_province_code?: string | null;
+  birth_city_code?: string | null;
+  keeping_province_code?: string | null;
+  keeping_city_code?: string | null;
 }
 
 export interface ChangeRequestRecord {
@@ -1604,6 +1612,10 @@ export interface HorseCurationInput {
   birth_province?: string | null;
   keeping_city?: string | null;
   keeping_province?: string | null;
+  birth_province_code?: string | null;
+  birth_city_code?: string | null;
+  keeping_province_code?: string | null;
+  keeping_city_code?: string | null;
   precise_address?: string | null;
 }
 
@@ -2484,6 +2496,7 @@ export interface PlatformClient {
      * semantics: fresh preview digest, idempotent operation keys. */
     duplicates: {
       candidates(params?: { reason?: DuplicateCandidateReason; limit?: number }, options?: PlatformRequestOptions): Promise<DuplicateCandidatesResponse>;
+      check?(params: { name_latin?: string; name_native?: string; microchip_no?: string; register_no?: string; birth_year?: number | string | null; exclude_id?: number }, options?: PlatformRequestOptions): Promise<{ matches: DuplicateQuickMatch[] }>;
       mergePreview(keptHorseId: number, mergeHorseId: number, options?: PlatformRequestOptions): Promise<MergePreviewResponse>;
       merge(keptHorseId: number, input: { merge_horse_id: number; reason: string; operation_id: string; expected_manifest_digest: string }, options?: PlatformRequestOptions): Promise<MergeCommandResponse>;
       unmerge(mergeId: number, input: { reason: string; operation_id: string }, options?: PlatformRequestOptions): Promise<UnmergeCommandResponse>;
@@ -3741,6 +3754,18 @@ export interface DuplicateCandidateGroup {
   reason: DuplicateCandidateReason;
   key: string;
   members: DuplicateCandidateMember[];
+}
+
+export interface DuplicateQuickMatch {
+  id: number;
+  name_latin: string | null;
+  name_native: string | null;
+  register_no: string | null;
+  microchip_no: string | null;
+  birth_year: number | null;
+  sex_desc: string | null;
+  breed_desc: string | null;
+  reasons: string[];
 }
 
 export interface DuplicateCandidatesResponse {

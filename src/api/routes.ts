@@ -20,6 +20,8 @@ import { verifyPassword } from "../auth/password";
 import { clearSessionCookie, createSession, getAuth, isSecureRequest, sessionCookie } from "../auth/session";
 import { requireAuth, requireCsrf } from "../auth/guards";
 import { searchHorses } from "../search/service";
+import { normalizeText, quoteFtsPhrase, tokens } from "../search/normalize";
+import { phoneticSkeletonToken } from "../search/phonetic";
 import { processSearchReindexQueue, refreshHorseSearch } from "../search/refresh";
 import { abortCanonicalMutation, canonicalMutationIntentStatement, finalizeCanonicalMutation, markMutationAuditComplete, reconcilePendingMutationAudits, recordMutationPendingError } from "../audit/mutationJournal";
 import { canonicalJson } from "../marketplace/commands";
@@ -66,7 +68,7 @@ import { reviewPairingEvidence } from "./modules/pairingEvidence";
 import { adminCreateImportSource, adminListImportSources, adminStageImportBatch, adminApplyImportBatch, adminImportBatchStatus, adminMergeHorses, adminUnmergeHorses, adminImportBatchPreview, adminImportReviewReport, adminReviewImportRow, adminMergePreview } from "./modules/imports";
 import { adminCreateProfessionalGrant, adminProfessionalGrants, adminRevokeProfessionalGrant } from "./modules/professionalGrants";
 import { adminGetGeneticTestDisclosureHistory } from "./modules/genetics";
-import { adminDuplicateCandidates, adminMergeHistory } from "./modules/duplicates";
+import { adminDuplicateCandidates, adminMergeHistory, adminQuickDuplicateCheck } from "./modules/duplicates";
 import { adminQualityQueue, adminQualityIssueDetail, adminAssignQualityIssue, adminResolveQualityIssue, adminReopenQualityIssue, adminQualityIssueNote, adminBulkResolveQualityIssues, adminQualityScan } from "./modules/qualityQueue";
 import { publicEvidenceSummary } from "./modules/evidenceSummary";
 import { exactIdentifierLookup } from "./modules/exactIdentifierLookup";
@@ -586,6 +588,7 @@ export async function routeApi(request: Request, env: Env): Promise<Response> {
   // similar-names miner (candidate groups over live canonical rows) and the
   // recent merge receipts list that feeds the guarded unmerge. Both read-only,
   // both gated on horse.edit like the merge commands themselves.
+  if (path === "/api/admin/duplicates/check" && method === "GET") return adminQuickDuplicateCheck(request, env, url);
   if (path === "/api/admin/duplicates" && method === "GET") return adminDuplicateCandidates(request, env);
   if (path === "/api/admin/horse-merges" && method === "GET") return adminMergeHistory(request, env);
   // R88 agent plan P11: the professional directory — public consent-gated
@@ -1411,24 +1414,23 @@ async function listGeoProvinces(db: D1Database): Promise<Response> {
 
 async function listGeoCities(db: D1Database, url: URL): Promise<Response> {
   const province = (url.searchParams.get("province") ?? "").trim();
+  const rawQ = (url.searchParams.get("q") ?? "").trim();
+  const normQ = normalizeText(rawQ);
   const query = province
-    ? db.prepare(
-        "SELECT code, province_code, legacy_place_code, name_fa, name_en, slug FROM geo_cities WHERE province_code = ? ORDER BY name_fa ASC, code ASC"
-      ).bind(province)
-    : db.prepare(
-        "SELECT code, province_code, legacy_place_code, name_fa, name_en, slug FROM geo_cities ORDER BY province_code ASC, name_fa ASC, code ASC"
-      );
-  const { results } = await query.all<{
-    code: string;
-    province_code: string;
-    legacy_place_code: string | null;
-    name_fa: string;
-    name_en: string;
-    slug: string;
-  }>();
-  return json({ cities: results ?? [] }, {
-    headers: { "cache-control": "public, max-age=3600, s-maxage=3600" },
-  });
+    ? db.prepare("SELECT code, province_code, legacy_place_code, name_fa, name_en, slug FROM geo_cities WHERE province_code = ? ORDER BY name_fa ASC, code ASC").bind(province)
+    : db.prepare("SELECT code, province_code, legacy_place_code, name_fa, name_en, slug FROM geo_cities ORDER BY province_code ASC, name_fa ASC, code ASC");
+  const { results } = await query.all<{ code: string; province_code: string; legacy_place_code: string | null; name_fa: string; name_en: string; slug: string }>();
+  let cities = results ?? [];
+  if (normQ) {
+    const qSkel = phoneticSkeletonToken(normQ);
+    cities = cities.filter((c) => {
+      const hay = normalizeText(`${c.name_fa} ${c.name_en} ${c.slug} ${c.code} ${c.legacy_place_code ?? ""}`);
+      if (hay.includes(normQ)) return true;
+      if (qSkel.length >= 2) return phoneticSkeletonToken(c.name_fa).startsWith(qSkel) || phoneticSkeletonToken(c.name_en).startsWith(qSkel);
+      return false;
+    });
+  }
+  return json({ cities }, { headers: { "cache-control": "public, max-age=3600, s-maxage=3600" } });
 }
 
 async function registryFacets(db: D1Database): Promise<Response> {
@@ -1503,17 +1505,38 @@ async function publicQualitySummary(db: D1Database): Promise<Response> {
 async function listPeople(db: D1Database, url: URL): Promise<Response> {
   const limit = parseBoundedIntegerParam(url.searchParams.get("limit"), 24, 1, 100, "limit");
   const offset = parseBoundedIntegerParam(url.searchParams.get("offset"), 0, 0, 1_000_000, "offset");
-  const q = (url.searchParams.get("q") ?? "").trim().replace(/[%_]/g, " ");
-  const where = q ? "p.deleted_at IS NULL AND (p.name_latin LIKE ? COLLATE NOCASE OR p.name_native LIKE ?)" : "p.deleted_at IS NULL";
+  const rawQ = (url.searchParams.get("q") ?? "").trim().replace(/[%_]/g, " ");
+  const normQ = normalizeText(rawQ);
+  const q = normQ || rawQ;
   const role = url.searchParams.get('role');
   if (role && role !== 'breeder') throw new HttpError(400,'INVALID_ROLE','Unsupported people role');
   const page = (rows: unknown[]) => json({ people: rows.slice(0,limit), limit, offset,
     nextOffset: rows.length > limit && offset + limit <= 1_000_000 ? offset + limit : null });
+  if (q) {
+    const qTokens = tokens(q).filter((t) => t.length >= 2).slice(0, 6);
+    const ftsParts = qTokens.map((tok) => {
+      const sk = phoneticSkeletonToken(tok);
+      const exactPhrase = quoteFtsPhrase(tok);
+      return sk.length >= 2 ? `(${exactPhrase}* OR ${quoteFtsPhrase(`ph_${sk}`)})` : `${exactPhrase}*`;
+    });
+    const ftsExpr = ftsParts.join(" AND ");
+    if (ftsExpr) {
+      try {
+        const ftsRows = await db.prepare(`SELECT ps.person_id AS id, ps.name_latin, ps.name_native, ps.owner_count, ps.breeder_count, ps.importer_count, ps.passport_receiver_count, ps.horse_count FROM people_search_fts f JOIN registry_public_people_stats ps ON ps.person_id = f.rowid WHERE people_search_fts MATCH ? ${role ? "AND ps.breeder_count > 0" : ""} ORDER BY bm25(people_search_fts), ps.has_name DESC, ps.horse_count DESC, ps.person_id LIMIT ? OFFSET ?`).bind(ftsExpr, limit + 1, offset).all();
+        if (ftsRows.results && ftsRows.results.length > 0) return page(ftsRows.results);
+      } catch {}
+      try {
+        const ftsFallback = await db.prepare(`SELECT p.id, p.name_latin, p.name_native, SUM(CASE WHEN hp.role='owner' THEN 1 ELSE 0 END) AS owner_count, SUM(CASE WHEN hp.role='breeder' THEN 1 ELSE 0 END) AS breeder_count, SUM(CASE WHEN hp.role='importer' THEN 1 ELSE 0 END) AS importer_count, SUM(CASE WHEN hp.role='passport_receiver' THEN 1 ELSE 0 END) AS passport_receiver_count, COUNT(DISTINCT hp.horse_id) AS horse_count FROM people_search_fts f JOIN people p ON p.id = f.rowid AND p.deleted_at IS NULL LEFT JOIN horse_people hp ON hp.person_id = p.id AND EXISTS(SELECT 1 FROM horses visible_h WHERE visible_h.id = hp.horse_id AND visible_h.deleted_at IS NULL AND visible_h.is_active = 1) WHERE people_search_fts MATCH ? GROUP BY p.id, p.name_latin, p.name_native ${role ? "HAVING SUM(CASE WHEN hp.role='breeder' THEN 1 ELSE 0 END)>0" : ""} ORDER BY bm25(people_search_fts), horse_count DESC, p.id LIMIT ? OFFSET ?`).bind(ftsExpr, limit + 1, offset).all();
+        if (ftsFallback.results && ftsFallback.results.length > 0) return page(ftsFallback.results);
+      } catch {}
+    }
+  }
+  const where = q ? "p.deleted_at IS NULL AND (p.name_latin LIKE ? COLLATE NOCASE OR REPLACE(REPLACE(p.name_native,'ي','ی'),'ك','ک') LIKE ?)" : "p.deleted_at IS NULL";
   const like = q ? d1ContainsLikePattern(q, "q") : null;
   const bindings = like ? [like, like] : [];
 
   if (await readPublicPeopleReady(db)) {
-    const fastWhere = like ? "(ps.name_latin LIKE ? COLLATE NOCASE OR ps.name_native LIKE ?)" : "1=1";
+    const fastWhere = like ? "(ps.name_latin LIKE ? COLLATE NOCASE OR REPLACE(REPLACE(ps.name_native,'ي','ی'),'ك','ک') LIKE ?)" : "1=1";
     const fastRows = await db.prepare(`
       SELECT ps.person_id AS id,ps.name_latin,ps.name_native,
         ps.owner_count,ps.breeder_count,ps.importer_count,ps.passport_receiver_count,ps.horse_count
@@ -2142,10 +2165,11 @@ async function createHorse(request: Request, env: Env): Promise<Response> {
         birth_date_value,birth_date_precision,birth_date_calendar,
         death_date_value,death_date_precision,death_date_calendar,
         castration_date_value,castration_date_precision,castration_date_calendar,
-        birth_city,birth_province,keeping_city,keeping_province,precise_address,
+        birth_city,birth_province,keeping_city,keeping_province,
+        birth_province_code,birth_city_code,keeping_province_code,keeping_city_code,precise_address,
         is_dead,last_mutation_id)
       SELECT ${d.id != null ? "?," : ""}?,?,?,?,?,?,?,?,?,?,?,?,?,?,
-        ?,?,?, ?,?,?, ?,?,?, ?,?,?,?,?,
+        ?,?,?, ?,?,?, ?,?,?, ?,?,?,?,?,?,?,?,?,
         ?,?
       WHERE 1=1 ${HORSE_UPDATE_PARENTAGE_GUARD_SQL}
         ${commandKey && commandDigest ? "AND EXISTS(SELECT 1 FROM canonical_command_receipts WHERE actor_user_id=? AND action='horse.create' AND command_key=? AND request_digest=?)" : ""}
@@ -2155,7 +2179,7 @@ async function createHorse(request: Request, env: Env): Promise<Response> {
       d.birth_place_desc ?? null,
       d.breed_desc ?? null, d.sex_desc ?? null, d.color_desc ?? null, d.description ?? null, d.main_strain_desc ?? null, d.sub_strain_desc ?? null,
       ...typedDateTriple(birthTyped), ...typedDateTriple(deathTyped), ...typedDateTriple(castrationTyped),
-      d.birth_city ?? null, d.birth_province ?? null, d.keeping_city ?? null, d.keeping_province ?? null, d.precise_address ?? null,
+      d.birth_city ?? null, d.birth_province ?? null, d.keeping_city ?? null, d.keeping_province ?? null, d.birth_province_code ?? null, d.birth_city_code ?? null, d.keeping_province_code ?? null, d.keeping_city_code ?? null, d.precise_address ?? null,
       // A death date on create states the horse died (T12).
       (d.death_date != null ? 1 : 0), mutationId,
       d.father_id ?? null, d.mother_id ?? null, d.id ?? null,

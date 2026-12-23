@@ -93,6 +93,10 @@ export interface HorseRow {
   birth_province: string | null;
   keeping_city: string | null;
   keeping_province: string | null;
+  birth_province_code: string | null;
+  birth_city_code: string | null;
+  keeping_province_code: string | null;
+  keeping_city_code: string | null;
   /** PRIVATE — never in any public projection; owner/staff reads only. */
   precise_address: string | null;
   /** Turn 12: per-row data lineage (original xlsx import vs scrape source).
@@ -152,6 +156,7 @@ export const PUBLIC_HORSE_PROFILE_FIELDS = [
   "death_date_value", "death_date_precision", "death_date_calendar",
   "castration_date_value", "castration_date_precision", "castration_date_calendar",
   "birth_city", "birth_province", "keeping_city", "keeping_province",
+  "birth_province_code", "birth_city_code", "keeping_province_code", "keeping_city_code",
   // turn 32: representative profile photo.
   "profile_image_url", "profile_image_credit",
 ] as const;
@@ -161,7 +166,8 @@ export const PUBLIC_HORSE_PROFILE_COLUMNS_H = PUBLIC_HORSE_PROFILE_FIELDS.map((f
 export const ADMIN_EDIT_HORSE_FIELDS = [
   "id", "register_no", "microchip_no", "name_latin", "name_native", "father_id", "mother_id", "birth_year", "birth_place_desc",
   "breed_desc", "sex_desc", "color_desc", "main_strain_desc", "sub_strain_desc", "description", "is_active", "is_dead", "row_version", "updated_at",
-  "birth_city", "birth_province", "keeping_city", "keeping_province", "precise_address",
+  "birth_city", "birth_province", "keeping_city", "keeping_province",
+  "birth_province_code", "birth_city_code", "keeping_province_code", "keeping_city_code", "precise_address",
   "birth_date_value", "birth_date_precision", "birth_date_calendar",
   "death_date_value", "death_date_precision", "death_date_calendar",
   "castration_date_value", "castration_date_precision", "castration_date_calendar",
@@ -191,7 +197,8 @@ export const ADMIN_HORSE_DETAIL_FIELDS = [
   "birth_date_value", "birth_date_precision", "birth_date_calendar", "birth_date_source",
   "death_date_value", "death_date_precision", "death_date_calendar",
   "castration_date_value", "castration_date_precision", "castration_date_calendar",
-  "birth_city", "birth_province", "keeping_city", "keeping_province", "precise_address",
+  "birth_city", "birth_province", "keeping_city", "keeping_province",
+  "birth_province_code", "birth_city_code", "keeping_province_code", "keeping_city_code", "precise_address",
   // Turn 12: per-row data lineage (original xlsx import vs scrape source) —
   // staff-only admin debugging fact; never on public projections.
   "data_origin",

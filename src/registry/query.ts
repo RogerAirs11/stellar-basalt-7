@@ -303,7 +303,7 @@ export function compileRegistryQuery(url: URL, limits: RegistryQueryLimits = {},
   }
   if (breed) { where += " AND h.breed_desc=? COLLATE NOCASE"; bindings.push(breed); addCountCandidate("breed", breed); }
   if (sex) { where += " AND h.sex_desc=? COLLATE NOCASE"; bindings.push(sex); addCountCandidate("sex", sex); }
-  if (place) { precomputedCountDisqualified = true; appendHorseTrigramPrefilter(place); where += " AND h.birth_place_desc LIKE ? COLLATE NOCASE"; bindings.push(d1ContainsLikePattern(place, "place")); }
+  if (place) { precomputedCountDisqualified = true; appendHorseTrigramPrefilter(place); const likePlace = d1ContainsLikePattern(place, "place"); where += " AND (h.birth_place_desc LIKE ? COLLATE NOCASE OR h.birth_city LIKE ? COLLATE NOCASE OR h.birth_province LIKE ? COLLATE NOCASE OR h.birth_city_code = ? OR h.birth_province_code = ?)"; bindings.push(likePlace, likePlace, likePlace, place, place); }
   if (color) { where += " AND h.color_desc=? COLLATE NOCASE"; bindings.push(color); addCountCandidate("color", color); }
   if (mainStrain) { where += " AND h.main_strain_desc=? COLLATE NOCASE"; bindings.push(mainStrain); addCountCandidate("mainStrain", mainStrain); }
   if (importedFrom) { where += " AND h.imported_from_desc=? COLLATE NOCASE"; bindings.push(importedFrom); addCountCandidate("importedFrom", importedFrom); }
