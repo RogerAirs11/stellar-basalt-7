@@ -69,7 +69,9 @@ import { adminCreateImportSource, adminListImportSources, adminStageImportBatch,
 import { adminCreateProfessionalGrant, adminProfessionalGrants, adminRevokeProfessionalGrant } from "./modules/professionalGrants";
 import { adminGetGeneticTestDisclosureHistory } from "./modules/genetics";
 import { adminDuplicateCandidates, adminMergeHistory, adminQuickDuplicateCheck } from "./modules/duplicates";
-import { adminQualityQueue, adminQualityIssueDetail, adminAssignQualityIssue, adminResolveQualityIssue, adminReopenQualityIssue, adminQualityIssueNote, adminBulkResolveQualityIssues, adminQualityScan } from "./modules/qualityQueue";
+import { adminQualityQueue, adminQualityIssueDetail, adminAssignQualityIssue, adminResolveQualityIssue, adminReopenQualityIssue, adminQualityIssueNote, adminBulkResolveQualityIssues, adminQualityScan, adminQualitySummary, adminIdentifierConflicts, adminResolveIdentifierConflict, adminCreateQualityFlag, adminHorseQualityFlags } from "./modules/qualityQueue";
+import { adminListHorseCoOwners, adminReplaceHorseCoOwners } from "./modules/coOwners";
+import { adminTransliterateName } from "./modules/transliterate";
 import { publicEvidenceSummary } from "./modules/evidenceSummary";
 import { exactIdentifierLookup } from "./modules/exactIdentifierLookup";
 import { listDirectoryPersons, directoryPersonDetail, listDirectoryOrganizations, createDirectoryClaim, myDirectoryClaims, reviewDirectoryClaim, updatePersonDirectoryProfile, getManagedPersonProfile, addPersonCredential, reviewPersonCredential } from "./modules/directory";
@@ -1004,6 +1006,17 @@ export async function routeApi(request: Request, env: Env): Promise<Response> {
   }
   // R145-E04: the usable data-quality queue (list/counts, detail+history,
   // assign, resolve, reopen, note, low-risk-only bulk resolve, idempotent scan).
+  if (path === "/api/admin/transliterate" && method === "POST") return adminTransliterateName(request, env);
+  const adminCoOwnersMatch = path.match(/^\/api\/admin\/horses\/(\d+)\/co-owners$/);
+  if (adminCoOwnersMatch && method === "GET") return adminListHorseCoOwners(request, env, Number(adminCoOwnersMatch[1]));
+  if (adminCoOwnersMatch && method === "PUT") return adminReplaceHorseCoOwners(request, env, Number(adminCoOwnersMatch[1]));
+  const adminHorseFlagsMatch = path.match(/^\/api\/admin\/horses\/(\d+)\/quality-flags$/);
+  if (adminHorseFlagsMatch && method === "GET") return adminHorseQualityFlags(request, env, Number(adminHorseFlagsMatch[1]));
+  if (path === "/api/admin/quality/summary" && method === "GET") return adminQualitySummary(request, env);
+  if (path === "/api/admin/quality/flags" && method === "POST") return adminCreateQualityFlag(request, env);
+  if (path === "/api/admin/identifier-conflicts" && method === "GET") return adminIdentifierConflicts(request, env);
+  const identifierConflictResolveMatch = path.match(/^\/api\/admin\/identifier-conflicts\/(\d+)\/resolve$/);
+  if (identifierConflictResolveMatch && method === "POST") return adminResolveIdentifierConflict(request, env, Number(identifierConflictResolveMatch[1]));
   if (path === "/api/admin/quality" && method === "GET") return adminQualityQueue(request, env);
   if (path === "/api/admin/quality/scan" && method === "POST") return adminQualityScan(request, env);
   if (path === "/api/admin/quality/bulk-resolve" && method === "POST") return adminBulkResolveQualityIssues(request, env);

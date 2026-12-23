@@ -25,6 +25,7 @@ import { uiText } from "../../shared/uiLocale";
 import { useI18n } from "../i18n";
 import { principalScopeKey } from "../../frontend-kit";
 import { HorseCurationForm } from "../shared/HorseCurationForm";
+import { AdminAttentionWarnings, IdentifierConflictsPanel, qualityCodeLabel } from "./AdminWarningsHub";
 import "../styles/heritage.admin-studio.css";
 import "../styles/heritage.admin-workbenches.css";
 import type {
@@ -33,6 +34,7 @@ import type {
   AdminHorseRecord,
   AdminHumanRecord,
   AdminQualityIssue,
+  AdminQualitySummaryResponse,
   AdminRbacRole,
   AdminStaffUser,
   AuditEventSummary,
@@ -398,6 +400,9 @@ export function AdminStudioPage({
 
   // Humans Studio (Indigo) state
   const [humanQuery, setHumanQuery] = useState("");
+  const [humanFilter, setHumanFilter] = useState<"" | "needs_farsi" | "missing_en" | "missing_fa">("");
+  const [humanAiBusy, setHumanAiBusy] = useState<"fa_to_en" | "en_to_fa" | null>(null);
+  const [humanAiSuggest, setHumanAiSuggest] = useState<{ target: "native" | "latin"; text: string; source: string; warning: string | null } | null>(null);
   const [humans, setHumans] = useState<AdminHumanRecord[]>([]);
   const [humansLoading, setHumansLoading] = useState(false);
   const [humansNextOffset, setHumansNextOffset] = useState<number | null>(null);
@@ -415,6 +420,9 @@ export function AdminStudioPage({
   const [qualityCounts, setQualityCounts] = useState<QualityQueueCounts | null>(null);
   const [qualityCodes, setQualityCodes] = useState<string[]>([]);
   const [qualityStatus, setQualityStatus] = useState<"open" | "assigned" | "resolved" | "all">("open");
+  const [qualityCodesFilter, setQualityCodesFilter] = useState<string>("");
+  const [queueSubTab, setQueueSubTab] = useState<"approvals" | "conflicts">("approvals");
+  const [warningSummary, setWarningSummary] = useState<AdminQualitySummaryResponse | null>(null);
   const [queueLoaded, setQueueLoaded] = useState(false);
 
   // Access & RBAC (Violet) state
@@ -528,11 +536,12 @@ export function AdminStudioPage({
   const loadOverviewAndRbac = useCallback(async () => {
     setLoadingStats(true);
     try {
-      const [dashRes, rbacRes, healthRes, postsMetaRes] = await Promise.allSettled([
+      const [dashRes, rbacRes, healthRes, postsMetaRes, warnRes] = await Promise.allSettled([
         platform.admin.dashboard(),
         platform.admin.rbac?.bootstrap(),
         platform.health(),
         platform.content.list({ limit: 1, offset: 0 }),
+        platform.admin.qualitySummary?.(),
       ]);
       if (dashRes.status === "fulfilled") setStats(dashRes.value);
       if (rbacRes.status === "fulfilled" && rbacRes.value) {
@@ -545,6 +554,7 @@ export function AdminStudioPage({
         setDbHealth({ active: h.database?.active, mode: h.database?.mode, horses: h.horses });
       }
       if (postsMetaRes.status === "fulfilled") setContentPostsTotal(postsMetaRes.value.total);
+      if (warnRes.status === "fulfilled" && warnRes.value) setWarningSummary(warnRes.value);
     } finally {
       setLoadingStats(false);
     }
@@ -603,7 +613,7 @@ export function AdminStudioPage({
         notify((e as Error).message, false);
       }
     },
-    [platform, notify],
+    [platform, notify, humanFilter],
   );
 
   const selectHorseForEdit = (horseId: number) => {
@@ -642,7 +652,7 @@ export function AdminStudioPage({
       if (!platform.admin.humans) return;
       setHumansLoading(true);
       try {
-        const res = await platform.admin.humans.list({ q: qText.trim() || undefined, limit: 30, offset, includeArchived: true });
+        const res = await platform.admin.humans.list({ q: qText.trim() || undefined, filter: humanFilter || undefined, limit: 30, offset, includeArchived: true });
         setHumans((prev) => (append ? [...prev, ...res.humans] : res.humans));
         setHumansNextOffset(res.nextOffset);
       } catch (e) {
@@ -675,7 +685,7 @@ export function AdminStudioPage({
     const [claimResult, changeResult, qualityResult] = await Promise.allSettled([
       can("claim.review") ? platform.admin.claims() : null,
       can("change.review") ? platform.admin.changeRequests() : null,
-      can("quality.read") ? platform.admin.quality({ status: qualityStatus }) : null,
+      can("quality.read") ? platform.admin.quality({ status: qualityStatus, issue_codes: qualityCodesFilter || undefined }) : null,
     ]);
     if (ticket !== queueRequest.current) return;
     const errors: string[] = [];
@@ -691,7 +701,7 @@ export function AdminStudioPage({
     }
     setFailedPanels(errors);
     setQueueLoaded(true);
-  }, [platform, can, qualityStatus]);
+  }, [platform, can, qualityStatus, qualityCodesFilter]);
 
   useEffect(() => {
     if (zone === "queue") void loadQueue();
@@ -723,6 +733,7 @@ export function AdminStudioPage({
     setSelectedHuman(null);
     setHumanDraftNative("");
     setHumanDraftLatin("");
+    setHumanAiSuggest(null);
     setHumanMobilePane("detail");
   };
 
@@ -731,6 +742,7 @@ export function AdminStudioPage({
     setSelectedHuman(h);
     setHumanDraftNative(h.name_native ?? "");
     setHumanDraftLatin(h.name_latin ?? "");
+    setHumanAiSuggest(null);
     setHumanMobilePane("detail");
   };
 
@@ -1036,7 +1048,7 @@ export function AdminStudioPage({
   const handleResolveQuality = (issue: AdminQualityIssue) => {
     openPromptDialog({
       title: L(`Resolve quality issue #${issue.id}`, `حل مورد کیفی #${n(issue.id)}`),
-      description: `${issue.name_latin || `#${issue.horse_id ?? 0}`} — ${issue.message}`,
+      description: `${issue.horse_name_latin || issue.horse_name_native || issue.name_latin || `#${issue.horse_id ?? 0}`} — ${issue.message}`,
       confirmLabel: L("Mark resolved", "ثبت به‌عنوان حل‌شده"),
       tone: "emerald",
       required: true,
@@ -1318,6 +1330,14 @@ export function AdminStudioPage({
               </div>
             </button>
           </section>
+
+          <AdminAttentionWarnings
+            summary={warningSummary}
+            locale={locale}
+            onOpenConflicts={() => { setQueueSubTab("conflicts"); setZone("queue"); }}
+            onOpenQualityCategory={(codes) => { setQualityCodesFilter(codes); setQueueSubTab("approvals"); setZone("queue"); }}
+            onOpenPeopleFilter={(f) => { setHumanFilter(f); setZone("humans"); }}
+          />
 
           <section className="as-zone-panel" data-zone="overview">
             <div className="as-zone-header">
@@ -1679,6 +1699,25 @@ export function AdminStudioPage({
                   placeholder={L("Search Persian or Latin person name…", "جست‌وجوی نام فارسی یا لاتین شخص…")}
                 />
               </div>
+              <div className="as-filter-chips" role="group" aria-label={L("Filter people by name status", "فیلتر افراد بر اساس وضعیت نام")}>
+                {(
+                  [
+                    ["", L("All", "همه")],
+                    ["needs_farsi", L("Needs Farsi", "نیازمند فارسی")],
+                    ["missing_en", L("Missing EN", "بدون لاتین")],
+                    ["missing_fa", L("Empty FA", "بدون فارسی")],
+                  ] as const
+                ).map(([val, lbl]) => (
+                  <button
+                    key={val || "all"}
+                    type="button"
+                    className={`as-chip${humanFilter === val ? " is-active" : ""}`}
+                    onClick={() => setHumanFilter(val)}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
               <div className="as-list-scroll">
                 {humansLoading && <div className="as-empty-state">{L("Loading people…", "در حال بارگذاری افراد…")}</div>}
                 {humans.map((p) => {
@@ -1700,6 +1739,8 @@ export function AdminStudioPage({
                           #{n(p.id)} · {n(p.horse_count ?? 0)} {L("horses", "اسب")}
                           {p.owner_count ? ` · ${n(p.owner_count)} ${L("owned", "مالک")}` : ""}
                           {p.breeder_count ? ` · ${n(p.breeder_count)} ${L("bred", "تولید")}` : ""}
+                          {p.name_native_status === "copied_latin_needs_farsi" && <span className="as-pill amber" style={{ marginInlineStart: 6 }}>{L("Needs FA", "نیازمند فارسی")}</span>}
+                          {p.name_native_status === "verified_persian" && <span className="as-pill emerald" style={{ marginInlineStart: 6 }}>{L("FA OK", "فارسی تأیید")}</span>}
                         </div>
                       </span>
                     </button>
@@ -1754,6 +1795,26 @@ export function AdminStudioPage({
                         disabled={humanBusy || (!creatingHuman && !can("person.edit"))}
                         placeholder="مثلاً: محمدرضا شیرازی"
                       />
+                      {platform.admin.transliterate && (creatingHuman || can("person.edit")) && humanDraftNative.trim() && (
+                        <button
+                          type="button"
+                          className="as-btn sm"
+                          disabled={humanAiBusy !== null}
+                          onClick={async () => {
+                            setHumanAiBusy("fa_to_en");
+                            try {
+                              const res = await platform.admin.transliterate!({ text: humanDraftNative.trim(), direction: "fa_to_en", entity_type: "person" });
+                              setHumanAiSuggest({ target: "latin", text: res.suggestion ?? "", source: res.source === "ai" ? "AI" : L("Offline draft", "پیش‌نویس آفلاین"), warning: res.warning });
+                            } catch (err) {
+                              notify((err as Error).message, false);
+                            } finally {
+                              setHumanAiBusy(null);
+                            }
+                          }}
+                        >
+                          {humanAiBusy === "fa_to_en" ? L("Suggesting…", "در حال پیشنهاد…") : L("Suggest English (AI)", "پیشنهاد انگلیسی (AI)")}
+                        </button>
+                      )}
                     </div>
                     <div className="as-field">
                       <label>{L("Latin / English Name", "نام لاتین / انگلیسی")}</label>
@@ -1764,8 +1825,55 @@ export function AdminStudioPage({
                         disabled={humanBusy || (!creatingHuman && !can("person.edit"))}
                         placeholder="e.g. Mohammadreza Shirazi"
                       />
+                      {platform.admin.transliterate && (creatingHuman || can("person.edit")) && humanDraftLatin.trim() && (
+                        <button
+                          type="button"
+                          className="as-btn sm"
+                          disabled={humanAiBusy !== null}
+                          onClick={async () => {
+                            setHumanAiBusy("en_to_fa");
+                            try {
+                              const res = await platform.admin.transliterate!({ text: humanDraftLatin.trim(), direction: "en_to_fa", entity_type: "person" });
+                              setHumanAiSuggest({ target: "native", text: res.suggestion ?? "", source: res.source === "ai" ? "AI" : L("Unavailable", "در دسترس نیست"), warning: res.warning });
+                            } catch (err) {
+                              notify((err as Error).message, false);
+                            } finally {
+                              setHumanAiBusy(null);
+                            }
+                          }}
+                        >
+                          {humanAiBusy === "en_to_fa" ? L("Suggesting…", "در حال پیشنهاد…") : L("Suggest Persian (AI)", "پیشنهاد فارسی (AI)")}
+                        </button>
+                      )}
                     </div>
                   </div>
+                  {humanAiSuggest && (
+                    <div className="as-activity-note" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                      <span dir="auto">
+                        {humanAiSuggest.text
+                          ? <><strong>{humanAiSuggest.source}:</strong> {humanAiSuggest.text}</>
+                          : (humanAiSuggest.warning || L("No suggestion available.", "پیشنهادی در دسترس نیست."))}
+                      </span>
+                      <div className="as-topbar-actions">
+                        {humanAiSuggest.text && (
+                          <button
+                            type="button"
+                            className="as-btn emerald sm"
+                            onClick={() => {
+                              if (humanAiSuggest.target === "latin") setHumanDraftLatin(humanAiSuggest.text);
+                              else setHumanDraftNative(humanAiSuggest.text);
+                              setHumanAiSuggest(null);
+                            }}
+                          >
+                            {L("Apply", "اعمال")}
+                          </button>
+                        )}
+                        <button type="button" className="as-btn sm" onClick={() => setHumanAiSuggest(null)}>
+                          {L("Dismiss", "رد")}
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
                   {selectedHuman && (
                     <div className="as-activity-note">
@@ -1817,6 +1925,26 @@ export function AdminStudioPage({
           </div>
 
           <div className="as-zone-body">
+            <div className="as-filter-chips" style={{ marginBottom: 12 }}>
+              <button type="button" className={`as-chip${queueSubTab === "approvals" ? " is-active" : ""}`} onClick={() => setQueueSubTab("approvals")}>
+                {L("Approvals & Data Quality", "درخواست‌ها و سلامت داده")}
+              </button>
+              <button type="button" className={`as-chip${queueSubTab === "conflicts" ? " is-active" : ""}`} onClick={() => setQueueSubTab("conflicts")}>
+                {L(
+                  `Microchip & ID Conflicts${warningSummary?.identifier_conflicts ? ` (${n(warningSummary.identifier_conflicts.unresolved_total)})` : ""}`,
+                  `تعارض‌های میکروچیپ و شناسه${warningSummary?.identifier_conflicts ? ` (${n(warningSummary.identifier_conflicts.unresolved_total)})` : ""}`,
+                )}
+              </button>
+            </div>
+            {queueSubTab === "conflicts" ? (
+              <IdentifierConflictsPanel
+                platform={platform}
+                locale={locale}
+                onInspectHorse={(id) => { setZone("horses"); void selectHorseForEdit(id); }}
+                onNotify={notify}
+              />
+            ) : (
+            <>
             <div className="as-form-grid">
               {/* Ownership Claims */}
               <div className="as-perm-group">
@@ -2008,6 +2136,19 @@ export function AdminStudioPage({
                   <div className="as-topbar-actions">
                     <select
                       className="as-select sm"
+                      aria-label={L("Filter issue category", "فیلتر دسته هشدار")}
+                      value={qualityCodesFilter}
+                      onChange={(e) => setQualityCodesFilter(e.target.value)}
+                    >
+                      <option value="">{L("All categories", "همه دسته‌ها")}</option>
+                      <option value="SEX_ROLE_SIRE_FEMALE,SEX_ROLE_DAM_MALE,PARENT_BOTH_SIDES,PARENT_YEAR_CONFLICT">{L("Pedigree & sex", "شجره و جنسیت")}</option>
+                      <option value="BIRTH_DATE_YEAR_MISMATCH,BIRTH_YEAR_OUTLIER">{L("Dates & years", "تاریخ و سال تولد")}</option>
+                      <option value="DUPLICATE_CANDIDATE_FA_YEAR,DUPLICATE_CANDIDATE_EN_YEAR,REGISTER_NO_DUPLICATE">{L("Duplicates", "تکراری‌های احتمالی")}</option>
+                      <option value="MISSING_NAME_LATIN,MISSING_NAME_NATIVE">{L("Missing names", "نام‌های ناقص")}</option>
+                      <option value="STAFF_REVIEW_FLAG,PEDIGREE_CHECK_NEEDED,OWNERSHIP_CHECK_NEEDED,NAME_VERIFICATION_NEEDED,MICROCHIP_CHECK_NEEDED">{L("Staff flags", "پرچم‌های کارشناس")}</option>
+                    </select>
+                    <select
+                      className="as-select sm"
                       aria-label={L("Filter quality alerts", "فیلتر هشدارهای کیفیت")}
                       value={qualityStatus}
                       onChange={(e) => setQualityStatus(e.target.value as typeof qualityStatus)}
@@ -2034,8 +2175,8 @@ export function AdminStudioPage({
                       <div className="as-perm-info">
                         <div className="as-meta-row">
                           <span className={`as-pill ${severityPillTone(issue.severity)}`}>{issue.severity.toUpperCase()}</span>
-                          <span className="as-pill slate">{issue.issue_code}</span>
-                          <strong>{issue.name_latin || `#${issue.horse_id ?? 0}`}</strong>
+                          <span className="as-pill slate">{qualityCodeLabel(issue.issue_code, locale)}</span>
+                          <strong>{issue.horse_name_latin || issue.horse_name_native || issue.name_latin || `#${issue.horse_id ?? 0}`}</strong>
                         </div>
                         <small>{issue.message}</small>
                       </div>
@@ -2055,6 +2196,8 @@ export function AdminStudioPage({
                   ))
                 )}
               </div>
+            )}
+            </>
             )}
           </div>
         </section>

@@ -632,3 +632,39 @@ html[data-theme="dark"] .curation-action-buttons .primary {
 .curation-dup-alert li { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: baseline; font-size: 0.82rem; }
 .curation-dup-alert small { opacity: 0.75; }
 @media (max-width: 720px) { .dual-cal-controls { grid-template-columns: minmax(0, 1fr); } }
+
+/* R153: Co-Owners, AI Suggestions & Review Flags */
+.curation-name-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.curation-ai-suggestion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; padding: 6px 10px; border-radius: 6px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); background: color-mix(in srgb, #2563eb 7%, transparent); font-size: 12px; }
+.curation-subpanel { margin-top: 16px; padding: 14px; border-radius: 10px; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); background: color-mix(in srgb, currentColor 2%, transparent); }
+.curation-subpanel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.curation-subpanel-head h4 { margin: 0; font-size: 14px; }
+.curation-subpanel-meta { margin: 2px 0 0; font-size: 12px; opacity: 0.78; }
+.curation-subpanel-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.curation-share-bar { height: 6px; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, currentColor 12%, transparent); margin-bottom: 10px; }
+.curation-share-fill { height: 100%; background: #2563eb; transition: width 160ms ease; }
+.curation-share-fill.is-full { background: #059669; }
+.curation-share-fill.is-over { background: #dc2626; }
+.curation-inline-notice { margin: 6px 0; font-size: 12px; padding: 6px 10px; border-radius: 6px; }
+.curation-inline-notice.is-ok { background: color-mix(in srgb, #059669 12%, transparent); color: #047857; }
+.curation-inline-notice.is-err { background: color-mix(in srgb, #dc2626 12%, transparent); color: #b91c1c; }
+.curation-coowner-list { display: grid; gap: 10px; }
+.curation-coowner-row { padding: 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); background: color-mix(in srgb, currentColor 1%, transparent); }
+.curation-coowner-grid { display: grid; grid-template-columns: 28px minmax(140px, 1fr) minmax(140px, 1fr) 88px 118px auto; gap: 8px; align-items: end; }
+@media (max-width: 820px) { .curation-coowner-grid { grid-template-columns: 1fr 1fr; } }
+.curation-coowner-idx { font-size: 12px; opacity: 0.65; padding-bottom: 8px; }
+.curation-coowner-field { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.curation-coowner-field input, .curation-coowner-field select { width: 100%; min-width: 0; }
+.curation-coowner-row-actions { display: flex; gap: 6px; padding-bottom: 1px; }
+.curation-secondary-btn.is-danger { color: #b91c1c; }
+.curation-person-picker { margin-top: 8px; display: grid; gap: 6px; }
+.curation-person-hits { display: grid; gap: 4px; max-height: 180px; overflow-y: auto; }
+.curation-person-hits button { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); background: transparent; cursor: pointer; text-align: start; font-size: 12px; }
+.curation-flag-form { display: grid; gap: 8px; margin-bottom: 10px; }
+.curation-flag-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.curation-flag-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.curation-flag-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 8px; border-inline-start: 3px solid #64748b; background: color-mix(in srgb, currentColor 2%, transparent); font-size: 12px; }
+.curation-flag-item.is-warning { border-inline-start-color: #d97706; }
+.curation-flag-item.is-error { border-inline-start-color: #dc2626; }
+.curation-flag-item.is-resolved { opacity: 0.65; border-inline-start-color: #059669; }
+.curation-flag-item p { margin: 3px 0 0; }

@@ -336,6 +336,7 @@ export interface AdminHumanRecord {
   id: number;
   name_native: string | null;
   name_latin: string | null;
+  name_native_status?: string | null;
   created_at: string | null;
   updated_at: string | null;
   deleted_at: string | null;
@@ -1967,6 +1968,7 @@ export interface AdminQualityIssue {
   message: string;
   detected_at: string;
   name_latin?: string | null;
+  horse_name_latin?: string | null;
   /** R145-E04 workflow columns (optional for older compatible servers). */
   horse_name_native?: string | null;
   horse_register_no?: string | null;
@@ -1988,6 +1990,8 @@ export interface QualityQueueListParams {
   severity?: AdminQualityIssue["severity"];
   status?: "open" | "assigned" | "resolved" | "all";
   issue_code?: string;
+  issue_codes?: string;
+  horse_id?: number;
   assigned?: "me" | "unassigned";
   limit?: number;
 }
@@ -2296,6 +2300,107 @@ export type AiClientStreamEvent =
  | { type: "usage"; usage: Record<string, number | undefined>; provider: AiRuntimeProviderName; model: string }
  | { type: "done"; message: AiConversationMessage } | { type: "error"; code: string; message: string; details?: unknown };
 
+export interface AdminHorseCoOwnerRecord {
+  id?: number;
+  horse_id?: number;
+  legacy_person_id?: number | null;
+  owner_name_native: string | null;
+  owner_name_latin: string | null;
+  owner_order?: number;
+  share_percent: number | null;
+  share_status: "confirmed" | "estimated" | "unknown_unreported";
+  observed_date?: string | null;
+  source?: string | null;
+  raw_combined_text?: string | null;
+  created_at?: string | null;
+}
+
+export interface AdminHorseCoOwnersResponse {
+  horse_id: number;
+  co_owners: AdminHorseCoOwnerRecord[];
+  summary: {
+    total_share_percent: number;
+    remaining_share_percent: number;
+    has_known_shares: boolean;
+    exceeds_100: boolean;
+    is_complete_100: boolean;
+    unreported_count: number;
+  };
+}
+
+export interface AdminTransliterateResponse {
+  suggestion: string | null;
+  source: "ai" | "offline" | "unavailable";
+  model: string | null;
+  direction: "fa_to_en" | "en_to_fa";
+  entity_type: "horse" | "person";
+  warning: string | null;
+}
+
+export interface AdminQualitySummaryResponse {
+  role: string;
+  permissions: {
+    can_quality: boolean;
+    can_conflicts: boolean;
+    can_people: boolean;
+    can_claims: boolean;
+  };
+  quality_issues: {
+    open_total: number;
+    errors: number;
+    warnings: number;
+    manual_flags: number;
+    pedigree_count: number;
+    dates_count: number;
+    names_count: number;
+    duplicates_count: number;
+    by_code: Array<{ value: string; count: number }>;
+  } | null;
+  identifier_conflicts: {
+    unresolved_total: number;
+    diff_year: number;
+    same_year: number;
+  } | null;
+  people_bilingual: {
+    needs_farsi: number;
+    missing_en: number;
+    missing_fa: number;
+  } | null;
+}
+
+export interface AdminIdentifierConflictHorse {
+  id: number;
+  name_latin: string | null;
+  name_native: string | null;
+  register_no: string | null;
+  microchip: string | null;
+  birth_year: number | null;
+  sex: string | null;
+  deleted_at: string | null;
+}
+
+export interface AdminIdentifierConflictRecord {
+  id: number;
+  kind: string;
+  issuer_namespace: string;
+  normalized_value: string;
+  raw_value: string;
+  detected_at: string | null;
+  resolved_at: string | null;
+  resolution_note: string | null;
+  kept_horse: AdminIdentifierConflictHorse;
+  conflicting_horse: AdminIdentifierConflictHorse;
+}
+
+export interface AdminIdentifierConflictsResponse {
+  conflicts: AdminIdentifierConflictRecord[];
+  unresolved_by_kind: Array<{ kind: string; count: number }>;
+  unresolved_total: number;
+  limit: number;
+  offset: number;
+  nextOffset: number | null;
+}
+
 export interface PlatformClient {
   readonly contractVersion: typeof PLATFORM_CONTRACT_VERSION;
   care: CareClient;
@@ -2438,7 +2543,17 @@ export interface PlatformClient {
     };
     audit(options?: PlatformRequestOptions): Promise<{ events: AuditEventSummary[] }>;
     /** R145-E04: the usable data-quality queue — reconciled counts ride along. */
-    quality(params?: { severity?: AdminQualityIssue["severity"]; status?: "open" | "assigned" | "resolved" | "all"; issue_code?: string; assigned?: "me" | "unassigned"; limit?: number }, options?: PlatformRequestOptions): Promise<QualityQueueListResponse>;
+    quality(params?: QualityQueueListParams, options?: PlatformRequestOptions): Promise<QualityQueueListResponse>;
+    qualitySummary?(options?: PlatformRequestOptions): Promise<AdminQualitySummaryResponse>;
+    createQualityFlag?(input: { horse_id: number; issue_code?: string; severity?: "info" | "warning" | "error"; field_name?: string | null; message: string }, options?: PlatformRequestOptions): Promise<{ ok: boolean; issue: AdminQualityIssue }>;
+    horseQualityFlags?(horseId: number, options?: PlatformRequestOptions): Promise<{ horse_id: number; issues: AdminQualityIssue[] }>;
+    identifierConflicts?(params?: { status?: "unresolved" | "resolved" | "all"; kind?: string; q?: string; limit?: number; offset?: number }, options?: PlatformRequestOptions): Promise<AdminIdentifierConflictsResponse>;
+    resolveIdentifierConflict?(id: number, input: { decision: "keep_both" | "keep_primary" | "keep_secondary" | "escalate" | "resolved"; resolution_note: string }, options?: PlatformRequestOptions): Promise<{ ok: boolean; id: number; resolved_at: string; resolution_note: string }>;
+    transliterate?(input: { text: string; direction: "fa_to_en" | "en_to_fa"; entity_type?: "horse" | "person" }, options?: PlatformRequestOptions): Promise<AdminTransliterateResponse>;
+    coOwners?: {
+      list(horseId: number, options?: PlatformRequestOptions): Promise<AdminHorseCoOwnersResponse>;
+      replace(horseId: number, coOwners: AdminHorseCoOwnerRecord[], options?: PlatformRequestOptions): Promise<AdminHorseCoOwnersResponse>;
+    };
     qualityDetail(id: number, options?: PlatformRequestOptions): Promise<QualityIssueDetailResponse>;
     qualityAssign(id: number, assigneeUserId: string, note?: string | null, options?: PlatformRequestOptions): Promise<{ ok: boolean; id: number; status: string; assigned_to: string }>;
     qualityResolve(id: number, resolutionNote: string, options?: PlatformRequestOptions): Promise<{ ok: boolean; id: number; status: string }>;
@@ -2512,9 +2627,9 @@ export interface PlatformClient {
       updateUser(id: string, input: AdminStaffPatchInput, options?: PlatformRequestOptions): Promise<{ user: AdminStaffUser; users: AdminStaffUser[] }>;
     };
     humans?: {
-      list(params?: { q?: string; limit?: number; offset?: number; includeArchived?: boolean }, options?: PlatformRequestOptions): Promise<AdminHumansListResponse>;
+      list(params?: { q?: string; filter?: "" | "needs_farsi" | "missing_en" | "missing_fa"; limit?: number; offset?: number; includeArchived?: boolean }, options?: PlatformRequestOptions): Promise<AdminHumansListResponse>;
       create(input: { name_native?: string; name_latin?: string }, options?: PlatformRequestOptions): Promise<{ human: AdminHumanRecord }>;
-      update(id: number, input: { name_native?: string; name_latin?: string }, options?: PlatformRequestOptions): Promise<{ human: AdminHumanRecord }>;
+      update(id: number, input: { name_native?: string; name_latin?: string; name_native_status?: string | null }, options?: PlatformRequestOptions): Promise<{ human: AdminHumanRecord }>;
       archive(id: number, restore?: boolean, options?: PlatformRequestOptions): Promise<{ human: AdminHumanRecord }>;
     };
   };

@@ -75,6 +75,7 @@ const HumanCreateSchema = z.object({
 const HumanPatchSchema = z.object({
   name_native: z.string().trim().max(180).optional(),
   name_latin: z.string().trim().max(180).optional(),
+  name_native_status: z.enum(["copied_latin_needs_farsi", "verified_persian", "split_bilingual"]).nullable().optional(),
 });
 
 async function writeAuditEvent(
@@ -618,6 +619,14 @@ export async function routeAdminRbac(request: Request, env: AdminRbacEnv, url: U
     const q = (url.searchParams.get("q") ?? "").trim().replace(/[%_]/g, " ");
     const like = q ? d1ContainsLikePattern(q, "q") : null;
 
+    const filter = (url.searchParams.get("filter") ?? "").trim();
+    const filterClause = filter === "needs_farsi"
+      ? "AND p.name_native_status='copied_latin_needs_farsi'"
+      : filter === "missing_en"
+        ? "AND TRIM(COALESCE(p.name_latin, ''))=''"
+        : filter === "missing_fa"
+          ? "AND TRIM(COALESCE(p.name_native, ''))=''"
+          : "";
     const archivedClause = includeArchived ? "1=1" : "p.deleted_at IS NULL";
     const searchClause = like ? "AND (p.name_latin LIKE ? COLLATE NOCASE OR p.name_native LIKE ?)" : "";
     const bindings = like ? [like, like, limit + 1, offset] : [limit + 1, offset];
@@ -625,9 +634,9 @@ export async function routeAdminRbac(request: Request, env: AdminRbacEnv, url: U
     // Bounded query on people only (no full 110k horse_people scan!)
     const rowsRes = await env.DB
       .prepare(
-        `SELECT p.id, p.name_native, p.name_latin, p.created_at, p.updated_at, p.deleted_at
+        `SELECT p.id, p.name_native, p.name_latin, p.name_native_status, p.created_at, p.updated_at, p.deleted_at
          FROM people p
-         WHERE ${archivedClause} ${searchClause}
+         WHERE ${archivedClause} ${filterClause} ${searchClause}
          ORDER BY p.id DESC
          LIMIT ? OFFSET ?`,
       )
@@ -636,6 +645,7 @@ export async function routeAdminRbac(request: Request, env: AdminRbacEnv, url: U
         id: number;
         name_native: string | null;
         name_latin: string | null;
+        name_native_status: string | null;
         created_at: string | null;
         updated_at: string | null;
         deleted_at: string | null;
@@ -699,13 +709,15 @@ export async function routeAdminRbac(request: Request, env: AdminRbacEnv, url: U
     const nameNative = parsed.data.name_native.trim() || null;
     const nameLatin = parsed.data.name_latin.trim() || null;
 
+    const hasNativePersian = Boolean(nameNative && /[\u0600-\u06FF]/.test(nameNative));
+    const createStatus = hasNativePersian ? "verified_persian" : (nameNative ? "copied_latin_needs_farsi" : null);
     const res = await env.DB
-      .prepare("INSERT INTO people(name_native, name_latin) VALUES(?, ?)")
-      .bind(nameNative, nameLatin)
+      .prepare("INSERT INTO people(name_native, name_latin, name_native_status) VALUES(?, ?, ?)")
+      .bind(nameNative, nameLatin, createStatus)
       .run();
     const id = Number(res.meta.last_row_id ?? 0);
     const person = await env.DB
-      .prepare("SELECT id, name_native, name_latin, created_at, updated_at, deleted_at FROM people WHERE id=?")
+      .prepare("SELECT id, name_native, name_latin, name_native_status, created_at, updated_at, deleted_at FROM people WHERE id=?")
       .bind(id)
       .first();
 
@@ -731,13 +743,17 @@ export async function routeAdminRbac(request: Request, env: AdminRbacEnv, url: U
     const nextLatin = parsed.data.name_latin !== undefined ? (parsed.data.name_latin.trim() || null) : before.name_latin;
     if (!nextNative && !nextLatin) throw new HttpError(400, "invalid_person", "Name cannot be completely empty");
 
+    const hasNativePersian = Boolean(nextNative && /[\u0600-\u06FF]/.test(nextNative));
+    const inferredStatus = parsed.data.name_native_status !== undefined
+      ? parsed.data.name_native_status
+      : (hasNativePersian ? "verified_persian" : (nextNative ? "copied_latin_needs_farsi" : null));
     await env.DB
-      .prepare("UPDATE people SET name_native=?, name_latin=?, updated_at=CURRENT_TIMESTAMP WHERE id=?")
-      .bind(nextNative, nextLatin, id)
+      .prepare("UPDATE people SET name_native=?, name_latin=?, name_native_status=?, updated_at=CURRENT_TIMESTAMP WHERE id=?")
+      .bind(nextNative, nextLatin, inferredStatus, id)
       .run();
 
     const after = await env.DB
-      .prepare("SELECT id, name_native, name_latin, created_at, updated_at, deleted_at FROM people WHERE id=?")
+      .prepare("SELECT id, name_native, name_latin, name_native_status, created_at, updated_at, deleted_at FROM people WHERE id=?")
       .bind(id)
       .first();
 

@@ -4,6 +4,7 @@ import { DualCalendarDatePicker } from "./DualCalendarDatePicker";
 import { GeoCombobox } from "./GeoCombobox";
 import { hasLatinLetters, hasPersianScript } from "../search/normalize";
 import { draftTransliteratePersian } from "../search/phonetic";
+import { HorseCoOwnersEditor, HorseQualityFlagsPanel } from "./HorseCoOwnersEditor";
 import {
   CURATION_DATE_KEYS,
   HORSE_CURATION_DATE_FIELDS,
@@ -100,6 +101,8 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
   const [message, setMessage] = useState("");
   const [geo, setGeo] = useState<{ provinces: GeoProvince[]; cities: GeoCity[] }>({ provinces: [], cities: [] });
   const [dupMatches, setDupMatches] = useState<DuplicateQuickMatch[]>([]);
+  const [nameAiBusy, setNameAiBusy] = useState<"fa_to_en" | "en_to_fa" | null>(null);
+  const [nameSuggestion, setNameSuggestion] = useState<{ target: "name_latin" | "name_native"; text: string; source: string; warning: string | null } | null>(null);
   const alive = useRef(true);
   const working = useRef(false);
   const controller = useRef<AbortController | null>(null);
@@ -305,12 +308,78 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
         ? hasPersianScript(value) && L("Contains Persian script — move Persian spelling to Native name.", "دارای حروف فارسی است؛ نام فارسی را در فیلد نام بومی وارد کنید.")
         : hasLatinLetters(value) && !/\([A-Z]{2,3}\)/.test(value) && L("Contains Latin letters — enter Persian spelling here.", "دارای حروف لاتین است؛ املای فارسی را اینجا وارد کنید.");
       const canDraft = !isLatin && hasPersianScript(value) && !(draft.fields.name_latin ?? "").trim();
+      const canAiSuggest = canEdit && Boolean(platform.admin?.transliterate) && (isLatin ? hasLatinLetters(value) : hasPersianScript(value));
+      const direction: "fa_to_en" | "en_to_fa" = isLatin ? "en_to_fa" : "fa_to_en";
+      const targetKey: "name_latin" | "name_native" = isLatin ? "name_native" : "name_latin";
+      const requestSuggest = async () => {
+        if (!platform.admin?.transliterate || !value.trim()) return;
+        setNameAiBusy(direction);
+        try {
+          const res = await platform.admin.transliterate({ text: value.trim(), direction, entity_type: "horse" });
+          if (res.suggestion) {
+            setNameSuggestion({
+              target: targetKey,
+              text: res.suggestion,
+              source: res.source === "ai" ? "AI" : L("Offline draft", "پیش‌نویس آفلاین"),
+              warning: res.warning,
+            });
+          } else {
+            setNameSuggestion({
+              target: targetKey,
+              text: "",
+              source: L("Unavailable", "در دسترس نیست"),
+              warning: res.warning || L("No transliteration available right now.", "پیشنهاد هوش مصنوعی در دسترس نیست."),
+            });
+          }
+        } catch (err) {
+          setNameSuggestion({ target: targetKey, text: "", source: L("Error", "خطا"), warning: (err as Error).message });
+        } finally {
+          setNameAiBusy(null);
+        }
+      };
       return (
         <label key={spec.key} className={isDirty ? "is-dirty" : undefined}>
           {fieldLabel}
           <input name={spec.key} value={value} dir={isLatin ? "ltr" : "rtl"} readOnly={!canEdit} onChange={event => set(spec.key, event.target.value)} placeholder={isLatin ? L("e.g. CHABOCK", "مثال: CHABOCK") : "مثال: چابک"} />
           {scriptWarn && <small className="curation-script-warn" role="note">{scriptWarn}</small>}
-          {canDraft && canEdit && <button type="button" className="curation-draft-btn" onClick={() => set("name_latin", draftTransliteratePersian(value))}>{L("Suggest Latin draft from Persian", "پیشنهاد املای لاتین از روی فارسی")}</button>}
+          <div className="curation-name-actions">
+            {canAiSuggest && (
+              <button type="button" className="curation-draft-btn" disabled={nameAiBusy !== null} onClick={() => void requestSuggest()}>
+                {nameAiBusy === direction
+                  ? L("Suggesting…", "در حال پیشنهاد…")
+                  : isLatin
+                    ? L("Suggest Persian (AI)", "پیشنهاد فارسی (هوش مصنوعی)")
+                    : L("Suggest English (AI)", "پیشنهاد انگلیسی (هوش مصنوعی)")}
+              </button>
+            )}
+            {canDraft && canEdit && (
+              <button type="button" className="curation-draft-btn" onClick={() => set("name_latin", draftTransliteratePersian(value))}>
+                {L("Quick offline EN draft", "پیش‌نویس سریع آفلاین لاتین")}
+              </button>
+            )}
+          </div>
+          {nameSuggestion && nameSuggestion.target === targetKey && (
+            <div className="curation-ai-suggestion" role="status">
+              {nameSuggestion.text ? (
+                <>
+                  <span dir="auto"><strong>{nameSuggestion.source}:</strong> {nameSuggestion.text}</span>
+                  <div className="curation-subpanel-actions">
+                    <button type="button" className="curation-draft-btn" onClick={() => { set(targetKey, nameSuggestion.text); setNameSuggestion(null); }}>
+                      {L("Apply", "اعمال")}
+                    </button>
+                    <button type="button" className="curation-draft-btn" onClick={() => setNameSuggestion(null)}>
+                      {L("Dismiss", "رد")}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <span>{nameSuggestion.warning}</span>
+                  <button type="button" className="curation-draft-btn" onClick={() => setNameSuggestion(null)}>{L("Dismiss", "بستن")}</button>
+                </>
+              )}
+            </div>
+          )}
         </label>
       );
     }
@@ -543,7 +612,13 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
         )}
       </form>
 
-      {record && <StaffHorseLedger horse={record} locale={locale} />}
+      {record && (
+        <>
+          <HorseCoOwnersEditor horseId={record.id} platform={platform} locale={locale} canEdit={canEdit} />
+          <HorseQualityFlagsPanel horseId={record.id} platform={platform} locale={locale} canEdit={canEdit} />
+          <StaffHorseLedger horse={record} locale={locale} />
+        </>
+      )}
     </div>
   );
 }

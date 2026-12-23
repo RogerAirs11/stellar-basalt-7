@@ -554,6 +554,8 @@ export function createPlatformClient(options: PlatformClientOptions): PlatformCl
         if (params.severity) query.severity = params.severity;
         if (params.status) query.status = params.status;
         if (params.issue_code) query.issue_code = params.issue_code;
+        if (params.issue_codes) query.issue_codes = params.issue_codes;
+        if (params.horse_id != null) query.horse_id = params.horse_id;
         if (params.assigned) query.assigned = params.assigned;
         if (params.limit != null) query.limit = params.limit;
         return get<QualityQueueListResponse>(`/api/admin/quality?${queryString(query)}`, request);
@@ -579,6 +581,38 @@ export function createPlatformClient(options: PlatformClientOptions): PlatformCl
       qualityScan(params: { resume_after?: number } | undefined, request) {
         const query = params?.resume_after != null ? `?resume_after=${positiveId(params.resume_after)}` : "";
         return write<QualityScanResponse>(`/api/admin/quality/scan${query}`, "POST", {}, request);
+      },
+      qualitySummary(request) {
+        return get<import("../contracts/platform").AdminQualitySummaryResponse>("/api/admin/quality/summary", request);
+      },
+      createQualityFlag(input, request) {
+        return write<{ ok: boolean; issue: AdminQualityIssue }>("/api/admin/quality/flags", "POST", input, request);
+      },
+      horseQualityFlags(horseId, request) {
+        return get<{ horse_id: number; issues: AdminQualityIssue[] }>(`/api/admin/horses/${positiveId(horseId)}/quality-flags`, request);
+      },
+      identifierConflicts(params = {}, request) {
+        const query: Record<string, unknown> = {};
+        if (params.status) query.status = params.status;
+        if (params.kind) query.kind = params.kind;
+        if (params.q) query.q = params.q;
+        if (params.limit != null) query.limit = params.limit;
+        if (params.offset != null) query.offset = params.offset;
+        return get<import("../contracts/platform").AdminIdentifierConflictsResponse>(`/api/admin/identifier-conflicts?${queryString(query)}`, request);
+      },
+      resolveIdentifierConflict(id, input, request) {
+        return write<{ ok: boolean; id: number; resolved_at: string; resolution_note: string }>(`/api/admin/identifier-conflicts/${positiveId(id)}/resolve`, "POST", input, request);
+      },
+      transliterate(input, request) {
+        return write<import("../contracts/platform").AdminTransliterateResponse>("/api/admin/transliterate", "POST", input, request);
+      },
+      coOwners: {
+        list(horseId, request) {
+          return get<import("../contracts/platform").AdminHorseCoOwnersResponse>(`/api/admin/horses/${positiveId(horseId)}/co-owners`, request);
+        },
+        replace(horseId, coOwners, request) {
+          return write<import("../contracts/platform").AdminHorseCoOwnersResponse>(`/api/admin/horses/${positiveId(horseId)}/co-owners`, "PUT", { co_owners: coOwners }, request);
+        },
       },
       // R146-D04: the bounded, versioned rules service. Rules are DATA
       // validated against typed schemas server-side — no executable policy.
@@ -753,6 +787,7 @@ export function createPlatformClient(options: PlatformClientOptions): PlatformCl
         list(params = {}, request) {
           const query: Record<string, unknown> = {};
           if (params.q) query.q = params.q;
+          if (params.filter) query.filter = params.filter;
           if (params.limit != null) query.limit = params.limit;
           if (params.offset != null) query.offset = params.offset;
           if (params.includeArchived) query.include_archived = "1";

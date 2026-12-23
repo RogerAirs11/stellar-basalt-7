@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { HttpError, json, readJson } from "../http";
-import { requirePermission, requireCsrf } from "../../auth/guards";
+import { requireAuth, requirePermission, requireCsrf } from "../../auth/guards";
+import { resolveUserPermissions } from "../../auth/rbac";
+import { capabilitiesForRole } from "../../auth/capabilities";
 import { classifyBreedingSex } from "../../pedigree/breeding";
 import type { D1Database } from "@cloudflare/workers-types";
 
@@ -150,6 +152,8 @@ export async function adminQualityQueue(request: Request, env: QualityAuthEnv): 
     throw new HttpError(400, "invalid_severity", "severity must be one of info, warning, error");
   }
   const codeParam = url.searchParams.get("issue_code");
+  const codesParam = url.searchParams.get("issue_codes");
+  const horseIdRaw = url.searchParams.get("horse_id");
   const assignedParam = url.searchParams.get("assigned");
   const limitRaw = Number(url.searchParams.get("limit") ?? "100");
   const limit = Number.isInteger(limitRaw) ? Math.min(Math.max(limitRaw, 1), 200) : 100;
@@ -167,6 +171,18 @@ export async function adminQualityQueue(request: Request, env: QualityAuthEnv): 
   if (codeParam) {
     clauses.push("q.issue_code=?");
     bindings.push(codeParam);
+  } else if (codesParam) {
+    const codes = codesParam.split(",").map((c) => c.trim()).filter((c) => /^[A-Z0-9_]{2,64}$/.test(c)).slice(0, 25);
+    if (codes.length) {
+      clauses.push(`q.issue_code IN (${codes.map(() => "?").join(",")})`);
+      bindings.push(...codes);
+    }
+  }
+  if (horseIdRaw != null && horseIdRaw !== "") {
+    const horseId = Number(horseIdRaw);
+    if (!Number.isInteger(horseId) || horseId <= 0) throw new HttpError(400, "invalid_horse_id", "horse_id must be a positive integer");
+    clauses.push("q.horse_id=?");
+    bindings.push(horseId);
   }
   if (assignedParam === "unassigned") {
     clauses.push("q.assigned_to IS NULL");
@@ -589,5 +605,339 @@ export async function adminQualityScan(request: Request, env: QualityAuthEnv): P
     scanned_from: resumeAfter,
     scanned_to: stayOnWindow ? resumeAfter : maxProcessed,
     note: "Read-only canonical scan; queue rows only; keyset-paged — repeat with resume_after until completed=true. Canonical corrections follow the normal validation/review path (merge commands, horse edit, change requests).",
+  });
+}
+
+
+// ---------------------------------------------------------------------------
+// R153: Permission-scoped warnings summary, microchip/identifier conflict
+// workbench, and manual staff flags/notes on horses.
+// ---------------------------------------------------------------------------
+
+const ResolveConflictSchema = z.object({
+  decision: z.enum(["keep_both", "keep_primary", "keep_secondary", "escalate", "resolved"]).default("resolved"),
+  resolution_note: z.string().trim().min(3, "Enter a brief resolution note").max(2000),
+});
+
+const CreateFlagSchema = z.object({
+  horse_id: z.number().int().positive(),
+  issue_code: z.string().trim().regex(/^[A-Z0-9_]{3,64}$/).default("STAFF_REVIEW_FLAG"),
+  severity: z.enum(["info", "warning", "error"]).default("warning"),
+  field_name: z.string().trim().max(80).nullable().optional(),
+  message: z.string().trim().min(3, "Describe the flag or note").max(1200),
+});
+
+async function safePermissions(db: D1Database, user: Parameters<typeof resolveUserPermissions>[1]): Promise<Set<string>> {
+  try {
+    return new Set(await resolveUserPermissions(db, user));
+  } catch {
+    return new Set(capabilitiesForRole(user.role));
+  }
+}
+
+export async function adminQualitySummary(request: Request, env: QualityAuthEnv): Promise<Response> {
+  const auth = await requireAuth(env.DB, request, env.SESSION_COOKIE_NAME);
+  const perms = await safePermissions(env.DB, auth.user);
+  const canQuality = perms.has("quality.read") || perms.has("horse.edit");
+  const canConflicts = perms.has("horse.edit") || perms.has("quality.read");
+  const canPeople = perms.has("person.read") || perms.has("person.edit");
+  const canClaims = perms.has("claim.review") || perms.has("change.review");
+
+  if (!canQuality && !canConflicts && !canPeople && !canClaims) {
+    throw new HttpError(403, "forbidden", "Your account does not have access to registry warnings");
+  }
+
+  let openIssues = 0;
+  let errorIssues = 0;
+  let warningIssues = 0;
+  let manualFlags = 0;
+  let byCode: Array<{ value: string; count: number }> = [];
+
+  if (canQuality) {
+    try {
+      const [totRes, codeRes, flagRes] = await Promise.all([
+        env.DB.prepare(
+          `SELECT COUNT(*) AS total,
+                  SUM(CASE WHEN severity='error' THEN 1 ELSE 0 END) AS errors,
+                  SUM(CASE WHEN severity='warning' THEN 1 ELSE 0 END) AS warnings
+           FROM data_quality_issues WHERE status<>'resolved'`,
+        ).first<{ total: number; errors: number; warnings: number }>(),
+        env.DB.prepare(
+          `SELECT issue_code AS value, COUNT(*) AS count
+           FROM data_quality_issues WHERE status<>'resolved'
+           GROUP BY issue_code ORDER BY count DESC LIMIT 20`,
+        ).all<{ value: string; count: number }>(),
+        env.DB.prepare(
+          `SELECT COUNT(*) AS count FROM data_quality_issues WHERE status<>'resolved' AND source='manual_staff_flag'`,
+        ).first<{ count: number }>(),
+      ]);
+      openIssues = Number(totRes?.total ?? 0);
+      errorIssues = Number(totRes?.errors ?? 0);
+      warningIssues = Number(totRes?.warnings ?? 0);
+      manualFlags = Number(flagRes?.count ?? 0);
+      byCode = (codeRes.results ?? []).map((r) => ({ value: String(r.value), count: Number(r.count) }));
+    } catch {
+      // Optional table resilience
+    }
+  }
+
+  let unresolvedConflicts = 0;
+  let diffYearConflicts = 0;
+  let sameYearConflicts = 0;
+  if (canConflicts) {
+    try {
+      const cRes = await env.DB.prepare(
+        `SELECT kind, COUNT(*) AS count FROM identifier_conflicts WHERE resolved_at IS NULL GROUP BY kind`,
+      ).all<{ kind: string; count: number }>();
+      for (const r of cRes.results ?? []) {
+        const cnt = Number(r.count ?? 0);
+        unresolvedConflicts += cnt;
+        if (String(r.kind).includes("diff_year")) diffYearConflicts += cnt;
+        else if (String(r.kind).includes("same_year")) sameYearConflicts += cnt;
+      }
+    } catch {
+      // Optional table resilience
+    }
+  }
+
+  let needsFarsi = 0;
+  let missingEn = 0;
+  let missingFa = 0;
+  if (canPeople) {
+    try {
+      const pRes = await env.DB.prepare(
+        `SELECT
+            SUM(CASE WHEN name_native_status='copied_latin_needs_farsi' THEN 1 ELSE 0 END) AS needs_farsi,
+            SUM(CASE WHEN TRIM(COALESCE(name_latin, ''))='' THEN 1 ELSE 0 END) AS missing_en,
+            SUM(CASE WHEN TRIM(COALESCE(name_native, ''))='' THEN 1 ELSE 0 END) AS missing_fa
+         FROM people WHERE deleted_at IS NULL`,
+      ).first<{ needs_farsi: number; missing_en: number; missing_fa: number }>();
+      needsFarsi = Number(pRes?.needs_farsi ?? 0);
+      missingEn = Number(pRes?.missing_en ?? 0);
+      missingFa = Number(pRes?.missing_fa ?? 0);
+    } catch {
+      // Optional column resilience
+    }
+  }
+
+  const countFor = (codes: string[]) =>
+    byCode.filter((c) => codes.includes(c.value)).reduce((s, c) => s + c.count, 0);
+
+  return json({
+    role: auth.user.role,
+    permissions: {
+      can_quality: canQuality,
+      can_conflicts: canConflicts,
+      can_people: canPeople,
+      can_claims: canClaims,
+    },
+    quality_issues: canQuality
+      ? {
+          open_total: openIssues,
+          errors: errorIssues,
+          warnings: warningIssues,
+          manual_flags: manualFlags,
+          pedigree_count: countFor(["SEX_ROLE_SIRE_FEMALE", "SEX_ROLE_DAM_MALE", "PARENT_BOTH_SIDES", "PARENT_YEAR_CONFLICT"]),
+          dates_count: countFor(["BIRTH_DATE_YEAR_MISMATCH", "BIRTH_YEAR_OUTLIER"]),
+          names_count: countFor(["MISSING_NAME_LATIN", "MISSING_NAME_NATIVE"]),
+          duplicates_count: countFor(["DUPLICATE_CANDIDATE_FA_YEAR", "DUPLICATE_CANDIDATE_EN_YEAR", "REGISTER_NO_DUPLICATE"]),
+          by_code: byCode,
+        }
+      : null,
+    identifier_conflicts: canConflicts
+      ? {
+          unresolved_total: unresolvedConflicts,
+          diff_year: diffYearConflicts,
+          same_year: sameYearConflicts,
+        }
+      : null,
+    people_bilingual: canPeople
+      ? {
+          needs_farsi: needsFarsi,
+          missing_en: missingEn,
+          missing_fa: missingFa,
+        }
+      : null,
+  });
+}
+
+export async function adminIdentifierConflicts(request: Request, env: QualityAuthEnv): Promise<Response> {
+  await requirePermission(env.DB, request, env.SESSION_COOKIE_NAME, "horse.edit");
+  const url = new URL(request.url);
+  const statusParam = url.searchParams.get("status") ?? "unresolved";
+  if (!["unresolved", "resolved", "all"].includes(statusParam)) {
+    throw new HttpError(400, "invalid_status", "status must be unresolved, resolved, or all");
+  }
+  const kindParam = (url.searchParams.get("kind") ?? "").trim();
+  const q = (url.searchParams.get("q") ?? "").trim();
+  const limitRaw = Number(url.searchParams.get("limit") ?? "25");
+  const limit = Number.isInteger(limitRaw) ? Math.min(Math.max(limitRaw, 1), 100) : 25;
+  const offsetRaw = Number(url.searchParams.get("offset") ?? "0");
+  const offset = Number.isInteger(offsetRaw) ? Math.min(Math.max(offsetRaw, 0), 200_000) : 0;
+
+  const clauses: string[] = [];
+  const bindings: unknown[] = [];
+  if (statusParam === "unresolved") clauses.push("c.resolved_at IS NULL");
+  else if (statusParam === "resolved") clauses.push("c.resolved_at IS NOT NULL");
+  if (kindParam) {
+    clauses.push("c.kind=?");
+    bindings.push(kindParam);
+  }
+  if (q) {
+    const like = `%${q.replace(/[%_]/g, "")}%`;
+    clauses.push("(c.normalized_value LIKE ? OR c.raw_value LIKE ? OR h1.name_latin LIKE ? OR h2.name_latin LIKE ? OR h1.name_native LIKE ? OR h2.name_native LIKE ?)");
+    bindings.push(like, like, like, like, like, like);
+  }
+  const whereSql = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
+
+  const [listRes, countRes] = await Promise.all([
+    env.DB.prepare(
+      `SELECT c.id, c.kind, c.issuer_namespace, c.normalized_value, c.raw_value,
+              c.kept_horse_id, c.conflicting_horse_id, c.detected_at, c.resolved_at, c.resolution_note,
+              h1.name_latin AS kept_name_latin, h1.name_native AS kept_name_native,
+              h1.register_no AS kept_register_no, h1.microchip AS kept_microchip,
+              h1.birth_year AS kept_birth_year, h1.sex AS kept_sex, h1.deleted_at AS kept_deleted_at,
+              h2.name_latin AS conflict_name_latin, h2.name_native AS conflict_name_native,
+              h2.register_no AS conflict_register_no, h2.microchip AS conflict_microchip,
+              h2.birth_year AS conflict_birth_year, h2.sex AS conflict_sex, h2.deleted_at AS conflict_deleted_at
+       FROM identifier_conflicts c
+       LEFT JOIN horses h1 ON h1.id=c.kept_horse_id
+       LEFT JOIN horses h2 ON h2.id=c.conflicting_horse_id
+       ${whereSql}
+       ORDER BY CASE WHEN c.resolved_at IS NULL THEN 0 ELSE 1 END, c.id ASC
+       LIMIT ? OFFSET ?`,
+    ).bind(...bindings, limit + 1, offset).all<Record<string, unknown>>(),
+    env.DB.prepare(
+      `SELECT kind, COUNT(*) AS count FROM identifier_conflicts WHERE resolved_at IS NULL GROUP BY kind`,
+    ).all<{ kind: string; count: number }>(),
+  ]);
+
+  const rows = listRes.results ?? [];
+  const hasMore = rows.length > limit;
+  const page = rows.slice(0, limit).map((r) => ({
+    id: Number(r.id),
+    kind: String(r.kind),
+    issuer_namespace: String(r.issuer_namespace),
+    normalized_value: String(r.normalized_value),
+    raw_value: String(r.raw_value),
+    detected_at: r.detected_at ?? null,
+    resolved_at: r.resolved_at ?? null,
+    resolution_note: r.resolution_note ?? null,
+    kept_horse: {
+      id: Number(r.kept_horse_id),
+      name_latin: r.kept_name_latin ?? null,
+      name_native: r.kept_name_native ?? null,
+      register_no: r.kept_register_no ?? null,
+      microchip: r.kept_microchip ?? null,
+      birth_year: r.kept_birth_year == null ? null : Number(r.kept_birth_year),
+      sex: r.kept_sex ?? null,
+      deleted_at: r.kept_deleted_at ?? null,
+    },
+    conflicting_horse: {
+      id: Number(r.conflicting_horse_id),
+      name_latin: r.conflict_name_latin ?? null,
+      name_native: r.conflict_name_native ?? null,
+      register_no: r.conflict_register_no ?? null,
+      microchip: r.conflict_microchip ?? null,
+      birth_year: r.conflict_birth_year == null ? null : Number(r.conflict_birth_year),
+      sex: r.conflict_sex ?? null,
+      deleted_at: r.conflict_deleted_at ?? null,
+    },
+  }));
+
+  const unresolvedByKind = (countRes.results ?? []).map((r) => ({ kind: String(r.kind), count: Number(r.count) }));
+  return json({
+    conflicts: page,
+    unresolved_by_kind: unresolvedByKind,
+    unresolved_total: unresolvedByKind.reduce((s, x) => s + x.count, 0),
+    limit,
+    offset,
+    nextOffset: hasMore ? offset + limit : null,
+  });
+}
+
+export async function adminResolveIdentifierConflict(request: Request, env: QualityAuthEnv, conflictId: number): Promise<Response> {
+  const auth = await requirePermission(env.DB, request, env.SESSION_COOKIE_NAME, "horse.edit");
+  requireCsrf(request, auth);
+  const parsed = ResolveConflictSchema.safeParse(await readJson<unknown>(request, 8 * 1024));
+  if (!parsed.success) throw new HttpError(400, "invalid_resolution", parsed.error.issues[0]?.message || "Resolution note is required");
+
+  const existing = await env.DB.prepare("SELECT id, resolved_at, kind, normalized_value, kept_horse_id, conflicting_horse_id FROM identifier_conflicts WHERE id=?")
+    .bind(conflictId)
+    .first<Record<string, unknown>>();
+  if (!existing) throw new HttpError(404, "not_found", "Identifier conflict not found");
+
+  const now = isoNow();
+  const formattedNote = `[${parsed.data.decision}] ${parsed.data.resolution_note}`;
+  await env.DB.prepare("UPDATE identifier_conflicts SET resolved_at=?, resolution_note=? WHERE id=?")
+    .bind(now, formattedNote, conflictId)
+    .run();
+
+  try {
+    await env.DB.prepare(
+      `INSERT INTO audit_events(actor_user_id, action, entity_type, entity_id, before_json, after_json, reason, request_id)
+       VALUES(?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(
+      auth.user.id,
+      "identifier_conflict.resolve",
+      "identifier_conflict",
+      String(conflictId),
+      JSON.stringify({ resolved_at: existing.resolved_at ?? null }),
+      JSON.stringify({ resolved_at: now, decision: parsed.data.decision, note: parsed.data.resolution_note }),
+      parsed.data.resolution_note,
+      request.headers.get("cf-ray") ?? `req-${Date.now()}`,
+    ).run();
+  } catch {
+    // Non-blocking audit resilience
+  }
+
+  return json({ ok: true, id: conflictId, resolved_at: now, resolution_note: formattedNote });
+}
+
+export async function adminCreateQualityFlag(request: Request, env: QualityAuthEnv): Promise<Response> {
+  const auth = await requirePermission(env.DB, request, env.SESSION_COOKIE_NAME, "horse.edit");
+  requireCsrf(request, auth);
+  const parsed = CreateFlagSchema.safeParse(await readJson<unknown>(request, 8 * 1024));
+  if (!parsed.success) throw new HttpError(400, "invalid_flag", parsed.error.issues[0]?.message || "Invalid flag payload");
+
+  const horse = await env.DB.prepare("SELECT id FROM horses WHERE id=?").bind(parsed.data.horse_id).first<{ id: number }>();
+  if (!horse) throw new HttpError(404, "horse_not_found", "Horse not found");
+
+  const res = await env.DB.prepare(
+    `INSERT INTO data_quality_issues(horse_id, issue_code, severity, field_name, message, details_json, status, source, rule_version)
+     VALUES(?, ?, ?, ?, ?, ?, 'open', 'manual_staff_flag', 'staff-1.0')`,
+  ).bind(
+    parsed.data.horse_id,
+    parsed.data.issue_code,
+    parsed.data.severity,
+    parsed.data.field_name ?? null,
+    parsed.data.message,
+    JSON.stringify({ created_by_user_id: auth.user.id, created_by_name: auth.user.display_name || auth.user.email }),
+  ).run();
+
+  const issueId = Number(res.meta.last_row_id ?? 0);
+  if (issueId > 0) {
+    await appendQualityEvent(env.DB, issueId, "detected", auth.user.id, parsed.data.message);
+  }
+  const row = issueId > 0 ? await loadIssueOr404(env.DB, issueId) : null;
+  return json({ ok: true, issue: row ? serializeIssue(row) : { id: issueId, horse_id: parsed.data.horse_id, issue_code: parsed.data.issue_code, severity: parsed.data.severity, message: parsed.data.message, status: "open" } }, { status: 201 });
+}
+
+export async function adminHorseQualityFlags(request: Request, env: QualityAuthEnv, horseId: number): Promise<Response> {
+  await requirePermission(env.DB, request, env.SESSION_COOKIE_NAME, "horse.edit");
+  const rows = await env.DB.prepare(
+    `SELECT ${ISSUE_LIST_COLUMNS} FROM data_quality_issues q
+     LEFT JOIN horses h ON h.id=q.horse_id
+     LEFT JOIN users au ON au.id=q.assigned_to
+     LEFT JOIN users ru ON ru.id=q.resolved_by
+     WHERE q.horse_id=?
+     ORDER BY CASE WHEN q.status='resolved' THEN 1 ELSE 0 END,
+              CASE q.severity WHEN 'error' THEN 0 WHEN 'warning' THEN 1 ELSE 2 END,
+              q.id DESC
+     LIMIT 100`,
+  ).bind(horseId).all<Record<string, unknown>>();
+  return json({
+    horse_id: horseId,
+    issues: (rows.results ?? []).map(serializeIssue),
   });
 }
