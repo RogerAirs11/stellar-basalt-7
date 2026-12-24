@@ -75,6 +75,7 @@ export function buildCoOwnerSyncStatements(
   horseId: number,
   normalized: NormalizedCoOwnerItem[],
   defaultSource: string,
+  previousLinkedPersonIds: number[] = [],
 ): D1PreparedStatement[] {
   const statements: D1PreparedStatement[] = [
     db.prepare("DELETE FROM horse_co_owners WHERE horse_id=?").bind(horseId),
@@ -112,6 +113,16 @@ export function buildCoOwnerSyncStatements(
     );
   }
   const uniqueIds = [...new Set(currentLinkedIds)];
+  const currentSet = new Set(uniqueIds);
+  for (const oldPid of new Set(previousLinkedPersonIds)) {
+    if (!currentSet.has(oldPid)) {
+      statements.push(
+        db
+          .prepare("UPDATE horse_people SET is_current = 0 WHERE horse_id = ? AND person_id = ? AND role = 'owner'")
+          .bind(horseId, oldPid),
+      );
+    }
+  }
   for (const pid of uniqueIds) {
     statements.push(
       db
@@ -198,7 +209,14 @@ export async function adminReplaceHorseCoOwners(
     .bind(horseId)
     .all();
 
-  const statements = buildCoOwnerSyncStatements(env.DB, horseId, checked.normalized, "admin_curation");
+  const previousLinkedPersonIds = (beforeRes.results ?? [])
+    .map((r) => {
+      const rec = r as Record<string, unknown>;
+      const raw = rec.person_id ?? rec.legacy_person_id;
+      return raw == null ? null : Number(raw);
+    })
+    .filter((v): v is number => v != null && Number.isFinite(v) && v > 0);
+  const statements = buildCoOwnerSyncStatements(env.DB, horseId, checked.normalized, "admin_curation", previousLinkedPersonIds);
   await env.DB.batch(statements);
 
   const afterRes = await env.DB

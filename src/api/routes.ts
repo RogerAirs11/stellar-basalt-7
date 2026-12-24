@@ -1744,10 +1744,10 @@ async function listPeople(db: D1Database, url: URL): Promise<Response> {
       FROM person_registry_stats ps
       JOIN registry_state rs ON rs.id=1 AND rs.analytics_stale=0 AND ps.source_revision=rs.analytics_source_revision
       JOIN people p ON p.id=ps.person_id
-      WHERE ${where} ${role ? "AND ps.breeder_count > 0" : ""}
+      WHERE ${where} ${role === "breeder" ? "AND ps.breeder_count > 0" : role ? "AND EXISTS(SELECT 1 FROM person_roles pr WHERE pr.person_id = p.id AND pr.role = ?)" : ""}
       ORDER BY ps.horse_count DESC,p.name_latin COLLATE NOCASE,p.id
       LIMIT ? OFFSET ?
-    `).bind(...bindings, limit+1, offset),
+    `).bind(...bindings, ...(role && role !== "breeder" ? [role] : []), limit+1, offset),
   ]);
   if (ready.results.length) return page(materialized.results);
 
@@ -1759,12 +1759,12 @@ async function listPeople(db: D1Database, url: URL): Promise<Response> {
       SUM(CASE WHEN hp.role='passport_receiver' THEN 1 ELSE 0 END) AS passport_receiver_count,
       COUNT(DISTINCT hp.horse_id) AS horse_count
     FROM people p LEFT JOIN horse_people hp ON hp.person_id=p.id AND EXISTS(SELECT 1 FROM horses visible_h WHERE visible_h.id=hp.horse_id AND visible_h.deleted_at IS NULL AND visible_h.is_active=1)
-    WHERE ${where}
+    WHERE ${where} ${role && role !== "breeder" ? "AND EXISTS(SELECT 1 FROM person_roles pr WHERE pr.person_id = p.id AND pr.role = ?)" : ""}
     GROUP BY p.id,p.name_latin,p.name_native
-    ${role ? "HAVING SUM(CASE WHEN hp.role='breeder' THEN 1 ELSE 0 END)>0" : ""}
+    ${role === "breeder" ? "HAVING SUM(CASE WHEN hp.role='breeder' THEN 1 ELSE 0 END)>0" : ""}
     ORDER BY (CASE WHEN COALESCE(TRIM(p.name_latin),'')<>'' OR COALESCE(TRIM(p.name_native),'')<>'' THEN 0 ELSE 1 END),horse_count DESC,p.name_latin COLLATE NOCASE,p.id
     LIMIT ? OFFSET ?
-  `).bind(...bindings, limit+1, offset).all();
+  `).bind(...bindings, ...(role && role !== "breeder" ? [role] : []), limit+1, offset).all();
   return page(rows.results);
 }
 
