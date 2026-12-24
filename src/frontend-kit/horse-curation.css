@@ -17,11 +17,11 @@
 html.dark .horse-curation-workspace,
 html[data-theme="dark"] .horse-curation-workspace,
 .hdb-gov .horse-curation-workspace {
-  --hc-surface: var(--dk-surface, var(--color-surface, #0d1d24));
-  --hc-surface-soft: var(--dk-surface-2, var(--color-surface-2, #132831));
+  --hc-surface: var(--dk-surface, var(--color-surface, #0a111a));
+  --hc-surface-soft: var(--dk-surface-2, var(--color-surface-2, #111b27));
   --hc-ink: var(--dk-ink, var(--color-ink, #edf4f2));
   --hc-muted: var(--dk-ink-2, var(--color-ink-2, #a8beb8));
-  --hc-line: var(--dk-line, var(--color-line, #2a4750));
+  --hc-line: var(--dk-line, var(--color-line, #1e2f42));
   --hc-accent: #2dd4bf;
   --hc-accent-soft: color-mix(in srgb, #2dd4bf 14%, var(--hc-surface));
   --hc-danger: #fca5a5;
@@ -1089,9 +1089,9 @@ html[data-theme="dark"] .dual-cal-popover {
 html.dark .horse-curation-workspace,
 html[data-theme="dark"] .horse-curation-workspace,
 .hdb-gov .horse-curation-workspace {
-  --hc-canvas: #071217;
-  --hc-elevated: #0f2129;
-  --hc-well: #08151b;
+  --hc-canvas: #04080d;
+  --hc-elevated: #0a111a;
+  --hc-well: #070d14;
   --hc-z-alpha-body: 10%;
   --hc-z-alpha-head: 17%;
   --hc-z-alpha-sub: 14%;

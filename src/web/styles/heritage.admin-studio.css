@@ -60,12 +60,12 @@
 
 html.dark .as-root,
 html[data-theme="dark"] .as-root {
-  --as-bg: var(--dk-surface, #0c1a20);
-  --as-bg-soft: var(--dk-surface-2, #12242c);
-  --as-bg-elevated: #162b35;
+  --as-bg: var(--dk-surface, #0a111a);
+  --as-bg-soft: var(--dk-surface-2, #111b27);
+  --as-bg-elevated: #132030;
   --as-ink: var(--dk-ink, #edf4f2);
   --as-muted: var(--dk-ink-2, #a5bcb8);
-  --as-line: var(--dk-line, #26414b);
+  --as-line: var(--dk-line, #1e2f42);
 
   --zone-emerald: #34d399;
   --zone-emerald-soft: rgba(52, 211, 153, 0.14);
@@ -1390,4 +1390,11 @@ html[data-theme="dark"] .as-btn:is(.emerald, .indigo, .amber, .violet, .rose, .t
 .as-form-grid :is(input, select, textarea) {
   background: var(--as-bg);
   border-color: color-mix(in srgb, var(--as-active-zone, var(--zone-slate)) 22%, var(--as-line));
+}
+
+@media (max-width: 640px) {
+  .as-domain-card-body { padding: 9px 10px; }
+  .as-domain-card-head { padding: 7px 10px; }
+  .as-cap-matrix { padding: 8px; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+  .as-topbar { padding: 10px; gap: 8px; }
 }

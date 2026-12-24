@@ -288,9 +288,9 @@
 }
 
 html.dark .mh-desk {
-  --dk-surface: var(--color-surface, #131c24);
-  --dk-surface-2: var(--color-surface-2, #1b2630);
-  --dk-line: var(--color-line, #2a3946);
+  --dk-surface: var(--color-surface, #0a111a);
+  --dk-surface-2: var(--color-surface-2, #111b27);
+  --dk-line: var(--color-line, #1e2f42);
   --dk-ink: var(--color-fg-navy-900, #edf2f7);
   --dk-muted: var(--color-fg-navy-500, #94a3b8);
   --dk-teal: #5eead4;
@@ -2033,4 +2033,28 @@ html.dark .mh-desk .h-mod-tier[data-tier="international"] { color: #a5b4fc; }
 }
 .mh-desk .h-mod-market .h-mod-listing:hover .h-mod-listing-media img {
   transform: scale(1.03);
+}
+
+/* Unified semantic depth & mobile zero-waste polish for embedded Desk views */
+.mh-desk .h-mod-event,
+.mh-desk .h-mod-panel,
+.mh-desk .h-mod-market-panel {
+  background: color-mix(in oklab, var(--sec-hue, var(--accent, #047857)) 6%, var(--dk-surface, var(--surface)));
+  border-color: color-mix(in oklab, var(--sec-hue, var(--accent, #047857)) 22%, var(--dk-line, var(--line)));
+  border-inline-start: 3px solid color-mix(in oklab, var(--sec-hue, var(--accent, #047857)) 58%, transparent);
+  border-radius: 11px;
+}
+.mh-desk .mh-account-nav,
+.mh-desk .mh-desk-subnav {
+  background: color-mix(in oklab, var(--sec-hue, #0f766e) 6%, var(--dk-surface));
+  border-color: color-mix(in oklab, var(--sec-hue, #0f766e) 22%, var(--dk-line));
+}
+@media (max-width: 640px) {
+  .mh-desk { padding: 6px !important; }
+  .mh-desk :where(section, form, fieldset):not(.submission-fields,.submission-form,.submission-field-group,.submission-parent,.submission-person-lookup,.submission-evidence) { padding: 0.45rem; }
+  .mh-desk :where(.h-mod-event-inner, .h-mod-market-panel, .h-mod-panel) { padding: 0.5rem; gap: 0.5rem; }
+  .mh-desk :where(td, th) { padding: 0.42rem 0.45rem; font-size: 0.82rem; }
+  .mh-desk .mh-account-nav,
+  .mh-desk .mh-desk-subnav { padding: 0.3rem; gap: 0.25rem; margin-block-end: 0.5rem; border-radius: 9px; }
+  .mh-desk :where(.h-mod-event-tags, .h-mod-pager, .h-mod-filter-body, .h-mod-page-head) { gap: 0.4rem; }
 }

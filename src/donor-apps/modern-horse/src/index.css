@@ -1458,3 +1458,190 @@ html.dark .hover\:bg-slate-100:hover {
 html.dark .text-slate-500 {
   color: var(--color-fg-navy-500) !important;
 }
+
+/* ==========================================================================
+   Tokenized Hierarchical Nested Semantic Shading & Depth Ladder (Global)
+   L0: Ambient canvas -> L1: .panel / .mh-page-head -> L2: nested .panel /
+   .panel-flat / .mh-group-tint / .mh-fact-card -> L3: rows, headers, pills
+   ========================================================================== */
+:root {
+  --lvl-tint-1: 6.5%;
+  --lvl-tint-1-end: 2.5%;
+  --lvl-tint-2: 10.5%;
+  --lvl-tint-2-end: 4.5%;
+  --lvl-tint-3: 6%;
+  --lvl-border-1: 22%;
+  --lvl-border-2: 28%;
+  --lvl-edge-2: 64%;
+  --lvl-shadow-1: 0 3px 12px -4px rgb(15 23 42 / 0.08), 0 1px 0 var(--hl) inset;
+  --lvl-shadow-2: inset 0 1px 0 rgb(255 255 255 / 0.45);
+}
+html.dark {
+  --lvl-tint-1: 9.5%;
+  --lvl-tint-1-end: 3.5%;
+  --lvl-tint-2: 14.5%;
+  --lvl-tint-2-end: 6.5%;
+  --lvl-tint-3: 10%;
+  --lvl-border-1: 28%;
+  --lvl-border-2: 36%;
+  --lvl-edge-2: 72%;
+  --lvl-shadow-1: 0 6px 20px -10px rgb(0 0 0 / 0.78), 0 1px 0 rgb(255 255 255 / 0.045) inset;
+  --lvl-shadow-2: inset 0 1px 0 rgb(255 255 255 / 0.045);
+  color-scheme: dark;
+}
+
+/* Every page shell propagates its semantic hue as default --sec-hue */
+.mh-page-shell[data-phase] { --sec-hue: var(--mh-accent, var(--dom-home)); }
+
+/* L1: Major panels automatically receive subtle semantic tint & hairline */
+.mh-page-shell .panel:not([data-tint]) {
+  background: linear-gradient(
+    155deg,
+    color-mix(in oklab, var(--sec-hue, var(--mh-accent, #0f766e)) var(--lvl-tint-1), var(--color-surface)) 0%,
+    color-mix(in oklab, var(--sec-hue, var(--mh-accent, #0f766e)) var(--lvl-tint-1-end), var(--color-surface)) 100%
+  );
+  border-color: color-mix(in oklab, var(--sec-hue, var(--mh-accent, #0f766e)) var(--lvl-border-1), var(--color-line));
+  box-shadow: var(--lvl-shadow-1);
+}
+.panel[data-tint] {
+  background: linear-gradient(
+    155deg,
+    color-mix(in oklab, var(--sec-hue) calc(var(--lvl-tint-1) + 2.5%), var(--color-surface)) 0%,
+    color-mix(in oklab, var(--sec-hue) var(--lvl-tint-1-end), var(--color-surface)) 100%
+  );
+  border-color: color-mix(in oklab, var(--sec-hue) var(--lvl-border-2), var(--color-line));
+  border-top: 3px solid color-mix(in oklab, var(--sec-hue) 86%, var(--color-line));
+  box-shadow: var(--lvl-shadow-1);
+}
+
+/* L2: Nested containers step distinctly in tint, border & inline-start stripe */
+.panel .panel,
+.panel .panel-flat,
+.mh-page-shell .panel-flat,
+.mh-group-tint[data-tint],
+.mh-fact-card {
+  background: linear-gradient(
+    150deg,
+    color-mix(in oklab, var(--sec-hue, var(--mh-accent, #0f766e)) var(--lvl-tint-2), var(--color-surface-2)) 0%,
+    color-mix(in oklab, var(--sec-hue, var(--mh-accent, #0f766e)) var(--lvl-tint-2-end), var(--color-surface)) 100%
+  );
+  border-color: color-mix(in oklab, var(--sec-hue, var(--mh-accent, #0f766e)) var(--lvl-border-2), var(--color-line));
+  border-inline-start: 3px solid color-mix(in oklab, var(--sec-hue, var(--mh-accent, #0f766e)) var(--lvl-edge-2), transparent);
+  box-shadow: var(--lvl-shadow-2);
+}
+
+/* L3: Inner data rows, table headers & alternating rows carry subtle depth */
+.mh-page-shell thead th {
+  background: color-mix(in oklab, var(--sec-hue, var(--mh-accent, #0f766e)) var(--lvl-tint-2), var(--color-surface-2));
+  color: var(--color-fg-navy-800);
+  border-bottom: 1px solid color-mix(in oklab, var(--sec-hue, var(--mh-accent, #0f766e)) var(--lvl-border-1), var(--color-line));
+}
+.mh-page-shell tbody tr:nth-child(even) {
+  background: color-mix(in oklab, var(--sec-hue, var(--mh-accent, #0f766e)) 3.2%, transparent);
+}
+html.dark .mh-page-shell tbody tr:nth-child(even) {
+  background: color-mix(in oklab, var(--sec-hue, var(--mh-accent, #0f766e)) 5.5%, transparent);
+}
+.mh-fact-row {
+  background: color-mix(in oklab, var(--color-surface) 84%, transparent);
+  border-color: color-mix(in oklab, var(--sec-hue, var(--mh-accent, #0f766e)) 18%, var(--color-line));
+}
+html.dark .mh-fact-row {
+  background: color-mix(in oklab, var(--color-field) 88%, transparent);
+  border-color: color-mix(in oklab, var(--sec-hue, var(--mh-accent, #0f766e)) 24%, var(--color-line));
+}
+
+/* Rich page header banner with top semantic stripe */
+.mh-page-head {
+  border-top: 3px solid var(--mh-accent, var(--dom-home));
+  box-shadow: var(--lvl-shadow-1);
+}
+html.dark .mh-page-head {
+  background: linear-gradient(
+    130deg,
+    color-mix(in oklab, var(--mh-accent, var(--dom-home-dark)) 17%, var(--color-surface)) 0%,
+    color-mix(in oklab, var(--mh-accent, var(--dom-home-dark)) 7%, var(--color-surface)) 58%,
+    var(--color-surface) 100%
+  );
+  border-color: color-mix(in oklab, var(--mh-accent, var(--dom-home-dark)) 32%, var(--color-line));
+}
+
+/* Zone-colored active tab chips (intuitive visual navigation) */
+.mh-tab-chip[data-tab-phase][aria-selected="true"] {
+  background: var(--tab-hue, var(--color-navy-900));
+  border-color: var(--tab-hue, var(--color-navy-900));
+  color: #ffffff;
+  box-shadow: 0 3px 10px -2px color-mix(in oklab, var(--tab-hue, #0f766e) 48%, transparent);
+}
+html.dark .mh-tab-chip[data-tab-phase][aria-selected="true"] {
+  background: color-mix(in oklab, var(--tab-hue, #2dd4bf) 22%, var(--color-surface-2));
+  border-color: color-mix(in oklab, var(--tab-hue, #2dd4bf) 62%, var(--color-line));
+  color: #f8fafc;
+}
+html.dark .mh-tab-chip[data-tab-phase][aria-selected="true"] .mh-tab-icon {
+  color: var(--tab-hue, #2dd4bf);
+}
+
+/* Deeper dark mode surfaces & crisp contrast */
+html.dark header.sticky,
+html.dark header[class*="backdrop-blur"] {
+  background-color: color-mix(in oklab, var(--color-sidebar) 92%, var(--color-surface)) !important;
+  border-color: var(--color-line);
+}
+html.dark .panel,
+html.dark .panel-flat {
+  box-shadow: var(--lvl-shadow-1);
+}
+html.dark nav[aria-label*="Bottom"],
+html.dark .bn-bar {
+  background-color: color-mix(in oklab, var(--color-sidebar) 95%, #000 5%);
+  border-color: var(--color-line);
+}
+
+/* ==========================================================================
+   Hyper-Efficient Mobile Layout (<= 640px): reclaim wasted margins, padding,
+   nested borders & non-essential decorative chrome
+   ========================================================================== */
+@media (max-width: 640px) {
+  .mh-page-shell {
+    padding-inline: 5px !important;
+    gap: 8px !important;
+  }
+  .mh-page-head {
+    padding: 9px 10px !important;
+    border-radius: 10px !important;
+    gap: 6px !important;
+  }
+  .mh-page-head .page-title {
+    font-size: clamp(1.02rem, 4.4vw, 1.24rem) !important;
+    line-height: 1.28 !important;
+  }
+  /* Hide purely decorative header ornaments on phones to prioritize content */
+  .page-head-ornament { display: none !important; }
+  .mh-page-shell .panel {
+    border-radius: 11px;
+    padding: 9px;
+  }
+  .mh-page-shell .panel .panel,
+  .mh-page-shell .panel-flat,
+  .mh-group-tint[data-tint],
+  .mh-fact-card {
+    border-radius: 9px;
+    padding: 8px;
+  }
+  .mh-fact-row {
+    grid-template-columns: minmax(76px, 92px) minmax(0, 1fr);
+    gap: 0.45rem;
+    padding: 0.3rem 0.42rem;
+    border-radius: 7px;
+  }
+  .mh-tab-chip {
+    padding: 4px 9px !important;
+    min-height: 34px !important;
+    font-size: 0.78rem !important;
+    gap: 5px !important;
+  }
+  main {
+    padding-inline: 0 !important;
+  }
+}

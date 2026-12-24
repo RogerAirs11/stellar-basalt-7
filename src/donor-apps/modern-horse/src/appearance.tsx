@@ -75,10 +75,10 @@ export function buildVars(sc: Scheme, dark: boolean, style: Style = 'modern'): R
     ([[500, 48, 60], [600, 50, 66], [700, 52, 73], [800, 54, 80], [900, 56, 87], [950, 58, 93]] as const).forEach(([s, sat, l]) => set(`--color-fg-comp-${s}`, hsl(ch, Math.min(100, (sat * cs) / 52), l)));
     ([[500, 62, 62], [600, 64, 68], [700, 66, 75], [800, 68, 82], [900, 70, 89], [950, 72, 94]] as const).forEach(([s, sat, l]) => set(`--color-fg-gold-${s}`, hsl(ah, Math.min(100, (sat * as_) / 52), l)));
     // Distinct 4.5% elevation steps: deep slate canvas -> crisp cards -> recessed headers/inputs -> sharp hairlines
-    set('--color-canvas', hsl(dh, 22, 9.2)); set('--color-surface', hsl(dh, 19, 13.6)); set('--color-surface-2', hsl(dh, 17, 18.2)); set('--color-line', hsl(dh, 15, 25.5));
-    set('--color-sidebar', hsl(dh, 25, 7.6)); set('--color-sidebar-2', hsl(dh, 28, 5.4));
+    set('--color-canvas', hsl(dh, 24, 5.2)); set('--color-surface', hsl(dh, 20, 8.6)); set('--color-surface-2', hsl(dh, 18, 12.6)); set('--color-line', hsl(dh, 16, 19.5));
+    set('--color-sidebar', hsl(dh, 26, 4.0)); set('--color-sidebar-2', hsl(dh, 30, 2.8));
     set('--tint-male', 'color-mix(in oklab, #60a5fa 18%, var(--color-surface))'); set('--tint-female', 'color-mix(in oklab, #fb7185 18%, var(--color-surface))');
-    set('--color-field', hsl(dh, 18, 16.0)); set('--shadow-rgb', '0 0 0'); set('--hl', 'rgba(255,255,255,.065)');
+    set('--color-field', hsl(dh, 22, 6.4)); set('--shadow-rgb', '0 0 0'); set('--hl', 'rgba(255,255,255,.05)');
   }
   // sidebar tokens (dark navy panel in Modern)
   // Subtle warm golden/ivory-gold tint on Modern sidebar labels to harmonize with the gold accent
@@ -95,10 +95,10 @@ export function buildVars(sc: Scheme, dark: boolean, style: Style = 'modern'): R
       set('--sb-fg', hsl(bh, 26, 13)); set('--sb-fg2', hsl(bh, 14, 27)); set('--sb-fg3', hsl(bh, 8, 43)); set('--sb-hover', 'rgba(90,62,30,.065)'); set('--sb-active', 'transparent');
       set('--sb-line', hsl(34, 15, 77)); set('--sb-chip', 'transparent'); set('--sb-accent', acc[6]); set('--sb-card', 'rgba(90,62,30,.05)');
     } else {
-      set('--color-canvas', hsl(30, 9, 8.5)); set('--color-surface', hsl(30, 8, 12)); set('--color-surface-2', hsl(30, 8, 16)); set('--color-line', hsl(30, 7, 26)); set('--color-field', hsl(30, 8, 19.5));
+      set('--color-canvas', hsl(30, 11, 5.0)); set('--color-surface', hsl(30, 9, 8.4)); set('--color-surface-2', hsl(30, 9, 12.2)); set('--color-line', hsl(30, 8, 19.5)); set('--color-field', hsl(30, 11, 6.2));
       set('--tint-male', 'color-mix(in oklab, #5b7fb0 15%, var(--color-surface))'); set('--tint-female', 'color-mix(in oklab, #b66a7d 16%, var(--color-surface))');
       set('--shadow-rgb', '0 0 0'); set('--hl', 'rgba(255,255,255,.03)');
-      set('--sb-bg1', hsl(30, 9, 6.5)); set('--sb-bg2', hsl(30, 9, 5)); set('--color-sidebar', hsl(30, 9, 6.5)); set('--color-sidebar-2', hsl(30, 9, 5));
+      set('--sb-bg1', hsl(30, 11, 3.8)); set('--sb-bg2', hsl(30, 12, 2.6)); set('--color-sidebar', hsl(30, 11, 3.8)); set('--color-sidebar-2', hsl(30, 12, 2.6));
       set('--sb-fg', '#f3ede3'); set('--sb-fg2', hsl(30, 10, 72)); set('--sb-fg3', hsl(30, 8, 52)); set('--sb-hover', 'rgba(255,255,255,.05)'); set('--sb-active', 'transparent');
       set('--sb-line', 'rgba(255,255,255,.1)'); set('--sb-chip', 'transparent'); set('--sb-accent', acc[3]); set('--sb-card', 'rgba(255,255,255,.04)');
     }
