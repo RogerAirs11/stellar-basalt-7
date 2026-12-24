@@ -63,8 +63,8 @@ describe("validateProposedChangeItems — REV-02 reviewed-change field validatio
       "name_latin", "name_native", "register_no", "microchip_no", "uel_no", "life_number",
       "birth_name", "previous_names", "markings", "height_cm", "life_status",
       "birth_year", "birth_place_desc", "breed_desc", "sex_desc", "color_desc", "description",
-      "main_strain_desc", "sub_strain_desc", "birth_city", "birth_province", "keeping_city",
-      "keeping_province", "birth_date", "death_date", "castration_date",
+      "main_strain_desc", "sub_strain_desc", "birth_city", "birth_city_code", "birth_province", "birth_province_code",
+      "keeping_city", "keeping_city_code", "keeping_province", "keeping_province_code", "birth_date", "death_date", "castration_date",
     ].sort());
   });
 });

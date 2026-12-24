@@ -204,10 +204,11 @@ export function DualCalendarDatePicker({ namePrefix, label, value, locale, disab
       <div className="dual-cal-controls">
         <div className="dual-cal-row-top">
           <div className="dual-cal-toggle" role="group" aria-label={L("Calendar system", "سیستم تقویم")}>
-            <button type="button" className={activeCal === "solar_hijri" ? "is-active" : undefined} disabled={disabled} onClick={() => handleCalendarSwitch("solar_hijri")}>{L("Shamsi", "شمسی")}</button>
-            <button type="button" className={activeCal === "gregorian" ? "is-active" : undefined} disabled={disabled} onClick={() => handleCalendarSwitch("gregorian")}>{L("Miladi", "میلادی")}</button>
+            <button type="button" className={value.calendar === "solar_hijri" ? "is-active" : undefined} disabled={disabled} onClick={() => handleCalendarSwitch("solar_hijri")}>{L("Shamsi", "شمسی")}</button>
+            <button type="button" className={value.calendar === "gregorian" ? "is-active" : undefined} disabled={disabled} onClick={() => handleCalendarSwitch("gregorian")}>{L("Miladi", "میلادی")}</button>
           </div>
-          <select name={`${namePrefix}_precision`} aria-label={`${label} — ${L("Precision", "دقت")}`} value={activePrecision} disabled={disabled} onChange={(e) => handlePrecisionChange(e.target.value as DatePrecision)}>
+          <select name={`${namePrefix}_precision`} aria-label={`${label} — ${L("Precision", "دقت")}`} value={value.precision === "" ? "" : activePrecision} disabled={disabled} onChange={(e) => handlePrecisionChange(e.target.value as DatePrecision)}>
+            {value.precision === "" && <option value="">{L("Unspecified", "نامشخص")}</option>}
             <option value="day">{L("Exact day", "روز دقیق")}</option>
             <option value="month">{L("Month only", "فقط ماه")}</option>
             <option value="year">{L("Year only", "فقط سال")}</option>
@@ -225,7 +226,7 @@ export function DualCalendarDatePicker({ namePrefix, label, value, locale, disab
           <button type="button" className="dual-cal-open-btn" disabled={disabled} aria-expanded={open} onClick={handleToggleOpen}>{open ? L("Hide", "بستن") : L("Calendar", "تقویم")}</button>
         </div>
       </div>
-      <input type="hidden" name={`${namePrefix}_calendar`} value={activeCal} />
+      <input type="hidden" name={`${namePrefix}_calendar`} value={value.calendar === "" ? "" : activeCal} />
       {counterpartRange && (
         <div className="dual-cal-readout" aria-live="polite">
           <span className="dual-cal-primary"><bdi>{formatted?.text ?? displayedInputValue}</bdi></span>

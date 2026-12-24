@@ -7,7 +7,10 @@ import { searchHorses } from "../../src/search/service";
 async function run(exactLast: boolean) {
   const hydration: number[] = [];
   let discoveryStarted = 0;
-  const source = (sql: string) => sql.includes("UNION") ? "exact" : sql.includes("horse_search_fts") ? "fts" : "trigram";
+  const source = (sql: string) =>
+    sql.includes("UNION") ? "exact"
+      : sql.includes("horse_search_fts") ? (sql.includes("LIMIT 120") ? "phonetic" : "fts")
+      : "trigram";
   const pending: Array<{ kind: string; finish: () => void }> = [];
   const db = {
     prepare(sql: string) {
@@ -23,9 +26,22 @@ async function run(exactLast: boolean) {
           discoveryStarted++;
           const kind = source(sql);
           return new Promise(resolve => {
-            pending.push({ kind, finish: () => resolve({ results: kind === "exact" ? [{ id: 999 }] : Array.from({ length: 160 }, (_, i) => ({ id: (kind === "fts" ? 1 : 161) + i })) }) });
-            if (pending.length === 3) {
-              const order = exactLast ? ["trigram", "fts", "exact"] : ["exact", "fts", "trigram"];
+            pending.push({
+              kind,
+              finish: () => resolve({
+                results: kind === "exact"
+                  ? [{ id: 999 }]
+                  : kind === "fts"
+                    ? Array.from({ length: 160 }, (_, i) => ({ id: 1 + i }))
+                    : kind === "phonetic"
+                      ? Array.from({ length: 120 }, (_, i) => ({ id: 301 + i }))
+                      : Array.from({ length: 160 }, (_, i) => ({ id: 161 + i })),
+              }),
+            });
+            if (pending.length === 4) {
+              const order = exactLast
+                ? ["trigram", "phonetic", "fts", "exact"]
+                : ["exact", "fts", "phonetic", "trigram"];
               for (const name of order) pending.find(p => p.kind === name)!.finish();
             }
           });
@@ -41,7 +57,7 @@ async function run(exactLast: boolean) {
 describe("parallel search discovery has deterministic bounded admission", () => {
   it("keeps exact candidates first even if all weaker sources finish earlier", async () => {
     const slow = await run(true), fast = await run(false);
-    expect(slow.discoveryStarted).toBe(3); // all start before any resolves
+    expect(slow.discoveryStarted).toBe(4); // exact + fts + phonetic + trigram all start before any resolves
     expect(slow.hydration).toEqual(fast.hydration);
     expect(slow.hydration).toHaveLength(260);
     expect(slow.hydration[0]).toBe(999);

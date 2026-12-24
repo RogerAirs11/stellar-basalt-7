@@ -485,10 +485,11 @@
           "father_name_native": null,
           "mother_name": "Borealis Sun",
           "mother_name_native": "خورشید",
-          "score": 308,
+          "score": 370,
           "matched_by": [
             "exact-name",
             "name-prefix",
+            "phonetic-name",
             "phrase",
             "compact-phrase",
             "all-words"
@@ -598,10 +599,11 @@
           "father_name_native": null,
           "mother_name": "Borealis Sun",
           "mother_name_native": "خورشید",
-          "score": 308,
+          "score": 370,
           "matched_by": [
             "exact-name",
             "name-prefix",
+            "phonetic-name",
             "phrase",
             "compact-phrase",
             "all-words"
@@ -681,10 +683,11 @@
           "father_name_native": null,
           "mother_name": null,
           "mother_name_native": null,
-          "score": 698,
+          "score": 760,
           "matched_by": [
             "exact-name",
             "name-prefix",
+            "phonetic-name",
             "phrase",
             "compact-phrase",
             "all-words",
@@ -766,10 +769,11 @@
           "father_name_native": null,
           "mother_name": null,
           "mother_name_native": null,
-          "score": 386,
+          "score": 448,
           "matched_by": [
             "exact-name",
             "name-prefix",
+            "phonetic-name",
             "phrase",
             "compact-phrase",
             "identifier"
@@ -892,10 +896,11 @@
           "father_name_native": null,
           "mother_name": null,
           "mother_name_native": null,
-          "score": 308,
+          "score": 370,
           "matched_by": [
             "exact-name",
             "name-prefix",
+            "phonetic-name",
             "phrase",
             "compact-phrase",
             "all-words"

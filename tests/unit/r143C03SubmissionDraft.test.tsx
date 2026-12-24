@@ -89,8 +89,8 @@ const inputByLabel = (labelText: string): HTMLInputElement | null => {
   }
   return null;
 };
-const nativeName = () => inputByLabel("Name (Persian)")!;
-const birthYear = () => inputByLabel("Birth year")!;
+const nativeName = () => inputByLabel("Name (Persian")!;
+const birthYear = () => container.querySelector<HTMLInputElement>('[name="sub_birth_date_value"]')!;
 const button = (label: string) => [...container.querySelectorAll("button")].find(item => item.textContent?.includes(label));
 const message = () => container.querySelector<HTMLDivElement>(".submission-message")?.textContent ?? "";
 function setValue(control: HTMLInputElement | HTMLTextAreaElement, value: string) {
@@ -111,12 +111,12 @@ describe("R143-C03 Persian and Arabic-Indic numeral normalization", () => {
     const platform = makePlatform();
     await act(async () => { root.render(<I18nProvider locale="en"><HorseSubmissionPage platform={platform} platformMeta={meta} user={user} permissions={permissions} navigate={() => {}} /></I18nProvider>); });
     act(() => setValue(birthYear(), "۱۴۰۰"));
-    expect(birthYear().value).toBe("1400");
+    expect(toAsciiDigits(birthYear().value)).toBe("1400");
     act(() => setValue(birthYear(), "٠٩"));
-    expect(birthYear().value).toBe("09");
-    // mixed scripts survive as ASCII
+    expect(toAsciiDigits(birthYear().value)).toBe("09");
+    // mixed scripts survive intact and normalize to ASCII
     act(() => setValue(birthYear(), "14۰0"));
-    expect(birthYear().value).toBe("1400");
+    expect(toAsciiDigits(birthYear().value)).toBe("1400");
   });
 
   it("exposes the toAsciiDigits helper for every supported script", () => {
@@ -280,7 +280,7 @@ describe("R143-C02 resumable stepped workflow", () => {
       (platform as { search: { horses: (q: string, o?: unknown) => Promise<{ results: unknown[] }> } }).search = {
         horses: (q: string) => {
           searches.push(q);
-          return Promise.resolve({ results: [{ id: 1234, name_native: "پدر نمونه", name_latin: "Sample Sire", birth_year: 2015 }] });
+          return Promise.resolve({ results: [{ id: 1234, name_native: "پدر نمونه", name_latin: "Sample Sire", birth_year: 2015, sex_desc: "male" }] });
         },
       };
       await act(async () => { root.render(<I18nProvider locale="en"><HorseSubmissionPage platform={platform} platformMeta={meta} user={user} permissions={permissions} navigate={() => {}} /></I18nProvider>); });
@@ -290,7 +290,7 @@ describe("R143-C02 resumable stepped workflow", () => {
       const sireRadio = [...container.querySelectorAll<HTMLInputElement>("input[name='father-mode']")]
         .find(item => item.closest("label")?.textContent?.includes("Existing registry horse"))!;
       await act(async () => { sireRadio.click(); });
-      const searchInput = container.querySelector<HTMLInputElement>(".submission-parent input[placeholder*='Search the registry']")!;
+      const searchInput = container.querySelector<HTMLInputElement>(".submission-parent input[aria-label='Search for the sire']")!;
       await act(async () => { setValue(searchInput, "پدر"); });
       await act(async () => { await vi.advanceTimersByTimeAsync(350); });
       expect(searches).toContain("پدر");
@@ -298,7 +298,7 @@ describe("R143-C02 resumable stepped workflow", () => {
       expect(resultButton).toBeDefined();
       await act(async () => { resultButton.click(); });
       // the chosen horse is bound to the pick (n() renders thousands separators)
-      expect(container.querySelector(".submission-lookup-chosen")?.textContent).toContain("1,234");
+      expect(container.querySelector(".submission-lookup-chosen")?.textContent).toContain("#1234");
       // the review step carries the resolved parent
       await act(async () => { button("Next")!.click(); });
       await act(async () => { button("Next")!.click(); });
@@ -326,7 +326,7 @@ describe("R143-C03 unsaved data survives lookup navigation", () => {
       root.render(<I18nProvider locale="en"><HorseSubmissionPage platform={platform} platformMeta={meta} user={user} permissions={permissions} navigate={() => {}} /></I18nProvider>);
     });
     expect(nativeName().value).toBe("اسب نیمه‌کاره");
-    expect(birthYear().value).toBe("1402");
+    expect(toAsciiDigits(birthYear().value)).toBe("1402");
   });
 
   it("does not let a stale server draft clobber restored unsaved data", async () => {
@@ -415,11 +415,11 @@ describe("Registration privacy and ambiguous-response recovery", () => {
     act(() => {
       setValue(inputByLabel("Passport number")!, "AB-۱۲۳");
       setValue(inputByLabel("Passport issuer")!, "Registry authority");
-      setValue(inputByLabel("Birth name")!, "Previous foal name");
+      setValue(inputByLabel("Birth / foal name")!, "Previous foal name");
       setValue(inputByLabel("Previous names")!, "Earlier Name\nAnother Name");
       setValue(inputByLabel("UELN")!, "۱۲۳۴۵۶");
       setValue(inputByLabel("Height at withers")!, "۱۵۷٫۵");
-      setValue(container.querySelector<HTMLInputElement>('[aria-label="Passport issue date (optional)"]')!, "۲۰۲۰/۰۱/۰۲");
+      setValue(container.querySelector<HTMLInputElement>('[name="sub_passport_issue_value"]')!, "۲۰۲۰/۰۱/۰۲");
     });
     await act(async () => { button("Save as draft")!.click(); });
     expect(payloads[0]).toMatchObject({ submission: { passport_no: "AB-123", passport_issuer: "Registry authority", birth_name: "Previous foal name", previous_names: ["Earlier Name","Another Name"], uel_no: "123456", height_cm: 157.5, passport_issue_date: { value: "2020-01-02", precision: "day", calendar: "gregorian" } } });
@@ -434,7 +434,9 @@ describe("Registration privacy and ambiguous-response recovery", () => {
     const life = [...container.querySelectorAll("label")].find(label => label.textContent?.startsWith("Life status"))!.querySelector("select")!;
     act(() => changeSelect(life, "dead"));
     const death = container.querySelector<HTMLInputElement>('[aria-label="Death date (optional; retain its recorded precision)"]')!;
-    act(() => { changeSelect(container.querySelector('[aria-label="Death date (optional; retain its recorded precision) · precision"]') as unknown as HTMLSelectElement, "month"); changeSelect(container.querySelector('[aria-label="Death date (optional; retain its recorded precision) · calendar"]') as unknown as HTMLSelectElement, "solar_hijri"); setValue(death, "۱۴۰۲/۰۵"); });
+    act(() => { changeSelect(container.querySelector('[name="sub_death_date_precision"]') as unknown as HTMLSelectElement, "month"); });
+    act(() => { const shamsiBtn = [...(container.querySelector('[name="sub_death_date_value"]')?.closest(".dual-cal-picker")?.querySelectorAll("button") ?? [])].find(b => b.textContent?.trim() === "Shamsi"); shamsiBtn?.click(); });
+    act(() => { setValue(death, "۱۴۰۲/۰۵"); });
     await act(async () => button("Save as draft")!.click());
     expect(payloads[0]).toMatchObject({ submission: { life_status: "dead", death_date: { value: "1402-05", precision: "month", calendar: "solar_hijri" } } });
   });

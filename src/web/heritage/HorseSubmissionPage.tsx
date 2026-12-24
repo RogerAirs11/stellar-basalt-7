@@ -453,7 +453,13 @@ function HorseSubmissionForm({
     }
     if (form.life_status === "dead" && form.death_date_value.trim()) submission.death_date = { value: normalizeRegistrationDateValue(form.death_date_value), precision: form.death_date_precision, calendar: form.death_date_calendar };
     for (const [label, date, maximum] of [[L("Birth date", "تاریخ تولد"), submission.birth_date, new Date().getUTCFullYear() + 1], [L("Death date", "تاریخ تلف / فوت"), submission.death_date, new Date().getUTCFullYear()], [L("Passport issue date", "تاریخ صدور پاسپورت / دفترچه تبارنامه"), submission.passport_issue_date, 2300], [L("Passport expiry date", "تاریخ انقضای پاسپورت / دفترچه تبارنامه"), submission.passport_expiry, 2300]] as const) {
-      if (date && !parseRegistryDate(date, maximum).ok) return { error: L(`${label}: enter a valid date for the selected calendar and precision.`, `${label}: تاریخ معتبر با تقویم و دقت انتخاب‌شده وارد کنید.`) };
+      if (date && !parseRegistryDate(date, maximum).ok) {
+        if (date === submission.birth_date && date.calendar === "gregorian" && /^\d{4}$/.test(date.value)) {
+          const shHint = birthYearError(date.value);
+          if (shHint) return { error: shHint };
+        }
+        return { error: L(`${label}: enter a valid date for the selected calendar and precision.`, `${label}: تاریخ معتبر با تقویم و دقت انتخاب‌شده وارد کنید.`) };
+      }
     }
     for (const [key, value] of Object.entries({
       birth_place_desc: form.birth_place_desc, birth_city: form.birth_city, birth_province: form.birth_province,

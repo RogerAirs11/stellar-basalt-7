@@ -16,7 +16,15 @@ beforeEach(() => { container = document.createElement("div"); document.body.appe
 afterEach(() => { act(() => root.unmount()); container.remove(); vi.restoreAllMocks(); });
 async function render(platform: PlatformClient, horse?: AdminHorseRecord, scope = "staff-a", onSaved?: () => Promise<void>) { await act(async () => root.render(<HorseCurationForm platform={platform} horse={horse} locale="en" scope={scope} onSaved={onSaved} />)); }
 const control = (name: string) => container.querySelector(`[name="${name}"]`) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
-function set(name: string, value: string) { const element = control(name); const prototype = element instanceof HTMLSelectElement ? HTMLSelectElement.prototype : element instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(prototype, "value")!.set!.call(element, value); element.dispatchEvent(new Event(element instanceof HTMLSelectElement ? "change" : "input", { bubbles: true })); }
+function set(name: string, value: string) {
+  if (name.endsWith("_calendar")) {
+    const picker = control(name)?.closest(".dual-cal-picker");
+    const target = value === "solar_hijri" ? "Shamsi" : "Miladi";
+    const btn = [...(picker?.querySelectorAll("button") ?? [])].find(b => b.textContent?.trim() === target);
+    if (btn) { btn.click(); return; }
+  }
+  const element = control(name); const prototype = element instanceof HTMLSelectElement ? HTMLSelectElement.prototype : element instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(prototype, "value")!.set!.call(element, value); element.dispatchEvent(new Event(element instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
+}
 async function fill(values: Record<string, string>) { await act(async () => { for (const [name, value] of Object.entries(values)) set(name, value); }); }
 async function submit() { await act(async () => container.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))); }
 
