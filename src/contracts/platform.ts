@@ -337,6 +337,10 @@ export interface AdminHumanRecord {
   name_native: string | null;
   name_latin: string | null;
   name_native_status?: string | null;
+  entity_type?: "person" | "farm" | "club" | "organization" | string | null;
+  data_origin?: string | null;
+  external_ref?: string | null;
+  roles?: string[];
   created_at: string | null;
   updated_at: string | null;
   deleted_at: string | null;
@@ -618,6 +622,9 @@ export interface PersonSummary {
   importer_count: number;
   passport_receiver_count: number;
   horse_count: number;
+  roles?: string[];
+  data_origin?: string | null;
+  entity_type?: string | null;
 }
 
 export interface PeopleListResponse {
@@ -1473,6 +1480,8 @@ export interface HorseSubmission {
   mother_unresolved?: UnresolvedParentAssertion | null;
   breeder_person_id?: number | null;
   current_owner_person_id?: number | null;
+  /** Multi-owner shares array (normalized into horse_co_owners + horse_people + person_roles on approval). */
+  owners?: AdminHorseCoOwnerRecord[];
   /** T12: typed birth date (value + precision + explicit calendar). */
   birth_date?: RegistryDateInput | null;
   /** T12: public birth/keeping places. */
@@ -1638,6 +1647,8 @@ export interface HorseCurationInput {
   keeping_province_code?: string | null;
   keeping_city_code?: string | null;
   precise_address?: string | null;
+  /** Optional multi-owner shares persisted atomically during horse creation. */
+  co_owners?: AdminHorseCoOwnerRecord[];
 }
 
 /** T12: shape of a typed date as clients send and receive it. */
@@ -2323,7 +2334,10 @@ export type AiClientStreamEvent =
 export interface AdminHorseCoOwnerRecord {
   id?: number;
   horse_id?: number;
+  person_id?: number | null;
   legacy_person_id?: number | null;
+  linked_person_name_latin?: string | null;
+  linked_person_name_native?: string | null;
   owner_name_native: string | null;
   owner_name_latin: string | null;
   owner_order?: number;
@@ -2332,6 +2346,7 @@ export interface AdminHorseCoOwnerRecord {
   observed_date?: string | null;
   source?: string | null;
   raw_combined_text?: string | null;
+  is_current?: boolean;
   created_at?: string | null;
 }
 
@@ -2494,7 +2509,7 @@ export interface PlatformClient {
     foalingCheck(damId: number, params: { birth_year?: string | number | null; birth_date_value?: string | null; birth_date_precision?: string | null; birth_date_calendar?: string | null; exclude_id?: number | null }, options?: PlatformRequestOptions): Promise<DamFoalingCheckResponse>;
   };
   people: {
-    list(params?: { q?: string; role?: "breeder"; limit?: number; offset?: number }, options?: PlatformRequestOptions): Promise<PeopleListResponse>;
+    list(params?: { q?: string; role?: string; limit?: number; offset?: number }, options?: PlatformRequestOptions): Promise<PeopleListResponse>;
     get(id: number, options?: PlatformRequestOptions): Promise<PersonProfileResponse>;
   };
   pedigree: {
@@ -2668,9 +2683,9 @@ export interface PlatformClient {
       updateUser(id: string, input: AdminStaffPatchInput, options?: PlatformRequestOptions): Promise<{ user: AdminStaffUser; users: AdminStaffUser[] }>;
     };
     humans?: {
-      list(params?: { q?: string; filter?: "" | "needs_farsi" | "missing_en" | "missing_fa"; limit?: number; offset?: number; includeArchived?: boolean }, options?: PlatformRequestOptions): Promise<AdminHumansListResponse>;
-      create(input: { name_native?: string; name_latin?: string }, options?: PlatformRequestOptions): Promise<{ human: AdminHumanRecord }>;
-      update(id: number, input: { name_native?: string; name_latin?: string; name_native_status?: string | null }, options?: PlatformRequestOptions): Promise<{ human: AdminHumanRecord }>;
+      list(params?: { q?: string; filter?: "" | "needs_farsi" | "missing_en" | "missing_fa" | "asbdavani"; role?: string; limit?: number; offset?: number; includeArchived?: boolean }, options?: PlatformRequestOptions): Promise<AdminHumansListResponse>;
+      create(input: { name_native?: string; name_latin?: string; entity_type?: "person" | "farm" | "club" | "organization"; roles?: string[] }, options?: PlatformRequestOptions): Promise<{ human: AdminHumanRecord }>;
+      update(id: number, input: { name_native?: string; name_latin?: string; entity_type?: "person" | "farm" | "club" | "organization"; roles?: string[]; name_native_status?: string | null }, options?: PlatformRequestOptions): Promise<{ human: AdminHumanRecord }>;
       archive(id: number, restore?: boolean, options?: PlatformRequestOptions): Promise<{ human: AdminHumanRecord }>;
     };
   };

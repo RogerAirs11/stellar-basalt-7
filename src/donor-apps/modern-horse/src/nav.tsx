@@ -29,7 +29,7 @@ export function getNav(tx: Tx): NavGroup[] {
     {
       key: 'people', tag: tx('Phase 1', 'فاز ۱'), label: tx('People & Orgs', 'افراد و سازمان‌ها'), icon: <FederationGuildIcon />, to: '/people',
       leaves: [
-        { to: '/people', label: tx('Riders', 'سوارکاران'), icon: ic(Crown) },
+        { to: '/people', label: tx('All people', 'همه افراد'), icon: ic(Users) },
         { to: '/people/breeders', label: tx('Breeders & studs', 'پرورش‌دهندگان'), icon: ic(Building2) },
         { to: '/people/orgs', label: tx('Vets, labs & clubs', 'دامپزشکان، آزمایشگاه‌ها، باشگاه‌ها'), icon: ic(Landmark) },
       ],

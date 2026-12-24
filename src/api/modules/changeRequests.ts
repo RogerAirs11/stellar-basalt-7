@@ -105,7 +105,7 @@ export async function createChangeRequest(request: Request, env: Env): Promise<R
   const auth = await requireAuth(env.DB, request, env.SESSION_COOKIE_NAME, "user");
   requireCsrf(request, auth);
   const parsed = ChangeRequestCreateSchema.safeParse(await readJson<unknown>(request, 128 * 1024));
-  if (!parsed.success) throw new HttpError(400, "invalid_change_request", "Change request failed validation", parsed.error.flatten());
+  if (!parsed.success) { const summary = parsed.error.issues.slice(0, 4).map((i) => `${i.path.join(".") || "payload"}: ${i.message}`).join("; "); throw new HttpError(400, "invalid_change_request", summary ? `Validation failed: ${summary}` : "Change request failed validation", parsed.error.flatten()); }
   const payload = parsed.data;
   if (auth.user.role === "user" && payload.horse_id) {
     await requireHorseAction(env.DB, auth, payload.horse_id, "manage_profile");
@@ -302,7 +302,7 @@ export async function editChangeRequest(request: Request, env: Env, changeId: st
   if (before.submitted_by_user_id !== auth.user.id) throw new HttpError(403, "forbidden", "Only the submitter can edit a request");
   if (before.status !== "draft") throw new HttpError(409, "change_request_not_editable", "Only requests in draft can be edited; needs_changes returns them to draft");
   const parsed = ChangeRequestEditSchema.safeParse(await readJson<unknown>(request, 128 * 1024));
-  if (!parsed.success) throw new HttpError(400, "invalid_change_request", "Edit failed validation", parsed.error.flatten());
+  if (!parsed.success) { const summary = parsed.error.issues.slice(0, 4).map((i) => `${i.path.join(".") || "payload"}: ${i.message}`).join("; "); throw new HttpError(400, "invalid_change_request", summary ? `Validation failed: ${summary}` : "Edit failed validation", parsed.error.flatten()); }
   const payload = parsed.data;
   // R148 Task 5: stale-browser-draft version contract. The guarded UPDATE below
   // is bound to the EXPECTED revision the form loaded, not the freshly-read one,

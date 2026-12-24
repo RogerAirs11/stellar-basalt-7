@@ -72,7 +72,8 @@ import { adminCreateProfessionalGrant, adminProfessionalGrants, adminRevokeProfe
 import { adminGetGeneticTestDisclosureHistory } from "./modules/genetics";
 import { adminDuplicateCandidates, adminMergeHistory, adminQuickDuplicateCheck } from "./modules/duplicates";
 import { adminQualityQueue, adminQualityIssueDetail, adminAssignQualityIssue, adminResolveQualityIssue, adminReopenQualityIssue, adminQualityIssueNote, adminBulkResolveQualityIssues, adminQualityScan, adminQualitySummary, adminIdentifierConflicts, adminResolveIdentifierConflict, adminCreateQualityFlag, adminHorseQualityFlags } from "./modules/qualityQueue";
-import { adminListHorseCoOwners, adminReplaceHorseCoOwners } from "./modules/coOwners";
+import { adminListHorseCoOwners, adminReplaceHorseCoOwners, assertCoOwnerPeopleExist, buildCoOwnerSyncStatements } from "./modules/coOwners";
+import { CANONICAL_PERSON_ROLE_SET, validateCoOwners } from "../registry/coOwners";
 import { adminTransliterateName, userTransliterateName } from "./modules/transliterate";
 import { publicEvidenceSummary } from "./modules/evidenceSummary";
 import { exactIdentifierLookup } from "./modules/exactIdentifierLookup";
@@ -1636,11 +1637,58 @@ async function listPeople(db: D1Database, url: URL): Promise<Response> {
   const rawQ = (url.searchParams.get("q") ?? "").trim().replace(/[%_]/g, " ");
   const normQ = normalizeText(rawQ);
   const q = normQ || rawQ;
-  const role = url.searchParams.get('role');
-  if (role && role !== 'breeder') throw new HttpError(400,'INVALID_ROLE','Unsupported people role');
-  const page = (rows: unknown[]) => json({ people: rows.slice(0,limit), limit, offset,
-    nextOffset: rows.length > limit && offset + limit <= 1_000_000 ? offset + limit : null });
-  if (q) {
+  const role = (url.searchParams.get("role") ?? "").trim() || null;
+  if (role && !CANONICAL_PERSON_ROLE_SET.has(role)) throw new HttpError(400, "INVALID_ROLE", `Unsupported people role: ${role}`);
+  const isExtendedRole = Boolean(role && role !== "breeder");
+  const isPg = isSupabaseD1Database(db);
+  const enrichPeople = async (rawRows: unknown[]) => {
+    const slice = rawRows.slice(0, limit) as Array<Record<string, unknown>>;
+    const ids = slice.map((r) => Number(r.id)).filter((n) => Number.isFinite(n) && n > 0);
+    if (ids.length === 0) return slice;
+    const placeholders = ids.map(() => "?").join(",");
+    const rolesMap = new Map<number, string[]>();
+    const metaMap = new Map<number, { data_origin: string | null; entity_type: string | null }>();
+    await Promise.all([
+      db.prepare(`SELECT person_id, role FROM person_roles WHERE person_id IN (${placeholders}) ORDER BY role ASC`)
+        .bind(...ids)
+        .all<{ person_id: number; role: string }>()
+        .then((res) => {
+          for (const row of res.results) {
+            const list = rolesMap.get(Number(row.person_id)) ?? [];
+            list.push(row.role);
+            rolesMap.set(Number(row.person_id), list);
+          }
+        })
+        .catch(() => {}),
+      db.prepare(`SELECT id, data_origin, entity_type FROM people WHERE id IN (${placeholders})`)
+        .bind(...ids)
+        .all<{ id: number; data_origin: string | null; entity_type: string | null }>()
+        .then((res) => {
+          for (const row of res.results) {
+            metaMap.set(Number(row.id), { data_origin: row.data_origin ?? null, entity_type: row.entity_type ?? null });
+          }
+        })
+        .catch(() => {}),
+    ]);
+    return slice.map((r) => {
+      const pid = Number(r.id);
+      const meta = metaMap.get(pid);
+      return {
+        ...r,
+        roles: rolesMap.get(pid) ?? [],
+        data_origin: (r.data_origin as string | null | undefined) ?? meta?.data_origin ?? "legacy_registry",
+        entity_type: (r.entity_type as string | null | undefined) ?? meta?.entity_type ?? "person",
+      };
+    });
+  };
+  const page = async (rows: unknown[]) => json({
+    people: await enrichPeople(rows),
+    limit,
+    offset,
+    nextOffset: rows.length > limit && offset + limit <= 1_000_000 ? offset + limit : null,
+  });
+  // SQLite FTS5 virtual table only exists on D1; skip on Postgres to avoid failed queries on every keystroke.
+  if (q && !isPg && !isExtendedRole) {
     const qTokens = tokens(q).filter((t) => t.length >= 2).slice(0, 6);
     const ftsParts = qTokens.map((tok) => {
       const sk = phoneticSkeletonToken(tok);
@@ -1662,17 +1710,22 @@ async function listPeople(db: D1Database, url: URL): Promise<Response> {
   const where = q ? "p.deleted_at IS NULL AND (p.name_latin LIKE ? COLLATE NOCASE OR REPLACE(REPLACE(p.name_native,'ي','ی'),'ك','ک') LIKE ?)" : "p.deleted_at IS NULL";
   const like = q ? d1ContainsLikePattern(q, "q") : null;
   const bindings = like ? [like, like] : [];
-
   if (await readPublicPeopleReady(db)) {
     const fastWhere = like ? "(ps.name_latin LIKE ? COLLATE NOCASE OR REPLACE(REPLACE(ps.name_native,'ي','ی'),'ك','ک') LIKE ?)" : "1=1";
+    const fastRoleClause = role === "breeder"
+      ? "AND ps.breeder_count > 0"
+      : role
+        ? "AND EXISTS(SELECT 1 FROM person_roles pr WHERE pr.person_id = ps.person_id AND pr.role = ?)"
+        : "";
+    const fastBindings = role && role !== "breeder" ? [...bindings, role] : bindings;
     const fastRows = await db.prepare(`
       SELECT ps.person_id AS id,ps.name_latin,ps.name_native,
         ps.owner_count,ps.breeder_count,ps.importer_count,ps.passport_receiver_count,ps.horse_count
       FROM registry_public_people_stats ps
-      WHERE ${fastWhere} ${role ? "AND ps.breeder_count > 0" : ""}
+      WHERE ${fastWhere} ${fastRoleClause}
       ORDER BY ps.has_name DESC,ps.horse_count DESC,ps.name_latin COLLATE NOCASE,ps.person_id
       LIMIT ? OFFSET ?
-    `).bind(...bindings, limit + 1, offset).all();
+    `).bind(...fastBindings, limit + 1, offset).all();
     return page(fastRows.results);
   }
 
@@ -2189,7 +2242,17 @@ async function getPerson(db: D1Database, id: number): Promise<Response> {
     WHERE hp.person_id=? AND h.deleted_at IS NULL AND h.is_active=1
     ORDER BY hp.is_current DESC,h.birth_year DESC,h.name_latin COLLATE NOCASE LIMIT 101
   `).bind(id).all();
-  return json({ person, horses: rows.results.slice(0,100).map((horse) => normalizePublicHorseRecord(horse as Record<string, unknown>)), truncated: rows.results.length > 100 });
+  const [rolesRes, metaRow] = await Promise.all([
+    db.prepare("SELECT role FROM person_roles WHERE person_id=? ORDER BY role ASC").bind(id).all<{ role: string }>().catch(() => ({ results: [] as Array<{ role: string }> })),
+    db.prepare("SELECT data_origin, entity_type FROM people WHERE id=?").bind(id).first<{ data_origin: string | null; entity_type: string | null }>().catch(() => null),
+  ]);
+  const enrichedPerson = {
+    ...person,
+    roles: rolesRes.results.map((r) => r.role),
+    data_origin: metaRow?.data_origin ?? "legacy_registry",
+    entity_type: metaRow?.entity_type ?? "person",
+  };
+  return json({ person: enrichedPerson, horses: rows.results.slice(0,100).map((horse) => normalizePublicHorseRecord(horse as Record<string, unknown>)), truncated: rows.results.length > 100 });
 }
 
 async function getAdminHorse(request: Request, env: Env, id: number): Promise<Response> {
@@ -2203,9 +2266,16 @@ async function getAdminHorse(request: Request, env: Env, id: number): Promise<Re
 async function createHorse(request: Request, env: Env): Promise<Response> {
   const auth = await requireAuth(env.DB, request, env.SESSION_COOKIE_NAME, "editor");
   requireCsrf(request, auth);
-  const parsed = HorseCreateSchema.safeParse(await readJson<unknown>(request, 16 * 1024));
+  const parsed = HorseCreateSchema.safeParse(await readJson<unknown>(request, 48 * 1024));
   if (!parsed.success) throw new HttpError(400, "invalid_horse", "Horse data failed validation", parsed.error.flatten());
   const d = parsed.data;
+  const checkedCoOwners = d.co_owners && d.co_owners.length > 0 ? validateCoOwners(d.co_owners) : null;
+  if (checkedCoOwners && !checkedCoOwners.ok) {
+    throw new HttpError(422, checkedCoOwners.code, checkedCoOwners.message);
+  }
+  if (checkedCoOwners && checkedCoOwners.ok) {
+    await assertCoOwnerPeopleExist(env.DB, checkedCoOwners.normalized);
+  }
   // R148 Task 6: direct-create retry idempotency. The client's stable command
   // key binds (actor, action, key) -> request digest. Same key + same content
   // replays the original result; the same key with different content is
@@ -2343,6 +2413,9 @@ async function createHorse(request: Request, env: Env): Promise<Response> {
     throw new HttpError(409, "pedigree_precondition_changed", "A proposed parent or pedigree changed while saving. Nothing was created. Reload and review the parents before retrying.");
   }
   const horseId = d.id ?? Number(result?.meta.last_row_id);
+  if (checkedCoOwners && checkedCoOwners.ok && checkedCoOwners.normalized.length > 0) {
+    await env.DB.batch(buildCoOwnerSyncStatements(env.DB, horseId, checkedCoOwners.normalized, "admin_create"));
+  }
   const after = await env.DB.prepare("SELECT * FROM horses WHERE id=?").bind(horseId).first();
   await settleCanonicalHorseMutation(env.DB, mutationId, horseId, auth.user.id, "horse.create", null, after ?? d, reqId);
   const responseHorse = await env.DB.prepare(`SELECT ${ADMIN_HORSE_DETAIL_COLUMNS} FROM horses WHERE id=?`).bind(horseId).first();

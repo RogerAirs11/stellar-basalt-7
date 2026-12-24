@@ -1,5 +1,33 @@
 import { z } from "zod";
 
+export const CANONICAL_PERSON_ROLES = [
+  "owner",
+  "breeder",
+  "rider",
+  "jockey",
+  "coach",
+  "trainer",
+  "referee",
+  "judge",
+  "vet",
+  "farrier",
+  "handler",
+  "groom",
+  "agent",
+  "importer",
+  "passport_receiver",
+  "club",
+  "farm",
+  "organization",
+] as const;
+
+export type CanonicalPersonRole = (typeof CANONICAL_PERSON_ROLES)[number];
+
+export const CANONICAL_PERSON_ROLE_SET: ReadonlySet<string> = new Set(CANONICAL_PERSON_ROLES);
+
+export const ENTITY_TYPES = ["person", "farm", "club", "organization"] as const;
+export type EntityType = (typeof ENTITY_TYPES)[number];
+
 export const SHARE_STATUSES = [
   "confirmed",
   "estimated",
@@ -10,6 +38,7 @@ export type CoOwnerShareStatus = (typeof SHARE_STATUSES)[number];
 
 export const CoOwnerItemSchema = z.object({
   id: z.number().int().positive().optional(),
+  person_id: z.number().int().positive().nullable().optional(),
   legacy_person_id: z.number().int().positive().nullable().optional(),
   owner_name_native: z.string().trim().max(200).nullable().optional(),
   owner_name_latin: z.string().trim().max(200).nullable().optional(),
@@ -23,6 +52,7 @@ export const CoOwnerItemSchema = z.object({
   share_status: z.enum(SHARE_STATUSES).optional(),
   observed_date: z.string().trim().max(32).nullable().optional(),
   source: z.string().trim().max(120).nullable().optional(),
+  is_current: z.boolean().optional(),
 });
 
 export const ReplaceCoOwnersSchema = z.object({
@@ -30,6 +60,16 @@ export const ReplaceCoOwnersSchema = z.object({
 });
 
 export type CoOwnerItemInput = z.infer<typeof CoOwnerItemSchema>;
+
+export interface NormalizedCoOwnerItem extends CoOwnerItemInput {
+  person_id: number | null;
+  legacy_person_id: number | null;
+  owner_name_native: string | null;
+  owner_name_latin: string | null;
+  share_percent: number | null;
+  share_status: CoOwnerShareStatus;
+  is_current: boolean;
+}
 
 export interface CoOwnerShareSummary {
   total_share_percent: number;
@@ -42,9 +82,32 @@ export interface CoOwnerShareSummary {
 
 const EPSILON = 0.001;
 
+/**
+ * Detects legacy combined joint-owner strings like "Shahrzad Amir Aslani & Saman Moradi Fard"
+ * or "Ali / Reza" so the UI can warn admins to split them into separate linked owner rows.
+ */
+export function isCompoundOwnerName(name: string | null | undefined): boolean {
+  const s = (name ?? "").trim();
+  if (!s) return false;
+  if (/\s(&|و|\+|\/)\s/.test(s)) return true;
+  if (/and/i.test(s) && s.split(/and/i).every((part) => part.trim().length >= 3)) return true;
+  return false;
+}
+
 export function normalizeSharePercent(raw: number | null | undefined): number | null {
   if (raw == null || !Number.isFinite(raw)) return null;
   return Math.round(raw * 100) / 100;
+}
+
+/**
+ * Splits 100% evenly across `count` owners with rounding remainder assigned to the first row
+ * so the sum is always exactly 100.00%.
+ */
+export function splitSharesEqually(count: number): number[] {
+  if (!Number.isInteger(count) || count <= 0) return [];
+  const baseCents = Math.floor(10000 / count);
+  const remainder = 10000 - baseCents * count;
+  return Array.from({ length: count }, (_, idx) => (baseCents + (idx === 0 ? remainder : 0)) / 100);
 }
 
 export function summarizeCoOwnerShares(
@@ -75,8 +138,11 @@ export function summarizeCoOwnerShares(
 
 export function validateCoOwners(
   items: CoOwnerItemInput[],
-): { ok: true; summary: CoOwnerShareSummary; normalized: Array<CoOwnerItemInput & { owner_name_native: string | null; owner_name_latin: string | null; share_percent: number | null; share_status: CoOwnerShareStatus }> } | { ok: false; code: string; message: string } {
-  const normalized: Array<CoOwnerItemInput & { owner_name_native: string | null; owner_name_latin: string | null; share_percent: number | null; share_status: CoOwnerShareStatus }> = [];
+):
+  | { ok: true; summary: CoOwnerShareSummary; normalized: NormalizedCoOwnerItem[] }
+  | { ok: false; code: string; message: string } {
+  const normalized: NormalizedCoOwnerItem[] = [];
+  const seenPersonIds = new Set<number>();
   for (let i = 0; i < items.length; i++) {
     const row = items[i];
     const native = (row.owner_name_native ?? "").trim() || null;
@@ -96,14 +162,36 @@ export function validateCoOwners(
         message: `Owner row #${i + 1} share must be between 0 and 100.`,
       };
     }
+    const linkedPersonId =
+      typeof row.person_id === "number" && row.person_id > 0
+        ? row.person_id
+        : typeof row.legacy_person_id === "number" && row.legacy_person_id > 0
+          ? row.legacy_person_id
+          : null;
+    if (linkedPersonId != null) {
+      if (seenPersonIds.has(linkedPersonId)) {
+        return {
+          ok: false,
+          code: "duplicate_owner_person",
+          message: `Owner row #${i + 1} links to person #${linkedPersonId}, which is already listed above.`,
+        };
+      }
+      seenPersonIds.add(linkedPersonId);
+    }
     const status: CoOwnerShareStatus =
       row.share_status ?? (share != null ? "confirmed" : "unknown_unreported");
     normalized.push({
       ...row,
+      person_id: linkedPersonId,
+      legacy_person_id:
+        typeof row.legacy_person_id === "number" && row.legacy_person_id > 0
+          ? row.legacy_person_id
+          : linkedPersonId,
       owner_name_native: native,
       owner_name_latin: latin,
       share_percent: share,
       share_status: share == null && status === "confirmed" ? "unknown_unreported" : status,
+      is_current: row.is_current ?? true,
     });
   }
   const summary = summarizeCoOwnerShares(normalized);

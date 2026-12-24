@@ -1,3 +1,4 @@
+import { CANONICAL_PERSON_ROLES, ENTITY_TYPES } from "../../registry/coOwners";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -400,7 +401,10 @@ export function AdminStudioPage({
 
   // Humans Studio (Indigo) state
   const [humanQuery, setHumanQuery] = useState("");
-  const [humanFilter, setHumanFilter] = useState<"" | "needs_farsi" | "missing_en" | "missing_fa">("");
+  const [humanFilter, setHumanFilter] = useState<"" | "needs_farsi" | "missing_en" | "missing_fa" | "asbdavani">("");
+  const [humanRoleFilter, setHumanRoleFilter] = useState<string>("");
+  const [humanDraftEntityType, setHumanDraftEntityType] = useState<"person" | "farm" | "club" | "organization">("person");
+  const [humanDraftRoles, setHumanDraftRoles] = useState<string[]>([]);
   const [humanAiBusy, setHumanAiBusy] = useState<"fa_to_en" | "en_to_fa" | null>(null);
   const [humanAiSuggest, setHumanAiSuggest] = useState<{ target: "native" | "latin"; text: string; source: string; warning: string | null } | null>(null);
   const [humans, setHumans] = useState<AdminHumanRecord[]>([]);
@@ -658,7 +662,7 @@ export function AdminStudioPage({
       const ticket = ++humanRequestRef.current;
       setHumansLoading(true);
       try {
-        const res = await platform.admin.humans.list({ q: qText.trim() || undefined, filter: humanFilter || undefined, limit: 30, offset, includeArchived: true });
+        const res = await platform.admin.humans.list({ q: qText.trim() || undefined, filter: humanFilter || undefined, role: humanRoleFilter || undefined, limit: 30, offset, includeArchived: true });
         if (ticket !== humanRequestRef.current) return;
         setHumans((prev) => (append ? [...prev, ...res.humans] : res.humans));
         setHumansNextOffset(res.nextOffset);
@@ -668,14 +672,14 @@ export function AdminStudioPage({
         if (ticket === humanRequestRef.current) setHumansLoading(false);
       }
     },
-    [platform, notify, humanFilter],
+    [platform, notify, humanFilter, humanRoleFilter],
   );
 
   useEffect(() => {
     if (zone !== "humans") return;
     const timer = setTimeout(() => void loadHumans(humanQuery, 0, false), 280);
     return () => clearTimeout(timer);
-  }, [zone, humanQuery, humanFilter, loadHumans]);
+  }, [zone, humanQuery, humanFilter, humanRoleFilter, loadHumans]);
 
   // Load Review Queue & Quality (Amber zone)
   const queueRequest = React.useRef(0);
@@ -740,6 +744,8 @@ export function AdminStudioPage({
     setSelectedHuman(null);
     setHumanDraftNative("");
     setHumanDraftLatin("");
+    setHumanDraftEntityType("person");
+    setHumanDraftRoles([]);
     setHumanAiSuggest(null);
     setHumanMobilePane("detail");
   };
@@ -749,6 +755,8 @@ export function AdminStudioPage({
     setSelectedHuman(h);
     setHumanDraftNative(h.name_native ?? "");
     setHumanDraftLatin(h.name_latin ?? "");
+    setHumanDraftEntityType((h.entity_type as "person" | "farm" | "club" | "organization") || "person");
+    setHumanDraftRoles(Array.isArray(h.roles) ? h.roles : []);
     setHumanAiSuggest(null);
     setHumanMobilePane("detail");
   };
@@ -763,13 +771,13 @@ export function AdminStudioPage({
     setHumanBusy(true);
     try {
       if (creatingHuman) {
-        const res = await platform.admin.humans.create({ name_native: humanDraftNative.trim(), name_latin: humanDraftLatin.trim() });
+        const res = await platform.admin.humans.create({ name_native: humanDraftNative.trim(), name_latin: humanDraftLatin.trim(), entity_type: humanDraftEntityType, roles: humanDraftRoles });
         setHumans((prev) => [res.human, ...prev]);
         setSelectedHuman(res.human);
         setCreatingHuman(false);
         notify(L(`Created person #${res.human.id}.`, `شخص #${n(res.human.id)} با موفقیت ثبت شد.`));
       } else if (selectedHuman) {
-        const res = await platform.admin.humans.update(selectedHuman.id, { name_native: humanDraftNative.trim(), name_latin: humanDraftLatin.trim() });
+        const res = await platform.admin.humans.update(selectedHuman.id, { name_native: humanDraftNative.trim(), name_latin: humanDraftLatin.trim(), entity_type: humanDraftEntityType, roles: humanDraftRoles });
         const merged = { ...selectedHuman, ...res.human };
         setHumans((prev) => prev.map((x) => (x.id === selectedHuman.id ? merged : x)));
         setSelectedHuman(merged);
@@ -1715,6 +1723,7 @@ export function AdminStudioPage({
                     ["needs_farsi", L("Needs Farsi", "نیازمند فارسی")],
                     ["missing_en", L("Missing EN", "بدون لاتین")],
                     ["missing_fa", L("Empty FA", "بدون فارسی")],
+                    ["asbdavani", L("Asbdavani", "اسب‌دوانی")],
                   ] as const
                 ).map(([val, lbl]) => (
                   <button
@@ -1726,6 +1735,17 @@ export function AdminStudioPage({
                     {lbl}
                   </button>
                 ))}
+                <select
+                  aria-label={L("Filter by role", "فیلتر بر اساس نقش")}
+                  value={humanRoleFilter}
+                  onChange={(e) => setHumanRoleFilter(e.target.value)}
+                  className="as-chip"
+                >
+                  <option value="">{L("All roles", "همه نقش‌ها")}</option>
+                  {CANONICAL_PERSON_ROLES.map((r) => (
+                    <option key={r} value={r}>{r}</option>
+                  ))}
+                </select>
               </div>
               <div className="as-list-scroll">
                 {humansLoading && <div className="as-empty-state">{L("Loading people…", "در حال بارگذاری افراد…")}</div>}
@@ -1750,6 +1770,8 @@ export function AdminStudioPage({
                           {p.breeder_count ? ` · ${n(p.breeder_count)} ${L("bred", "تولید")}` : ""}
                           {p.name_native_status === "copied_latin_needs_farsi" && <span className="as-pill amber" style={{ marginInlineStart: 6 }}>{L("Needs FA", "نیازمند فارسی")}</span>}
                           {p.name_native_status === "verified_persian" && <span className="as-pill emerald" style={{ marginInlineStart: 6 }}>{L("FA OK", "فارسی تأیید")}</span>}
+                          {p.data_origin === "asbdavani" && <span className="as-pill indigo" style={{ marginInlineStart: 6 }}>{L("Asbdavani", "اسب‌دوانی")}</span>}
+                          {p.roles && p.roles.length > 0 && <span className="as-pill slate" style={{ marginInlineStart: 6 }}>{p.roles.slice(0, 3).join(", ")}</span>}
                         </div>
                       </span>
                     </button>
@@ -1854,6 +1876,41 @@ export function AdminStudioPage({
                           {humanAiBusy === "en_to_fa" ? L("Suggesting…", "در حال پیشنهاد…") : L("Suggest Persian (AI)", "پیشنهاد فارسی (AI)")}
                         </button>
                       )}
+                    </div>
+                  </div>
+                  <div className="as-form-grid" style={{ marginTop: 12 }}>
+                    <label className="as-field">
+                      <span>{L("Entity type", "نوع موجودیت")}</span>
+                      <select
+                        value={humanDraftEntityType}
+                        onChange={(e) => setHumanDraftEntityType(e.target.value as "person" | "farm" | "club" | "organization")}
+                      >
+                        {ENTITY_TYPES.map((et) => (
+                          <option key={et} value={et}>{et}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <div className="as-field" style={{ gridColumn: "1 / -1" }}>
+                      <span>{L("Roles (multi-select)", "نقش‌ها (چندانتخابی)")}</span>
+                      <div className="as-filter-chips" role="group" aria-label={L("Person roles", "نقش‌های شخص")}>
+                        {CANONICAL_PERSON_ROLES.map((r) => {
+                          const selected = humanDraftRoles.includes(r);
+                          return (
+                            <button
+                              key={r}
+                              type="button"
+                              className={`as-chip${selected ? " is-active" : ""}`}
+                              onClick={() =>
+                                setHumanDraftRoles((prev) =>
+                                  prev.includes(r) ? prev.filter((x) => x !== r) : [...prev, r],
+                                )
+                              }
+                            >
+                              {r}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                   {humanAiSuggest && (

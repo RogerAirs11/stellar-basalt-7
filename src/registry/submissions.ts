@@ -4,6 +4,7 @@ import { isTypedDateChange } from "./relations";
 import { canonicalJson } from "../marketplace/commands";
 import { registrationDetailCreateStatements, validateRegistrationDetails } from "./registrationDetails";
 import { identifierChangePlans } from "./identifiers";
+import { CoOwnerItemSchema, validateCoOwners } from "./coOwners";
 
 /**
  * Master-Ai plan T11: complete new-horse submission and review.
@@ -94,6 +95,8 @@ export const HorseSubmissionSchema = z
     mother_unresolved: UnresolvedParentSchema.nullable().optional(),
     breeder_person_id: z.number().int().positive().nullable().optional(),
     current_owner_person_id: z.number().int().positive().nullable().optional(),
+    // Multi-owner shares array (normalized into horse_co_owners + horse_people + person_roles on approval).
+    owners: z.array(CoOwnerItemSchema).max(40, "Maximum 40 owners per horse").optional(),
     // T12: typed birth date + public places on the owner submission path.
     birth_date: HORSE_FIELD_SCHEMAS.birth_date.optional(),
     birth_city: HORSE_FIELD_SCHEMAS.birth_city.optional(),
@@ -119,6 +122,12 @@ export const HorseSubmissionSchema = z
     }
     if (value.father_horse_id != null && value.father_horse_id === value.mother_horse_id) {
       ctx.addIssue({ code: "custom", path: ["father_horse_id"], message: "The same horse cannot be both sire and dam" });
+    }
+    if (value.owners && value.owners.length > 0) {
+      const checked = validateCoOwners(value.owners);
+      if (!checked.ok) {
+        ctx.addIssue({ code: "custom", path: ["owners"], message: checked.message });
+      }
     }
   });
 
@@ -332,10 +341,57 @@ export function buildSubmissionApprovalStatements(params: SubmissionApprovalPara
     }
   }
 
-  // Permitted relationships: declared current owner + breeder.
-  if (submission.current_owner_person_id != null) {
+  // Permitted relationships: multi-owners array (with shares) + legacy current owner + breeder.
+  const ownerRows = submission.owners && submission.owners.length > 0 ? submission.owners : [];
+  const primaryOwnerPersonId = submission.current_owner_person_id
+    ?? ownerRows.find((o) => (o.person_id ?? o.legacy_person_id) != null)?.person_id
+    ?? ownerRows.find((o) => o.legacy_person_id != null)?.legacy_person_id
+    ?? null;
+  const linkedOwnerIds = new Set<number>();
+  if (submission.current_owner_person_id != null) linkedOwnerIds.add(submission.current_owner_person_id);
+  for (let idx = 0; idx < ownerRows.length; idx++) {
+    const row = ownerRows[idx];
+    const pid = row.person_id ?? row.legacy_person_id ?? null;
+    if (pid != null) linkedOwnerIds.add(pid);
+    const native = (row.owner_name_native ?? "").trim() || null;
+    const latin = (row.owner_name_latin ?? "").trim() || null;
+    const combined = [native, latin].filter(Boolean).join(" / ") || null;
+    const share = row.share_percent != null && Number.isFinite(row.share_percent) ? Math.round(row.share_percent * 100) / 100 : null;
+    const status = row.share_status ?? (share != null ? "confirmed" : "unknown_unreported");
     afterInsertStatements.push(
-      db.prepare(peopleLinkSql("owner")).bind(mutationId, submission.current_owner_person_id, mutationId, params.changeRequestId),
+      db.prepare(
+        `INSERT INTO horse_co_owners(
+           horse_id, person_id, legacy_person_id, owner_name_native, owner_name_latin,
+           owner_order, share_percent, share_status, observed_date, source,
+           raw_combined_text, is_current, created_at, updated_at
+         )
+         SELECT h.id, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+         FROM horses h WHERE h.last_mutation_id=? AND h.deleted_at IS NULL`,
+      ).bind(
+        pid,
+        row.legacy_person_id ?? pid,
+        native,
+        latin,
+        idx + 1,
+        share,
+        share == null && status === "confirmed" ? "unknown_unreported" : status,
+        (row.observed_date ?? "").trim() || null,
+        (row.source ?? "").trim() || `submission:${params.changeRequestId}`,
+        combined,
+        mutationId,
+      ),
+    );
+  }
+  for (const ownerPersonId of linkedOwnerIds) {
+    afterInsertStatements.push(
+      db.prepare(peopleLinkSql("owner")).bind(mutationId, ownerPersonId, mutationId, params.changeRequestId),
+    );
+    afterInsertStatements.push(
+      db.prepare(
+        `INSERT INTO person_roles(person_id, role, source, is_verified)
+         VALUES(?, 'owner', ?, 0)
+         ON CONFLICT (person_id, role) DO NOTHING`,
+      ).bind(ownerPersonId, `submission:${params.changeRequestId}`),
     );
   }
   if (submission.breeder_person_id != null) {
@@ -344,12 +400,12 @@ export function buildSubmissionApprovalStatements(params: SubmissionApprovalPara
     );
   }
 
-  // Initial owner grant (only for verified linked owners — see SQL header).
-  if (submission.current_owner_person_id != null) {
+  // Initial owner grant (only for verified linked primary owner — see SQL header).
+  if (primaryOwnerPersonId != null) {
     afterInsertStatements.push(
       db.prepare(SUBMISSION_GRANT_SQL).bind(
         params.grantId, mutationId, params.submitterUserId, params.changeRequestId, params.reviewerUserId,
-        mutationId, params.changeRequestId, params.submitterUserId, submission.current_owner_person_id,
+        mutationId, params.changeRequestId, params.submitterUserId, primaryOwnerPersonId,
       ),
     );
   }
@@ -471,9 +527,20 @@ export async function validateSubmissionReferences(
       issues.push({ code: "parent_unavailable", message: `The selected ${label} (#${horseId}) is archived and cannot be referenced` });
     }
   }
-  for (const [label, personId] of [["current owner", submission.current_owner_person_id], ["breeder", submission.breeder_person_id]] as const) {
-    if (personId == null) continue;
-    const row = await db.prepare("SELECT id FROM people WHERE id=?").bind(personId).first<{ id: number }>();
+  const peopleChecks: Array<[string, number | null | undefined]> = [
+    ["current owner", submission.current_owner_person_id],
+    ["breeder", submission.breeder_person_id],
+  ];
+  for (let i = 0; i < (submission.owners ?? []).length; i++) {
+    const o = submission.owners![i];
+    const pid = o.person_id ?? o.legacy_person_id;
+    if (pid != null) peopleChecks.push([`owner #${i + 1}`, pid]);
+  }
+  const seenCheck = new Set<number>();
+  for (const [label, personId] of peopleChecks) {
+    if (personId == null || seenCheck.has(personId)) continue;
+    seenCheck.add(personId);
+    const row = await db.prepare("SELECT id FROM people WHERE id=? AND deleted_at IS NULL").bind(personId).first<{ id: number }>();
     if (!row) issues.push({ code: "person_not_found", message: `The declared ${label} (#${personId}) does not exist in the people registry` });
   }
   return issues;

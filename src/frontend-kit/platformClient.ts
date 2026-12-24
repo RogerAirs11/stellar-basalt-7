@@ -803,6 +803,7 @@ export function createPlatformClient(options: PlatformClientOptions): PlatformCl
           const query: Record<string, unknown> = {};
           if (params.q) query.q = params.q;
           if (params.filter) query.filter = params.filter;
+          if (params.role) query.role = params.role;
           if (params.limit != null) query.limit = params.limit;
           if (params.offset != null) query.offset = params.offset;
           if (params.includeArchived) query.include_archived = "1";

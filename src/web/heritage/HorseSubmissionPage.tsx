@@ -12,6 +12,7 @@ import type {
   PlatformMetaResponse,
   PlatformPermission,
   PlatformUser,
+  AdminHorseCoOwnerRecord,
   PersonSummary,
   RegistryDateInput,
 } from "../../contracts/platform";
@@ -23,6 +24,8 @@ import { BilingualSelect, formatCleanBilingualText, type BilingualSelectOption }
 import { DualCalendarDatePicker } from "../../frontend-kit/DualCalendarDatePicker";
 import { GeoCombobox } from "../../frontend-kit/GeoCombobox";
 import { draftTransliteratePersian } from "../../search/phonetic";
+import { HorseCoOwnersEditor } from "../../frontend-kit/HorseCoOwnersEditor";
+import { isCompoundOwnerName, validateCoOwners } from "../../registry/coOwners";
 import { SubmissionEvidencePanel } from "./SubmissionEvidencePanel";
 import { forgetSubmissionDraft, readSubmissionDraft, rememberSubmissionDraft, setSubmissionDraftPrincipal } from "./submissionDraftMemory";
 import "../shared/horse-curation.css";
@@ -131,6 +134,7 @@ interface UnsavedDraft {
   mother: ParentPick;
   fatherIsNative: boolean;
   motherIsNative: boolean;
+  owners?: AdminHorseCoOwnerRecord[];
   activeDraftId: string | null;
   step: number;
   idempotencyKey: string;
@@ -212,6 +216,7 @@ function HorseSubmissionForm({
   const [refColors, setRefColors] = useState<Array<{ code: string; canonical_en: string; name_fa: string; swatch_hex: string | null }>>([]);
   const [resolvedPeopleNames, setResolvedPeopleNames] = useState<Record<string, string>>({});
   const [resolvedParentNames, setResolvedParentNames] = useState<Record<string, string>>({});
+  const [owners, setOwners] = useState<AdminHorseCoOwnerRecord[]>(() => initialDraft.current?.owners ?? []);
   useEffect(() => {
     let active = true;
     const loadStaticCatalogs = () => {
@@ -259,6 +264,7 @@ function HorseSubmissionForm({
   const changesAvailable = supportsPlatformFeature(platformMeta, "change_requests");
   const canCreate = Boolean(user && hasPlatformPermission(permissions, "change.create"));
   const canReadMine = Boolean(user && hasPlatformPermission(permissions, "change.read_own"));
+  const isStaffCreator = Boolean(user && hasPlatformPermission(permissions, "horse.create"));
 
   // Draft round-trip: after needs_changes the submitter edits this draft in place.
   const [activeDraftId, setActiveDraftId] = useState<string | null>(initialDraft.current?.activeDraftId ?? null);
@@ -278,15 +284,16 @@ function HorseSubmissionForm({
       .filter(([key]) => !key.endsWith("_precision") && !key.endsWith("_calendar") && key !== "life_status")
       .some(([, value]) => String(value).trim() !== "");
     const parentsTouched = father.mode !== "none" || mother.mode !== "none";
-    const isEmpty = activeDraftId == null && !parentsTouched && !touched && form.life_status === "unknown";
+    const isEmpty = activeDraftId == null && !parentsTouched && owners.length === 0 && !touched && form.life_status === "unknown";
     if (isEmpty) forgetSubmissionDraft(user?.id ?? null);
     else rememberSubmissionDraft(user?.id ?? null,
-      { form, father, mother, fatherIsNative, motherIsNative, activeDraftId, step, idempotencyKey, pendingCreate: pendingCreate.current, privateEvidence: privateEvidence.current, draftRevision: draftRevisionRef.current } satisfies UnsavedDraft);
-  }, [form, father, mother, fatherIsNative, motherIsNative, activeDraftId, step, idempotencyKey, busy, user?.id]);
+      { form, father, mother, fatherIsNative, motherIsNative, owners, activeDraftId, step, idempotencyKey, pendingCreate: pendingCreate.current, privateEvidence: privateEvidence.current, draftRevision: draftRevisionRef.current } satisfies UnsavedDraft);
+  }, [form, father, mother, fatherIsNative, motherIsNative, owners, activeDraftId, step, idempotencyKey, busy, user?.id]);
 
   const resetForm = () => {
     setForm(EMPTY_FORM); setFather(EMPTY_PARENT); setMother(EMPTY_PARENT);
     setFatherIsNative(false); setMotherIsNative(false);
+    setOwners([]);
     setActiveDraftId(null);
     draftRevisionRef.current = null;
     setStep(0);
@@ -345,6 +352,13 @@ function HorseSubmissionForm({
         ? { ...EMPTY_PARENT, mode: "unresolved", unresolved_name: submission.mother_unresolved.name_native ?? submission.mother_unresolved.name_latin ?? "", unresolved_note: submission.mother_unresolved.note ?? "" }
         : EMPTY_PARENT);
     setMotherIsNative(Boolean(submission.mother_unresolved?.name_native));
+    if (Array.isArray(submission.owners) && submission.owners.length > 0) {
+      setOwners(submission.owners);
+    } else if (submission.current_owner_person_id != null) {
+      setOwners([{ person_id: submission.current_owner_person_id, legacy_person_id: submission.current_owner_person_id, owner_name_native: null, owner_name_latin: `#${submission.current_owner_person_id}`, share_percent: 100, share_status: "confirmed", source: "submission" }]);
+    } else {
+      setOwners([]);
+    }
   };
 
   const mineGeneration = useRef(0);
@@ -460,11 +474,22 @@ function HorseSubmissionForm({
         (submission as Record<string, unknown>)[`${label}_unresolved`] = assertion;
       }
     }
-    for (const [key, value] of Object.entries({ breeder_person_id: form.breeder_person_id, current_owner_person_id: form.current_owner_person_id })) {
-      if (!value.trim()) continue;
-      const id = Number(toAsciiDigits(value.trim()));
-      if (!Number.isSafeInteger(id) || id <= 0) return { error: L("A person reference is not a valid registry number.", "شماره فرد معتبر نیست.") };
-      (submission as Record<string, unknown>)[key] = id;
+    if (form.breeder_person_id.trim()) {
+      const id = Number(toAsciiDigits(form.breeder_person_id.trim()));
+      if (!Number.isSafeInteger(id) || id <= 0) return { error: L("Breeder reference is not a valid registry number.", "شماره پرورش‌دهنده معتبر نیست.") };
+      submission.breeder_person_id = id;
+    }
+    const cleanOwners = owners.filter((o) => (o.owner_name_native ?? "").trim() || (o.owner_name_latin ?? "").trim());
+    if (cleanOwners.length > 0) {
+      const checked = validateCoOwners(cleanOwners);
+      if (!checked.ok) return { error: checked.message };
+      submission.owners = checked.normalized as AdminHorseCoOwnerRecord[];
+      const firstLinked = checked.normalized.find((o) => o.person_id != null)?.person_id ?? null;
+      if (firstLinked != null) submission.current_owner_person_id = firstLinked;
+    } else if (form.current_owner_person_id.trim()) {
+      const id = Number(toAsciiDigits(form.current_owner_person_id.trim()));
+      if (!Number.isSafeInteger(id) || id <= 0) return { error: L("Current owner reference is not a valid registry number.", "شماره مالک معتبر نیست.") };
+      submission.current_owner_person_id = id;
     }
     return { submission };
   };
@@ -578,10 +603,14 @@ function HorseSubmissionForm({
       return parentStepError("father", father) ?? parentStepError("mother", mother);
     }
     if (index === 2) {
-      for (const value of [form.breeder_person_id, form.current_owner_person_id]) {
-        if (!value.trim()) continue;
-        const id = Number(toAsciiDigits(value.trim()));
+      if (form.breeder_person_id.trim()) {
+        const id = Number(toAsciiDigits(form.breeder_person_id.trim()));
         if (!Number.isSafeInteger(id) || id <= 0) return L("A person reference is not a valid registry number.", "شماره فرد معتبر نیست.");
+      }
+      const cleanOwners = owners.filter((o) => (o.owner_name_native ?? "").trim() || (o.owner_name_latin ?? "").trim());
+      if (cleanOwners.length > 0) {
+        const checked = validateCoOwners(cleanOwners);
+        if (!checked.ok) return checked.message;
       }
     }
     return null;
@@ -795,11 +824,24 @@ function HorseSubmissionForm({
       }
     }
     add(L("Breeder", "پرورش‌دهنده"), formatReviewPerson(form.breeder_person_id), "people");
-    add(L("Current owner", "مالک فعلی"), formatReviewPerson(form.current_owner_person_id), "people");
+    const reviewOwners = owners.filter((o) => (o.owner_name_native ?? "").trim() || (o.owner_name_latin ?? "").trim());
+    if (reviewOwners.length > 0) {
+      const summary = reviewOwners
+        .map((o) => {
+          const nm = o.owner_name_native || o.owner_name_latin || "";
+          const pid = o.person_id ?? o.legacy_person_id;
+          const pct = o.share_percent != null ? `${o.share_percent}%` : L("?", "نامشخص");
+          return `${nm}${pid ? ` (#${year(pid)})` : ""} — ${pct}`;
+        })
+        .join(" · ");
+      add(L("Owners & shares", "مالکان و درصد سهام"), summary, "people");
+    } else {
+      add(L("Current owner", "مالک فعلی"), formatReviewPerson(form.current_owner_person_id), "people");
+    }
     add(L("Public profile description", "توضیح عمومی پرونده"), form.description, "evidence");
     add(L("Private notes for the reviewer", "یادداشت خصوصی برای بررسی‌کننده"), form.reviewer_note, "evidence");
     return rows;
-  }, [form, father, mother, fatherIsNative, motherIsNative, locale, refBreeds, refColors, resolvedPeopleNames, resolvedParentNames, year]);
+  }, [form, father, mother, fatherIsNative, motherIsNative, owners, locale, refBreeds, refColors, resolvedPeopleNames, resolvedParentNames, year]);
 
   const field = (label: string, key: keyof SubmissionFormState, options: { dir?: "ltr" | "rtl" | "auto"; maxLength?: number; inputMode?: "text" | "numeric" | "decimal"; placeholder?: string; list?: string } = {}) => <label>{label}<input dir={options.dir ?? "auto"} maxLength={options.maxLength ?? 200} inputMode={options.inputMode} placeholder={options.placeholder} list={options.list} value={form[key]} onChange={event => setForm(current => ({ ...current, [key]: event.target.value }))} /></label>;
   const dateField = (label: string, prefix: "birth_date" | "death_date" | "passport_issue" | "passport_expiry") => (
@@ -1092,7 +1134,18 @@ function HorseSubmissionForm({
 
   const peopleStep = <>
     <div className="submission-people-stack" data-zone="people"><PersonLookup platform={platform} label={L("Breeder (optional)", "پرورش‌دهنده (اختیاری)")} value={form.breeder_person_id} onChange={value => { markEdited(); setForm(current => ({ ...current, breeder_person_id: value })); }} onResolvedName={(id, name) => setResolvedPeopleNames(prev => prev[id] === name ? prev : ({ ...prev, [id]: name }))} />
-    <PersonLookup platform={platform} label={L("Current owner (optional)", "مالک فعلی (اختیاری)")} value={form.current_owner_person_id} onChange={value => { markEdited(); setForm(current => ({ ...current, current_owner_person_id: value })); }} onResolvedName={(id, name) => setResolvedPeopleNames(prev => prev[id] === name ? prev : ({ ...prev, [id]: name }))} /></div>
+    </div>
+    <div style={{ marginTop: 12 }}>
+      <HorseCoOwnersEditor
+        horseId={null}
+        platform={platform}
+        locale={locale}
+        canEdit={true}
+        draftRows={owners}
+        onDraftChange={rows => { markEdited(); setOwners(rows); }}
+        defaultSource="submission"
+      />
+    </div>
     <p className="submission-step-hint">{L("Selecting a person records a proposed relationship. Registry review and access authorization are separate decisions.", "انتخاب فرد، یک رابطه پیشنهادی را ثبت می‌کند. بررسی ثبت و اعطای دسترسی تصمیم‌های جداگانه‌اند.")}</p>
     <label>{L("Public profile description (optional)", "توضیح عمومی پرونده (اختیاری)")}<textarea dir="auto" maxLength={4000} value={form.description} onChange={event => setForm(current => ({ ...current, description: event.target.value }))} /><small>{L("This description may appear on the horse's profile after approval. Keep private information out of it.", "این توضیح ممکن است پس از پذیرش در پرونده اسب نمایش داده شود. اطلاعات خصوصی را در آن ننویسید.")}</small></label>
     <label>{L("Private notes for the reviewer (source context, unresolved parents)", "یادداشت خصوصی برای بررسی‌کننده (منابع، والدین نامشخص)")}<textarea dir="auto" maxLength={4000} rows={4} value={form.reviewer_note} onChange={event => setForm(current => ({ ...current, reviewer_note: event.target.value }))} /></label>
@@ -1123,6 +1176,13 @@ function HorseSubmissionForm({
         <div className="eyebrow"><span className="eyebrow-rule" />{L("New-horse submission", "ثبت اسب جدید")}</div>
         <h1>{L("Register a horse", "ثبت یک اسب")}</h1>
         <p>{L("Submit a new horse for registry review. Pick its parents from the existing registry or record them as unresolved source assertions — parent profiles are never created automatically.", "اسب جدید را برای بررسی ثبت ارائه کنید. والدین را از سامانه موجود انتخاب کنید یا به‌عنوان استناد منبع نامشخص ثبت کنید — پرونده والدین هرگز خودکار ساخته نمی‌شود.")}</p>
+        {isStaffCreator && (
+          <p style={{ marginTop: 8 }}>
+            <button type="button" className="secondary" onClick={() => navigate("/admin")}>
+              {L("Staff: Add directly in Management Studio →", "کارکنان: ثبت مستقیم در استودیو مدیریت ←")}
+            </button>
+          </p>
+        )}
       </div>
     </section>
 
@@ -1220,6 +1280,7 @@ function PersonLookup({ platform, label, value, onChange, onResolvedName }: {
   const [people, setPeople] = useState<PersonSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [selectedPerson, setSelectedPerson] = useState<Pick<PersonSummary, "name_native" | "name_latin"> | null>(null);
   const [manualId, setManualId] = useState("");
   const chosen = Number(value);
@@ -1245,7 +1306,7 @@ function PersonLookup({ platform, label, value, onChange, onResolvedName }: {
       platform.people.list({ q: needle, limit: 8 }, { signal: controller.signal }).then(response => { if (!controller.signal.aborted) setPeople(response.people); }).catch(() => { if (!controller.signal.aborted) setFailed(true); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     }, 250);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [platform, query, value]);
+  }, [platform, query, value, attempt]);
   const chosenParts = selectedPerson
     ? personNameParts(selectedPerson, locale, L("Selected person", "فرد انتخاب‌شده"))
     : { primary: L("Selected person", "فرد انتخاب‌شده"), secondary: "", scriptTag: "", primaryDir: "auto" as const, secondaryDir: "ltr" as const };
@@ -1258,12 +1319,27 @@ function PersonLookup({ platform, label, value, onChange, onResolvedName }: {
           <span className="submission-lookup-id" dir="ltr">#{year(chosen)}</span>
         </div>
         {chosenParts.secondary && <small className="submission-lookup-alt" dir={chosenParts.secondaryDir}>{chosenParts.secondary}</small>}
+        {isCompoundOwnerName(chosenParts.primary) && (
+          <small className="curation-script-warn" role="note">
+            {L(
+              "Note: This legacy record combines multiple names (e.g. 'A & B'). Prefer adding each person separately in Owners & Shares above.",
+              "توجه: این رکورد قدیمی چند نام را ترکیب کرده است (مثلاً 'A & B'). بهتر است هر فرد را جداگانه در بخش مالکان و درصد سهام بالا ثبت کنید.",
+            )}
+          </small>
+        )}
       </div>
       <button type="button" className="submission-lookup-change" onClick={() => { onChange(""); setQuery(""); setSelectedPerson(null); }}>{L("Change", "تغییر")}</button>
     </div> : <>
       <label>{L("Search by name", "جست‌وجو بر اساس نام")}<input type="search" dir="auto" aria-label={`${label} · ${L("search by name", "جست‌وجوی نام")}`} value={query} maxLength={120} onChange={event => setQuery(event.target.value)} /></label>
       {loading && <small role="status">{L("Searching people…", "در حال جست‌وجوی افراد…")}</small>}
-      {failed && <small role="alert">{L("People could not be loaded. Edit the search to retry.", "فهرست افراد بارگذاری نشد. برای تلاش دوباره، جست‌وجو را تغییر دهید.")}</small>}
+      {failed && (
+        <small role="alert">
+          {L("People could not be loaded.", "فهرست افراد بارگذاری نشد.")}{" "}
+          <button type="button" className="curation-draft-btn" onClick={() => setAttempt(n => n + 1)}>
+            {L("Retry", "تلاش دوباره")}
+          </button>
+        </small>
+      )}
       {!loading && !failed && people.length > 0 && <ul className="submission-lookup-results">{people.map(person => {
         const parts = personNameParts(person, locale, L("Unnamed person", "فرد بدون نام"));
         return <li key={person.id}><button type="button" onClick={() => { setSelectedPerson(person); onResolvedName?.(String(person.id), parts.primary); onChange(String(person.id)); setPeople([]); setQuery(""); }}>
@@ -1272,6 +1348,7 @@ function PersonLookup({ platform, label, value, onChange, onResolvedName }: {
             {parts.secondary && <em className="person-result-alt" dir={parts.secondaryDir}>{parts.secondary}</em>}
           </span>
           <span className="person-result-meta">
+            {person.roles && person.roles.length > 0 && <span className="person-script-tag">{person.roles.slice(0, 2).join(" · ")}</span>}
             {parts.scriptTag && <span className="person-script-tag">{parts.scriptTag}</span>}
             <small dir="ltr">#{year(person.id)}</small>
           </span>

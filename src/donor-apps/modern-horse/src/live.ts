@@ -489,6 +489,9 @@ export type LivePerson = {
   breederCount: number;
   importerCount: number;
   passportCount: number;
+  roles: string[];
+  dataOrigin: string | null;
+  entityType: string | null;
 };
 
 export type LivePersonProfile = {
@@ -497,7 +500,7 @@ export type LivePersonProfile = {
   truncated: boolean;
 };
 
-function mapPerson(p: { id: number; name_latin?: string | null; name_native?: string | null; owner_count?: number; breeder_count?: number; importer_count?: number; passport_receiver_count?: number }): LivePerson {
+function mapPerson(p: { id: number; name_latin?: string | null; name_native?: string | null; owner_count?: number; breeder_count?: number; importer_count?: number; passport_receiver_count?: number; roles?: string[]; data_origin?: string | null; entity_type?: string | null }): LivePerson {
   return {
     id: p.id,
     name: l(p.name_latin, p.name_native),
@@ -505,13 +508,17 @@ function mapPerson(p: { id: number; name_latin?: string | null; name_native?: st
     breederCount: p.breeder_count ?? 0,
     importerCount: p.importer_count ?? 0,
     passportCount: p.passport_receiver_count ?? 0,
+    roles: Array.isArray(p.roles) ? p.roles : [],
+    dataOrigin: p.data_origin ?? null,
+    entityType: p.entity_type ?? null,
   };
 }
 
 /** Search/paginate the platform people registry (GET /api/people). */
-export async function fetchPeople(q: string, limit = 60, offset = 0, breedersOnly = false): Promise<{ people: LivePerson[]; nextOffset: number | null } | null> {
+export async function fetchPeople(q: string, limit = 60, offset = 0, roleOrBreedersOnly: boolean | string = false): Promise<{ people: LivePerson[]; nextOffset: number | null } | null> {
   const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
-  if (breedersOnly) params.set("role","breeder");
+  const roleParam = typeof roleOrBreedersOnly === "string" ? roleOrBreedersOnly.trim() : (roleOrBreedersOnly ? "breeder" : "");
+  if (roleParam) params.set("role", roleParam);
   if (q.trim()) params.set('q', q.trim());
   const body = await getJSON<{ people?: Parameters<typeof mapPerson>[0][]; nextOffset?: number | null }>(`/api/people?${params.toString()}`);
   if (!body || !Array.isArray(body.people)) return null;

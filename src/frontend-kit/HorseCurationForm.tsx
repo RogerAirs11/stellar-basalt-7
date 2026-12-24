@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import type { AdminHorseRecord, DamFoalingConflictItem, DuplicateQuickMatch, HorseRecord, PlatformClient } from "../contracts/platform";
+import type { AdminHorseCoOwnerRecord, AdminHorseRecord, DamFoalingConflictItem, DuplicateQuickMatch, HorseRecord, PlatformClient } from "../contracts/platform";
 import { BilingualSelect, type BilingualSelectOption } from "./BilingualSelect";
 import { DualCalendarDatePicker } from "./DualCalendarDatePicker";
 import { toPersianDigits } from "../registry/dates";
@@ -131,6 +131,7 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
   };
   const [record, setRecord] = useState(horse);
   const [draft, setDraft] = useState(() => horseCurationDraft(horse));
+  const [createOwners, setCreateOwners] = useState<AdminHorseCoOwnerRecord[]>([]);
   const [section, setSection] = useState<CurationSectionId>("all");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -207,10 +208,32 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
     setMessage("");
     let changes;
     try {
-      changes = record ? horseCurationChanges(draft, record, L) : horseCurationCreate(draft, L);
-      if (record && !Object.keys(changes).length) {
-        setMessage(L("No fields have changed.", "هیچ فیلدی تغییر نکرده است."));
-        return;
+      if (record) {
+        changes = horseCurationChanges(draft, record, L);
+        if (!Object.keys(changes).length) {
+          setMessage(L("No fields have changed.", "هیچ فیلدی تغییر نکرده است."));
+          return;
+        }
+      } else {
+        const createPayload = horseCurationCreate(draft, L);
+        const nonEmptyOwners = createOwners.filter((o) => (o.owner_name_native ?? "").trim() || (o.owner_name_latin ?? "").trim());
+        const totalShare = Math.round(nonEmptyOwners.reduce((acc, o) => acc + (o.share_percent ?? 0), 0) * 100) / 100;
+        if (totalShare > 100.001) {
+          setError(L(`Total owner shares (${totalShare}%) exceed 100%.`, `مجموع درصد سهام مالکان (${totalShare}٪) از ۱۰۰٪ بیشتر است.`));
+          return;
+        }
+        const seenPids = new Set<number>();
+        for (const o of nonEmptyOwners) {
+          const pid = o.person_id ?? o.legacy_person_id ?? null;
+          if (pid != null) {
+            if (seenPids.has(pid)) {
+              setError(L(`Person #${pid} is listed more than once in owners.`, `شخص #${pid} بیش از یک بار در فهرست مالکان انتخاب شده است.`));
+              return;
+            }
+            seenPids.add(pid);
+          }
+        }
+        changes = nonEmptyOwners.length > 0 ? { ...createPayload, co_owners: nonEmptyOwners } : createPayload;
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
@@ -229,6 +252,7 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
         setDraft(horseCurationDraft(result.horse));
       } else {
         setDraft(horseCurationDraft());
+        setCreateOwners([]);
       }
       setMessage(
         record
@@ -820,6 +844,17 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
         )}
       </form>
 
+      {!record && canEdit && (
+        <HorseCoOwnersEditor
+          horseId={null}
+          platform={platform}
+          locale={locale}
+          canEdit={canEdit}
+          draftRows={createOwners}
+          onDraftChange={setCreateOwners}
+          defaultSource="admin_create"
+        />
+      )}
       {record && (
         <>
           <HorseCoOwnersEditor horseId={record.id} platform={platform} locale={locale} canEdit={canEdit} />

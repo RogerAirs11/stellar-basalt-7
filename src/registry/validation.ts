@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parseRegistryDate } from "./dates";
+import { CoOwnerItemSchema } from "./coOwners";
 import { isTypedDateChange, TYPED_DATE_FIELDS, typedDateChange, type TypedDateChange, type TypedDateField } from "./relations";
 
 /**
@@ -159,6 +160,8 @@ export function buildHorseCreateSchema() {
     // R148 Task 6: stable client command identity for direct-create retry
     // idempotency. The receipt commits with the creation; an exact retry
     // replays, reuse with different content is refused.
+    // Multi-owner list (optional on create; persisted into horse_co_owners + horse_people + person_roles).
+    co_owners: z.array(CoOwnerItemSchema).max(40, "Maximum 40 co-owners per horse").optional(),
     command_key: z.string().trim().min(8).max(64).regex(/^[A-Za-z0-9._:-]+$/, "command_key must be a stable opaque token").optional(),
   });
 }

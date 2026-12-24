@@ -64,9 +64,26 @@ function Bar({ q, setQ, children, count, total, placeholder }: { q: string; setQ
 }
 
 const ROLE_L: Record<string, [string, string]> = {
-  owner: ['Owner', 'مالک'], breeder: ['Breeder', 'پرورش‌دهنده'], importer: ['Importer', 'واردکننده'],
+  owner: ['Owner', 'مالک'],
+  breeder: ['Breeder', 'پرورش‌دهنده'],
+  rider: ['Rider', 'سوارکار'],
+  jockey: ['Jockey', 'چابک‌سوار'],
+  coach: ['Coach', 'مربی'],
+  trainer: ['Trainer', 'تمرین‌دهنده'],
+  referee: ['Referee', 'داور'],
+  judge: ['Judge', 'قاضی'],
+  vet: ['Vet', 'دامپزشک'],
+  farrier: ['Farrier', 'نعل‌بند'],
+  handler: ['Handler', 'هندلر'],
+  groom: ['Groom', 'مهتر'],
+  agent: ['Agent', 'نماینده'],
+  importer: ['Importer', 'واردکننده'],
   passport_receiver: ['Passport receiver', 'گیرنده پاسپورت'],
+  club: ['Club', 'باشگاه'],
+  farm: ['Farm / Stud', 'مزرعه / اصطبل'],
+  organization: ['Organization', 'سازمان'],
 };
+const PEOPLE_ROLE_FILTERS = ['', 'owner', 'breeder', 'jockey', 'coach', 'rider', 'importer', 'club'] as const;
 const roleLabel = (role: string, tx: (en: string, fa: string) => string) => {
   const hit = ROLE_L[role];
   return hit ? tx(hit[0], hit[1]) : role;
@@ -76,6 +93,7 @@ const roleLabel = (role: string, tx: (en: string, fa: string) => string) => {
 function LivePeople({ mode, sel }: { mode: 'all' | 'breeders'; sel: string | null }) {
   const { tx, tr, n } = useI18n();
   const [q, setQ] = useState('');
+  const [roleFilter, setRoleFilter] = useState<string>(mode === 'breeders' ? 'breeder' : '');
   const [rows, setRows] = useState<LivePerson[]>([]);
   const [next, setNext] = useState<number|null>(null);
   const [failed,setFailed] = useState(false);
@@ -96,29 +114,48 @@ function LivePeople({ mode, sel }: { mode: 'all' | 'breeders'; sel: string | nul
     const id = ++seq.current;
     setRows([]);setNext(null);setFailed(false);setLoading(true);
     const timer = setTimeout(async () => {
-      const res = await fetchPeople(q, 60, 0, mode === "breeders");
+      const res = await fetchPeople(q, 60, 0, mode === 'breeders' ? 'breeder' : roleFilter);
       if (seq.current !== id) return;
       apply(res, false);
     }, 250);
     return () => { clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, mode,attempt]);
+  }, [q, mode, roleFilter, attempt]);
   const loadMore = async () => {
     if(next===null || loading)return;
     const id = ++seq.current;
     setLoading(true);
-    const res = await fetchPeople(q, 60, next, mode === "breeders");
+    const res = await fetchPeople(q, 60, next, mode === 'breeders' ? 'breeder' : roleFilter);
     if (seq.current !== id) return;
     apply(res, true);
   };
 
   const base = mode === 'breeders' ? '/people/breeders' : '/people';
+  const param = mode === 'breeders' ? 'b' : 'r';
   const countLabel = mode === 'breeders' ? tx('in this page of results', 'در این صفحه از نتایج') : tx('in this page', 'در این صفحه');
 
   return (
     <div className="flex min-h-0 flex-col lg:flex-1">
       <Bar q={q} setQ={setQ} count={rows.length} total={countLabel} placeholder={tx('Search the people registry…', 'جست‌وجوی ثبت افراد…')}>
-        {mode === 'breeders' && <span className="text-xs font-semibold">{tx('Breeders only', 'فقط پرورش‌دهندگان')}</span>}
+        {mode === 'breeders' ? (
+          <span className="text-xs font-semibold">{tx('Breeders only', 'فقط پرورش‌دهندگان')}</span>
+        ) : (
+          <div className="flex flex-wrap items-center gap-1">
+            {PEOPLE_ROLE_FILTERS.map((rf) => (
+              <button
+                key={rf || 'all'}
+                type="button"
+                onClick={() => setRoleFilter(rf)}
+                className={cn(
+                  'rounded-full border px-2 py-0.5 text-[11px] font-semibold transition',
+                  roleFilter === rf ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-line bg-surface text-fg-navy-600 hover:bg-surface-2',
+                )}
+              >
+                {rf ? roleLabel(rf, tx) : tx('All', 'همه')}
+              </button>
+            ))}
+          </div>
+        )}
       </Bar>
       <div className="min-h-0 lg:flex-1">
         <Split
@@ -129,9 +166,9 @@ function LivePeople({ mode, sel }: { mode: 'all' | 'breeders'; sel: string | nul
               <ul className="space-y-1">
                 {rows.map((p, i) => (
                   <li key={p.id}>
-                    <a href={`${base}?r=${p.id}`} aria-current={sel === String(p.id)} className={cn('flex items-center gap-2.5 rounded-xl border p-1.5 transition-all', sel === String(p.id) ? 'border-indigo-400 bg-indigo-50 shadow-sm' : 'border-transparent bg-surface/60 hover:border-line hover:bg-surface')} style={{ animation: `enter .3s ${Math.min(i, 12) * 14}ms both` }}>
+                    <a href={`#${base}?${param}=${p.id}`} aria-current={sel === String(p.id)} className={cn('flex items-center gap-2.5 rounded-xl border p-1.5 transition-all', sel === String(p.id) ? 'border-indigo-400 bg-indigo-50 shadow-sm' : 'border-transparent bg-surface/60 hover:border-line hover:bg-surface')} style={{ animation: `enter .3s ${Math.min(i, 12) * 14}ms both` }}>
                       <Avatar name={p.name.en} size={34} />
-                      <span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[13px] font-bold">{tr(p.name)}</span><span className="flex flex-wrap items-center gap-x-2 text-[11px] text-fg-navy-500">{p.ownerCount > 0 && <span>{tx('owns', 'مالک')} {n(p.ownerCount)}</span>}{p.breederCount > 0 && <span>{tx('bred', 'پرورش')} {n(p.breederCount)}</span>}{p.importerCount > 0 && <span>{tx('imported', 'وارد کرده')} {n(p.importerCount)}</span>}{p.passportCount > 0 && <span>{tx('passport', 'پاسپورت')} {n(p.passportCount)}</span>}</span></span>
+                      <span className="min-w-0 flex-1 leading-tight"><span className="flex items-center gap-1.5 truncate text-[13px] font-bold"><span className="truncate">{tr(p.name)}</span>{p.dataOrigin === 'asbdavani' && <span className="shrink-0 rounded bg-amber-100 px-1 py-0.5 text-[9px] font-semibold text-amber-800">{tx('Asbdavani', 'اسب‌دوانی')}</span>}</span><span className="flex flex-wrap items-center gap-x-2 text-[11px] text-fg-navy-500">{p.ownerCount > 0 && <span>{tx('owns', 'مالک')} {n(p.ownerCount)}</span>}{p.breederCount > 0 && <span>{tx('bred', 'پرورش')} {n(p.breederCount)}</span>}{p.importerCount > 0 && <span>{tx('imported', 'وارد کرده')} {n(p.importerCount)}</span>}{p.passportCount > 0 && <span>{tx('passport', 'پاسپورت')} {n(p.passportCount)}</span>}{p.roles.filter((r) => !['owner','breeder','importer','passport_receiver'].includes(r)).slice(0, 3).map((r) => <span key={r} className="rounded bg-indigo-50 px-1 text-[10px] font-medium text-indigo-700">{roleLabel(r, tx)}</span>)}</span></span>
                       <ChevronRight className="h-4 w-4 shrink-0 text-fg-navy-300 rtl:rotate-180" />
                     </a>
                   </li>
@@ -164,7 +201,11 @@ function LivePersonProfileView({ id }: { id: string }) {
         <div className="flex flex-wrap items-end gap-3 px-3 pb-3">
           <div className="-mt-9 relative"><Avatar name={p.name.en} size={76} className="!ring-4" /></div>
           <div className="min-w-0 flex-1 pt-1"><h2 className="truncate font-display text-xl font-semibold leading-tight">{tr(p.name)}</h2>
-            <div className="flex flex-wrap gap-1.5 pt-1">{roles.filter(([c]) => c > 0).map(([c, r]) => <Pill key={r} tone="indigo">{roleLabel(r, tx)} · {n(c)}</Pill>)}</div>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {roles.filter(([c]) => c > 0).map(([c, r]) => <Pill key={r} tone="indigo">{roleLabel(r, tx)} · {n(c)}</Pill>)}
+              {(p.roles ?? []).filter((r) => !['owner','breeder','importer','passport_receiver'].includes(r)).map((r) => <Pill key={r} tone="slate">{roleLabel(r, tx)}</Pill>)}
+              {p.dataOrigin === 'asbdavani' && <Pill tone="amber">{tx('Asbdavani Racing', 'سوابق اسب‌دوانی')}</Pill>}
+            </div>
           </div>
         </div>
       </div>

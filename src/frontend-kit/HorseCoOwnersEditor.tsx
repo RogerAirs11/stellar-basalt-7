@@ -6,6 +6,7 @@ import type {
   PlatformClient,
 } from "../contracts/platform";
 import type { UiLocale } from "../shared/uiLocale";
+import { isCompoundOwnerName, splitSharesEqually } from "../registry/coOwners";
 
 const hasPersianScript = (value: string) => /[\u0600-\u06FF]/.test(value);
 const hasLatinLetters = (value: string) => /[A-Za-z]/.test(value);
@@ -35,20 +36,48 @@ function toDraft(row: AdminHorseCoOwnerRecord): RowDraft {
   };
 }
 
+function serializeDraftRows(rows: RowDraft[], defaultSource: string): AdminHorseCoOwnerRecord[] {
+  return rows.map((r, idx) => {
+    const raw = r._shareInput.trim();
+    const share = raw === "" ? null : Math.round(Number(raw) * 100) / 100;
+    const pid = r.person_id ?? r.legacy_person_id ?? null;
+    return {
+      person_id: pid,
+      legacy_person_id: pid,
+      owner_name_native: (r.owner_name_native ?? "").trim() || null,
+      owner_name_latin: (r.owner_name_latin ?? "").trim() || null,
+      owner_order: idx + 1,
+      share_percent: Number.isFinite(share as number) ? share : null,
+      share_status: share == null ? "unknown_unreported" : r.share_status === "unknown_unreported" ? "confirmed" : r.share_status,
+      observed_date: (r.observed_date ?? "").trim() || null,
+      source: (r.source ?? "").trim() || defaultSource,
+      is_current: r.is_current ?? true,
+    };
+  });
+}
+
 export function HorseCoOwnersEditor({
   horseId,
   platform,
   locale,
   canEdit,
+  draftRows,
+  onDraftChange,
+  defaultSource = "admin_curation",
 }: {
-  horseId: number;
+  /** Omit or pass null/undefined to run in controlled draft mode (e.g. Create Horse / Submission Wizard). */
+  horseId?: number | null;
   platform: PlatformClient;
   locale: UiLocale;
   canEdit: boolean;
+  draftRows?: AdminHorseCoOwnerRecord[];
+  onDraftChange?: (rows: AdminHorseCoOwnerRecord[]) => void;
+  defaultSource?: string;
 }) {
+  const isDraftMode = horseId == null;
   const L = (en: string, fa: string) => (locale === "fa" ? fa : en);
-  const [rows, setRows] = useState<RowDraft[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [rows, setRows] = useState<RowDraft[]>(() => (isDraftMode ? (draftRows ?? []).map(toDraft) : []));
+  const [loading, setLoading] = useState(!isDraftMode);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [notice, setNotice] = useState<{ text: string; ok: boolean } | null>(null);
@@ -56,9 +85,31 @@ export function HorseCoOwnersEditor({
   const [pickerQuery, setPickerQuery] = useState("");
   const [pickerHits, setPickerHits] = useState<PersonSummary[]>([]);
   const [pickerLoading, setPickerLoading] = useState(false);
+  const [pickerError, setPickerError] = useState<string | null>(null);
+  const [pickerAttempt, setPickerAttempt] = useState(0);
+
+  // Sync external reset/hydration in draft mode (e.g. form cleared after create or loaded from saved draft)
+  useEffect(() => {
+    if (!isDraftMode || !draftRows) return;
+    if (draftRows.length === 0 && rows.length > 0 && !dirty) {
+      setRows([]);
+    } else if (draftRows.length > 0 && rows.length === 0) {
+      setRows(draftRows.map(toDraft));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDraftMode, draftRows?.length]);
+
+  const emitDraft = useCallback(
+    (next: RowDraft[]) => {
+      if (isDraftMode && onDraftChange) {
+        onDraftChange(serializeDraftRows(next, defaultSource));
+      }
+    },
+    [isDraftMode, onDraftChange, defaultSource],
+  );
 
   const load = useCallback(async () => {
-    if (!platform.admin.coOwners) return;
+    if (isDraftMode || horseId == null || !platform.admin.coOwners) return;
     setLoading(true);
     setNotice(null);
     try {
@@ -70,31 +121,40 @@ export function HorseCoOwnersEditor({
     } finally {
       setLoading(false);
     }
-  }, [platform, horseId]);
+  }, [isDraftMode, platform, horseId]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (!isDraftMode) void load();
+  }, [isDraftMode, load]);
 
   useEffect(() => {
     if (!pickerRowKey || pickerQuery.trim().length < 2) {
       setPickerHits([]);
+      setPickerError(null);
       return;
     }
     const ctrl = new AbortController();
     const timer = window.setTimeout(() => {
       setPickerLoading(true);
+      setPickerError(null);
       platform.people
         .list({ q: pickerQuery.trim(), limit: 8 }, { signal: ctrl.signal })
         .then((res) => setPickerHits(res.people ?? []))
-        .catch(() => {})
-        .finally(() => setPickerLoading(false));
+        .catch((err) => {
+          if (ctrl.signal.aborted) return;
+          setPickerHits([]);
+          setPickerError(err instanceof Error ? err.message : L("Could not load people list.", "فهرست افراد بارگذاری نشد."));
+        })
+        .finally(() => {
+          if (!ctrl.signal.aborted) setPickerLoading(false);
+        });
     }, 200);
     return () => {
       window.clearTimeout(timer);
       ctrl.abort();
     };
-  }, [pickerRowKey, pickerQuery, platform]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pickerRowKey, pickerQuery, platform, pickerAttempt]);
 
   const summary = useMemo(() => {
     let total = 0;
@@ -124,29 +184,60 @@ export function HorseCoOwnersEditor({
   }, [rows]);
 
   const updateRow = (key: string, patch: Partial<RowDraft>) => {
-    setRows((prev) => prev.map((r) => (r._key === key ? { ...r, ...patch } : r)));
+    setRows((prev) => {
+      const next = prev.map((r) => (r._key === key ? { ...r, ...patch } : r));
+      emitDraft(next);
+      return next;
+    });
     setDirty(true);
     setNotice(null);
   };
 
   const addRow = () => {
-    setRows((prev) => [
-      ...prev,
-      toDraft({
-        owner_name_native: "",
-        owner_name_latin: "",
-        share_percent: null,
-        share_status: "unknown_unreported",
-        legacy_person_id: null,
-        observed_date: null,
-        source: "admin_curation",
-      }),
-    ]);
+    setRows((prev) => {
+      const next = [
+        ...prev,
+        toDraft({
+          owner_name_native: "",
+          owner_name_latin: "",
+          share_percent: prev.length === 0 ? 100 : null,
+          share_status: prev.length === 0 ? "confirmed" : "unknown_unreported",
+          person_id: null,
+          legacy_person_id: null,
+          observed_date: null,
+          source: defaultSource,
+          is_current: true,
+        }),
+      ];
+      emitDraft(next);
+      return next;
+    });
     setDirty(true);
   };
 
+  const splitEqually = () => {
+    if (rows.length === 0) return;
+    const shares = splitSharesEqually(rows.length);
+    setRows((prev) => {
+      const next = prev.map((r, i) => ({
+        ...r,
+        share_percent: shares[i],
+        _shareInput: String(shares[i]),
+        share_status: r.share_status === "unknown_unreported" ? "confirmed" as const : r.share_status,
+      }));
+      emitDraft(next);
+      return next;
+    });
+    setDirty(true);
+    setNotice(null);
+  };
+
   const removeRow = (key: string) => {
-    setRows((prev) => prev.filter((r) => r._key !== key));
+    setRows((prev) => {
+      const next = prev.filter((r) => r._key !== key);
+      emitDraft(next);
+      return next;
+    });
     if (pickerRowKey === key) setPickerRowKey(null);
     setDirty(true);
   };
@@ -192,7 +283,7 @@ export function HorseCoOwnersEditor({
   };
 
   const save = async () => {
-    if (!platform.admin.coOwners) return;
+    if (isDraftMode || horseId == null || !platform.admin.coOwners) return;
     if (summary.invalid) {
       setNotice({ text: L("Each share must be between 0.01% and 100% (or left blank if unknown).", "درصد هر مالک باید بین ۰.۰۱ تا ۱۰۰ یا خالی (نامشخص) باشد."), ok: false });
       return;
@@ -201,20 +292,7 @@ export function HorseCoOwnersEditor({
       setNotice({ text: L(`Total shares (${summary.total}%) exceed 100%.`, `مجموع سهام (${summary.total}%) از ۱۰۰٪ بیشتر است.`), ok: false });
       return;
     }
-    const payload: AdminHorseCoOwnerRecord[] = rows.map((r, idx) => {
-      const raw = r._shareInput.trim();
-      const share = raw === "" ? null : Math.round(Number(raw) * 100) / 100;
-      return {
-        legacy_person_id: r.legacy_person_id ?? null,
-        owner_name_native: (r.owner_name_native ?? "").trim() || null,
-        owner_name_latin: (r.owner_name_latin ?? "").trim() || null,
-        owner_order: idx + 1,
-        share_percent: share,
-        share_status: share == null ? "unknown_unreported" : r.share_status === "unknown_unreported" ? "confirmed" : r.share_status,
-        observed_date: (r.observed_date ?? "").trim() || null,
-        source: (r.source ?? "").trim() || "admin_curation",
-      };
-    });
+    const payload: AdminHorseCoOwnerRecord[] = serializeDraftRows(rows, defaultSource);
     if (payload.some((r) => !r.owner_name_native && !r.owner_name_latin)) {
       setNotice({ text: L("Each owner row needs at least a Persian or Latin name.", "هر ردیف مالک باید حداقل نام فارسی یا لاتین داشته باشد."), ok: false });
       return;
@@ -233,7 +311,7 @@ export function HorseCoOwnersEditor({
     }
   };
 
-  if (!platform.admin.coOwners) return null;
+  if (!isDraftMode && !platform.admin.coOwners) return null;
 
   return (
     <section className="curation-subpanel" aria-label={L("Co-owners and ownership shares", "مالکان مشترک و درصد سهام")}>
@@ -250,17 +328,24 @@ export function HorseCoOwnersEditor({
         </div>
         {canEdit && (
           <div className="curation-subpanel-actions">
+            {rows.length > 1 && (
+              <button type="button" className="curation-secondary-btn" onClick={splitEqually}>
+                {L("Split equally", "تقسیم مساوی")}
+              </button>
+            )}
             <button type="button" className="curation-secondary-btn" onClick={addRow}>
               {L("+ Add owner", "+ افزودن مالک")}
             </button>
-            <button
-              type="button"
-              className="primary"
-              disabled={saving || !dirty || summary.exceeds || summary.invalid}
-              onClick={() => void save()}
-            >
-              {saving ? L("Saving…", "در حال ذخیره…") : L("Save owners", "ذخیره مالکان")}
-            </button>
+            {!isDraftMode && (
+              <button
+                type="button"
+                className="primary"
+                disabled={saving || !dirty || summary.exceeds || summary.invalid}
+                onClick={() => void save()}
+              >
+                {saving ? L("Saving…", "در حال ذخیره…") : L("Save owners", "ذخیره مالکان")}
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -371,7 +456,7 @@ export function HorseCoOwnersEditor({
                           }
                         }}
                       >
-                        {row.legacy_person_id ? `#${row.legacy_person_id}` : L("Link", "اتصال")}
+                        {(row.person_id ?? row.legacy_person_id) ? `#${row.person_id ?? row.legacy_person_id}` : L("Link", "اتصال")}
                       </button>
                       <button type="button" className="curation-secondary-btn is-danger" onClick={() => removeRow(row._key)}>
                         {L("Remove", "حذف")}
@@ -410,6 +495,14 @@ export function HorseCoOwnersEditor({
                   </div>
                 )}
 
+                {(isCompoundOwnerName(row.owner_name_latin) || isCompoundOwnerName(row.owner_name_native)) && (
+                  <small className="curation-script-warn">
+                    {L(
+                      "Tip: This looks like a combined joint-owner name (e.g. 'A & B'). Split it into separate linked owner rows with their % shares.",
+                      "توجه: این نام ترکیبی از چند مالک است (مثلاً 'A & B'). بهتر است هر مالک را در یک ردیف جدا با درصد سهم خودش ثبت کنید.",
+                    )}
+                  </small>
+                )}
                 {row._warning && <small className="curation-script-warn">{row._warning}</small>}
 
                 {pickerRowKey === row._key && (
@@ -421,7 +514,15 @@ export function HorseCoOwnersEditor({
                       placeholder={L("Search directory person to link…", "جست‌وجو در افراد برای اتصال…")}
                     />
                     {pickerLoading && <small>{L("Searching…", "در حال جست‌وجو…")}</small>}
-                    {!pickerLoading && pickerHits.length > 0 && (
+                    {pickerError && !pickerLoading && (
+                      <div className="curation-inline-notice is-err" role="alert">
+                        <span>{pickerError}</span>{" "}
+                        <button type="button" className="curation-draft-btn" onClick={() => setPickerAttempt((n) => n + 1)}>
+                          {L("Retry", "تلاش دوباره")}
+                        </button>
+                      </div>
+                    )}
+                    {!pickerLoading && !pickerError && pickerHits.length > 0 && (
                       <div className="curation-person-hits">
                         {pickerHits.map((hit) => (
                           <button
@@ -429,6 +530,7 @@ export function HorseCoOwnersEditor({
                             type="button"
                             onClick={() => {
                               updateRow(row._key, {
+                                person_id: hit.id,
                                 legacy_person_id: hit.id,
                                 owner_name_native: hit.name_native || row.owner_name_native,
                                 owner_name_latin: hit.name_latin || row.owner_name_latin,
@@ -438,6 +540,7 @@ export function HorseCoOwnersEditor({
                           >
                             <span dir="auto">{hit.name_native || hit.name_latin}</span>
                             {hit.name_latin && hit.name_native && <small dir="ltr">{hit.name_latin}</small>}
+                            {hit.roles && hit.roles.length > 0 && <small>{hit.roles.slice(0, 3).join(", ")}</small>}
                             <small>#{hit.id}</small>
                           </button>
                         ))}

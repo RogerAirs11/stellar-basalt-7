@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CANONICAL_PERSON_ROLES, CANONICAL_PERSON_ROLE_SET, ENTITY_TYPES } from "../../registry/coOwners";
 import { HttpError, json, readJson, requestId } from "../http";
 import { requireCsrf, requirePermission } from "../../auth/guards";
 import { hashPassword } from "../../auth/password";
@@ -68,6 +69,8 @@ const PatchUserSchema = z.object({
 const HumanCreateSchema = z.object({
   name_native: z.string().trim().max(180).optional().default(""),
   name_latin: z.string().trim().max(180).optional().default(""),
+  entity_type: z.enum(ENTITY_TYPES).optional().default("person"),
+  roles: z.array(z.enum(CANONICAL_PERSON_ROLES)).max(18).optional().default([]),
 }).refine((v) => v.name_native.length > 0 || v.name_latin.length > 0, {
   message: "At least one of Persian (native) or Latin name is required",
 });
@@ -75,6 +78,8 @@ const HumanCreateSchema = z.object({
 const HumanPatchSchema = z.object({
   name_native: z.string().trim().max(180).optional(),
   name_latin: z.string().trim().max(180).optional(),
+  entity_type: z.enum(ENTITY_TYPES).optional(),
+  roles: z.array(z.enum(CANONICAL_PERSON_ROLES)).max(18).optional(),
   name_native_status: z.enum(["copied_latin_needs_farsi", "verified_persian", "split_bilingual"]).nullable().optional(),
 });
 
@@ -631,23 +636,37 @@ export async function routeAdminRbac(request: Request, env: AdminRbacEnv, url: U
     const like = q ? d1ContainsLikePattern(q, "q") : null;
 
     const filter = (url.searchParams.get("filter") ?? "").trim();
+    const roleFilter = (url.searchParams.get("role") ?? "").trim();
+    if (roleFilter && !CANONICAL_PERSON_ROLE_SET.has(roleFilter)) {
+      throw new HttpError(400, "invalid_role", `Unsupported role filter: ${roleFilter}`);
+    }
     const filterClause = filter === "needs_farsi"
       ? "AND p.name_native_status='copied_latin_needs_farsi'"
       : filter === "missing_en"
         ? "AND TRIM(COALESCE(p.name_latin, ''))=''"
         : filter === "missing_fa"
           ? "AND TRIM(COALESCE(p.name_native, ''))=''"
-          : "";
+          : filter === "asbdavani"
+            ? "AND p.data_origin='asbdavani'"
+            : "";
     const archivedClause = includeArchived ? "1=1" : "p.deleted_at IS NULL";
+    const roleClause = roleFilter ? "AND EXISTS(SELECT 1 FROM person_roles pr WHERE pr.person_id=p.id AND pr.role=?)" : "";
     const searchClause = like ? "AND (p.name_latin LIKE ? COLLATE NOCASE OR p.name_native LIKE ?)" : "";
-    const bindings = like ? [like, like, limit + 1, offset] : [limit + 1, offset];
+    const bindings = [
+      ...(roleFilter ? [roleFilter] : []),
+      ...(like ? [like, like] : []),
+      limit + 1,
+      offset,
+    ];
 
     // Bounded query on people only (no full 110k horse_people scan!)
     const rowsRes = await env.DB
       .prepare(
-        `SELECT p.id, p.name_native, p.name_latin, p.name_native_status, p.created_at, p.updated_at, p.deleted_at
+        `SELECT p.id, p.name_native, p.name_latin, p.name_native_status,
+                p.entity_type, p.data_origin, p.external_ref,
+                p.created_at, p.updated_at, p.deleted_at
          FROM people p
-         WHERE ${archivedClause} ${filterClause} ${searchClause}
+         WHERE ${archivedClause} ${filterClause} ${roleClause} ${searchClause}
          ORDER BY p.id DESC
          LIMIT ? OFFSET ?`,
       )
@@ -657,6 +676,9 @@ export async function routeAdminRbac(request: Request, env: AdminRbacEnv, url: U
         name_native: string | null;
         name_latin: string | null;
         name_native_status: string | null;
+        entity_type: string | null;
+        data_origin: string | null;
+        external_ref: string | null;
         created_at: string | null;
         updated_at: string | null;
         deleted_at: string | null;
@@ -693,10 +715,30 @@ export async function routeAdminRbac(request: Request, env: AdminRbacEnv, url: U
       }
     }
 
+    const rolesByPerson = new Map<number, string[]>();
+    if (ids.length > 0) {
+      const placeholders = ids.map(() => "?").join(",");
+      try {
+        const rolesRes = await env.DB
+          .prepare(`SELECT person_id, role FROM person_roles WHERE person_id IN (${placeholders}) ORDER BY role ASC`)
+          .bind(...ids)
+          .all<{ person_id: number; role: string }>();
+        for (const rr of rolesRes.results) {
+          const list = rolesByPerson.get(rr.person_id) ?? [];
+          list.push(rr.role);
+          rolesByPerson.set(rr.person_id, list);
+        }
+      } catch {
+        // Optional enrichment before person_roles migration runs
+      }
+    }
     const humans = pageRows.map((r) => {
       const counts = countsByPerson.get(r.id) ?? { owner: 0, breeder: 0, total: 0 };
       return {
         ...r,
+        entity_type: r.entity_type ?? "person",
+        data_origin: r.data_origin ?? "legacy_registry",
+        roles: rolesByPerson.get(r.id) ?? [],
         owner_count: counts.owner,
         breeder_count: counts.breeder,
         horse_count: counts.total,
@@ -722,18 +764,31 @@ export async function routeAdminRbac(request: Request, env: AdminRbacEnv, url: U
 
     const hasNativePersian = Boolean(nameNative && /[\u0600-\u06FF]/.test(nameNative));
     const createStatus = hasNativePersian ? "verified_persian" : (nameNative ? "copied_latin_needs_farsi" : null);
+    const entityType = parsed.data.entity_type ?? "person";
+    const roles = [...new Set(parsed.data.roles ?? [])];
     const res = await env.DB
-      .prepare("INSERT INTO people(name_native, name_latin, name_native_status) VALUES(?, ?, ?)")
-      .bind(nameNative, nameLatin, createStatus)
+      .prepare("INSERT INTO people(name_native, name_latin, name_native_status, entity_type, data_origin) VALUES(?, ?, ?, ?, 'admin_studio')")
+      .bind(nameNative, nameLatin, createStatus, entityType)
       .run();
     const id = Number(res.meta.last_row_id ?? 0);
+    if (roles.length > 0 && id > 0) {
+      await env.DB.batch(
+        roles.map((r) =>
+          env.DB
+            .prepare("INSERT INTO person_roles(person_id, role, source, is_verified) VALUES(?, ?, 'admin_studio', 1) ON CONFLICT (person_id, role) DO NOTHING")
+            .bind(id, r),
+        ),
+      ).catch(() => {});
+    }
+    await env.DB.prepare(
+      "INSERT INTO registry_public_people_stats(person_id, name_latin, name_native, has_name, owner_count, breeder_count, importer_count, passport_receiver_count, horse_count) VALUES(?, ?, ?, ?, 0, 0, 0, 0, 0) ON CONFLICT (person_id) DO NOTHING",
+    ).bind(id, nameLatin, nameNative, (nameLatin || nameNative) ? 1 : 0).run().catch(() => {});
     const person = await env.DB
-      .prepare("SELECT id, name_native, name_latin, name_native_status, created_at, updated_at, deleted_at FROM people WHERE id=?")
+      .prepare("SELECT id, name_native, name_latin, name_native_status, entity_type, data_origin, external_ref, created_at, updated_at, deleted_at FROM people WHERE id=?")
       .bind(id)
       .first();
-
-    await writeAuditEvent(env.DB, auth.user.id, "person.create", "person", String(id), null, person, requestId(request));
-    return json({ human: { ...(person as Record<string, unknown>), owner_count: 0, breeder_count: 0, horse_count: 0 } }, { status: 201 });
+    await writeAuditEvent(env.DB, auth.user.id, "person.create", "person", String(id), null, { ...(person as Record<string, unknown>), roles }, requestId(request));
+    return json({ human: { ...(person as Record<string, unknown>), roles, owner_count: 0, breeder_count: 0, horse_count: 0 } }, { status: 201 });
   }
 
   const humanMatch = path.match(/^\/api\/admin\/humans\/(\d+)$/);
@@ -742,16 +797,16 @@ export async function routeAdminRbac(request: Request, env: AdminRbacEnv, url: U
     requireCsrf(request, auth);
     const id = Number(humanMatch[1]);
     const before = await env.DB
-      .prepare("SELECT id, name_native, name_latin, created_at, updated_at, deleted_at FROM people WHERE id=?")
+      .prepare("SELECT id, name_native, name_latin, entity_type, data_origin, external_ref, created_at, updated_at, deleted_at FROM people WHERE id=?")
       .bind(id)
-      .first<{ id: number; name_native: string | null; name_latin: string | null; deleted_at: string | null }>();
+      .first<{ id: number; name_native: string | null; name_latin: string | null; entity_type: string | null; deleted_at: string | null }>();
     if (!before) throw new HttpError(404, "not_found", "Person not found");
-
     const parsed = HumanPatchSchema.safeParse(await readJson<unknown>(request, 8 * 1024));
     if (!parsed.success) throw new HttpError(400, "invalid_person", parsed.error.issues[0]?.message || "Invalid person update");
 
     const nextNative = parsed.data.name_native !== undefined ? (parsed.data.name_native.trim() || null) : before.name_native;
     const nextLatin = parsed.data.name_latin !== undefined ? (parsed.data.name_latin.trim() || null) : before.name_latin;
+    const nextEntityType = parsed.data.entity_type ?? before.entity_type ?? "person";
     if (!nextNative && !nextLatin) throw new HttpError(400, "invalid_person", "Name cannot be completely empty");
 
     const hasNativePersian = Boolean(nextNative && /[\u0600-\u06FF]/.test(nextNative));
@@ -759,17 +814,35 @@ export async function routeAdminRbac(request: Request, env: AdminRbacEnv, url: U
       ? parsed.data.name_native_status
       : (hasNativePersian ? "verified_persian" : (nextNative ? "copied_latin_needs_farsi" : null));
     await env.DB
-      .prepare("UPDATE people SET name_native=?, name_latin=?, name_native_status=?, updated_at=CURRENT_TIMESTAMP WHERE id=?")
-      .bind(nextNative, nextLatin, inferredStatus, id)
+      .prepare("UPDATE people SET name_native=?, name_latin=?, name_native_status=?, entity_type=?, updated_at=CURRENT_TIMESTAMP WHERE id=?")
+      .bind(nextNative, nextLatin, inferredStatus, nextEntityType, id)
       .run();
-
+    if (parsed.data.roles !== undefined) {
+      const uniqueRoles = [...new Set(parsed.data.roles)];
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM person_roles WHERE person_id=?").bind(id),
+        ...uniqueRoles.map((r) =>
+          env.DB
+            .prepare("INSERT INTO person_roles(person_id, role, source, is_verified) VALUES(?, ?, 'admin_studio', 1)")
+            .bind(id, r),
+        ),
+      ]).catch(() => {});
+    }
+    await env.DB.prepare(
+      "UPDATE registry_public_people_stats SET name_latin=?, name_native=?, has_name=? WHERE person_id=?",
+    ).bind(nextLatin, nextNative, (nextLatin || nextNative) ? 1 : 0, id).run().catch(() => {});
     const after = await env.DB
-      .prepare("SELECT id, name_native, name_latin, name_native_status, created_at, updated_at, deleted_at FROM people WHERE id=?")
+      .prepare("SELECT id, name_native, name_latin, name_native_status, entity_type, data_origin, external_ref, created_at, updated_at, deleted_at FROM people WHERE id=?")
       .bind(id)
       .first();
-
-    await writeAuditEvent(env.DB, auth.user.id, "person.edit", "person", String(id), before, after, requestId(request));
-    return json({ human: after });
+    const rolesRes = await env.DB
+      .prepare("SELECT role FROM person_roles WHERE person_id=? ORDER BY role ASC")
+      .bind(id)
+      .all<{ role: string }>()
+      .catch(() => ({ results: [] as Array<{ role: string }> }));
+    const nextRoles = rolesRes.results.map((r) => r.role);
+    await writeAuditEvent(env.DB, auth.user.id, "person.edit", "person", String(id), before, { ...(after as Record<string, unknown>), roles: nextRoles }, requestId(request));
+    return json({ human: { ...(after as Record<string, unknown>), roles: nextRoles } });
   }
 
   const humanArchiveMatch = path.match(/^\/api\/admin\/humans\/(\d+)\/archive$/);
