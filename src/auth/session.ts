@@ -12,6 +12,7 @@ export interface AuthContext {
   /** Internal authorization binding. Never include in an HTTP user DTO. */
   sessionTokenHash?: string;
   mfaPolicy?: import("../contracts/mfa").MfaPolicy;
+  permissions?: import("../contracts/platform").PlatformPermission[];
   user: PublicUser;
 }
 

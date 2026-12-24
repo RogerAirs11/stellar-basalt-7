@@ -209,8 +209,7 @@ export interface StaffUserDto {
   last_login_at: string | null;
 }
 
-async function fetchStaffUsers(db: D1Database, roles: RbacRoleRecord[]): Promise<StaffUserDto[]> {
-  const roleMap = new Map(roles.map((r) => [r.id, r]));
+async function fetchStaffUsersRaw(db: D1Database) {
   let rows: Array<{
     id: string;
     email: string;
@@ -271,7 +270,11 @@ async function fetchStaffUsers(db: D1Database, roles: RbacRoleRecord[]): Promise
       title_en: null,
     }));
   }
+  return rows;
+}
 
+function hydrateStaffUsers(rows: Awaited<ReturnType<typeof fetchStaffUsersRaw>>, roles: RbacRoleRecord[]): StaffUserDto[] {
+  const roleMap = new Map(roles.map((r) => [r.id, r]));
   return rows.map((u) => {
     const allow = parsePerms(u.allow_permissions_json);
     const deny = parsePerms(u.deny_permissions_json);
@@ -301,6 +304,16 @@ async function fetchStaffUsers(db: D1Database, roles: RbacRoleRecord[]): Promise
       last_login_at: u.last_login_at,
     };
   });
+}
+
+async function fetchStaffUsers(db: D1Database, roles: RbacRoleRecord[]): Promise<StaffUserDto[]> {
+  const rows = await fetchStaffUsersRaw(db);
+  return hydrateStaffUsers(rows, roles);
+}
+
+async function fetchRolesAndStaffUsers(db: D1Database): Promise<{ roles: RbacRoleRecord[]; users: StaffUserDto[] }> {
+  const [roles, rows] = await Promise.all([fetchRoles(db), fetchStaffUsersRaw(db)]);
+  return { roles, users: hydrateStaffUsers(rows, roles) };
 }
 
 function slugifyRoleId(nameEn: string): string {
@@ -347,10 +360,11 @@ export async function routeAdminRbac(request: Request, env: AdminRbacEnv, url: U
   // 1) RBAC Bootstrap for the Visual Admin Studio
   if (path === "/api/admin/rbac/bootstrap" && method === "GET") {
     const auth = await requirePermission(env.DB, request, env.SESSION_COOKIE_NAME, "horse.read");
-    const effective = await resolveUserPermissions(env.DB, auth.user);
+    const effective = auth.permissions ?? await resolveUserPermissions(env.DB, auth.user);
     const canSeeTeam = effective.includes("user.read") || effective.includes("user.manage") || effective.includes("role.manage");
-    const roles = await fetchRoles(env.DB);
-    const users = canSeeTeam ? await fetchStaffUsers(env.DB, roles) : [];
+    const { roles, users } = canSeeTeam
+      ? await fetchRolesAndStaffUsers(env.DB)
+      : { roles: await fetchRoles(env.DB), users: [] as StaffUserDto[] };
     return json({
       currentUser: auth.user,
       permissions: effective,
@@ -456,8 +470,7 @@ export async function routeAdminRbac(request: Request, env: AdminRbacEnv, url: U
   // 3) Staff Users & Per-User Allow/Deny Overrides CRUD
   if (path === "/api/admin/users" && method === "GET") {
     await requirePermission(env.DB, request, env.SESSION_COOKIE_NAME, "user.read");
-    const roles = await fetchRoles(env.DB);
-    const users = await fetchStaffUsers(env.DB, roles);
+    const { roles, users } = await fetchRolesAndStaffUsers(env.DB);
     return json({ users, roles });
   }
 
@@ -505,8 +518,7 @@ export async function routeAdminRbac(request: Request, env: AdminRbacEnv, url: U
       .run();
 
     await writeAuditEvent(env.DB, auth.user.id, "rbac.user.create", "user", userId, null, { email, role: resolvedBaseRole, custom_role_id: customRoleId, allow, deny }, requestId(request));
-    const roles = await fetchRoles(env.DB);
-    const users = await fetchStaffUsers(env.DB, roles);
+    const { roles, users } = await fetchRolesAndStaffUsers(env.DB);
     return json({ user: users.find((u) => u.id === userId), users }, { status: 201 });
   }
 
@@ -605,8 +617,7 @@ export async function routeAdminRbac(request: Request, env: AdminRbacEnv, url: U
       requestId(request),
     );
 
-    const roles = await fetchRoles(env.DB);
-    const users = await fetchStaffUsers(env.DB, roles);
+    const { roles, users } = await fetchRolesAndStaffUsers(env.DB);
     return json({ user: users.find((u) => u.id === targetId), users });
   }
 

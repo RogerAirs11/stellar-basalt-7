@@ -5,6 +5,7 @@ import { resolveUserPermissions } from "../../auth/rbac";
 import { capabilitiesForRole } from "../../auth/capabilities";
 import { classifyBreedingSex } from "../../pedigree/breeding";
 import type { D1Database } from "@cloudflare/workers-types";
+import { databaseRuntimeIdentity } from "../../db/runtimeIdentity";
 
 /**
  * R145-E04 (Master-AI plan) — the data-quality queue, made usable.
@@ -261,6 +262,7 @@ export async function adminAssignQualityIssue(request: Request, env: QualityAuth
     env.DB.prepare("UPDATE data_quality_issues SET status='assigned', assigned_to=?, assigned_at=? WHERE id=?").bind(assignee.id, now, issueId),
     appendQualityEventBatch(env.DB, issueId, "assigned", auth.user.id, parsed.data.note ?? `Assigned to ${assignee.id}`),
   ]);
+  invalidateQualitySummaryCache(env.DB);
   return json({ ok: true, id: issueId, status: "assigned", assigned_to: assignee.id, assigned_at: now });
 }
 
@@ -276,6 +278,7 @@ export async function adminResolveQualityIssue(request: Request, env: QualityAut
     env.DB.prepare("UPDATE data_quality_issues SET status='resolved', resolved_at=?, resolved_by=?, resolution_note=? WHERE id=?").bind(now, auth.user.id, parsed.data.resolution_note, issueId),
     appendQualityEventBatch(env.DB, issueId, "resolved", auth.user.id, parsed.data.resolution_note),
   ]);
+  invalidateQualitySummaryCache(env.DB);
   return json({ ok: true, id: issueId, status: "resolved", resolved_at: now });
 }
 
@@ -295,6 +298,7 @@ export async function adminReopenQualityIssue(request: Request, env: QualityAuth
       .bind(nextStatus, issueId),
     appendQualityEventBatch(env.DB, issueId, "reopened", auth.user.id, parsed.data.note),
   ]);
+  invalidateQualitySummaryCache(env.DB);
   return json({ ok: true, id: issueId, status: nextStatus, reopened_from: wasResolved ? "resolved" : null });
 }
 
@@ -341,6 +345,7 @@ export async function adminBulkResolveQualityIssues(request: Request, env: Quali
     env.DB.prepare(`UPDATE data_quality_issues SET status='resolved', resolved_at=?, resolved_by=?, resolution_note=? WHERE id IN (${placeholders}) AND status<>'resolved'`).bind(now, auth.user.id, parsed.data.resolution_note, ...ids),
     ...ids.map((id) => appendQualityEventBatch(env.DB, id, "resolved", auth.user.id, `[bulk] ${parsed.data.resolution_note}`)),
   ]);
+  invalidateQualitySummaryCache(env.DB);
   return json({ ok: true, resolved: ids.length, ids });
 }
 
@@ -594,6 +599,7 @@ export async function adminQualityScan(request: Request, env: QualityAuthEnv): P
 
   const openCount = await env.DB.prepare("SELECT COUNT(*) AS count FROM data_quality_issues WHERE status<>'resolved'").first<{ count: number }>();
   const scanCompleted = completed && !stayOnWindow;
+  invalidateQualitySummaryCache(env.DB);
   return json({
     ok: true,
     detected_candidates: detectedTotal,
@@ -635,6 +641,20 @@ async function safePermissions(db: D1Database, user: Parameters<typeof resolveUs
   }
 }
 
+const qualitySummaryCache = new Map<string, { expiresAt: number; payload: Record<string, unknown> }>();
+const QUALITY_SUMMARY_TTL_MS = 15_000;
+
+export function invalidateQualitySummaryCache(db?: D1Database): void {
+  if (!db) {
+    qualitySummaryCache.clear();
+    return;
+  }
+  const prefix = `${databaseRuntimeIdentity(db)}::`;
+  for (const key of qualitySummaryCache.keys()) {
+    if (key.startsWith(prefix)) qualitySummaryCache.delete(key);
+  }
+}
+
 export async function adminQualitySummary(request: Request, env: QualityAuthEnv): Promise<Response> {
   const auth = await requireAuth(env.DB, request, env.SESSION_COOKIE_NAME);
   const perms = await safePermissions(env.DB, auth.user);
@@ -642,88 +662,92 @@ export async function adminQualitySummary(request: Request, env: QualityAuthEnv)
   const canConflicts = perms.has("horse.edit") || perms.has("quality.read");
   const canPeople = perms.has("person.read") || perms.has("person.edit");
   const canClaims = perms.has("claim.review") || perms.has("change.review");
-
   if (!canQuality && !canConflicts && !canPeople && !canClaims) {
     throw new HttpError(403, "forbidden", "Your account does not have access to registry warnings");
   }
-
-  let openIssues = 0;
-  let errorIssues = 0;
-  let warningIssues = 0;
-  let manualFlags = 0;
-  let byCode: Array<{ value: string; count: number }> = [];
-
-  if (canQuality) {
-    try {
-      const [totRes, codeRes, flagRes] = await Promise.all([
-        env.DB.prepare(
-          `SELECT COUNT(*) AS total,
-                  SUM(CASE WHEN severity='error' THEN 1 ELSE 0 END) AS errors,
-                  SUM(CASE WHEN severity='warning' THEN 1 ELSE 0 END) AS warnings
-           FROM data_quality_issues WHERE status<>'resolved'`,
-        ).first<{ total: number; errors: number; warnings: number }>(),
-        env.DB.prepare(
-          `SELECT issue_code AS value, COUNT(*) AS count
-           FROM data_quality_issues WHERE status<>'resolved'
-           GROUP BY issue_code ORDER BY count DESC LIMIT 20`,
-        ).all<{ value: string; count: number }>(),
-        env.DB.prepare(
-          `SELECT COUNT(*) AS count FROM data_quality_issues WHERE status<>'resolved' AND source='manual_staff_flag'`,
-        ).first<{ count: number }>(),
-      ]);
-      openIssues = Number(totRes?.total ?? 0);
-      errorIssues = Number(totRes?.errors ?? 0);
-      warningIssues = Number(totRes?.warnings ?? 0);
-      manualFlags = Number(flagRes?.count ?? 0);
-      byCode = (codeRes.results ?? []).map((r) => ({ value: String(r.value), count: Number(r.count) }));
-    } catch {
-      // Optional table resilience
-    }
+  const cacheKey = `${databaseRuntimeIdentity(env.DB)}::${auth.user.role}::${canQuality ? 1 : 0}${canConflicts ? 1 : 0}${canPeople ? 1 : 0}${canClaims ? 1 : 0}`;
+  const now = Date.now();
+  const cached = qualitySummaryCache.get(cacheKey);
+  if (cached && cached.expiresAt > now) {
+    return json(cached.payload, { headers: { "cache-control": "private, max-age=10" } });
   }
-
-  let unresolvedConflicts = 0;
-  let diffYearConflicts = 0;
-  let sameYearConflicts = 0;
-  if (canConflicts) {
-    try {
-      const cRes = await env.DB.prepare(
-        `SELECT kind, COUNT(*) AS count FROM identifier_conflicts WHERE resolved_at IS NULL GROUP BY kind`,
-      ).all<{ kind: string; count: number }>();
-      for (const r of cRes.results ?? []) {
-        const cnt = Number(r.count ?? 0);
-        unresolvedConflicts += cnt;
-        if (String(r.kind).includes("diff_year")) diffYearConflicts += cnt;
-        else if (String(r.kind).includes("same_year")) sameYearConflicts += cnt;
-      }
-    } catch {
-      // Optional table resilience
-    }
-  }
-
-  let needsFarsi = 0;
-  let missingEn = 0;
-  let missingFa = 0;
-  if (canPeople) {
-    try {
-      const pRes = await env.DB.prepare(
-        `SELECT
-            SUM(CASE WHEN name_native_status='copied_latin_needs_farsi' THEN 1 ELSE 0 END) AS needs_farsi,
-            SUM(CASE WHEN TRIM(COALESCE(name_latin, ''))='' THEN 1 ELSE 0 END) AS missing_en,
-            SUM(CASE WHEN TRIM(COALESCE(name_native, ''))='' THEN 1 ELSE 0 END) AS missing_fa
-         FROM people WHERE deleted_at IS NULL`,
-      ).first<{ needs_farsi: number; missing_en: number; missing_fa: number }>();
-      needsFarsi = Number(pRes?.needs_farsi ?? 0);
-      missingEn = Number(pRes?.missing_en ?? 0);
-      missingFa = Number(pRes?.missing_fa ?? 0);
-    } catch {
-      // Optional column resilience
-    }
-  }
-
+  // Parallelize all authorized sections and fold manual_flags into the primary quality scan
+  const [qualityPart, conflictsPart, peoplePart] = await Promise.all([
+    canQuality
+      ? (async () => {
+          try {
+            const [totRes, codeRes] = await Promise.all([
+              env.DB.prepare(
+                `SELECT COUNT(*) AS total,
+                        COALESCE(SUM(CASE WHEN severity='error' THEN 1 ELSE 0 END), 0) AS errors,
+                        COALESCE(SUM(CASE WHEN severity='warning' THEN 1 ELSE 0 END), 0) AS warnings,
+                        COALESCE(SUM(CASE WHEN source='manual_staff_flag' THEN 1 ELSE 0 END), 0) AS manual_flags
+                 FROM data_quality_issues WHERE status<>'resolved'`,
+              ).first<{ total: number; errors: number; warnings: number; manual_flags: number }>(),
+              env.DB.prepare(
+                `SELECT issue_code AS value, COUNT(*) AS count
+                 FROM data_quality_issues WHERE status<>'resolved'
+                 GROUP BY issue_code ORDER BY count DESC LIMIT 20`,
+              ).all<{ value: string; count: number }>(),
+            ]);
+            return {
+              openIssues: Number(totRes?.total ?? 0),
+              errorIssues: Number(totRes?.errors ?? 0),
+              warningIssues: Number(totRes?.warnings ?? 0),
+              manualFlags: Number(totRes?.manual_flags ?? 0),
+              byCode: (codeRes.results ?? []).map((r) => ({ value: String(r.value), count: Number(r.count) })),
+            };
+          } catch {
+            return { openIssues: 0, errorIssues: 0, warningIssues: 0, manualFlags: 0, byCode: [] as Array<{ value: string; count: number }> };
+          }
+        })()
+      : Promise.resolve(null),
+    canConflicts
+      ? (async () => {
+          try {
+            const cRes = await env.DB.prepare(
+              `SELECT kind, COUNT(*) AS count FROM identifier_conflicts WHERE resolved_at IS NULL GROUP BY kind`,
+            ).all<{ kind: string; count: number }>();
+            let unresolvedConflicts = 0;
+            let diffYearConflicts = 0;
+            let sameYearConflicts = 0;
+            for (const r of cRes.results ?? []) {
+              const cnt = Number(r.count ?? 0);
+              unresolvedConflicts += cnt;
+              if (String(r.kind).includes("diff_year")) diffYearConflicts += cnt;
+              else if (String(r.kind).includes("same_year")) sameYearConflicts += cnt;
+            }
+            return { unresolvedConflicts, diffYearConflicts, sameYearConflicts };
+          } catch {
+            return { unresolvedConflicts: 0, diffYearConflicts: 0, sameYearConflicts: 0 };
+          }
+        })()
+      : Promise.resolve(null),
+    canPeople
+      ? (async () => {
+          try {
+            const pRes = await env.DB.prepare(
+              `SELECT
+                  COALESCE(SUM(CASE WHEN name_native_status='copied_latin_needs_farsi' THEN 1 ELSE 0 END), 0) AS needs_farsi,
+                  COALESCE(SUM(CASE WHEN TRIM(COALESCE(name_latin, ''))='' THEN 1 ELSE 0 END), 0) AS missing_en,
+                  COALESCE(SUM(CASE WHEN TRIM(COALESCE(name_native, ''))='' THEN 1 ELSE 0 END), 0) AS missing_fa
+               FROM people WHERE deleted_at IS NULL`,
+            ).first<{ needs_farsi: number; missing_en: number; missing_fa: number }>();
+            return {
+              needsFarsi: Number(pRes?.needs_farsi ?? 0),
+              missingEn: Number(pRes?.missing_en ?? 0),
+              missingFa: Number(pRes?.missing_fa ?? 0),
+            };
+          } catch {
+            return { needsFarsi: 0, missingEn: 0, missingFa: 0 };
+          }
+        })()
+      : Promise.resolve(null),
+  ]);
+  const byCode = qualityPart?.byCode ?? [];
   const countFor = (codes: string[]) =>
     byCode.filter((c) => codes.includes(c.value)).reduce((s, c) => s + c.count, 0);
-
-  return json({
+  const payload = {
     role: auth.user.role,
     permissions: {
       can_quality: canQuality,
@@ -731,12 +755,12 @@ export async function adminQualitySummary(request: Request, env: QualityAuthEnv)
       can_people: canPeople,
       can_claims: canClaims,
     },
-    quality_issues: canQuality
+    quality_issues: qualityPart
       ? {
-          open_total: openIssues,
-          errors: errorIssues,
-          warnings: warningIssues,
-          manual_flags: manualFlags,
+          open_total: qualityPart.openIssues,
+          errors: qualityPart.errorIssues,
+          warnings: qualityPart.warningIssues,
+          manual_flags: qualityPart.manualFlags,
           pedigree_count: countFor(["SEX_ROLE_SIRE_FEMALE", "SEX_ROLE_DAM_MALE", "PARENT_BOTH_SIDES", "PARENT_YEAR_CONFLICT"]),
           dates_count: countFor(["BIRTH_DATE_YEAR_MISMATCH", "BIRTH_YEAR_OUTLIER"]),
           names_count: countFor(["MISSING_NAME_LATIN", "MISSING_NAME_NATIVE"]),
@@ -744,21 +768,24 @@ export async function adminQualitySummary(request: Request, env: QualityAuthEnv)
           by_code: byCode,
         }
       : null,
-    identifier_conflicts: canConflicts
+    identifier_conflicts: conflictsPart
       ? {
-          unresolved_total: unresolvedConflicts,
-          diff_year: diffYearConflicts,
-          same_year: sameYearConflicts,
+          unresolved_total: conflictsPart.unresolvedConflicts,
+          diff_year: conflictsPart.diffYearConflicts,
+          same_year: conflictsPart.sameYearConflicts,
         }
       : null,
-    people_bilingual: canPeople
+    people_bilingual: peoplePart
       ? {
-          needs_farsi: needsFarsi,
-          missing_en: missingEn,
-          missing_fa: missingFa,
+          needs_farsi: peoplePart.needsFarsi,
+          missing_en: peoplePart.missingEn,
+          missing_fa: peoplePart.missingFa,
         }
       : null,
-  });
+  };
+  if (qualitySummaryCache.size > 32) qualitySummaryCache.clear();
+  qualitySummaryCache.set(cacheKey, { expiresAt: now + QUALITY_SUMMARY_TTL_MS, payload });
+  return json(payload, { headers: { "cache-control": "private, max-age=10" } });
 }
 
 export async function adminIdentifierConflicts(request: Request, env: QualityAuthEnv): Promise<Response> {
@@ -891,6 +918,7 @@ export async function adminResolveIdentifierConflict(request: Request, env: Qual
     // Non-blocking audit resilience
   }
 
+  invalidateQualitySummaryCache(env.DB);
   return json({ ok: true, id: conflictId, resolved_at: now, resolution_note: formattedNote });
 }
 
@@ -920,6 +948,7 @@ export async function adminCreateQualityFlag(request: Request, env: QualityAuthE
     await appendQualityEvent(env.DB, issueId, "detected", auth.user.id, parsed.data.message);
   }
   const row = issueId > 0 ? await loadIssueOr404(env.DB, issueId) : null;
+  invalidateQualitySummaryCache(env.DB);
   return json({ ok: true, issue: row ? serializeIssue(row) : { id: issueId, horse_id: parsed.data.horse_id, issue_code: parsed.data.issue_code, severity: parsed.data.severity, message: parsed.data.message, status: "open" } }, { status: 201 });
 }
 

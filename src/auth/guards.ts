@@ -56,7 +56,7 @@ export async function requirePermission(db: D1Database, request: Request, cookie
     throw new HttpError(403, "forbidden", "Your account does not have permission for this action");
   }
   if (PRIVILEGED_MFA_PERMISSIONS.has(permission)) await requireMfaAssurance(db, auth);
-  return auth;
+  return { ...auth, permissions: effective };
 }
 
 export function requireCsrf(request: Request, auth: AuthContext): void {

@@ -1,4 +1,5 @@
 import { databaseReadMemo, servingCounts } from "../db/servingCounts";
+import { databaseRuntimeIdentity } from "../db/runtimeIdentity";
 import { publicBrowseBatchWithLookup } from "../db/publicBrowseBatch";
 import { parsePublicFacetsRow, readPublicFacets, type PublicFacetsRow } from "../db/publicFacets";
 import { readPublicMeta } from "../db/publicMeta";
@@ -1459,81 +1460,103 @@ async function registryAnalytics(db: D1Database): Promise<Response> {
   }
 }
 
+const refBreedsMemo = databaseReadMemo<Array<{ code: string; canonical_en: string; name_fa: string; sort_order: number }>>(5 * 60 * 1000);
+const refColorsMemo = databaseReadMemo<Array<{ code: string; canonical_en: string; name_fa: string; swatch_hex: string | null; sort_order: number }>>(5 * 60 * 1000);
+const geoProvincesMemo = databaseReadMemo<Array<{ code: string; amar_code: string | null; name_fa: string; name_en: string; slug: string }>>(5 * 60 * 1000);
+
 async function listRefBreeds(db: D1Database): Promise<Response> {
-  try {
-    const { results } = await db.prepare(
-      "SELECT code, canonical_en, name_fa, sort_order FROM ref_breeds WHERE is_active = 1 ORDER BY sort_order ASC, canonical_en ASC"
-    ).all<{ code: string; canonical_en: string; name_fa: string; sort_order: number }>();
-    return json({ breeds: results ?? [] }, {
-      headers: { "cache-control": "public, max-age=3600, s-maxage=3600" },
-    });
-  } catch {
-    const { results } = await db.prepare(
-      "SELECT breed_desc AS canonical_en, COUNT(*) AS cnt FROM horses WHERE breed_desc IS NOT NULL AND TRIM(breed_desc) <> '' AND breed_desc NOT IN ('UNKNOWN', '---') GROUP BY breed_desc ORDER BY cnt DESC, breed_desc ASC LIMIT 40"
-    ).all<{ canonical_en: string; cnt: number }>();
-    const breeds = (results ?? []).map((r, i) => ({
-      code: r.canonical_en.toLowerCase().replace(/[^a-z0-9]+/g, "_"),
-      canonical_en: r.canonical_en,
-      name_fa: r.canonical_en,
-      sort_order: (i + 1) * 10,
-    }));
-    return json({ breeds }, {
-      headers: { "cache-control": "public, max-age=600, s-maxage=600" },
-    });
-  }
+  const breeds = await refBreedsMemo(db, async () => {
+    try {
+      const { results } = await db.prepare(
+        "SELECT code, canonical_en, name_fa, sort_order FROM ref_breeds WHERE is_active = 1 ORDER BY sort_order ASC, canonical_en ASC"
+      ).all<{ code: string; canonical_en: string; name_fa: string; sort_order: number }>();
+      return results ?? [];
+    } catch {
+      const { results } = await db.prepare(
+        "SELECT breed_desc AS canonical_en, COUNT(*) AS cnt FROM horses WHERE breed_desc IS NOT NULL AND TRIM(breed_desc) <> '' AND breed_desc NOT IN ('UNKNOWN', '---') GROUP BY breed_desc ORDER BY cnt DESC, breed_desc ASC LIMIT 40"
+      ).all<{ canonical_en: string; cnt: number }>();
+      return (results ?? []).map((r, i) => ({
+        code: r.canonical_en.toLowerCase().replace(/[^a-z0-9]+/g, "_"),
+        canonical_en: r.canonical_en,
+        name_fa: r.canonical_en,
+        sort_order: (i + 1) * 10,
+      }));
+    }
+  });
+  return json({ breeds }, { headers: { "cache-control": "public, max-age=3600, s-maxage=3600" } });
 }
 
 async function listRefColors(db: D1Database): Promise<Response> {
-  try {
-    const { results } = await db.prepare(
-      "SELECT code, canonical_en, name_fa, swatch_hex, sort_order FROM ref_colors WHERE is_active = 1 ORDER BY sort_order ASC, canonical_en ASC"
-    ).all<{ code: string; canonical_en: string; name_fa: string; swatch_hex: string | null; sort_order: number }>();
-    return json({ colors: results ?? [] }, {
-      headers: { "cache-control": "public, max-age=3600, s-maxage=3600" },
-    });
-  } catch {
-    const { results } = await db.prepare(
-      "SELECT color_desc AS canonical_en, COUNT(*) AS cnt FROM horses WHERE color_desc IS NOT NULL AND TRIM(color_desc) <> '' AND color_desc NOT IN ('UNKNOWN', '---') GROUP BY color_desc ORDER BY cnt DESC, color_desc ASC LIMIT 40"
-    ).all<{ canonical_en: string; cnt: number }>();
-    const colors = (results ?? []).map((r, i) => ({
-      code: r.canonical_en.toLowerCase().replace(/[^a-z0-9]+/g, "_"),
-      canonical_en: r.canonical_en,
-      name_fa: r.canonical_en,
-      swatch_hex: null,
-      sort_order: (i + 1) * 10,
-    }));
-    return json({ colors }, {
-      headers: { "cache-control": "public, max-age=600, s-maxage=600" },
-    });
-  }
+  const colors = await refColorsMemo(db, async () => {
+    try {
+      const { results } = await db.prepare(
+        "SELECT code, canonical_en, name_fa, swatch_hex, sort_order FROM ref_colors WHERE is_active = 1 ORDER BY sort_order ASC, canonical_en ASC"
+      ).all<{ code: string; canonical_en: string; name_fa: string; swatch_hex: string | null; sort_order: number }>();
+      return results ?? [];
+    } catch {
+      const { results } = await db.prepare(
+        "SELECT color_desc AS canonical_en, COUNT(*) AS cnt FROM horses WHERE color_desc IS NOT NULL AND TRIM(color_desc) <> '' AND color_desc NOT IN ('UNKNOWN', '---') GROUP BY color_desc ORDER BY cnt DESC, color_desc ASC LIMIT 40"
+      ).all<{ canonical_en: string; cnt: number }>();
+      return (results ?? []).map((r, i) => ({
+        code: r.canonical_en.toLowerCase().replace(/[^a-z0-9]+/g, "_"),
+        canonical_en: r.canonical_en,
+        name_fa: r.canonical_en,
+        swatch_hex: null,
+        sort_order: (i + 1) * 10,
+      }));
+    }
+  });
+  return json({ colors }, { headers: { "cache-control": "public, max-age=3600, s-maxage=3600" } });
 }
 
 async function listGeoProvinces(db: D1Database): Promise<Response> {
-  const { results } = await db.prepare(
-    "SELECT code, amar_code, name_fa, name_en, slug FROM geo_provinces WHERE is_active = 1 ORDER BY name_fa ASC, code ASC"
-  ).all<{ code: string; amar_code: string | null; name_fa: string; name_en: string; slug: string }>();
-  return json({ provinces: results ?? [] }, {
-    headers: { "cache-control": "public, max-age=3600, s-maxage=3600" },
+  const provinces = await geoProvincesMemo(db, async () => {
+    const { results } = await db.prepare(
+      "SELECT code, amar_code, name_fa, name_en, slug FROM geo_provinces WHERE is_active = 1 ORDER BY name_fa ASC, code ASC"
+    ).all<{ code: string; amar_code: string | null; name_fa: string; name_en: string; slug: string }>();
+    return results ?? [];
   });
+  return json({ provinces }, { headers: { "cache-control": "public, max-age=3600, s-maxage=3600" } });
 }
+
+type GeoCityRow = { code: string; province_code: string; legacy_place_code: string | null; name_fa: string; name_en: string; slug: string };
+type IndexedGeoCity = { row: GeoCityRow; hay: string; skelFa: string; skelEn: string };
+const geoCitiesIndexCache = new Map<string, { expiresAt: number; rows: GeoCityRow[]; indexed: IndexedGeoCity[] }>();
+const GEO_CITIES_CACHE_TTL_MS = 5 * 60 * 1000;
 
 async function listGeoCities(db: D1Database, url: URL): Promise<Response> {
   const province = (url.searchParams.get("province") ?? "").trim();
   const rawQ = (url.searchParams.get("q") ?? "").trim();
   const normQ = normalizeText(rawQ);
-  const query = province
-    ? db.prepare("SELECT code, province_code, legacy_place_code, name_fa, name_en, slug FROM geo_cities WHERE province_code = ? ORDER BY name_fa ASC, code ASC").bind(province)
-    : db.prepare("SELECT code, province_code, legacy_place_code, name_fa, name_en, slug FROM geo_cities ORDER BY province_code ASC, name_fa ASC, code ASC");
-  const { results } = await query.all<{ code: string; province_code: string; legacy_place_code: string | null; name_fa: string; name_en: string; slug: string }>();
-  let cities = results ?? [];
+  const cacheKey = `${databaseRuntimeIdentity(db)}::${province || "__all__"}`;
+  const now = Date.now();
+  let entry = geoCitiesIndexCache.get(cacheKey);
+  if (!entry || entry.expiresAt <= now) {
+    const query = province
+      ? db.prepare("SELECT code, province_code, legacy_place_code, name_fa, name_en, slug FROM geo_cities WHERE province_code = ? ORDER BY name_fa ASC, code ASC").bind(province)
+      : db.prepare("SELECT code, province_code, legacy_place_code, name_fa, name_en, slug FROM geo_cities ORDER BY province_code ASC, name_fa ASC, code ASC");
+    const { results } = await query.all<GeoCityRow>();
+    const rows = results ?? [];
+    const indexed = rows.map((c) => ({
+      row: c,
+      hay: normalizeText(`${c.name_fa} ${c.name_en} ${c.slug} ${c.code} ${c.legacy_place_code ?? ""}`),
+      skelFa: phoneticSkeletonToken(c.name_fa),
+      skelEn: phoneticSkeletonToken(c.name_en),
+    }));
+    entry = { expiresAt: now + GEO_CITIES_CACHE_TTL_MS, rows, indexed };
+    if (geoCitiesIndexCache.size > 48) geoCitiesIndexCache.clear();
+    geoCitiesIndexCache.set(cacheKey, entry);
+  }
+  let cities = entry.rows;
   if (normQ) {
     const qSkel = phoneticSkeletonToken(normQ);
-    cities = cities.filter((c) => {
-      const hay = normalizeText(`${c.name_fa} ${c.name_en} ${c.slug} ${c.code} ${c.legacy_place_code ?? ""}`);
-      if (hay.includes(normQ)) return true;
-      if (qSkel.length >= 2) return phoneticSkeletonToken(c.name_fa).startsWith(qSkel) || phoneticSkeletonToken(c.name_en).startsWith(qSkel);
-      return false;
-    });
+    cities = entry.indexed
+      .filter((item) => {
+        if (item.hay.includes(normQ)) return true;
+        if (qSkel.length >= 2) return item.skelFa.startsWith(qSkel) || item.skelEn.startsWith(qSkel);
+        return false;
+      })
+      .map((item) => item.row);
   }
   return json({ cities }, { headers: { "cache-control": "public, max-age=3600, s-maxage=3600" } });
 }
@@ -2492,18 +2515,21 @@ async function adminDashboard(request: Request, env: Env): Promise<Response> {
   await requireAuth(env.DB, request, env.SESSION_COOKIE_NAME, "editor");
   // D16: stable snapshot values come from the runtime summary only while revision-fresh;
   // stale/missing snapshots fall back to exact live counts. Audit/reindex counters are always live.
-  const runtime = await loadRuntimeSnapshot(env.DB);
-  const live = await env.DB.batch([
-    env.DB.prepare("SELECT COUNT(*) AS count FROM audit_events WHERE created_at >= datetime('now','-7 days')"),
-    env.DB.prepare("SELECT COUNT(*) AS count FROM horse_search_reindex_queue"),
-    env.DB.prepare("SELECT COUNT(*) AS count FROM canonical_mutation_log WHERE audit_status='pending' AND status IN ('intent','committed')"),
-    // T09 observability: queue age, failed mutations and search-work lag
-    // (age is computed in JS from MIN(queued_at) — julianday() is not
-    // portable across the SQLite/Postgres providers)
-    env.DB.prepare("SELECT MIN(queued_at) AS oldest FROM horse_search_reindex_queue"),
-    env.DB.prepare("SELECT COUNT(*) AS count FROM canonical_mutation_log WHERE last_error IS NOT NULL AND updated_at >= datetime('now','-7 days')"),
-    env.DB.prepare("SELECT COUNT(*) AS count FROM canonical_mutation_log WHERE search_status='pending' AND status IN ('intent','committed')"),
-    env.DB.prepare("SELECT canonical_revision AS revision FROM registry_state WHERE id=1"),
+  // Run runtime snapshot + consolidated 4-query live batch concurrently (cuts sequential hops and 7 scans -> 4 scans)
+  const [runtime, live] = await Promise.all([
+    loadRuntimeSnapshot(env.DB),
+    env.DB.batch([
+      env.DB.prepare("SELECT COUNT(*) AS count FROM audit_events WHERE created_at >= datetime('now','-7 days')"),
+      env.DB.prepare("SELECT COUNT(*) AS count, MIN(queued_at) AS oldest FROM horse_search_reindex_queue"),
+      env.DB.prepare(
+        `SELECT
+           COALESCE(SUM(CASE WHEN audit_status='pending' AND status IN ('intent','committed') THEN 1 ELSE 0 END), 0) AS pending_audit,
+           COALESCE(SUM(CASE WHEN search_status='pending' AND status IN ('intent','committed') THEN 1 ELSE 0 END), 0) AS pending_search,
+           COALESCE(SUM(CASE WHEN last_error IS NOT NULL AND updated_at >= datetime('now','-7 days') THEN 1 ELSE 0 END), 0) AS failed_7d
+         FROM canonical_mutation_log`,
+      ),
+      env.DB.prepare("SELECT canonical_revision AS revision FROM registry_state WHERE id=1"),
+    ]),
   ]);
   const count = (r: D1Result | undefined) => Number((r?.results?.[0] as { count?: number } | undefined)?.count ?? 0);
   const scalar = (r: D1Result | undefined, key: string) => {
@@ -2511,7 +2537,13 @@ async function adminDashboard(request: Request, env: Env): Promise<Response> {
     const value = row?.[key];
     return value === null || value === undefined ? null : Number(value);
   };
-  const oldestQueued = (live[3]?.results?.[0] as { oldest?: unknown } | undefined)?.oldest ?? null;
+  const mutRow = (live[2]?.results?.[0] as { pending_audit?: number; pending_search?: number; failed_7d?: number } | undefined) ?? {};
+  const pendingAuditWork = Number(mutRow.pending_audit ?? 0);
+  const pendingSearchWork = Number(mutRow.pending_search ?? 0);
+  const failedMutations = Number(mutRow.failed_7d ?? 0);
+  const reindexQueueCount = count(live[1]);
+  const changesLast7Days = count(live[0]);
+  const oldestQueued = (live[1]?.results?.[0] as { oldest?: unknown } | undefined)?.oldest ?? null;
   const oldestQueuedAgeSeconds = (() => {
     if (oldestQueued === null || oldestQueued === undefined || oldestQueued === "") return null;
     let millis: number;
@@ -2529,12 +2561,12 @@ async function adminDashboard(request: Request, env: Env): Promise<Response> {
     return Math.max(0, Math.round((Date.now() - millis) / 1000));
   })();
   const observability = mutationObservabilityBlock({
-    reindexQueueCount: count(live[1]),
+    reindexQueueCount,
     oldestQueuedAgeSeconds,
-    failedMutations: count(live[4]),
-    pendingSearchWork: count(live[5]),
-    pendingAuditWork: count(live[2]),
-    canonicalRevision: scalar(live[6], "revision"),
+    failedMutations,
+    pendingSearchWork,
+    pendingAuditWork,
+    canonicalRevision: scalar(live[3], "revision"),
     identifierConflictsOpen: null,
   });
   if (runtime.summary && !runtime.stale) {
@@ -2542,9 +2574,9 @@ async function adminDashboard(request: Request, env: Env): Promise<Response> {
       horses: runtime.summary.stats.horses,
       people: runtime.summary.stats.people,
       openIssues: runtime.summary.stats.openQualityIssues,
-      changesLast7Days: count(live[0]),
-      reindexJobs: count(live[1]),
-      pendingMutations: count(live[2]),
+      changesLast7Days,
+      reindexJobs: reindexQueueCount,
+      pendingMutations: pendingAuditWork,
       snapshotStale: runtime.stale,
       mutationObservability: observability,
     });
@@ -2555,9 +2587,9 @@ async function adminDashboard(request: Request, env: Env): Promise<Response> {
       horses: publicMeta.stats.horses,
       people: publicMeta.stats.people,
       openIssues: publicMeta.stats.openQualityIssues,
-      changesLast7Days: count(live[0]),
-      reindexJobs: count(live[1]),
-      pendingMutations: count(live[2]),
+      changesLast7Days,
+      reindexJobs: reindexQueueCount,
+      pendingMutations: pendingAuditWork,
       snapshotStale: runtime.stale,
       mutationObservability: observability,
     });
@@ -2567,7 +2599,7 @@ async function adminDashboard(request: Request, env: Env): Promise<Response> {
     env.DB.prepare("SELECT COUNT(*) AS count FROM people WHERE deleted_at IS NULL"),
     env.DB.prepare("SELECT COUNT(*) AS count FROM data_quality_issues WHERE resolved_at IS NULL"),
   ]);
-  return json({ horses: count(fallback[0]), people: count(fallback[1]), openIssues: count(fallback[2]), changesLast7Days: count(live[0]), reindexJobs: count(live[1]), pendingMutations: count(live[2]), mutationObservability: observability });
+  return json({ horses: count(fallback[0]), people: count(fallback[1]), openIssues: count(fallback[2]), changesLast7Days, reindexJobs: reindexQueueCount, pendingMutations: pendingAuditWork, mutationObservability: observability });
 }
 
 async function auditFeed(request: Request, env: Env): Promise<Response> {

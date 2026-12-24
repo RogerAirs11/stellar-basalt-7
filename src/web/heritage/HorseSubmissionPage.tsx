@@ -148,6 +148,16 @@ type SubmissionPageProps = {
   permissions: PlatformPermission[]; navigate: (path: string) => void;
 };
 
+const submissionCatalogCacheByClient = new WeakMap<
+  PlatformClient,
+  Promise<[
+    { provinces: Array<{ code: string; name_fa: string; name_en: string }> } | null,
+    { cities: Array<{ code: string; province_code: string; name_fa: string; name_en: string }> } | null,
+    { breeds: Array<{ code: string; canonical_en: string; name_fa: string }> } | null,
+    { colors: Array<{ code: string; canonical_en: string; name_fa: string; swatch_hex: string | null }> } | null,
+  ]>
+>();
+
 export function HorseSubmissionPage(props: SubmissionPageProps) {
   return <HorseSubmissionForm key={props.user?.id ?? "anonymous"} {...props} />;
 }
@@ -204,12 +214,22 @@ function HorseSubmissionForm({
   const [resolvedParentNames, setResolvedParentNames] = useState<Record<string, string>>({});
   useEffect(() => {
     let active = true;
-    void Promise.all([
-      platform.geo?.provinces?.().catch(() => null) ?? Promise.resolve(null),
-      platform.geo?.cities?.().catch(() => null) ?? Promise.resolve(null),
-      platform.ref?.breeds?.().catch(() => null) ?? Promise.resolve(null),
-      platform.ref?.colors?.().catch(() => null) ?? Promise.resolve(null),
-    ]).then(([provData, cityData, breedData, colorData]) => {
+    const loadStaticCatalogs = () => {
+      const existing = submissionCatalogCacheByClient.get(platform);
+      if (existing) return existing;
+      const pending = Promise.all([
+        platform.geo?.provinces?.().catch(() => null) ?? Promise.resolve(null),
+        platform.geo?.cities?.().catch(() => null) ?? Promise.resolve(null),
+        platform.ref?.breeds?.().catch(() => null) ?? Promise.resolve(null),
+        platform.ref?.colors?.().catch(() => null) ?? Promise.resolve(null),
+      ]).then((res) => {
+        if (!res[0] && !res[1] && !res[2] && !res[3]) submissionCatalogCacheByClient.delete(platform);
+        return res;
+      });
+      submissionCatalogCacheByClient.set(platform, pending);
+      return pending;
+    };
+    void loadStaticCatalogs().then(([provData, cityData, breedData, colorData]) => {
       if (!active) return;
       if (Array.isArray(provData?.provinces)) setGeoProvinces(provData.provinces);
       if (Array.isArray(cityData?.cities)) setGeoCities(cityData.cities);

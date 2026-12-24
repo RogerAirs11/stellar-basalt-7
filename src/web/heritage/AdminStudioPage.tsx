@@ -547,7 +547,7 @@ export function AdminStudioPage({
       if (rbacRes.status === "fulfilled" && rbacRes.value) {
         setRoles(rbacRes.value.roles);
         setStaffUsers(rbacRes.value.users);
-        if (!selectedStaffId && rbacRes.value.users.length) setSelectedStaffId(rbacRes.value.users[0]!.id);
+        if (rbacRes.value.users.length) setSelectedStaffId((prev) => prev || rbacRes.value!.users[0]!.id);
       }
       if (healthRes.status === "fulfilled" && healthRes.value) {
         const h = healthRes.value as { database?: { active?: string; mode?: string }; horses?: number };
@@ -558,15 +558,17 @@ export function AdminStudioPage({
     } finally {
       setLoadingStats(false);
     }
-  }, [platform, selectedStaffId]);
+  }, [platform]);
 
   useEffect(() => {
     void loadOverviewAndRbac();
   }, [loadOverviewAndRbac]);
 
-  // Load Horses (on demand when Horses zone is opened or searched, with sort + append pagination)
+  // Load Horses (on demand when Horses zone is opened or searched, with sort + append pagination + stale guard)
+  const horseRequestRef = React.useRef(0);
   const loadHorses = useCallback(
     async (qText: string, offset = 0, append = false) => {
+      const ticket = ++horseRequestRef.current;
       setHorseLoading(true);
       try {
         const trimmed = qText.trim();
@@ -574,6 +576,7 @@ export function AdminStudioPage({
         if (trimmed.length >= 2 || directIdMatch) {
           const queryTerm = directIdMatch ? directIdMatch[1] : trimmed;
           const res = await platform.search.horses(queryTerm, { limit: 30 });
+          if (ticket !== horseRequestRef.current) return;
           setHorseList(res.results);
           setHorseTotalCount(res.results.length);
         } else {
@@ -583,13 +586,14 @@ export function AdminStudioPage({
             limit: 30,
             offset,
           });
+          if (ticket !== horseRequestRef.current) return;
           setHorseList((prev) => (append ? [...prev, ...res.rows] : res.rows));
           setHorseTotalCount(typeof res.total === "number" ? res.total : null);
         }
       } catch (e) {
-        notify((e as Error).message, false);
+        if (ticket === horseRequestRef.current) notify((e as Error).message, false);
       } finally {
-        setHorseLoading(false);
+        if (ticket === horseRequestRef.current) setHorseLoading(false);
       }
     },
     [platform, horseSort, notify],
@@ -597,7 +601,7 @@ export function AdminStudioPage({
 
   useEffect(() => {
     if (zone !== "horses") return;
-    const timer = setTimeout(() => void loadHorses(horseQuery, 0, false), 180);
+    const timer = setTimeout(() => void loadHorses(horseQuery, 0, false), 280);
     return () => clearTimeout(timer);
   }, [zone, horseQuery, horseSort, loadHorses]);
 
@@ -613,7 +617,7 @@ export function AdminStudioPage({
         notify((e as Error).message, false);
       }
     },
-    [platform, notify, humanFilter],
+    [platform, notify],
   );
 
   const selectHorseForEdit = (horseId: number) => {
@@ -646,29 +650,32 @@ export function AdminStudioPage({
     return m ? Number(m[1]) : null;
   }, [horseQuery]);
 
-  // Load Humans (Indigo zone)
+  // Load Humans (Indigo zone, with stale guard & proper humanFilter dependency)
+  const humanRequestRef = React.useRef(0);
   const loadHumans = useCallback(
     async (qText: string, offset = 0, append = false) => {
       if (!platform.admin.humans) return;
+      const ticket = ++humanRequestRef.current;
       setHumansLoading(true);
       try {
         const res = await platform.admin.humans.list({ q: qText.trim() || undefined, filter: humanFilter || undefined, limit: 30, offset, includeArchived: true });
+        if (ticket !== humanRequestRef.current) return;
         setHumans((prev) => (append ? [...prev, ...res.humans] : res.humans));
         setHumansNextOffset(res.nextOffset);
       } catch (e) {
-        notify((e as Error).message, false);
+        if (ticket === humanRequestRef.current) notify((e as Error).message, false);
       } finally {
-        setHumansLoading(false);
+        if (ticket === humanRequestRef.current) setHumansLoading(false);
       }
     },
-    [platform, notify],
+    [platform, notify, humanFilter],
   );
 
   useEffect(() => {
     if (zone !== "humans") return;
-    const timer = setTimeout(() => void loadHumans(humanQuery, 0, false), 180);
+    const timer = setTimeout(() => void loadHumans(humanQuery, 0, false), 280);
     return () => clearTimeout(timer);
-  }, [zone, humanQuery, loadHumans]);
+  }, [zone, humanQuery, humanFilter, loadHumans]);
 
   // Load Review Queue & Quality (Amber zone)
   const queueRequest = React.useRef(0);
