@@ -269,13 +269,15 @@ export function createSupabaseD1Database(
           }),
         ]);
       } catch (error) {
-        // Reads are idempotent, so a dead connection can be recycled and
-        // retried on a fresh client within the same request; writes never
-        // retry — they fail fast instead.
-        const retryable = retryOnDeadline && !closed && attempt <= 2
-          && !(error instanceof SupabaseQueryDeadlineError && error.attempt >= 3);
+        // Reads are idempotent, so a dead connection or timeout can be
+        // recycled and retried ONCE on a fresh client within the same request;
+        // SQL errors (missing relation 42P01, syntax, permission, etc.) never
+        // retry and never tear down a healthy client shared by sibling queries.
+        const pgCode = (error as { code?: unknown } | null)?.code;
+        const isSqlError = typeof pgCode === "string" && /^[0-9A-Z]{5}$/.test(pgCode) && !pgCode.startsWith("08") && !pgCode.startsWith("57P");
+        const retryable = retryOnDeadline && !closed && !isSqlError && attempt < 2;
         if (retryable) {
-          await recycleClient(active);
+          if (active === client) await recycleClient(active);
           continue;
         }
         throw error;

@@ -135,6 +135,7 @@ interface UnsavedDraft {
   fatherIsNative: boolean;
   motherIsNative: boolean;
   owners?: AdminHorseCoOwnerRecord[];
+  microchip_exempt?: boolean;
   activeDraftId: string | null;
   step: number;
   idempotencyKey: string;
@@ -217,6 +218,7 @@ function HorseSubmissionForm({
   const [resolvedPeopleNames, setResolvedPeopleNames] = useState<Record<string, string>>({});
   const [resolvedParentNames, setResolvedParentNames] = useState<Record<string, string>>({});
   const [owners, setOwners] = useState<AdminHorseCoOwnerRecord[]>(() => initialDraft.current?.owners ?? []);
+  const [microchipExempt, setMicrochipExempt] = useState<boolean>(() => Boolean(initialDraft.current?.microchip_exempt));
   useEffect(() => {
     let active = true;
     const loadStaticCatalogs = () => {
@@ -284,16 +286,17 @@ function HorseSubmissionForm({
       .filter(([key]) => !key.endsWith("_precision") && !key.endsWith("_calendar") && key !== "life_status")
       .some(([, value]) => String(value).trim() !== "");
     const parentsTouched = father.mode !== "none" || mother.mode !== "none";
-    const isEmpty = activeDraftId == null && !parentsTouched && owners.length === 0 && !touched && form.life_status === "unknown";
+    const isEmpty = activeDraftId == null && !parentsTouched && owners.length === 0 && !microchipExempt && !touched && form.life_status === "unknown";
     if (isEmpty) forgetSubmissionDraft(user?.id ?? null);
     else rememberSubmissionDraft(user?.id ?? null,
-      { form, father, mother, fatherIsNative, motherIsNative, owners, activeDraftId, step, idempotencyKey, pendingCreate: pendingCreate.current, privateEvidence: privateEvidence.current, draftRevision: draftRevisionRef.current } satisfies UnsavedDraft);
-  }, [form, father, mother, fatherIsNative, motherIsNative, owners, activeDraftId, step, idempotencyKey, busy, user?.id]);
+      { form, father, mother, fatherIsNative, motherIsNative, owners, microchip_exempt: microchipExempt, activeDraftId, step, idempotencyKey, pendingCreate: pendingCreate.current, privateEvidence: privateEvidence.current, draftRevision: draftRevisionRef.current } satisfies UnsavedDraft);
+  }, [form, father, mother, fatherIsNative, motherIsNative, owners, microchipExempt, activeDraftId, step, idempotencyKey, busy, user?.id]);
 
   const resetForm = () => {
     setForm(EMPTY_FORM); setFather(EMPTY_PARENT); setMother(EMPTY_PARENT);
     setFatherIsNative(false); setMotherIsNative(false);
     setOwners([]);
+    setMicrochipExempt(false);
     setActiveDraftId(null);
     draftRevisionRef.current = null;
     setStep(0);
@@ -307,6 +310,7 @@ function HorseSubmissionForm({
 
   const hydrateForm = (submission: HorseSubmission, evidence?: Record<string, unknown> | null) => {
     privateEvidence.current = evidence ?? {};
+    setMicrochipExempt(Boolean(evidence?.microchip_exempt));
     setForm({
       name_native: submission.name_native ?? "",
       name_latin: submission.name_latin ?? "",
@@ -513,13 +517,38 @@ function HorseSubmissionForm({
     if (!canCreate || commandBusy.current || evidenceBusyRef.current) return null;
     const built = buildSubmission();
     if ("error" in built) { setStep(0); setErrorText(built.error); return null; }
+    if (submit) {
+      const chipDigits = toAsciiDigits(form.microchip_no).replace(/\D/g, "");
+      if (!microchipExempt && form.microchip_no.trim() && chipDigits.length !== 15) {
+        setStep(0);
+        setErrorText(L(`Microchip must be exactly 15 digits (currently ${chipDigits.length}), or check the newborn/historical exception box.`, `میکروچیپ باید دقیقاً ۱۵ رقم باشد (فعلاً ${toPersianDigits(String(chipDigits.length))} رقم) یا گزینه استثنای کره نوزاد / تاریخی را علامت بزنید.`));
+        return null;
+      }
+      if (missingRequired.length > 0) {
+        const first = missingRequired[0];
+        setStep(first.step);
+        const list = missingRequired.map(item => item.label).join(locale === "fa" ? "، " : ", ");
+        setErrorText(L(`Complete the required fields before submitting: ${list}.`, `پیش از ارسال نهایی، فیلدهای الزامی زیر را تکمیل کنید: ${list}.`));
+        return null;
+      }
+    }
     commandBusy.current = true;
     setBusy(true); setMessage(""); setErrorText("");
     restoredUnsavedRef.current = true;
     let requestId = activeDraftId;
     try {
       const submission = built.submission;
-      const evidence = { ...privateEvidence.current, reviewer_note: form.reviewer_note.trim() || null };
+      const rawNote = form.reviewer_note.trim();
+      const exemptTag = "[Microchip pending: newborn foal / historical exception]";
+      const nextNote = microchipExempt && !form.microchip_no.trim()
+        ? (rawNote.includes(exemptTag) ? rawNote : (rawNote ? `${rawNote}\n${exemptTag}` : exemptTag))
+        : (rawNote || null);
+      const evidence: Record<string, unknown> = { ...privateEvidence.current, reviewer_note: nextNote };
+      if (microchipExempt && !form.microchip_no.trim()) {
+        evidence.microchip_exempt = true;
+      } else {
+        delete evidence.microchip_exempt;
+      }
       if (!requestId) {
         pendingCreate.current ??= { submission, evidence, key: idempotencyKey };
         const intent = pendingCreate.current;
@@ -788,7 +817,7 @@ function HorseSubmissionForm({
     add(L("Name (Persian)", "نام (فارسی)"), form.name_native, "identity");
     add(L("Name (Latin)", "نام لاتین"), form.name_latin, "identity", { dir: "ltr" });
     add(L("Registry number", "شماره ثبت"), form.register_no, "passport", { dir: "ltr" });
-    add(L("Microchip (15 digits)", "میکروچیپ (۱۵ رقمی)"), form.microchip_no, "passport", { dir: "ltr" });
+    add(L("Microchip (15 digits)", "میکروچیپ (۱۵ رقمی)"), form.microchip_no.trim() ? form.microchip_no : (microchipExempt ? L("Exempt (newborn foal / historical exception)", "استثنا (کره نوزاد / تاریخی)") : ""), "passport", { dir: form.microchip_no.trim() ? "ltr" : "auto" });
     add(L("Birth / foal name", "نام زمان تولد (کرگی)"), form.birth_name, "identity");
     add(L("Previous names", "نام‌های قبلی"), form.previous_names, "identity");
     add(L("Passport number", "شماره پاسپورت / دفترچه تبارنامه"), form.passport_no, "passport", { dir: "ltr" });
@@ -847,13 +876,40 @@ function HorseSubmissionForm({
     add(L("Public profile description", "توضیح عمومی پرونده"), form.description, "evidence");
     add(L("Private notes for the reviewer", "یادداشت خصوصی برای بررسی‌کننده"), form.reviewer_note, "evidence");
     return rows;
-  }, [form, father, mother, fatherIsNative, motherIsNative, owners, locale, refBreeds, refColors, resolvedPeopleNames, resolvedParentNames, year]);
+  }, [form, father, mother, fatherIsNative, motherIsNative, owners, microchipExempt, locale, refBreeds, refColors, resolvedPeopleNames, resolvedParentNames, year]);
 
-  const field = (label: string, key: keyof SubmissionFormState, options: { dir?: "ltr" | "rtl" | "auto"; maxLength?: number; inputMode?: "text" | "numeric" | "decimal"; placeholder?: string; list?: string } = {}) => <label>{label}<input dir={options.dir ?? "auto"} maxLength={options.maxLength ?? 200} inputMode={options.inputMode} placeholder={options.placeholder} list={options.list} value={form[key]} onChange={event => setForm(current => ({ ...current, [key]: event.target.value }))} /></label>;
-  const dateField = (label: string, prefix: "birth_date" | "death_date" | "passport_issue" | "passport_expiry") => (
+  const requiredItems = useMemo(() => {
+    const chipDigits = toAsciiDigits(form.microchip_no).replace(/\D/g, "");
+    const hasOwner = owners.some(o => (o.owner_name_native ?? "").trim() || (o.owner_name_latin ?? "").trim() || o.person_id != null || o.legacy_person_id != null) || Boolean(form.current_owner_person_id.trim());
+    return [
+      { key: "name", label: L("Horse name", "نام اسب"), step: 0, ok: Boolean(form.name_native.trim() || form.name_latin.trim()) },
+      { key: "microchip", label: L("Microchip (15 digits)", "میکروچیپ (۱۵ رقمی)"), step: 0, ok: chipDigits.length === 15 || microchipExempt },
+      { key: "birth", label: L("Birth date / year", "تاریخ / سال تولد"), step: 0, ok: Boolean(form.birth_date_value.trim() || form.birth_year.trim()) },
+      { key: "sex", label: L("Sex", "جنسیت"), step: 0, ok: Boolean(form.sex_desc.trim()) },
+      { key: "color", label: L("Coat color", "رنگ پوشش"), step: 0, ok: Boolean(form.color_desc.trim()) },
+      { key: "breed", label: L("Breed", "نژاد"), step: 0, ok: Boolean(form.breed_desc.trim()) },
+      { key: "owner", label: L("Current owner(s)", "مالک / مالکان فعلی"), step: 2, ok: hasOwner },
+    ];
+  }, [form.name_native, form.name_latin, form.microchip_no, form.birth_date_value, form.birth_year, form.sex_desc, form.color_desc, form.breed_desc, form.current_owner_person_id, owners, microchipExempt, locale]);
+
+  const missingRequired = useMemo(() => requiredItems.filter(item => !item.ok), [requiredItems]);
+  const completedRequiredCount = requiredItems.length - missingRequired.length;
+  const requiredProgressPct = Math.round((completedRequiredCount / requiredItems.length) * 100);
+  const jumpToStepDirect = (targetStep: number) => {
+    if (busy || evidenceBusy) return;
+    setErrorText("");
+    setMessage("");
+    setStep(targetStep);
+  };
+  const reqMark = (required?: boolean) => required ? (
+    <><span className="sub-req-star" aria-hidden="true">*</span><span className="sub-req-badge">{L("Required", "الزامی")}</span></>
+  ) : null;
+
+  const field = (label: string, key: keyof SubmissionFormState, options: { dir?: "ltr" | "rtl" | "auto"; maxLength?: number; inputMode?: "text" | "numeric" | "decimal"; placeholder?: string; list?: string; required?: boolean } = {}) => <label><span className="sub-label-text">{label}{reqMark(options.required)}</span><input dir={options.dir ?? "auto"} maxLength={options.maxLength ?? 200} inputMode={options.inputMode} placeholder={options.placeholder} list={options.list} aria-required={options.required || undefined} value={form[key]} onChange={event => setForm(current => ({ ...current, [key]: event.target.value }))} /></label>;
+  const dateField = (label: string, prefix: "birth_date" | "death_date" | "passport_issue" | "passport_expiry", options: { required?: boolean } = {}) => (
     <div className="submission-date-field">
       <div className="curation-date-head">
-        <strong>{label}</strong>
+        <strong className="sub-label-text">{label}{reqMark(options.required)}</strong>
         {form[`${prefix}_value`].trim() && (
           <button type="button" className="curation-inline-clear" onClick={() => { markEdited(); setForm(current => ({ ...current, [`${prefix}_value`]: "", ...(prefix === "birth_date" ? { birth_year: "" } : {}) })); }}>
             {L("Clear date", "پاک کردن تاریخ")}
@@ -886,6 +942,15 @@ function HorseSubmissionForm({
   );
 
   const identityStep = <>
+    <div className="submission-req-banner" role="note">
+      <span>
+        <strong>{L("Required for final submission", "فیلدهای الزامی برای ارسال نهایی")}:</strong>{" "}
+        {L("Name, 15-digit microchip (or newborn/historical exception), birth date/year, sex, coat color, breed, and current owner(s) in Step 3 (People).", "نام، میکروچیپ ۱۵ رقمی (یا استثنای کره نوزاد / تاریخی)، تاریخ یا سال تولد، جنسیت، رنگ پوشش، نژاد و مالک فعلی در مرحله ۳ (افراد).")}
+      </span>
+      <button type="button" className="sub-banner-btn" onClick={() => jumpToStepDirect(2)}>
+        {L("Owner & Breeder →", "تعیین مالک و پرورش‌دهنده ←")}
+      </button>
+    </div>
     <section className="submission-field-group" data-zone="identity">
       <h3>{L("Names & identity", "نام‌ها و هویت")}</h3>
       <p>{L("At least one name is required. Leave unknown details blank.", "حداقل یک نام لازم است. اطلاعات نامشخص را خالی بگذارید.")}</p>
@@ -941,7 +1006,7 @@ function HorseSubmissionForm({
         return (
           <div key={key} className="curation-name-field">
             <label>
-              {isLatin ? L("Name (Latin / English)", "نام لاتین / انگلیسی (تبارنامه)") : L("Name (Persian studbook)", "نام فارسی (تبارنامه)")}
+              <span className="sub-label-text">{isLatin ? L("Name (Latin / English)", "نام لاتین / انگلیسی (تبارنامه)") : L("Name (Persian studbook)", "نام فارسی (تبارنامه)")}{!isLatin && reqMark(true)}</span>
               <input dir={isLatin ? "ltr" : "rtl"} maxLength={200} value={value} placeholder={isLatin ? "CHABOCK" : "چابک"} onChange={event => { markEdited(); setForm(current => ({ ...current, [key]: event.target.value })); }} />
             </label>
             {scriptWarn && (
@@ -993,7 +1058,7 @@ function HorseSubmissionForm({
         );
       })}</div>
       <div>{field(L("Birth / foal name (if different)", "نام زمان تولد (کرگی)"), "birth_name")}<label>{L("Previous names — one per line", "نام‌های قبلی — هر نام در یک خط")}<textarea dir="auto" rows={2} maxLength={6030} value={form.previous_names} onChange={event => setForm(current => ({ ...current, previous_names: event.target.value }))} /></label></div>
-      <div>{field(L("Registry number", "شماره ثبت"), "register_no", { dir: "ltr", maxLength: 120 })}<div className="submission-chip-wrap">{field(L("Microchip (15 digits)", "میکروچیپ (۱۵ رقمی)"), "microchip_no", { dir: "ltr", maxLength: 120, inputMode: "numeric" })}{form.microchip_no.trim() && (() => { const len = toAsciiDigits(form.microchip_no).replace(/\D/g, "").length; const ok = len === 15; return <small className={`curation-chip-counter${ok ? " is-ok" : " is-warn"}`}>{ok ? L("15/15 digits ✓", "۱۵/۱۵ رقم ✓") : L(`${len}/15 digits`, `${toPersianDigits(String(len))}/۱۵ رقم`)}</small>; })()}</div></div>
+      <div>{field(L("Registry number", "شماره ثبت"), "register_no", { dir: "ltr", maxLength: 120 })}<div className="submission-chip-wrap">{field(L("Microchip (15 digits)", "میکروچیپ (۱۵ رقمی)"), "microchip_no", { dir: "ltr", maxLength: 120, inputMode: "numeric", placeholder: "982000123456789", required: !microchipExempt })}{form.microchip_no.trim() && (() => { const len = toAsciiDigits(form.microchip_no).replace(/\D/g, "").length; const ok = len === 15; return <small className={`curation-chip-counter${ok ? " is-ok" : " is-warn"}`}>{ok ? L("15/15 digits ✓", "۱۵/۱۵ رقم ✓") : L(`${len}/15 digits`, `${toPersianDigits(String(len))}/۱۵ رقم`)}</small>; })()}<label className="submission-microchip-exempt"><input type="checkbox" checked={microchipExempt} onChange={event => { markEdited(); setMicrochipExempt(event.target.checked); }} /><span>{L("No microchip yet (newborn foal / historical exception)", "هنوز میکروچیپ ندارد (کره نوزاد / استثنای تاریخی)")}</span></label></div></div>
     </section>
     <section className="submission-field-group" data-zone="passport">
       <h3>{L("Passport & external identifiers", "پاسپورت / دفترچه تبارنامه و شناسه‌ها")}</h3>
@@ -1006,7 +1071,7 @@ function HorseSubmissionForm({
     </section>
     <section className="submission-field-group" data-zone="birth">
       <h3>{L("Birth & location", "تولد و محل نگهداری")}</h3>
-      {dateField(L("Birth date (optional; Shamsi or Miladi)", "تاریخ تولد (اختیاری؛ شمسی یا میلادی)"), "birth_date")}
+      {dateField(L("Birth date (Shamsi or Miladi)", "تاریخ تولد (شمسی یا میلادی)"), "birth_date", { required: true })}
       {form.birth_year.trim() && (
         <p className="submission-derived-year">
           {L(`Indexed Gregorian year: ${form.birth_year.trim()}`, `سال میلادی ثبت‌شده در فهرست: ${year(Number(toAsciiDigits(form.birth_year.trim())))}`)}
@@ -1118,16 +1183,16 @@ function HorseSubmissionForm({
     </section>
     <section className="submission-field-group" data-zone="traits">
       <h3>{L("Description & life status", "مشخصات و وضعیت حیات")}</h3>
-      <div><label>{L("Sex", "جنسیت")}<BilingualSelect value={form.sex_desc} locale={locale} ariaLabel={L("Sex", "جنسیت")} placeholder={L("Unknown / not recorded", "نامشخص / ثبت نشده")} emptyOptionLabel={L("Unknown / not recorded", "نامشخص / ثبت نشده")} options={([
+      <div><label><span className="sub-label-text">{L("Sex", "جنسیت")}{reqMark(true)}</span><BilingualSelect value={form.sex_desc} locale={locale} ariaLabel={L("Sex", "جنسیت")} placeholder={L("— Select sex —", "— انتخاب جنسیت —")} emptyOptionLabel={L("— Select sex —", "— انتخاب جنسیت —")} options={([
         { value: "male", labelFa: "سیلمی / نریان", labelEn: "Stallion / colt" },
         { value: "female", labelFa: "مادیان", labelEn: "Mare / filly" },
         { value: "gelding", labelFa: "اخته", labelEn: "Gelding" },
         ...(form.sex_desc && !["male","female","gelding"].includes(form.sex_desc) ? [{ value: form.sex_desc, labelFa: form.sex_desc }] : []),
-      ] as BilingualSelectOption[])} onChange={nextVal => setForm(current => ({ ...current, sex_desc: nextVal }))} /></label><label>{L("Coat color", "رنگ پوشش")}<BilingualSelect value={form.color_desc} locale={locale} ariaLabel={L("Coat color", "رنگ پوشش")} placeholder={L("— Select coat color —", "— انتخاب رنگ پوشش —")} emptyOptionLabel={L("— Select coat color —", "— انتخاب رنگ پوشش —")} options={([
+      ] as BilingualSelectOption[])} onChange={nextVal => { markEdited(); setForm(current => ({ ...current, sex_desc: nextVal })); }} /></label><label><span className="sub-label-text">{L("Coat color", "رنگ پوشش")}{reqMark(true)}</span><BilingualSelect value={form.color_desc} locale={locale} ariaLabel={L("Coat color", "رنگ پوشش")} placeholder={L("— Select coat color —", "— انتخاب رنگ پوشش —")} emptyOptionLabel={L("— Select coat color —", "— انتخاب رنگ پوشش —")} options={([
         ...refColors.map(c => ({ value: c.canonical_en, labelFa: c.name_fa, labelEn: c.canonical_en, swatchHex: c.swatch_hex ?? null })),
         ...(form.color_desc && !refColors.some(c => c.canonical_en === form.color_desc) ? [{ value: form.color_desc, labelFa: form.color_desc }] : []),
       ] as BilingualSelectOption[])} onChange={nextVal => { markEdited(); setForm(current => ({ ...current, color_desc: nextVal })); }} /></label></div>
-      <div><label>{L("Breed", "نژاد")}<BilingualSelect value={form.breed_desc} locale={locale} ariaLabel={L("Breed", "نژاد")} placeholder={L("— Select breed —", "— انتخاب نژاد —")} emptyOptionLabel={L("— Select breed —", "— انتخاب نژاد —")} options={([
+      <div><label><span className="sub-label-text">{L("Breed", "نژاد")}{reqMark(true)}</span><BilingualSelect value={form.breed_desc} locale={locale} ariaLabel={L("Breed", "نژاد")} placeholder={L("— Select breed —", "— انتخاب نژاد —")} emptyOptionLabel={L("— Select breed —", "— انتخاب نژاد —")} options={([
         ...refBreeds.map(b => ({ value: b.canonical_en, labelFa: b.name_fa, labelEn: b.canonical_en })),
         ...(form.breed_desc && !refBreeds.some(b => b.canonical_en === form.breed_desc) ? [{ value: form.breed_desc, labelFa: form.breed_desc }] : []),
       ] as BilingualSelectOption[])} onChange={nextVal => { markEdited(); setForm(current => ({ ...current, breed_desc: nextVal })); }} /></label><label>{L("Life status", "وضعیت حیات")}<select value={form.life_status} onChange={event => setForm(current => ({ ...current, life_status: event.target.value as SubmissionFormState["life_status"] }))}>{(["unknown","alive","dead","missing"] as const).map(value => <option key={value} value={value}>{lifeStatusLabel(value, locale)}</option>)}</select></label></div>
@@ -1139,9 +1204,11 @@ function HorseSubmissionForm({
   </>;
 
   const peopleStep = <>
-    <div className="submission-people-stack" data-zone="people"><PersonLookup platform={platform} label={L("Breeder (optional)", "پرورش‌دهنده (اختیاری)")} value={form.breeder_person_id} onChange={value => { markEdited(); setForm(current => ({ ...current, breeder_person_id: value })); }} onResolvedName={(id, name) => setResolvedPeopleNames(prev => prev[id] === name ? prev : ({ ...prev, [id]: name }))} />
-    </div>
-    <div style={{ marginTop: 12 }}>
+    <section className="submission-owners-card" data-zone="owners">
+      <div className="submission-owners-card-head">
+        <h3>{L("Current owner(s)", "مالک / مالکان فعلی")}{reqMark(true)}</h3>
+        <p>{L("Add at least one current owner (choose from the registry or type a full name) and optional ownership share.", "حداقل یک مالک فعلی (از فهرست سامانه یا نام کامل آزاد) ثبت کنید؛ درصد سهام اختیاری است.")}</p>
+      </div>
       <HorseCoOwnersEditor
         horseId={null}
         platform={platform}
@@ -1151,6 +1218,8 @@ function HorseSubmissionForm({
         onDraftChange={rows => { markEdited(); setOwners(rows); }}
         defaultSource="submission"
       />
+    </section>
+    <div className="submission-people-stack" data-zone="people" style={{ marginTop: 12 }}><PersonLookup platform={platform} label={L("Breeder (optional)", "پرورش‌دهنده (اختیاری)")} value={form.breeder_person_id} onChange={value => { markEdited(); setForm(current => ({ ...current, breeder_person_id: value })); }} onResolvedName={(id, name) => setResolvedPeopleNames(prev => prev[id] === name ? prev : ({ ...prev, [id]: name }))} />
     </div>
     <p className="submission-step-hint">{L("Selecting a person records a proposed relationship. Registry review and access authorization are separate decisions.", "انتخاب فرد، یک رابطه پیشنهادی را ثبت می‌کند. بررسی ثبت و اعطای دسترسی تصمیم‌های جداگانه‌اند.")}</p>
     <label>{L("Public profile description (optional)", "توضیح عمومی پرونده (اختیاری)")}<textarea dir="auto" maxLength={4000} value={form.description} onChange={event => setForm(current => ({ ...current, description: event.target.value }))} /><small>{L("This description may appear on the horse's profile after approval. Keep private information out of it.", "این توضیح ممکن است پس از پذیرش در پرونده اسب نمایش داده شود. اطلاعات خصوصی را در آن ننویسید.")}</small></label>
@@ -1159,6 +1228,22 @@ function HorseSubmissionForm({
   </>;
 
   const reviewStep = <>
+    {missingRequired.length > 0 ? (
+      <div className="submission-readiness-banner is-missing" role="alert">
+        <strong>{L(`${missingRequired.length} required item(s) still missing before final submission:`, `${toPersianDigits(String(missingRequired.length))} مورد الزامی پیش از ارسال نهایی باقی مانده است:`)}</strong>
+        <div className="submission-missing-chips">
+          {missingRequired.map(item => (
+            <button key={item.key} type="button" onClick={() => jumpToStepDirect(item.step)}>
+              {item.label} →
+            </button>
+          ))}
+        </div>
+      </div>
+    ) : (
+      <div className="submission-readiness-banner is-ready" role="status">
+        <strong>{L("All required fields are complete — ready to submit for review.", "همه فیلدهای الزامی تکمیل شده‌اند — آماده ارسال برای بررسی.")}</strong>
+      </div>
+    )}
     <dl className="submission-review-grid">
       {reviewRows.map((row) => <div key={row.label} className="submission-review-row" data-zone={row.zone}>
         <dt><span className="submission-review-dot" aria-hidden="true" />{row.label}</dt>
@@ -1231,7 +1316,47 @@ function HorseSubmissionForm({
               {errorText && <div className="desk-error" role="alert">{errorText}</div>}
             </article>
 
-            <article data-h-surface-role="panel" className="desk-panel h-glass-1 submission-list-panel">
+            <aside className="submission-side-rail">
+              <article data-h-surface-role="panel" className="desk-panel h-glass-1 submission-checklist-panel">
+                <header>
+                  <span>
+                    <small>{L("Readiness", "آمادگی ثبت")}</small>
+                    <h2>{L("Required checklist", "چک‌لیست فیلدهای الزامی")}</h2>
+                  </span>
+                  <span className={`sub-progress-count${missingRequired.length === 0 ? " is-done" : ""}`}>
+                    {locale === "fa"
+                      ? `${toPersianDigits(String(completedRequiredCount))}/${toPersianDigits(String(requiredItems.length))}`
+                      : `${completedRequiredCount}/${requiredItems.length}`}
+                  </span>
+                </header>
+                <div className="sub-progress-track" role="progressbar" aria-valuenow={requiredProgressPct} aria-valuemin={0} aria-valuemax={100} aria-label={L("Required fields completion", "میزان تکمیل فیلدهای الزامی")}>
+                  <div className="sub-progress-fill" style={{ width: `${requiredProgressPct}%` }} />
+                </div>
+                <ul className="sub-checklist-list">
+                  {requiredItems.map(item => (
+                    <li key={item.key}>
+                      <button type="button" className={`sub-checklist-item${item.ok ? " is-ok" : " is-missing"}`} onClick={() => jumpToStepDirect(item.step)}>
+                        <span className="sub-checklist-left">
+                          <span className="sub-check-dot" aria-hidden="true">{item.ok ? "✓" : "!"}</span>
+                          <span>{item.label}</span>
+                        </span>
+                        <span className="sub-checklist-step">{STEPS[item.step][0]}</span>
+                      </button>
+                    </li>
+                  ))}
+                  <li>
+                    <button type="button" className={`sub-checklist-item${father.mode !== "none" || mother.mode !== "none" ? " is-ok" : ""}`} onClick={() => jumpToStepDirect(1)}>
+                      <span className="sub-checklist-left">
+                        <span className="sub-check-dot" aria-hidden="true">{father.mode !== "none" || mother.mode !== "none" ? "✓" : "○"}</span>
+                        <span>{L("Parents (Sire & Dam)", "والدین (پدر و مادر)")}</span>
+                      </span>
+                      <span className="sub-opt-badge">{L("Optional", "اختیاری")}</span>
+                    </button>
+                  </li>
+                </ul>
+              </article>
+
+              <article data-h-surface-role="panel" className="desk-panel h-glass-1 submission-list-panel">
               <header><span><small>{L("Your submissions", "درخواست‌های شما")}</small><h2>{L("My horse submissions", "درخواست‌های ثبت اسب من")}</h2></span></header>
               {listError && <div className="desk-error">{listError}</div>}
               <div className="desk-claim-list">
@@ -1250,7 +1375,8 @@ function HorseSubmissionForm({
                   {viewEvidenceRequestId === request.id && <SubmissionEvidencePanel key={`saved:${request.id}`} platform={platform} requestId={request.id} readOnly />}
                 </div>) : <div className="desk-empty">{L("No horse submissions yet.", "هنوز درخواستی ثبت نشده است.")}</div>}
               </div>
-            </article>
+              </article>
+            </aside>
           </section>}
   </main>;
 }

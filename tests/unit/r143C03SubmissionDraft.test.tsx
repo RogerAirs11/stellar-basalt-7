@@ -60,6 +60,10 @@ const createResponse = (record: ChangeRequestRecord, replay = false): ChangeRequ
 
 const makePlatform = (overrides: Partial<PlatformClient["changes"]> = {}): PlatformClient =>
   ({
+    ref: {
+      breeds: () => Promise.resolve({ breeds: [{ code: "arabian", canonical_en: "Arabian", name_fa: "عرب" }] }),
+      colors: () => Promise.resolve({ colors: [{ code: "bay", canonical_en: "Bay", name_fa: "کهر", swatch_hex: "#7c3f1d" }] }),
+    },
     changes: {
       evidence: {
         list: (id: string) => Promise.resolve({ request_id: id, evidence: [], can_edit: true, limits: { max_files: 12, max_file_bytes: 8 * 1024 * 1024, max_total_bytes: 48 * 1024 * 1024 } }),
@@ -100,10 +104,46 @@ function setValue(control: HTMLInputElement | HTMLTextAreaElement, value: string
 const fillName = (value: string) => act(() => setValue(nativeName(), value));
 // C02: walk Next through every step to the review step (parents/people
 // default to valid-when-empty).
+async function pickCombo(ariaLabel: string, optionText: string) {
+  const trigger = container.querySelector<HTMLButtonElement>(`[role="combobox"][aria-label="${ariaLabel}"]`)!;
+  await act(async () => { trigger.click(); });
+  const opt = [...container.querySelectorAll<HTMLElement>('[role="option"]')].find(el => el.textContent?.includes(optionText))!;
+  await act(async () => { opt.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true })); });
+}
+async function fillRequiredIdentity(opts: { microchip?: string; exempt?: boolean; birth?: string } = {}) {
+  if (opts.exempt) {
+    const cb = container.querySelector<HTMLInputElement>(".submission-microchip-exempt input[type='checkbox']")!;
+    await act(async () => { cb.click(); });
+  } else {
+    act(() => setValue(inputByLabel("Microchip")!, opts.microchip ?? "982000123456789"));
+  }
+  if (opts.birth !== undefined) {
+    act(() => setValue(birthYear(), opts.birth!));
+  } else if (!birthYear().value.trim()) {
+    act(() => setValue(birthYear(), "2020"));
+  }
+  await pickCombo("Sex", "Stallion");
+  await pickCombo("Coat color", "Bay");
+  await pickCombo("Breed", "Arabian");
+}
+async function fillRequiredOwner(name = "Ali Rezaei") {
+  await act(async () => { button("+ Add owner")!.click(); });
+  const latinInput = [...container.querySelectorAll<HTMLInputElement>(".submission-owners-card label")]
+    .find(l => l.textContent?.includes("Latin Name"))
+    ?.parentElement?.querySelector("input")!;
+  act(() => setValue(latinInput, name));
+}
 async function advanceToReview() {
   for (let i = 0; i < 3; i += 1) {
     await act(async () => { button("Next")!.click(); });
   }
+}
+async function fillRequiredAndAdvanceToReview(opts: { microchip?: string; exempt?: boolean; birth?: string } = {}) {
+  await fillRequiredIdentity(opts);
+  await act(async () => { button("Next")!.click(); });
+  await act(async () => { button("Next")!.click(); });
+  await fillRequiredOwner();
+  await act(async () => { button("Next")!.click(); });
 }
 
 describe("R143-C03 Persian and Arabic-Indic numeral normalization", () => {
@@ -138,7 +178,7 @@ describe("R143-C03 Persian and Arabic-Indic numeral normalization", () => {
       setValue(nativeName(), "غر ی شیراز");
       setValue(birthYear(), "۲۰۲۰");
     });
-    await advanceToReview();
+    await fillRequiredAndAdvanceToReview({ birth: "۲۰۲۰" });
     await act(async () => { form().dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
     expect(payloads.length).toBe(1);
     expect((payloads[0].submission as { birth_year?: number }).birth_year).toBe(2020);
@@ -162,7 +202,7 @@ describe("R143-C03 draft state after submit", () => {
     const platform = makePlatform();
     await act(async () => { root.render(<I18nProvider locale="en"><HorseSubmissionPage platform={platform} platformMeta={meta} user={user} permissions={permissions} navigate={() => {}} /></I18nProvider>); });
     act(() => setValue(nativeName(), "اسب دوم"));
-    await advanceToReview();
+    await fillRequiredAndAdvanceToReview();
     await act(async () => { form().dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
     expect(nativeName().value).toBe("");
     expect(birthYear().value).toBe("");
@@ -188,7 +228,7 @@ describe("R143-C03 draft state after submit", () => {
     await act(async () => { root.render(<I18nProvider locale="en"><HorseSubmissionPage platform={platform} platformMeta={meta} user={user} permissions={permissions} navigate={() => {}} /></I18nProvider>); });
     // the server draft hydrates the form on a normal first visit
     expect(nativeName().value).toBe("اسب پیش‌نویس");
-    await advanceToReview();
+    await fillRequiredAndAdvanceToReview();
     await act(async () => { form().dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
     expect(calls).toContain("update:draft-9");
     expect(calls).toContain("submit:draft-9");
@@ -207,7 +247,7 @@ describe("R143-C03 draft state after submit", () => {
     await act(async () => { root.render(<I18nProvider locale="en"><HorseSubmissionPage platform={platform} platformMeta={meta} user={user} permissions={permissions} navigate={() => {}} /></I18nProvider>); });
     for (const name of ["اسب الف", "اسب ب"]) {
       act(() => setValue(nativeName(), name));
-      await advanceToReview();
+      await fillRequiredAndAdvanceToReview();
       await act(async () => { form().dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
     }
     expect(keys.length).toBe(2);
@@ -238,10 +278,12 @@ describe("R143-C02 resumable stepped workflow", () => {
       setValue(nativeName(), "اسب چهار مرحله‌ای");
       setValue(birthYear(), "2019");
     });
+    await fillRequiredIdentity({ birth: "2019" });
     await act(async () => { button("Next")!.click(); });
     expect(container.querySelector(".submission-step.current")?.textContent).toContain("Parents");
     await act(async () => { button("Next")!.click(); });
     expect(container.querySelector(".submission-step.current")?.textContent).toContain("People");
+    await fillRequiredOwner("Reza Mohammadi");
     await act(async () => { button("Next")!.click(); });
     expect(container.querySelector(".submission-step.current")?.textContent).toContain("Review");
     // the review grid shows what was entered
@@ -460,5 +502,64 @@ describe("Registration privacy and ambiguous-response recovery", () => {
     act(() => { Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(life, "dead"); life.dispatchEvent(new Event("change", { bubbles: true })); });
     await act(async () => button("Save as draft")!.click());
     expect((payloads[0] as { submission: Record<string, unknown> }).submission.death_date).toBeUndefined();
+  });
+});
+
+describe("Mandatory fields, microchip exception, and owner prominence", () => {
+  it("blocks final submission when required fields are missing, while allowing Save as draft", async () => {
+    const creates: unknown[] = [];
+    await render(makePlatform({
+      create: input => { creates.push(input); return Promise.resolve(createResponse(draftRecord("draft-partial"))); },
+    }));
+    fillName("نام‌گذاری اولیه");
+    // Draft save stays permissive
+    await act(async () => { button("Save as draft")!.click(); });
+    expect(creates).toHaveLength(1);
+    // Final submit blocks and lists missing required fields
+    await advanceToReview();
+    expect(container.querySelector(".submission-readiness-banner.is-missing")?.textContent).toContain("required item(s) still missing");
+    await act(async () => { button("Submit for review")!.click(); });
+    const err = container.querySelector(".desk-error")?.textContent ?? "";
+    expect(err).toContain("Microchip");
+    expect(err).toContain("Birth date");
+    expect(err).toContain("Sex");
+    expect(err).toContain("Coat color");
+    expect(err).toContain("Breed");
+    expect(err).toContain("Current owner");
+    expect(container.querySelector(".submission-step.current")?.textContent).toContain("Identity");
+  });
+
+  it("blocks final submission when microchip is entered with fewer than 15 digits", async () => {
+    await render(makePlatform());
+    fillName("اسب تست میکروچیپ");
+    await fillRequiredIdentity({ microchip: "12345" });
+    await act(async () => { button("Next")!.click(); });
+    await act(async () => { button("Next")!.click(); });
+    await fillRequiredOwner();
+    await act(async () => { button("Next")!.click(); });
+    await act(async () => { button("Submit for review")!.click(); });
+    expect(container.querySelector(".desk-error")?.textContent).toContain("exactly 15 digits");
+    expect(container.querySelector(".submission-step.current")?.textContent).toContain("Identity");
+  });
+
+  it("accepts the newborn/historical microchip exception and records it in reviewer evidence", async () => {
+    const payloads: Array<{ evidence?: Record<string, unknown> }> = [];
+    await render(makePlatform({
+      create: input => { payloads.push(input as { evidence?: Record<string, unknown> }); return Promise.resolve(createResponse(draftRecord("foal-1"))); },
+    }));
+    fillName("کره نوزاد");
+    await fillRequiredAndAdvanceToReview({ exempt: true });
+    expect(container.querySelector(".submission-readiness-banner.is-ready")).not.toBeNull();
+    await act(async () => { button("Submit for review")!.click(); });
+    expect(payloads).toHaveLength(1);
+    expect(payloads[0].evidence?.microchip_exempt).toBe(true);
+    expect(String(payloads[0].evidence?.reviewer_note ?? "")).toContain("Microchip pending");
+  });
+
+  it("jumps directly to the prominent Current owner(s) card from the top Identity banner", async () => {
+    await render(makePlatform());
+    await act(async () => { button("Owner & Breeder")!.click(); });
+    expect(container.querySelector(".submission-step.current")?.textContent).toContain("People");
+    expect(container.querySelector(".submission-owners-card h3")?.textContent).toContain("Current owner(s)");
   });
 });

@@ -84,21 +84,31 @@ export default function Desk({ path, horseId }: { path: string; horseId?: number
 
   useEffect(() => {
     let alive = true;
+    let settled = false;
     setMetaFailed(false);
+    const timer = window.setTimeout(() => {
+      if (alive && !settled) setMetaFailed(true);
+    }, 12_000);
     platform
       .meta()
       .then(m => {
         if (!m?.capabilities) throw new Error('Missing platform capabilities');
+        settled = true;
         if (alive) {
           setMeta(m);
           setMetaFailed(false);
         }
       })
       .catch(() => {
+        settled = true;
         if (alive) setMetaFailed(true);
+      })
+      .finally(() => {
+        window.clearTimeout(timer);
       });
     return () => {
       alive = false;
+      window.clearTimeout(timer);
     };
   }, [platform, metaRetry]);
 
