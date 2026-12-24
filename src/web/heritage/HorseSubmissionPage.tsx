@@ -19,6 +19,7 @@ import { hasPlatformPermission, supportsPlatformFeature } from "../../frontend-k
 import { useI18n } from "../i18n";
 import { parseRegistryDate , toPersianDigits } from "../../registry/dates";
 import { classifyHorseSex, isEligibleParentSex, localizedSexLabel } from "../../registry/parentageRules";
+import { BilingualSelect, formatCleanBilingualText, type BilingualSelectOption } from "../../frontend-kit/BilingualSelect";
 import { DualCalendarDatePicker } from "../../frontend-kit/DualCalendarDatePicker";
 import { GeoCombobox } from "../../frontend-kit/GeoCombobox";
 import { draftTransliteratePersian } from "../../search/phonetic";
@@ -712,7 +713,7 @@ function HorseSubmissionForm({
     const found = refColors.find((c) => c.canonical_en.toLowerCase() === v.toLowerCase() || c.name_fa === v);
     if (!found) return { text: v, hex: null as string | null };
     return {
-      text: locale === "fa" ? `${found.name_fa} (${found.canonical_en})` : `${found.canonical_en} (${found.name_fa})`,
+      text: formatCleanBilingualText(found.name_fa, found.canonical_en, locale),
       hex: found.swatch_hex,
     };
   };
@@ -721,7 +722,7 @@ function HorseSubmissionForm({
     if (!v) return "";
     const found = refBreeds.find((b) => b.canonical_en.toLowerCase() === v.toLowerCase() || b.name_fa === v);
     if (!found) return v;
-    return locale === "fa" ? `${found.name_fa} (${found.canonical_en})` : `${found.canonical_en} (${found.name_fa})`;
+    return formatCleanBilingualText(found.name_fa, found.canonical_en, locale);
   };
 
   const reviewRows = useMemo<Array<{ label: string; value: string; zone: string; swatch?: string | null; dir?: "ltr" | "rtl" | "auto" }>>(() => {
@@ -1049,8 +1050,19 @@ function HorseSubmissionForm({
     </section>
     <section className="submission-field-group" data-zone="traits">
       <h3>{L("Description & life status", "مشخصات و وضعیت حیات")}</h3>
-      <div><label>{L("Sex", "جنسیت")}<select value={form.sex_desc} onChange={event => setForm(current => ({ ...current, sex_desc: event.target.value }))}><option value="">{L("Unknown / not recorded", "نامشخص / ثبت نشده")}</option><option value="male">{L("Stallion / colt", "سیلمی / نریان")}</option><option value="female">{L("Mare / filly", "مادیان")}</option><option value="gelding">{L("Gelding", "اخته")}</option>{form.sex_desc && !["male","female","gelding"].includes(form.sex_desc) && <option value={form.sex_desc}>{form.sex_desc}</option>}</select></label><label>{L("Coat color", "رنگ پوشش")}<div className="ref-color-select-wrap"><span className="ref-color-swatch" style={refColors.find(c => c.canonical_en === form.color_desc)?.swatch_hex ? { backgroundColor: refColors.find(c => c.canonical_en === form.color_desc)!.swatch_hex! } : undefined} aria-hidden="true" /><select value={form.color_desc} onChange={event => { markEdited(); setForm(current => ({ ...current, color_desc: event.target.value })); }}><option value="">{L("— Select coat color —", "— انتخاب رنگ پوشش —")}</option>{refColors.map(c => <option key={c.code} value={c.canonical_en}>{locale === "fa" ? `${c.name_fa} (${c.canonical_en})` : `${c.canonical_en} (${c.name_fa})`}</option>)}{form.color_desc && !refColors.some(c => c.canonical_en === form.color_desc) && <option value={form.color_desc}>{form.color_desc}</option>}</select></div></label></div>
-      <div><label>{L("Breed", "نژاد")}<select value={form.breed_desc} onChange={event => { markEdited(); setForm(current => ({ ...current, breed_desc: event.target.value })); }}><option value="">{L("— Select breed —", "— انتخاب نژاد —")}</option>{refBreeds.map(b => <option key={b.code} value={b.canonical_en}>{locale === "fa" ? `${b.name_fa} (${b.canonical_en})` : `${b.canonical_en} (${b.name_fa})`}</option>)}{form.breed_desc && !refBreeds.some(b => b.canonical_en === form.breed_desc) && <option value={form.breed_desc}>{form.breed_desc}</option>}</select></label><label>{L("Life status", "وضعیت حیات")}<select value={form.life_status} onChange={event => setForm(current => ({ ...current, life_status: event.target.value as SubmissionFormState["life_status"] }))}>{(["unknown","alive","dead","missing"] as const).map(value => <option key={value} value={value}>{lifeStatusLabel(value, locale)}</option>)}</select></label></div>
+      <div><label>{L("Sex", "جنسیت")}<BilingualSelect value={form.sex_desc} locale={locale} ariaLabel={L("Sex", "جنسیت")} placeholder={L("Unknown / not recorded", "نامشخص / ثبت نشده")} emptyOptionLabel={L("Unknown / not recorded", "نامشخص / ثبت نشده")} options={([
+        { value: "male", labelFa: "سیلمی / نریان", labelEn: "Stallion / colt" },
+        { value: "female", labelFa: "مادیان", labelEn: "Mare / filly" },
+        { value: "gelding", labelFa: "اخته", labelEn: "Gelding" },
+        ...(form.sex_desc && !["male","female","gelding"].includes(form.sex_desc) ? [{ value: form.sex_desc, labelFa: form.sex_desc }] : []),
+      ] as BilingualSelectOption[])} onChange={nextVal => setForm(current => ({ ...current, sex_desc: nextVal }))} /></label><label>{L("Coat color", "رنگ پوشش")}<BilingualSelect value={form.color_desc} locale={locale} ariaLabel={L("Coat color", "رنگ پوشش")} placeholder={L("— Select coat color —", "— انتخاب رنگ پوشش —")} emptyOptionLabel={L("— Select coat color —", "— انتخاب رنگ پوشش —")} options={([
+        ...refColors.map(c => ({ value: c.canonical_en, labelFa: c.name_fa, labelEn: c.canonical_en, swatchHex: c.swatch_hex ?? null })),
+        ...(form.color_desc && !refColors.some(c => c.canonical_en === form.color_desc) ? [{ value: form.color_desc, labelFa: form.color_desc }] : []),
+      ] as BilingualSelectOption[])} onChange={nextVal => { markEdited(); setForm(current => ({ ...current, color_desc: nextVal })); }} /></label></div>
+      <div><label>{L("Breed", "نژاد")}<BilingualSelect value={form.breed_desc} locale={locale} ariaLabel={L("Breed", "نژاد")} placeholder={L("— Select breed —", "— انتخاب نژاد —")} emptyOptionLabel={L("— Select breed —", "— انتخاب نژاد —")} options={([
+        ...refBreeds.map(b => ({ value: b.canonical_en, labelFa: b.name_fa, labelEn: b.canonical_en })),
+        ...(form.breed_desc && !refBreeds.some(b => b.canonical_en === form.breed_desc) ? [{ value: form.breed_desc, labelFa: form.breed_desc }] : []),
+      ] as BilingualSelectOption[])} onChange={nextVal => { markEdited(); setForm(current => ({ ...current, breed_desc: nextVal })); }} /></label><label>{L("Life status", "وضعیت حیات")}<select value={form.life_status} onChange={event => setForm(current => ({ ...current, life_status: event.target.value as SubmissionFormState["life_status"] }))}>{(["unknown","alive","dead","missing"] as const).map(value => <option key={value} value={value}>{lifeStatusLabel(value, locale)}</option>)}</select></label></div>
       {form.life_status === "dead" && <>{dateField(L("Death date (optional; retain its recorded precision)", "تاریخ تلف / فوت (اختیاری؛ با دقت ثبت‌شده)"), "death_date")}<p className="submission-step-hint">{L("Leave the death date blank when unknown. A year or month is kept at that precision; an exact day is never inferred.", "اگر تاریخ تلف نامعلوم است خالی بگذارید. سال یا ماه با همان دقت حفظ می‌شود؛ روز دقیق حدس زده نمی‌شود.")}</p></>}
       <div>{field(L("Main strain", "تیره / خط خونی اصلی"), "main_strain_desc")}{field(L("Sub strain", "تیره فرعی"), "sub_strain_desc")}</div>
       {field(L("Height at withers (cm, optional)", "قد تا جدوگاه (سانتی‌متر، اختیاری)"), "height_cm", { inputMode: "decimal", dir: "ltr", maxLength: 6 })}

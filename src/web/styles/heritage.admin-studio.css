@@ -540,24 +540,39 @@ html[data-theme="dark"] .as-zone-badge {
   overflow-y: auto;
 }
 
+.as-list-scroll > button {
+  flex-shrink: 0;
+}
+
 .as-list-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  flex-shrink: 0 !important;
+  width: 100%;
+  height: auto !important;
+  min-height: 64px;
   gap: 10px;
   text-align: start;
-  padding: 10px 11px;
-  border-radius: 10px;
+  padding: 10px 12px !important;
+  border-radius: 11px;
   border: 1px solid var(--as-line);
   background: var(--as-bg);
   color: var(--as-ink);
   cursor: pointer;
-  min-height: 48px;
+  overflow: visible;
   transition: border-color 0.14s, background 0.14s;
 }
 
 .as-list-item:hover {
-  border-color: var(--zone-slate-border);
+  border-color: color-mix(in srgb, var(--zone-emerald, #059669) 45%, var(--as-line));
+  background: color-mix(in srgb, var(--zone-emerald, #059669) 6%, var(--as-bg));
+}
+
+html.dark .as-list-item:hover,
+html[data-theme="dark"] .as-list-item:hover {
+  background: color-mix(in srgb, #10b981 10%, #111b27);
+  border-color: color-mix(in srgb, #10b981 42%, #1e2f42);
 }
 
 .as-list-item.is-selected-emerald { border-color: var(--zone-emerald); background: var(--zone-emerald-soft); }
@@ -581,20 +596,27 @@ html[data-theme="dark"] .as-zone-badge {
 .as-item-avatar.violet { background: var(--zone-violet-soft); color: var(--zone-violet); }
 
 .as-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
   flex: 1;
   min-width: 0;
+  line-height: 1.35;
 }
 
 .as-item-title {
   font-weight: 700;
-  font-size: 13px;
+  font-size: 13.5px;
+  line-height: 1.4;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  color: var(--as-ink);
 }
 
 .as-item-meta {
   font-size: 11.5px;
+  line-height: 1.35;
   color: var(--as-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -604,8 +626,9 @@ html[data-theme="dark"] .as-zone-badge {
 .as-meter-row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 4px;
+  gap: 8px;
+  margin-top: 3px;
+  line-height: 1;
 }
 
 .as-meter-track {

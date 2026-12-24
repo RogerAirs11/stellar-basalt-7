@@ -1538,13 +1538,15 @@ export function AdminStudioPage({
                       <span className="as-item-main">
                         <div className="as-item-title" dir="auto">{title}</div>
                         <div className="as-item-meta">
-                          #{n(h.id)} {h.breed_desc ? `· ${h.breed_desc}` : ""} {h.birth_year ? `· ${h.birth_year}` : ""}
+                          <span dir="ltr">#{isFa ? String(h.id).replace(/[0-9]/g, d => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]) : h.id}</span>
+                          {h.breed_desc ? <span> · {h.breed_desc}</span> : null}
+                          {h.birth_year ? <span dir="ltr"> · {isFa ? String(h.birth_year).replace(/[0-9]/g, d => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]) : h.birth_year}</span> : null}
                         </div>
                         <div className="as-meter-row">
                           <span className="as-meter-track">
                             <span className="as-meter-fill" style={{ width: `${pct}%`, background: tone }} />
                           </span>
-                          <small className="as-meter-pct">{n(pct)}%</small>
+                          <small className="as-meter-pct">{isFa ? `${n(pct)}٪` : `${n(pct)}%`}</small>
                         </div>
                       </span>
                     </button>

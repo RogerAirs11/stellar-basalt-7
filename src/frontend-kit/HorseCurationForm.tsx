@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { AdminHorseRecord, DamFoalingConflictItem, DuplicateQuickMatch, HorseRecord, PlatformClient } from "../contracts/platform";
+import { BilingualSelect, type BilingualSelectOption } from "./BilingualSelect";
 import { DualCalendarDatePicker } from "./DualCalendarDatePicker";
 import { toPersianDigits } from "../registry/dates";
 import { GeoCombobox } from "./GeoCombobox";
@@ -471,35 +472,57 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
 
     if (spec.key === "breed_desc") {
       const hasCurrent = !value || refs.breeds.some(b => b.canonical_en === value);
+      const breedOptions: BilingualSelectOption[] = refs.breeds.map(b => ({
+        value: b.canonical_en,
+        labelFa: b.name_fa,
+        labelEn: b.canonical_en,
+      }));
+      if (!hasCurrent) {
+        breedOptions.push({ value, labelFa: value, badge: L("legacy", "قدیمی") });
+      }
       return (
         <label key={spec.key} className={isDirty ? "is-dirty" : undefined}>
           {fieldLabel}
-          <select name={spec.key} value={value} onChange={event => set(spec.key, event.target.value)} disabled={!canEdit}>
-            <option value="">{L("— Select breed —", "— انتخاب نژاد —")}</option>
-            {refs.breeds.map(b => (
-              <option key={b.code} value={b.canonical_en}>{locale === "fa" ? `${b.name_fa} (${b.canonical_en})` : `${b.canonical_en} (${b.name_fa})`}</option>
-            ))}
-            {!hasCurrent && <option value={value}>{value} ({L("legacy", "قدیمی")})</option>}
-          </select>
+          <BilingualSelect
+            name={spec.key}
+            value={value}
+            options={breedOptions}
+            placeholder={L("— Select breed —", "— انتخاب نژاد —")}
+            emptyOptionLabel={L("— Select breed —", "— انتخاب نژاد —")}
+            locale={locale}
+            disabled={!canEdit}
+            ariaLabel={L("Breed", "نژاد")}
+            onChange={(nextVal) => set(spec.key, nextVal)}
+          />
         </label>
       );
     }
     if (spec.key === "color_desc") {
       const match = refs.colors.find(c => c.canonical_en === value);
       const hasCurrent = !value || Boolean(match);
+      const colorOptions: BilingualSelectOption[] = refs.colors.map(c => ({
+        value: c.canonical_en,
+        labelFa: c.name_fa,
+        labelEn: c.canonical_en,
+        swatchHex: c.swatch_hex ?? null,
+      }));
+      if (!hasCurrent) {
+        colorOptions.push({ value, labelFa: value, badge: L("legacy", "قدیمی") });
+      }
       return (
         <label key={spec.key} className={isDirty ? "is-dirty" : undefined}>
           {fieldLabel}
-          <div className="ref-color-select-wrap">
-            <span className="ref-color-swatch" style={match?.swatch_hex ? { backgroundColor: match.swatch_hex } : undefined} aria-hidden="true" />
-            <select name={spec.key} value={value} onChange={event => set(spec.key, event.target.value)} disabled={!canEdit}>
-              <option value="">{L("— Select coat color —", "— انتخاب رنگ پوشش —")}</option>
-              {refs.colors.map(c => (
-                <option key={c.code} value={c.canonical_en}>{locale === "fa" ? `${c.name_fa} (${c.canonical_en})` : `${c.canonical_en} (${c.name_fa})`}</option>
-              ))}
-              {!hasCurrent && <option value={value}>{value} ({L("legacy", "قدیمی")})</option>}
-            </select>
-          </div>
+          <BilingualSelect
+            name={spec.key}
+            value={value}
+            options={colorOptions}
+            placeholder={L("— Select coat color —", "— انتخاب رنگ پوشش —")}
+            emptyOptionLabel={L("— Select coat color —", "— انتخاب رنگ پوشش —")}
+            locale={locale}
+            disabled={!canEdit}
+            ariaLabel={L("Coat color", "رنگ پوشش")}
+            onChange={(nextVal) => set(spec.key, nextVal)}
+          />
         </label>
       );
     }
@@ -507,16 +530,28 @@ function CurationForm({ platform, horse, locale, canEdit = true, onSaved, onDirt
       const normSex = value.trim().toLowerCase();
       const matchedVal = SEX_SUGGESTIONS.find(([v]) => v === normSex)?.[0] ?? "";
       const hasLegacy = Boolean(value.trim()) && !matchedVal;
+      const sexOptions: BilingualSelectOption[] = SEX_SUGGESTIONS.map(([val, en, fa]) => ({
+        value: val,
+        labelFa: fa,
+        labelEn: en,
+      }));
+      if (hasLegacy) {
+        sexOptions.push({ value, labelFa: value, badge: L("legacy", "قدیمی") });
+      }
       return (
         <label key={spec.key} className={isDirty ? "is-dirty" : undefined}>
           {fieldLabel}
-          <select name={spec.key} value={matchedVal || value} onChange={event => set(spec.key, event.target.value)} disabled={!canEdit}>
-            <option value="">{L("Unknown / not recorded", "نامشخص / ثبت نشده")}</option>
-            {SEX_SUGGESTIONS.map(([val, en, fa]) => (
-              <option key={val} value={val}>{L(en, fa)}</option>
-            ))}
-            {hasLegacy && <option value={value}>{value} ({L("legacy", "قدیمی")})</option>}
-          </select>
+          <BilingualSelect
+            name={spec.key}
+            value={matchedVal || value}
+            options={sexOptions}
+            placeholder={L("Unknown / not recorded", "نامشخص / ثبت نشده")}
+            emptyOptionLabel={L("Unknown / not recorded", "نامشخص / ثبت نشده")}
+            locale={locale}
+            disabled={!canEdit}
+            ariaLabel={L("Sex", "جنسیت")}
+            onChange={(nextVal) => set(spec.key, nextVal)}
+          />
         </label>
       );
     }

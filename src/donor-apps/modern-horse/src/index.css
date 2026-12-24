@@ -1645,3 +1645,63 @@ html.dark .bn-bar {
     padding-inline: 0 !important;
   }
 }
+
+/* Comprehensive hover readability guards (prevents pale flashes on dark surfaces
+   and preserves sharp foreground contrast across all buttons, pills, and rows) */
+html.dark .hover\:bg-sky-50\/70:hover,
+html.dark .hover\:bg-sky-100\/70:hover,
+html.dark .hover\:bg-sky-200:hover {
+  background-color: color-mix(in oklab, #38bdf8 22%, var(--color-surface-2)) !important;
+  color: #f0f9ff !important;
+}
+html.dark .hover\:bg-gold-50:hover,
+html.dark .hover\:bg-gold-50\/60:hover,
+html.dark .hover\:bg-amber-100\/70:hover {
+  background-color: color-mix(in oklab, #f59e0b 20%, var(--color-surface-2)) !important;
+  color: #fef3c7 !important;
+}
+html.dark .hover\:bg-teal-100\/70:hover {
+  background-color: color-mix(in oklab, #2dd4bf 20%, var(--color-surface-2)) !important;
+  color: #ccfbf1 !important;
+}
+html.dark .hover\:bg-indigo-100\/70:hover {
+  background-color: color-mix(in oklab, #818cf8 22%, var(--color-surface-2)) !important;
+  color: #e0e7ff !important;
+}
+html.dark .hover\:bg-emerald-100\/70:hover {
+  background-color: color-mix(in oklab, #34d399 20%, var(--color-surface-2)) !important;
+  color: #d1fae5 !important;
+}
+html.dark .hover\:bg-navy-100:hover,
+html.dark .hover\:bg-navy-900\/5:hover,
+html.dark .hover\:bg-surface-2:hover,
+html.dark .hover\:bg-surface-2\/55:hover {
+  background-color: color-mix(in oklab, var(--color-line) 55%, var(--color-surface-2)) !important;
+  color: var(--color-fg-navy-900) !important;
+}
+html.dark .hover\:bg-surface:hover,
+html.dark .hover\:bg-field:hover {
+  background-color: var(--color-surface-2) !important;
+  color: var(--color-fg-navy-900) !important;
+}
+/* Keep bright white CTA button text dark & sharp when hovering gold wash */
+.hover\:bg-od-gold-100:hover {
+  background-color: #fde68a !important;
+  color: #0f172a !important;
+}
+/* Crisp hover contrast on .btn-gold primary buttons */
+.btn-gold {
+  color: #ffffff;
+}
+.btn-gold:hover {
+  color: #ffffff;
+  filter: brightness(1.06);
+}
+/* Guarantee readable text on soft tinted hover states in light mode too */
+:not(.dark) button:hover[class*="hover:bg-slate-200"],
+:not(.dark) button:hover[class*="hover:bg-sky-100"],
+:not(.dark) button:hover[class*="hover:bg-sky-200"],
+:not(.dark) button:hover[class*="hover:bg-surface-2"],
+:not(.dark) a:hover[class*="hover:bg-surface-2"] {
+  color: var(--color-fg-navy-900);
+}
