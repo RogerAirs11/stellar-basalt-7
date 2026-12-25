@@ -53,7 +53,7 @@ for(const [lang,width] of [['en',1366],['fa',390]]){
   await p.fill('.duplicate-exact-lookup input','0091');await p.click('.duplicate-exact-lookup button');
   await p.waitForSelector('.duplicate-exact-lookup li');assert.deepEqual(exact,['0091']);
   await p.fill('.duplicate-exact-lookup input','0092');assert.equal(await p.locator('.duplicate-exact-lookup li').count(),0);
-  await p.click('.as-tab-btn[data-zone=queue]');await p.waitForURL('**/#/admin/queue');
+  await p.click('.as-tab-btn[data-zone=queue]');await p.waitForURL('**/#/admin/queue');await p.waitForSelector('.as-tab-btn[data-zone=queue].is-active');
   await p.goBack();await p.waitForSelector('.duplicate-exact-lookup');
   permissions=['horse.edit'];await p.reload();await p.waitForSelector('.duplicate-workbench-panel');
   assert.equal(await p.locator('.duplicate-exact-lookup').count(),0);

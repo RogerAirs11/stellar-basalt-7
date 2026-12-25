@@ -287,33 +287,38 @@ export function AdminStudioPage({
   const L = (en: string, fa: string) => uiText(locale, en, fa);
   const isFa = locale === "fa";
 
-  const [zone, updateZone] = useState<StudioZone>(() => {
+  const normalizeZone = (value: string | null | undefined): StudioZone =>
+    value === "horses" ||
+    value === "humans" ||
+    value === "queue" ||
+    value === "content" ||
+    value === "access" ||
+    value === "tools"
+      ? value
+      : "overview";
+
+  const controlledZone = initialZone !== undefined && onZoneChange !== undefined;
+  const [internalZone, updateZone] = useState<StudioZone>(() => {
     if (typeof window === "undefined") return "overview";
     const z = initialZone ?? new URLSearchParams(window.location.search).get("zone");
     if (z === "horses" || z === "humans" || z === "queue" || z === "content" || z === "access" || z === "tools") return z;
     if (initialHorseId || parseHorseIdFromUrl()) return "horses";
     return "overview";
   });
+  const zone: StudioZone = controlledZone ? normalizeZone(initialZone) : internalZone;
 
   useEffect(() => {
-    if (initialZone === undefined) return;
-    const normalized =
-      initialZone === "horses" ||
-      initialZone === "humans" ||
-      initialZone === "queue" ||
-      initialZone === "access" ||
-      initialZone === "content" ||
-      initialZone === "tools"
-        ? initialZone
-        : "overview";
-    updateZone(normalized);
-  }, [initialZone]);
+    if (initialZone === undefined || controlledZone) return;
+    updateZone(normalizeZone(initialZone));
+  }, [initialZone, controlledZone]);
 
   function setZone(next: StudioZone) {
     setMobileMoreOpen(false);
-    updateZone(next);
-    if (onZoneChange) onZoneChange(next);
-    else {
+    if (onZoneChange) {
+      if (!controlledZone) updateZone(next);
+      onZoneChange(next);
+    } else {
+      updateZone(next);
       const url = new URL(location.href);
       url.searchParams.set("zone", next);
       history.replaceState(history.state, "", url);
