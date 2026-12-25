@@ -86,11 +86,31 @@ const EPSILON = 0.001;
  * Detects legacy combined joint-owner strings like "Shahrzad Amir Aslani & Saman Moradi Fard"
  * or "Ali / Reza" so the UI can warn admins to split them into separate linked owner rows.
  */
+/**
+ * Normalizes person display names: collapses extra whitespace, repairs spacing typos
+ * like "S .Abbas" -> "S. Abbas", and canonicalizes Arabic ي/ك to Persian ی/ک in native text.
+ */
+export function normalizePersonDisplayName(
+  raw: string | null | undefined,
+  script: "native" | "latin" | "auto" = "auto",
+): string | null {
+  let s = (raw ?? "").replace(/[\r\n\t]+/g, " ").replace(/ {2,}/g, " ").trim();
+  if (!s) return null;
+  s = s.replace(/^\u200C+|\u200C+$/g, "").replace(/\s+\u200C|\u200C\s+/g, " ").trim();
+  s = s.replace(/\b([A-Za-z])\s+\.([A-Za-z])/g, "$1. $2").replace(/\b([A-Za-z])\s+\.(?=\s|$)/g, "$1.");
+  if (script === "native" || (script === "auto" && /[\u0600-\u06FF]/.test(s))) {
+    s = s.replace(/\u064A/g, "\u06CC").replace(/\u0643/g, "\u06A9");
+  }
+  return s || null;
+}
+
 export function isCompoundOwnerName(name: string | null | undefined): boolean {
   const s = (name ?? "").trim();
   if (!s) return false;
   if (/\s(&|و|\+|\/)\s/.test(s)) return true;
-  if (/and/i.test(s) && s.split(/and/i).every((part) => part.trim().length >= 3)) return true;
+  if (/[\p{L}]{2,}\s*(?:&|\+|\/)\s*[\p{L}]{2,}/u.test(s)) return true;
+  if (/[\p{L}]{2,}\s*،\s*[\p{L}]{2,}/u.test(s)) return true;
+  if (/\band\b/i.test(s) && s.split(/\band\b/i).every((part) => part.trim().length >= 3)) return true;
   return false;
 }
 

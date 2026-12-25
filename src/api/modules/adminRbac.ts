@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CANONICAL_PERSON_ROLES, CANONICAL_PERSON_ROLE_SET, ENTITY_TYPES } from "../../registry/coOwners";
+import { CANONICAL_PERSON_ROLES, CANONICAL_PERSON_ROLE_SET, ENTITY_TYPES, isCompoundOwnerName, normalizePersonDisplayName } from "../../registry/coOwners";
 import { HttpError, json, readJson, requestId } from "../http";
 import { requireCsrf, requirePermission } from "../../auth/guards";
 import { hashPassword } from "../../auth/password";
@@ -759,12 +759,34 @@ export async function routeAdminRbac(request: Request, env: AdminRbacEnv, url: U
     const parsed = HumanCreateSchema.safeParse(await readJson<unknown>(request, 8 * 1024));
     if (!parsed.success) throw new HttpError(400, "invalid_person", parsed.error.issues[0]?.message || "Invalid person data");
 
-    const nameNative = parsed.data.name_native.trim() || null;
-    const nameLatin = parsed.data.name_latin.trim() || null;
+    const nameNative = normalizePersonDisplayName(parsed.data.name_native, "native");
+    const nameLatin = normalizePersonDisplayName(parsed.data.name_latin, "latin");
+    if (!nameNative && !nameLatin) {
+      throw new HttpError(400, "invalid_person", "At least one of Persian (native) or Latin name is required");
+    }
+
+    const entityType = parsed.data.entity_type ?? "person";
+    if (entityType === "person" && (isCompoundOwnerName(nameLatin) || isCompoundOwnerName(nameNative))) {
+      throw new HttpError(
+        400,
+        "compound_person_name",
+        "Individual person records cannot combine multiple people (&, +, /, ،, و). Add separate co-owners or choose farm, club, or organization.",
+      );
+    }
+
+    const existingDup = await env.DB
+      .prepare(
+        "SELECT id, name_latin, name_native FROM people WHERE deleted_at IS NULL AND ((? IS NOT NULL AND lower(trim(name_latin)) = lower(?)) OR (? IS NOT NULL AND trim(name_native) = ?)) LIMIT 1",
+      )
+      .bind(nameLatin, nameLatin, nameNative, nameNative)
+      .first<{ id: number; name_latin: string | null; name_native: string | null }>();
+    if (existingDup) {
+      const existingLabel = existingDup.name_latin || existingDup.name_native || `#${existingDup.id}`;
+      throw new HttpError(409, "duplicate_person", `Person already exists (#${existingDup.id}: ${existingLabel}).`);
+    }
 
     const hasNativePersian = Boolean(nameNative && /[\u0600-\u06FF]/.test(nameNative));
     const createStatus = hasNativePersian ? "verified_persian" : (nameNative ? "copied_latin_needs_farsi" : null);
-    const entityType = parsed.data.entity_type ?? "person";
     const roles = [...new Set(parsed.data.roles ?? [])];
     const res = await env.DB
       .prepare("INSERT INTO people(name_native, name_latin, name_native_status, entity_type, data_origin) VALUES(?, ?, ?, ?, 'admin_studio')")
@@ -804,10 +826,17 @@ export async function routeAdminRbac(request: Request, env: AdminRbacEnv, url: U
     const parsed = HumanPatchSchema.safeParse(await readJson<unknown>(request, 8 * 1024));
     if (!parsed.success) throw new HttpError(400, "invalid_person", parsed.error.issues[0]?.message || "Invalid person update");
 
-    const nextNative = parsed.data.name_native !== undefined ? (parsed.data.name_native.trim() || null) : before.name_native;
-    const nextLatin = parsed.data.name_latin !== undefined ? (parsed.data.name_latin.trim() || null) : before.name_latin;
+    const nextNative = parsed.data.name_native !== undefined ? normalizePersonDisplayName(parsed.data.name_native, "native") : before.name_native;
+    const nextLatin = parsed.data.name_latin !== undefined ? normalizePersonDisplayName(parsed.data.name_latin, "latin") : before.name_latin;
     const nextEntityType = parsed.data.entity_type ?? before.entity_type ?? "person";
     if (!nextNative && !nextLatin) throw new HttpError(400, "invalid_person", "Name cannot be completely empty");
+    if (nextEntityType === "person" && (isCompoundOwnerName(nextLatin) || isCompoundOwnerName(nextNative))) {
+      throw new HttpError(
+        400,
+        "compound_person_name",
+        "Individual person records cannot combine multiple people (&, +, /, ،, و). Split co-owners or choose farm, club, or organization.",
+      );
+    }
 
     const hasNativePersian = Boolean(nextNative && /[\u0600-\u06FF]/.test(nextNative));
     const inferredStatus = parsed.data.name_native_status !== undefined

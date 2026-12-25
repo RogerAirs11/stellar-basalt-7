@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CANONICAL_PERSON_ROLES,
   isCompoundOwnerName,
+  normalizePersonDisplayName,
   splitSharesEqually,
   validateCoOwners,
 } from "../src/registry/coOwners";
@@ -51,5 +52,18 @@ describe("normalized ownership & canonical roles", () => {
     ]);
     expect(res.ok).toBe(false);
     if (!res.ok) expect(res.code).toBe("duplicate_owner_person");
+  });
+  it("flags unspaced slash, plus, and Persian comma compounds while allowing initials and hyphens", () => {
+    expect(isCompoundOwnerName("Ghalavand Katharina/Gottstein Heidi")).toBe(true);
+    expect(isCompoundOwnerName("Ali Motejari+ Ali Amini")).toBe(true);
+    expect(isCompoundOwnerName("دایان، آرتا")).toBe(true);
+    expect(isCompoundOwnerName("S. Abbas Seyed Hosseini")).toBe(false);
+    expect(isCompoundOwnerName("Al-Khor")).toBe(false);
+  });
+
+  it("normalizes spacing typos and Arabic/Persian characters cleanly", () => {
+    expect(normalizePersonDisplayName("  S .Abbas   Seyed Hosseini ", "latin")).toBe("S. Abbas Seyed Hosseini");
+    expect(normalizePersonDisplayName(" علي   رضايي ", "native")).toBe("علی رضایی");
+    expect(normalizePersonDisplayName("   ", "latin")).toBeNull();
   });
 });
