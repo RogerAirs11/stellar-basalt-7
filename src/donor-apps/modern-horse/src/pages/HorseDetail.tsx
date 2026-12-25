@@ -46,13 +46,15 @@ export function HorseDetail({ id, tab }: { id: string; tab: string }) {
   // missing from (or unregistered inside) the live map fetches its profile.
   const horseId = /^[1-9][0-9]*$/.test(id) && Number.isSafeInteger(Number(id)) ? Number(id) : null;
   const liveState = useLiveHorseState(horseId === null ? null : id);
-  // These public, bounded reads start at the route, not at tab mount. The
-  // viewer-scoped care, claims, genetics and documents flows stay on demand.
+  // Scope public section reads to the active tab so deep links (e.g. pedigree,
+  // racing, offspring) do not fan out unrelated requests. Overview keeps its
+  // summary cards intact; viewer-scoped flows stay strictly on demand.
+  const needOverview = !tab || tab === 'overview';
   const sections: ProfileSections = {
-    racing: useHorseSection(horseId, fetchHorseRacing),
-    competitions: useHorseSection(horseId, fetchHorseCompetitions),
-    offspring: useHorseSection(horseId, fetchDescendants),
-    notes: useSourceNotes(horseId),
+    racing: useHorseSection(needOverview || tab === 'racing' ? horseId : null, fetchHorseRacing),
+    competitions: useHorseSection(needOverview || tab === 'competitions' ? horseId : null, fetchHorseCompetitions),
+    offspring: useHorseSection(needOverview || tab === 'offspring' ? horseId : null, fetchDescendants),
+    notes: useSourceNotes(needOverview ? horseId : null),
   };
   const live = liveState.horse;
   const horse = /^[0-9]+$/.test(id) ? live : known;

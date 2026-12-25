@@ -1575,7 +1575,7 @@ async function registryFacets(db: D1Database): Promise<Response> {
         SELECT f.epoch,f.revision,f.payload_json
         FROM registry_state s
         JOIN registry_public_facet_state f ON f.id=1
-        WHERE s.id=1 AND s.analytics_stale=0 AND s.canonical_revision=0
+        WHERE s.id=1 AND s.analytics_stale=0
           AND f.audience_policy='public-active-v1' AND f.payload_revision=f.revision
       `).first<PublicFacetsRow>();
       const pgSnapshot = parsePublicFacetsRow(pgRow);
