@@ -1,5 +1,5 @@
 import { uiText, type UiLocale } from "../../shared/uiLocale";
-import { useState } from "react";
+import React, { useState } from "react";
 import type { PlatformClient, WorkspaceDocumentRecord, WorkspaceDocumentKind } from "../../contracts/platform";
 import { HeritageResourceNotice, HeritageCommandNotice } from "./DomainFeedback";
 import { useI18n } from "../i18n";
