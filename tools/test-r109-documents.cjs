@@ -18,9 +18,10 @@ function setup(t, { phase = 'empty', stale = false, mayTask = true, rows = [], c
     pick: (text) => text?.en ?? '', WORKSPACES: {}, };
   const filename = path.resolve(__dirname, '../src/web/heritage/WorkspaceDocumentsPanel.tsx');
   const mod = new Module(filename); mod.filename = filename; mod.paths = Module._nodeModulePaths(path.dirname(filename));
-  const stubs = { react: { ...h.react, createElement: node }, '../../frontend-kit': kit, '../i18n': { useI18n: () => ({ locale: 'en' }) }, './DomainFeedback': { HeritageResourceNotice: 'resource-notice', HeritageCommandNotice: 'command-notice' }, '../../shared/uiLocale': { uiText: (_locale, english) => english, legacyUiLocale: () => 'en' } };
+  const jsxNode = (type, props) => node(type, props, props?.children);
+  const stubs = { react: { ...h.react, createElement: node }, 'react/jsx-runtime': { jsx: jsxNode, jsxs: jsxNode, Fragment: 'fragment' }, '../../frontend-kit': kit, '../i18n': { useI18n: () => ({ locale: 'en' }) }, './DomainFeedback': { HeritageResourceNotice: 'resource-notice', HeritageCommandNotice: 'command-notice' }, '../../shared/uiLocale': { uiText: (_locale, english) => english, legacyUiLocale: () => 'en' } };
   mod.require = id => { if (Object.hasOwn(stubs, id)) return stubs[id]; throw new Error(`Unexpected runtime import ${id}`); };
-  const compiled = ts.transpileModule(fs.readFileSync(filename, 'utf8'), { fileName: filename, compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React, esModuleInterop: true } });
+  const compiled = ts.transpileModule(fs.readFileSync(filename, 'utf8'), { fileName: filename, compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } });
   mod._compile(compiled.outputText, filename);
   const platform = { modules: { workspaces: { async createDocument(...args) { calls.push(args); return { id: 1 }; } } } };
   const render = () => h.render(() => mod.exports.HeritageWorkspaceDocumentsPanel({ platform, workspaceId: 7, mayTask, stale, refresh() {} }));
