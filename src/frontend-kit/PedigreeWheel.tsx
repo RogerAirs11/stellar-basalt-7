@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { HorseRecord, PedigreeNode } from "../contracts/platform";
 
 export type PedigreeWheelMode = "circle" | "half";

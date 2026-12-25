@@ -1,3 +1,4 @@
+import { startMetadataBoot } from './metadataBoot';
 import { registryLanding } from "./registryLanding";
 import {useSessionRecheck} from "../frontend-kit/useSessionRecheck";
 import { hasStudioAccess } from "../frontend-kit/staffAccess";
@@ -425,37 +426,18 @@ function App() {
     document.title = uiText(locale, "Equine Registry", "سامانه ثبت اسب");
     safeStorageSet("registry-locale", locale);
   }, [locale, frontendId]);
-  // R162: the boot gate depends entirely on platform/meta. A single hung or
-  // dropped request used to strand every /f/* deep link on "checking
-  // compatibility…" forever with no retry and no recovery button. Each attempt
-  // now carries its own AbortSignal (a signaled request bypasses the caching
-  // transport's dedupe, so a stuck shared promise can never poison retries),
-  // times out, and retries with bounded backoff until it lands.
   const [metaBootToken,setMetaBootToken]=useState(0);
+  const [metaUnavailable,setMetaUnavailable]=useState(false);
+  const unavailableCopy = uiText(locale, "Registry information is temporarily unavailable.", "اطلاعات سامانه فعلاً در دسترس نیست.");
   useEffect(() => {
-    // The standalone app owns its own boot. Recovery to Core restarts this effect.
     if(handingOff)return;
+    setMetaUnavailable(false);
     platform.auth.me().catch(()=>{});
-    let live=true; let attempt=0; let timer:ReturnType<typeof setTimeout>|undefined; let current:AbortController|undefined;
-    const attemptOnce=()=>{
-      if(!live)return;
-      current=new AbortController();
-      const timeout=setTimeout(()=>current?.abort(),8000);
-      platform.meta({signal:current.signal}).then(meta=>{
-        clearTimeout(timeout);
-        if(!live)return;
-        setPlatformMeta(meta);
-        if(meta.health)setHealth(meta.health);
-        else platform.health().then(setHealth).catch(()=>{});
-      }).catch(()=>{
-        clearTimeout(timeout);
-        if(!live)return;
-        attempt+=1;
-        timer=setTimeout(attemptOnce,Math.min(1500*attempt,3000));
-      });
-    };
-    attemptOnce();
-    return ()=>{live=false;if(timer)clearTimeout(timer);current?.abort();};
+    return startMetadataBoot(signal => platform.meta({signal}), meta => {
+      setPlatformMeta(meta);
+      if(meta.health)setHealth(meta.health);
+      else platform.health().then(setHealth).catch(()=>{});
+    }, () => setMetaUnavailable(true));
   }, [platform, metaBootToken, handingOff]);
   useEffect(() => {
     // Intent warms only fingerprinted assets. Never spend a Worker request
@@ -537,7 +519,7 @@ function App() {
     const compatibility=manifest?evaluateFrontendCompatibility(manifest,platformMeta):null;
     const ready=Boolean(platformMeta&&compatibility?.compatible);
     const failure=platformMeta&&compatibility&&!compatibility.compatible?compatibility.blockingIssues[0]?.message:null;
-    return <I18nProvider locale={legacyUiLocale(locale)}><>{locale === "fr" && <p className="h122-locale-preview" lang={locale} dir={isUiRtl(locale) ? "rtl" : "ltr"}>{uiText(locale, "This design currently uses English. Return to Core for your selected language.", "این رابط فعلاً انگلیسی است.")}</p>}<DemoSessionPicker platform={platform} locale={legacyUiLocale(locale)} enabled={Boolean(platformMeta?.demoAdminLoginAvailable)} userId={user?.id??null}/>{ready?<ExternalFrontendHost key={`${frontendId}:${principalScope}`} frontendId={frontendId} runtime={runtime} onRecover={()=>switchFrontend("heritage")}/>:<main className="frontend-load-state"><strong>{failure?(uiText(locale, "Frontend incompatible.", "رابط کاربری ناسازگار است.")):(uiText(locale, "Checking frontend compatibility…", "در حال بررسی سازگاری رابط کاربری…"))}</strong>{failure&&<span>{failure}</span>}{failure?<button onClick={()=>switchFrontend("heritage")}>{uiText(locale, "Return to Heritage Registry", "بازگشت به سامانه ثبت اصلی")}</button>:<button onClick={()=>setMetaBootToken(value=>value+1)}>{uiText(locale, "Retry", "تلاش دوباره")}</button>}</main>}<AssistantLauncher key={principalScope} platform={platform} locale={legacyUiLocale(locale)} pageContext={aiPageContext} variant={frontendId==="classic-registry"?"classic-registry":"default"}/><FrontendSwitcher value={frontendId} onChange={switchFrontend} platformMeta={platformMeta}/></></I18nProvider>;
+    return <I18nProvider locale={legacyUiLocale(locale)}><>{locale === "fr" && <p className="h122-locale-preview" lang={locale} dir={isUiRtl(locale) ? "rtl" : "ltr"}>{uiText(locale, "This design currently uses English. Return to Core for your selected language.", "این رابط فعلاً انگلیسی است.")}</p>}<DemoSessionPicker platform={platform} locale={legacyUiLocale(locale)} enabled={Boolean(platformMeta?.demoAdminLoginAvailable)} userId={user?.id??null}/>{ready?<ExternalFrontendHost key={`${frontendId}:${principalScope}`} frontendId={frontendId} runtime={runtime} onRecover={()=>switchFrontend("heritage")}/>:<main className="frontend-load-state"><strong>{failure?(uiText(locale, "Frontend incompatible.", "رابط کاربری ناسازگار است.")):metaUnavailable?unavailableCopy:(uiText(locale, "Checking frontend compatibility…", "در حال بررسی سازگاری رابط کاربری…"))}</strong>{failure&&<span>{failure}</span>}{failure?<button onClick={()=>switchFrontend("heritage")}>{uiText(locale, "Return to Heritage Registry", "بازگشت به سامانه ثبت اصلی")}</button>:<button onClick={()=>setMetaBootToken(value=>value+1)}>{uiText(locale, "Retry", "تلاش دوباره")}</button>}</main>}<AssistantLauncher key={principalScope} platform={platform} locale={legacyUiLocale(locale)} pageContext={aiPageContext} variant={frontendId==="classic-registry"?"classic-registry":"default"}/><FrontendSwitcher value={frontendId} onChange={switchFrontend} platformMeta={platformMeta}/></></I18nProvider>;
   }
   return <I18nProvider locale={locale}><HeritageMobileDockProvider route={route} navigate={navigate} enabled={tabHierarchy==="docked" && navigationLayout!=="sidebar"}><FrontendErrorBoundary frontendId="heritage" locale={locale} onRecover={()=>{history.replaceState({},"","/");location.reload()}}>{recheck==='checking'&&<p role="status">{uiText(locale,"Checking session…","بررسی نشست…")}</p>}{recheck==='failed'&&<button onClick={()=>location.reload()}>{uiText(locale,"Session could not be checked. Reload","بررسی نشست ممکن نشد. بارگذاری مجدد")}</button>}<div inert={recheck!=='ready'} style={recheck!=='ready'?{display:'none'}:undefined} className="app-shell" data-core-area={market ? "market" : competitions ? "events" : workspaces ? "workspaces" : serviceRequests ? "services" : authPage ? "account" : newsroom ? "newsroom" : directory ? "directory" : admin ? "administration" : "registry"} data-navigation-layout={wallpaper ? "tabs" : navigationLayout} data-nav-both={!wallpaper && navigationChrome.sidebar && navigationChrome.tabs ? "1" : undefined}>
     <HeritageBackgroundStage visualAssets={parallaxVisualAssets} mode={appearanceMode} enabled={frontendId==="heritage"}/>
@@ -549,6 +531,9 @@ function App() {
       {navigationLayout==="sidebar" && !wallpaper && <HierarchicalNavigation route={route} locale={locale} navigate={navigate} showAppearanceTools={appearanceAdmin}/>}
       <div key={principalScope} className="h102-content" id="heritage-main-content" tabIndex={-1}>
     {locale === "fr" && <p className="h122-locale-preview" role="status">{uiText(locale, "Language preview: some advanced tools and other designs still use English. Registry names and original content are unchanged.", "پیش‌نمایش زبان: بعضی ابزارها هنوز انگلیسی هستند.")}</p>}
+    {metaUnavailable && !platformMeta && <div className="error-card" role="status">
+      {unavailableCopy} <button type="button" onClick={()=>setMetaBootToken(value=>value+1)}>{uiText(locale,"Retry","تلاش دوباره")}</button>
+    </div>}
     {invalidEntityRoute ? <main className="page"><h1>{uiText(locale, "Record not found", "\u0631\u06a9\u0648\u0631\u062f \u06cc\u0627\u0641\u062a \u0646\u0634\u062f")}</h1><p>{uiText(locale, "This address does not contain a valid registry ID.", "\u0634\u0646\u0627\u0633\u0647 \u0631\u06a9\u0648\u0631\u062f \u0645\u0639\u062a\u0628\u0631 \u0646\u06cc\u0633\u062a.")}</p><button onClick={()=>navigate("/browse")}>{uiText(locale, "Browse horses", "\u0641\u0647\u0631\u0633\u062a \u0627\u0633\u0628\u200c\u0647\u0627")}</button></main> : horseMatch ? <HorsePage key={horseMatch[1]} id={Number(horseMatch[1])} navigate={navigate} platform={platform} platformMeta={platformMeta} user={user} permissions={permissions} />
       : personMatch ? <PersonPage id={Number(personMatch[1])} navigate={navigate} platform={platform} />
       : admin ? <AdminPage user={user} health={health} navigate={navigate} platform={platform} permissions={permissions} guestMode={adminGuestMode} setGuestMode={setAdminGuestMode} demoAdminAvailable={Boolean(platformMeta?.demoAdminLoginAvailable)} />

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { GeneticDisclosureHistoryResponse, GeneticDisclosureInput, GeneticTestRecord, PlatformClient } from "../contracts/platform";
 import type { ArabianVariant, GeneticIntakeInput, GeneticInterpretationInput, GeneticReviewHistoryResponse, PairingReviewInput } from "../contracts/genetics";
 import type { GeneticAccessResponse } from "../contracts/professionalAccess";

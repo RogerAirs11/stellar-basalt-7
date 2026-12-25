@@ -179,7 +179,7 @@ export function Pedigree({ horse, depth: d0 = 4, compact = false, controls = fal
           {meta && <div className="ms-auto hidden items-center gap-5 xl:flex">{meta}</div>}
           <div className={cn('flex items-center gap-0.5', !meta && 'ms-auto')}>
             {view === 'vertical' && (
-              <button type="button" onClick={() => setDiagMode((m) => (isAngled ? 'off' : 'on'))} title={tx('Toggle 45° compact labels', 'نمایش مورب ۴۵ درجه')} aria-pressed={isAngled}
+              <button type="button" onClick={() => setDiagMode(isAngled ? 'off' : 'on')} title={tx('Toggle 45° compact labels', 'نمایش مورب ۴۵ درجه')} aria-pressed={isAngled}
                 className={cn('me-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition', isAngled ? 'border-navy-700 bg-navy-900 text-white' : 'border-line bg-surface text-fg-navy-600 hover:bg-surface-2')}>
                 45°
               </button>

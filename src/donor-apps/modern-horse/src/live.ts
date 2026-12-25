@@ -1,7 +1,8 @@
 import type { HorseCompetitionsResponse, HorsePersonLink, HorseRacingResponse } from '../../../contracts/platform';
 import { registryRole, type RegistryRole } from '../../../frontend-kit/horsePeople';
 import { checkedHorseHistory, fetchPublicProfileJson } from '../../../frontend-kit/publicHorseReads';
-import {WINDOW_SIZE, registryWindow, normalizePublicQuery, validWindow} from './registryWindow';
+import {readWindow} from './readWindow';
+import {WINDOW_SIZE, registryWindow, normalizePublicQuery} from './registryWindow';
 import { parseRegistryDate } from '../../../registry/dates';
 import { coatColorEncoding } from '../../../frontend-kit/registryEncoding';
 import { localizeIranPlace } from '../../../frontend-kit/iranPlaceLabels';
@@ -185,43 +186,13 @@ export function useRegistryWindow(url:string,offset:number){
   useEffect(()=>{
     setResult(undefined);
     if(!url)return;
-    const controller=new AbortController();let active=true;
-    const timeout=setTimeout(()=>controller.abort(),25000);
-    async function read(){
-      const delays=[900,2000,3500];
-      try{
-        let lastErr:unknown=null;
-        for(let attempt=0;attempt<=delays.length;attempt++){
-          if(!active||controller.signal.aborted)return;
-          try{
-            const response=await fetch(url,{credentials:'omit',cache:'no-store',signal:controller.signal,headers:{accept:'application/json'}});
-            if(response.ok){
-              const data=await response.json() as {rows:RegistryRow[];total:number;offset:number};
-              if(!active)return;
-              if(!validWindow(data,offset))throw Error('Invalid page');
-              setResult({url,rows:prepareRows(data.rows),total:data.total,failed:false});
-              return;
-            }
-            if(response.status>=400&&response.status<500&&response.status!==429)throw Error('Page unavailable');
-            lastErr=Error('Page unavailable');
-          }catch(err){
-            if(!active||controller.signal.aborted)return;
-            lastErr=err;
-            if(err instanceof Error&&err.message==='Invalid page')throw err;
-          }
-          if(attempt<delays.length){
-            await new Promise<void>(resolve=>{
-              const t=setTimeout(resolve,delays[attempt]);
-              controller.signal.addEventListener('abort',()=>{clearTimeout(t);resolve()},{once:true});
-            });
-          }
-        }
-        throw lastErr??Error('Page unavailable');
-      }catch{if(active)setResult({url,rows:[],total:0,failed:true})}
-      finally{clearTimeout(timeout)}
-    }
-    void read();
-    return ()=>{active=false;clearTimeout(timeout);controller.abort()};
+    const controller = new AbortController();
+    void readWindow(url, offset, controller.signal).then(data => {
+      if (!controller.signal.aborted) setResult({url, rows:prepareRows(data.rows), total:data.total, failed:false});
+    }).catch(() => {
+      if (!controller.signal.aborted) setResult({url, rows:[], total:0, failed:true});
+    });
+    return () => controller.abort();
   },[url,offset,retry]);
   return {data:result?.url===url?result:undefined,retry:()=>setRetry(x=>x+1)};
 }
@@ -232,25 +203,8 @@ export async function hydrateRegistry(): Promise<void> {
   hydrateStarted = true;
   setBrowseState('loading');
   try {
-    // Resilient fetch with backoff — handles slow VPN/mobile edges without saturating D1.
-    const fetchFirst = async (): Promise<Response> => {
-      const delays = [1200, 2500, 4000];
-      let lastErr: unknown = null;
-      for (let attempt = 0; attempt < 4; attempt++) {
-        try {
-          const res = await fetch(firstWindow.url, {credentials:'omit',cache:'no-store',signal: AbortSignal.timeout(25000), headers: { accept: 'application/json' } });
-          if (res.ok || (res.status >= 400 && res.status < 500 && res.status !== 429)) return res;
-          lastErr = new Error(`browse ${res.status}`);
-        } catch (e) { lastErr = e; }
-        if (attempt < 3) await new Promise((r) => setTimeout(r, delays[attempt]));
-      }
-      throw lastErr instanceof Error ? lastErr : new Error('browse failed');
-    };
-    const first = await fetchFirst();
-    if (!first.ok) throw new Error(`browse ${first.status}`);
-    const head = await first.json() as { rows: RegistryRow[]; total: number; offset:number };
-    const total = typeof head.total === 'number' ? head.total : null;
-    if (!validWindow(head,0)) throw new Error('Invalid registry response');
+    const head = await readWindow(firstWindow.url, 0);
+    const total = head.total;
     // Render real records immediately on first page arrival.
     applyRows(head.rows,total); markHydrated(); setBrowseState('ready');
   } catch { if (!hydrateDone) { hydrateStarted = false; setBrowseState('failed'); } }
@@ -422,29 +376,57 @@ export function useLiveHorseState(id: string | null): LiveHorseStatus {
   useEffect(() => {
     let active=true, request:AbortController|undefined, timeout:ReturnType<typeof setTimeout>|undefined;
     function clear(){request?.abort();clearTimeout(timeout)}
-    async function load(silent = false){
-      clear();if(!silent)setState({horse:undefined,loading:!!id,failed:false});
-      if(!id||document.hidden)return;
-      const controller=new AbortController();request=controller;
-      timeout=setTimeout(()=>controller.abort(),18000);
-      try{
-        const res=await fetch(`/api/horses/${encodeURIComponent(id)}`,{headers:{accept:'application/json'},credentials:'omit',cache:'no-store',signal:controller.signal});
-        const body=res.ok?await res.json() as {horse?:RegistryRow;people?:HorsePersonLink[];people_truncated?:boolean}:null;
-        if(!active||request!==controller||document.hidden)return;
-        if(!body?.horse||String(body.horse.id)!==id){if(!silent)setState({horse:undefined,loading:false,failed:res.status!==404});return}
-        const mapped=mapRow(body.horse);registerHorse(mapped);
+    // A visibility refresh must never leave the last successful profile on screen
+    // when a restriction, timeout or mismatched response prevents confirmation.
+    function unavailable(subject: string, failed: boolean) {
+      ALL_BY_ID.delete(subject);
+      liveExtras.delete(subject);
+      ancestorTreesFetched.delete(subject);
+      const index = HORSES.findIndex(h => h.id === subject);
+      if (index >= 0) {
+        HORSES.splice(index, 1);
+        hydrateStarted = hydrateDone = false;
+        setBrowseState('loading');
+        hydratedSubs.forEach(notify => notify());
+      }
+      setState({horse:undefined, loading:false, failed});
+    }
+    async function load() {
+      clear();
+      setState({horse:undefined,loading:!!id,failed:false});
+      if (!id || document.hidden) return;
+      const controller = new AbortController();
+      request = controller;
+      timeout = setTimeout(() => controller.abort(), 18000);
+      try {
+        const res = await fetch(`/api/horses/${encodeURIComponent(id)}`, {
+          headers:{accept:'application/json'}, credentials:'omit', cache:'no-store', signal:controller.signal
+        });
+        const body = res.ok ? await res.json() as {horse?:RegistryRow;people?:HorsePersonLink[];people_truncated?:boolean} : null;
+        if (!active || request !== controller || document.hidden) return;
+        if (controller.signal.aborted || !body?.horse || String(body.horse.id) !== id) {
+          unavailable(id, res.status !== 404);
+          return;
+        }
+        const mapped = mapRow(body.horse);
+        registerHorse(mapped);
         const links = Array.isArray(body.people) ? body.people : [];
         const roles = {
           owner: registryRole(links, 'owner', body.horse.owner_name, body.horse.owner_name_native, body.people_truncated),
           breeder: registryRole(links, 'breeder', body.horse.breeder_name, body.horse.breeder_name_native, body.people_truncated),
         };
         setState({horse:mapped,roles,loading:false,failed:false});
-      }catch{if(active&&request===controller&&!document.hidden&&!silent)setState({horse:undefined,loading:false,failed:true})}
-      finally{if(controller===request)clearTimeout(timeout)}
+      } catch {
+        if (active && request === controller && !document.hidden) unavailable(id, true);
+      } finally {
+        if (controller === request) clearTimeout(timeout);
+      }
     }
-    const onVisible=()=>{if(!document.hidden)void load(true)};
-    const restore=(e:PageTransitionEvent)=>{if(e.persisted)void load(true)};
-    void load(false);document.addEventListener('visibilitychange',onVisible);window.addEventListener('pageshow',restore);
+    const onVisible = () => { void load(); };
+    const restore = (event:PageTransitionEvent) => { if (event.persisted) void load(); };
+    void load();
+    document.addEventListener('visibilitychange',onVisible);
+    window.addEventListener('pageshow',restore);
     return ()=>{active=false;clear();document.removeEventListener('visibilitychange',onVisible);window.removeEventListener('pageshow',restore)};
   },[id]);
   return state.horse&&state.horse.id!==id?{horse:undefined,loading:!!id,failed:false}:state;

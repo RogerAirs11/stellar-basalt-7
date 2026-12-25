@@ -1,5 +1,4 @@
 import { kitText, kitIsRtl, kitNumberTag, type EngineLocale } from "./domain/engineText";
-import React from "react";
 import type { PlatformClient, VariantEvidenceStatus } from "../contracts/platform";
 import { useDomainResource } from "./domain/useDomainResource";
 import "./ArabianPairingPanel.css";

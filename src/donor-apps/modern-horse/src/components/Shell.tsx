@@ -14,7 +14,7 @@ import { ROLES, useRole } from '../role';
 import { TRUST_L, TRUST_ORDER } from '../records';
 import { TrustBadge } from './ui';
 import { go, useMedia, useRoute } from '../lib';
-import { Avatar, Emblem, Img, Logo } from './ui';
+import { Emblem, Img, Logo } from './ui';
 import {
   PedigreeTreeIcon, TrophyChaliceIcon, AdminStudioSealIcon, DashboardCompassIcon, HomeEstateIcon, PlatformPorticoIcon, RegistryBookIcon, RoadmapScrollIcon,
 } from './HeritageIcons';

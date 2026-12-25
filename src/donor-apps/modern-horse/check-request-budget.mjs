@@ -19,7 +19,7 @@ for(const [lang,width] of [['en',1366],['fa',390]]){
   }
   if(path==='/api/horses'){
     browse.push(new URL(req.url()).searchParams);
-    return r.fulfill({json:{total:90000,rows:Array.from({length:100},(_,i)=>({id:7001+i,name_latin:`Fixture ${i}`,sex_desc:'Mare',birth_year:2010}))}});
+    return r.fulfill({json:{total:90000,offset:0,rows:Array.from({length:96},(_,i)=>({id:7001+i,name_latin:`Fixture ${i}`,sex_desc:'Mare',birth_year:2010}))}});
   }
   if(path==='/api/platform/meta')return r.fulfill({json:{capabilities:{},stats:{horses:90000}}});
   if(path==='/api/auth/me')return r.fulfill({json:{user:null,permissions:[],csrfToken:null}});
@@ -31,7 +31,7 @@ for(const [lang,width] of [['en',1366],['fa',390]]){
  assert.equal(browse.length,0,'non-browse routes must not load the registry');
  await p.goto(base+'/horses');await p.getByText(/Fixture \d+/).first().waitFor();
  await p.goto(base+'/breeding');await p.waitForSelector('main button[aria-expanded]');
- assert.equal(browse.length,1);assert.equal(browse[0].get('sort'),'id');assert.equal(browse[0].get('limit'),'100');assert.equal(browse[0].get('offset'),'0');
+ assert.equal(browse.length,1);assert.equal(browse[0].get('sort'),'completeness');assert.equal(browse[0].get('limit'),'96');assert.equal(browse[0].get('offset'),'0');
  assert.deepEqual(errors,[]);console.log(lang,width,'0 speculative pages; 1 bounded preview');await p.close();
 }
 }finally{await browser.close()}

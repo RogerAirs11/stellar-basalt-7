@@ -1,5 +1,5 @@
 import { uiText } from "../../shared/uiLocale";
-import React, { useState } from "react";
+import { useState } from "react";
 import type { PlatformClient } from "../../contracts/platform";
 import { HeritageResourceNotice, HeritageCommandNotice } from "./DomainFeedback";
 import { useI18n } from "../i18n";

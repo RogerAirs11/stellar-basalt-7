@@ -1,7 +1,7 @@
 import { WorkbenchLink } from "../shared/WorkbenchLink";
 import { uiText, type UiLocale } from "../../shared/uiLocale";
 import "../styles/heritage.workbenches.css";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   parseRouteId, serviceCategoryLabel, serviceRequestStatusLabel, serviceTransitionsFor, SERVICE_REQUESTS,
   usePrincipalScope, useServiceRequestWorkbench,

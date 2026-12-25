@@ -145,7 +145,6 @@ const FA: Copy = {
 
 // The original keyed EN/FA resources remain authoritative. New-language copy
 // is shared with the older inline resources, with a checked, explicit fallback.
-const DICTS: Record<"en" | "fa", Copy> = { en: EN, fa: FA };
 
 type I18nValue = {
   locale: Locale;

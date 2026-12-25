@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { normalizeText } from "../search/normalize";
 import { phoneticSkeletonToken } from "../search/phonetic";
 import type { UiLocale } from "../shared/uiLocale";

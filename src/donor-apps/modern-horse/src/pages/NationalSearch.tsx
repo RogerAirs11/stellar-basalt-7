@@ -232,7 +232,7 @@ export default function NationalSearch({ query }: { query: URLSearchParams }) {
   const [result, set] = useState<{ key: string; data: RegistryBrowseResponse | null }>();
 
   useEffect(() => {
-    if (invalid) return;
+    if (invalid) { setFormOpen(true); return; }
     const controller = new AbortController();
     let current = true;
     const timeout = setTimeout(() => controller.abort(), 20000);

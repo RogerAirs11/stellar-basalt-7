@@ -1,4 +1,3 @@
-import React from "react";
 import type { ClinicalEventInput, ClinicalLifecycleContext, ReproductiveEpisodeInput, StoredReproductiveMaterial } from "../../../contracts/platform";
 import { useI18n } from "../../i18n";
 import { CareDate, CareField, CareSelect, nullableValue, textValue, useCareText, type CareOption } from "./CareControls";

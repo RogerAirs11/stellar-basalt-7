@@ -16,6 +16,10 @@ export function normalizePublicQuery(text:string) {
 }
 export function validWindow(data:{total:number;offset:number;rows:{id:string|number}[]}, offset:number) {
   if(!data || !Number.isSafeInteger(data.total)||data.total<0||data.offset!==offset||!Array.isArray(data.rows))return false;
-  const ids=data.rows.map(r=>Number(r?.id));
+  if (!Number.isSafeInteger(offset) || offset < 0 || data.rows.length > WINDOW_SIZE) return false;
+  const ids = data.rows.map(row => {
+    const id = row?.id;
+    return typeof id === 'number' || (typeof id === 'string' && /^[0-9]+$/.test(id)) ? Number(id) : NaN;
+  });
   return ids.length===Math.min(WINDOW_SIZE,Math.max(0,data.total-offset)) && ids.every(id=>Number.isSafeInteger(id)&&id>0) && new Set(ids).size===ids.length;
 }

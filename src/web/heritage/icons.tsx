@@ -1,4 +1,3 @@
-import React from "react";
 
 // R53 — the single shared 24×24 stroke icon set for the Heritage core chrome and
 // the federation feature modules (market / competitions / genetics / media / auth).

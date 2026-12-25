@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { isPlatformClientError } from "../errors";
 import { parseUtcTimestamp } from "../../shared/utcTimestamp";
 import { useDomainResource } from "./useDomainResource";
@@ -210,7 +210,6 @@ export function useMarketplaceListing(platform: MarketplacePlatform | null, list
   toggleWatch: () => void;
 } {
   const [state, setState] = useState<MarketplaceListingState>({ phase: "loading" });
-  const [watched, setWatched] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
   const loadKey = useRef("");
 
@@ -223,7 +222,6 @@ export function useMarketplaceListing(platform: MarketplacePlatform | null, list
     setState({ phase: "loading" });
     platform.market.detail(listingId, { signal: controller.signal })
       .then((detail) => {
-        setWatched(Boolean(detail.listing.watched));
         setState({
           phase: "ready",
           detail,

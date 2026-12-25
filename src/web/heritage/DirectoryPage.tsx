@@ -127,7 +127,7 @@ export function HeritageDirectoryPersonPage({ navigate, platform, personId, user
     "directory-person",
     personId,
     (signal) => platform.modules.directory.person(personId, { signal }),
-    { isEmpty: (data) => false },
+    { isEmpty: () => false },
   );
   const detail = (state.phase === "ready" || state.phase === "reloading") ? state.data : null;
   return <main className="page heritage-operations-page">

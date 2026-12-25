@@ -1373,7 +1373,7 @@ async function platformMeta(env: Env): Promise<Response> {
     env.DB.prepare("SELECT COUNT(*) AS count FROM people WHERE deleted_at IS NULL"),
     env.DB.prepare("SELECT hp.role, COUNT(*) AS count FROM horse_people hp JOIN horses h ON h.id=hp.horse_id WHERE hp.role IN ('owner','breeder','importer','passport_receiver') AND h.deleted_at IS NULL AND h.is_active=1 GROUP BY hp.role"),
     env.DB.prepare(`SELECT COALESCE(SUM(CASE WHEN pf.id IS NOT NULL AND pm.id IS NOT NULL THEN 1 ELSE 0 END),0) AS both_parents, COALESCE(SUM(CASE WHEN (${meaningfulSourceTextSql("horses.dna_status")}) OR (${meaningfulSourceTextSql("horses.dna_desc")}) THEN 1 ELSE 0 END),0) AS dna_data FROM horses LEFT JOIN horses pf ON pf.id=horses.father_id AND pf.deleted_at IS NULL AND pf.is_active=1 LEFT JOIN horses pm ON pm.id=horses.mother_id AND pm.deleted_at IS NULL AND pm.is_active=1 WHERE horses.deleted_at IS NULL AND horses.is_active=1`),
-    env.DB.prepare("SELECT COUNT(*) AS count FROM data_quality_issues WHERE resolved_at IS NULL AND (horse_id IS NULL OR EXISTS(SELECT 1 FROM horses qh WHERE qh.id=data_quality_issues.horse_id AND qh.deleted_at IS NULL AND qh.is_active=1))"),
+    env.DB.prepare("SELECT COUNT(*) AS count FROM data_quality_issues q LEFT JOIN horses h ON h.id=q.horse_id AND h.deleted_at IS NULL AND h.is_active=1 WHERE q.resolved_at IS NULL AND (q.horse_id IS NULL OR h.id IS NOT NULL)"),
     env.DB.prepare("SELECT source_filename,source_sha256,source_sheet,source_rows,completed_at,status FROM source_imports ORDER BY id DESC LIMIT 1"),
     ...(maintained ? [] : [
       env.DB.prepare("SELECT COUNT(*) AS count FROM horses WHERE deleted_at IS NULL AND is_active=1"),
@@ -1614,9 +1614,8 @@ async function publicQualitySummary(db: D1Database): Promise<Response> {
   // then derive both distributions from that same statement (SQLite and PG).
   const {results} = await db.prepare(`WITH grouped AS MATERIALIZED (
     SELECT severity,issue_code,COUNT(*) AS n FROM data_quality_issues q
-    WHERE q.resolved_at IS NULL AND (q.horse_id IS NULL OR EXISTS(
-      SELECT 1 FROM horses h WHERE h.id=q.horse_id AND h.deleted_at IS NULL AND h.is_active=1
-    )) GROUP BY severity,issue_code
+    LEFT JOIN horses h ON h.id=q.horse_id AND h.deleted_at IS NULL AND h.is_active=1
+    WHERE q.resolved_at IS NULL AND (q.horse_id IS NULL OR h.id IS NOT NULL) GROUP BY severity,issue_code
   ), top_codes AS (
     SELECT issue_code AS value,SUM(n) AS amount FROM grouped GROUP BY issue_code
     ORDER BY amount DESC,issue_code LIMIT 12

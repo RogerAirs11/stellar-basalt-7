@@ -1,6 +1,6 @@
 import { uiText } from "../../shared/uiLocale";
 import "../styles/heritage.workbenches.css";
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   redactionFulfillmentLabel,
   runRedactionDecision,

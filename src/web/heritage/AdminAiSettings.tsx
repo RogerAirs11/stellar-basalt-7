@@ -1,16 +1,8 @@
-import React, { useCallback, useEffect, useState } from "react";
-import type { AiAdminKeyRecord, AiAdminKeyTestResponse, AiAdminKeysResponse, AiAdminSettings, AiAdminSettingsResponse, PlatformClient, PlatformPermission, PlatformUser } from "../../contracts/platform";
+import { useCallback, useEffect, useState } from "react";
+import type { AiAdminKeyRecord, AiAdminKeyTestResponse, AiAdminKeysResponse, AiAdminSettings, PlatformClient, PlatformPermission, PlatformUser } from "../../contracts/platform";
 import { useI18n } from "../i18n";
 import "../styles/heritage.admin-workbenches.css";
 
-interface RingKeyRow {
-  id: string;
-  source: "env" | "database";
-  label: string;
-  masked: string;
-  cooling: boolean;
-  lastStatus: string | null;
-}
 interface AdminStatusResponse {
   status: { available: boolean; reason: string | null; defaultModel: string | null; models: Array<{ id: string; label: string; available: boolean; paid: boolean }>; storageReady: boolean };
   operations?: Record<string, unknown>;

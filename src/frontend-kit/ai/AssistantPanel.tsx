@@ -1,4 +1,4 @@
-import React,{useEffect,useRef,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {Check,Clipboard,ImagePlus,Plus,Send,Square,Trash2,Volume2,VolumeX,X} from "lucide-react";
 import type { AiAssistantStatus,AiConversationDetail,AiConversationMessage,AiConversationSummary,AiImageReference,PlatformClient } from "../../contracts/platform";
 import { copyTextToClipboard } from "./clipboard";

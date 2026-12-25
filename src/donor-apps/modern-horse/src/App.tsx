@@ -5,7 +5,7 @@ import { BreedingProvider } from './store';
 import { useMedia, useRoute } from './lib';
 import { BottomNav, Sidebar, Topbar } from './components/Shell';
 import { Welcome } from './pages/Welcome';
-import { Registry } from './pages/Registry';
+const Registry = lazy(() => import('./pages/Registry').then(m => ({default:m.Registry})));
 import { AppearanceProvider } from './appearance';
 import { RoleProvider } from './role';
 

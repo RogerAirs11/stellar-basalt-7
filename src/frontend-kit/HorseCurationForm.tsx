@@ -89,32 +89,6 @@ const SEX_SUGGESTIONS: Array<[string, string, string]> = [
   ["gelding", "Gelding", "اخته"],
 ];
 
-const BREED_SUGGESTIONS: Array<[string, string]> = [
-  ["Arabian", "عرب"],
-  ["Persian Arabian", "عرب ایرانی"],
-  ["Turkmen", "ترکمن"],
-  ["Akhal-Teke", "آخال‌تکه"],
-  ["Kurdish", "کرد"],
-  ["Caspian", "کاسپین"],
-  ["Darehshori", "دره‌شوری"],
-  ["Thoroughbred", "تروبرد"],
-  ["Warmblood", "وارم‌بلاد"],
-  ["Do-Khun (Half-blood)", "دوخون"],
-  ["Crossbreed", "دورگه"],
-];
-
-const COLOR_SUGGESTIONS: Array<[string, string]> = [
-  ["Bay", "کهر"],
-  ["Dark Bay", "کهر تیره"],
-  ["Chestnut", "کرند"],
-  ["Grey", "نیله"],
-  ["Black", "سیاه"],
-  ["Roan", "قزل"],
-  ["Palomino", "سمند"],
-  ["Pinto", "ابلق"],
-  ["White", "سفید"],
-];
-
 /** Account and loaded-row keys discard private drafts before another scope is rendered. */
 export function HorseCurationForm(props: Props) {
   return <CurationForm key={`${props.scope}:${props.horse?.id ?? "create"}:${props.horse?.row_version ?? 0}`} {...props} />;

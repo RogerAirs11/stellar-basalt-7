@@ -1,4 +1,3 @@
-import React from "react";
 import type { CommandState, ResourceState } from "../../frontend-kit";
 import { useI18n } from "../i18n";
 export function HeritageResourceNotice({ state, retry }: { state: ResourceState<unknown>; retry?: () => void }) {

@@ -38,7 +38,7 @@ for(const [lang,width] of [['en',1366],['fa',390]]){
   await p.goto(base+'#/horses/register');
   await p.fill('.mh-desk input[type=email]','test@example.org');
   await p.fill('.mh-desk input[type=password]','fake-example');
-  await p.click('.mh-desk .h-mod-auth-form button');
+  await p.click('.mh-desk .h-mod-auth-form button.h-mod-action');
   await p.fill('.submission-fields input[dir=rtl] >> nth=0','آذر');
   await p.getByText(lang==='en'?'Save as draft':'ذخیره پیش‌نویس',{exact:true}).first().click();
   await p.getByText(lang==='en'?'Draft saved to your account.':'پیش‌نویس در حساب شما ذخیره شد.',{exact:true}).first().waitFor();

@@ -41,6 +41,14 @@ class PublicMetaGuardTests(unittest.TestCase):
         cur = self.db.execute(PUBLISH_SQL, params)
         return cur.rowcount, data, rev
 
+    def test_missing_dna_markers_do_not_inflate_public_coverage(self):
+        for marker in [None, "", "   ", "---", " null ", "N/A", "na", " Unknown ", "NONE", "0"]:
+            with self.subTest(marker=marker):
+                self.db.execute("UPDATE horses SET dna_status=?, dna_desc=? WHERE id=2", (marker, marker))
+                self.assertEqual(compute_public_meta_from_sqlite(self.db)["stats"]["horsesWithDnaData"], 2)
+        self.db.execute("UPDATE horses SET dna_status='UNKNOWN', dna_desc='Lab report' WHERE id=2")
+        self.assertEqual(compute_public_meta_from_sqlite(self.db)["stats"]["horsesWithDnaData"], 3)
+
     def test_publish_and_trigger_invalidation(self):
         rc, data, rev = self._publish()
         self.assertEqual(rc, 1)

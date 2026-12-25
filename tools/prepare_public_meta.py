@@ -8,10 +8,19 @@ KIND = "registry-public-meta"
 POLICY = "public-active-v1"
 VERSION = "1.0.0"
 
+
+def _meaningful_dna(column):
+    # Fixed internal columns only. Match meaningfulSourceTextSql in src/api/routes.ts.
+    return (
+        f"{column} IS NOT NULL AND TRIM({column}) <> '' "
+        f"AND UPPER(TRIM({column})) NOT IN ('NULL','N/A','NA','UNKNOWN','NONE','0') "
+        f"AND REPLACE(TRIM({column}), '-', '') <> ''"
+    )
+
+
 MEANINGFUL_DNA_SQL = (
-    "(CASE WHEN (dna_status IS NOT NULL AND TRIM(dna_status) <> '' AND REPLACE(TRIM(dna_status), '-', '') <> '') "
-    "OR (dna_desc IS NOT NULL AND TRIM(dna_desc) <> '' AND REPLACE(TRIM(dna_desc), '-', '') <> '') "
-    "THEN 1 ELSE 0 END)"
+    f"(CASE WHEN ({_meaningful_dna('dna_status')}) "
+    f"OR ({_meaningful_dna('dna_desc')}) THEN 1 ELSE 0 END)"
 )
 
 

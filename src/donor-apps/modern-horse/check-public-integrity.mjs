@@ -36,8 +36,18 @@ for(const [lang,width] of [['en',1366],['fa',390]]){
  assert.equal(await p.locator('[data-surface=public-registry-counters] progress').count(),1);
  stale=false;await p.getByText(/Current public snapshot unavailable|گزارش عمومی به‌روز/).click();
  await p.waitForSelector('[data-surface=aggregate-coverage]');
+ // Some isolated Chromium runtimes cancel file writes. In those environments
+ // check the actual export Blob and download event without claiming disk I/O.
+ const memoryOnly=process.env.CHECK_BLOB_ONLY==='1';
+ if(memoryOnly)await p.evaluate(()=>{
+   const create=URL.createObjectURL.bind(URL);
+   URL.createObjectURL = blob=>{ window.downloadText=blob.text();return create(blob) };
+ });
  const download=p.waitForEvent('download');await p.click('[data-surface=aggregate-coverage] button');
- const file=JSON.parse((await import('node:fs')).readFileSync(await (await download).path(),'utf8'));
+ const event=await download;
+ assert.equal(event.suggestedFilename(),'registry-coverage.json');
+ const file=JSON.parse(memoryOnly ? await p.evaluate(()=>window.downloadText)
+   : (await import('node:fs')).readFileSync(await event.path(),'utf8'));
  assert.deepEqual(file.coverage,[{field:'registration',count:70,percent:70}]);
  assert.ok(!JSON.stringify(file).includes('Private'));
  await p.goto(base+'/horses/7001');await p.waitForSelector('main [data-photo-placeholder]');

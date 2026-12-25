@@ -1,5 +1,5 @@
 import { type UiLocale, uiText, engineUiLocale} from "../../shared/uiLocale";
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
   BreedingPairingAnalysisResponse,
   BreedingOptimizerResponse,

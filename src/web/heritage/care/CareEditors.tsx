@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type {
   CareCapabilities, CareReceipt, CareRecord, CareStored, ClinicalEventInput, ClinicalAmendInput,
   ReproductiveEpisodeInput, ReproductiveAmendInput, ReproductiveOffspring, SampleInput, CustodyInput,
   LabReportInput, LabReportReviewInput, LabCalls, PlatformClient, PlatformUser,
 } from "../../../contracts/platform";
 import { useI18n } from "../../i18n";
-import { CARE_OPTIONS, CareCommandForm, CareDate, CareDocumentUpload, CareField, CareHorsePicker, CareSelect, careLabel, idValue, nullableValue, textValue, useCareText, type CareAttachment } from "./CareControls";
+import { CARE_OPTIONS, CareCommandForm, CareDate, CareDocumentUpload, CareField, CareHorsePicker, CareSelect, careLabel, nullableValue, textValue, useCareText, type CareAttachment } from "./CareControls";
 import { ClinicalContextFields, clinicalContextInput, StoredMaterialFields, storedMaterialInput, type ClinicalContextKind, type StoredMaterialDraft } from "./CareLifecycleFields";
 
 interface EditorProps { platform: PlatformClient; horseId: number; onSaved: (receipt: CareReceipt) => void; onCancel: () => void }

@@ -1,7 +1,6 @@
 import { CANONICAL_PERSON_ROLES, ENTITY_TYPES } from "../../registry/coOwners";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Award,
@@ -16,7 +15,6 @@ import {
   Newspaper,
   Plus,
   RefreshCw,
-  Search,
   Shield,
   Users,
   Wrench,

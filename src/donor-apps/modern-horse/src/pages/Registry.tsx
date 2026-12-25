@@ -72,7 +72,7 @@ export function Registry({ tab, query }: { tab: 'search' | 'register'; query: UR
       phase="registry"
       fill
       title={tx('Search, Register & Verify', 'جست‌وجو، ثبت و تأیید')}
-      subtitle={tx('One national identity per horse — every fact shows how far it can be trusted.', 'یک شناسه ملی برای هر اسب — هر اطلاعات سطح اعتبار خود را نشان می‌دهد.')}
+      subtitle={tx('Search by name or registry ID and review the available records.', 'با نام یا شناسهٔ اسب جست‌وجو کنید و سوابق موجود را ببینید.')}
       tabs={tabs}
     >
       {tab === 'search' ? (browseState === 'ready' ? <Explorer qParam={query.get('q') || ''} /> : (
@@ -367,7 +367,7 @@ function Explorer({ qParam }: { qParam: string }) {
           </button>
         )}
         <a href="#/horses/advanced" className="rounded-xl border border-line bg-field px-3 py-2 text-center text-xs font-bold text-fg-sky-700 transition hover:bg-surface-2 max-sm:col-span-2 sm:order-3 sm:text-[13px]">{tx('National search','جست‌وجوی سراسری')}</a>
-        <Segmented<View> label="View" value={view} onChange={setView} phase="registry" className="sm:order-5" items={[
+        <Segmented<View> label={tx('View','شیوهٔ نمایش')} value={view} onChange={setView} phase="registry" className="sm:order-5" items={[
           { v: 'table', l: tx('Table', 'جدول'), icon: <Table2 /> }, { v: 'list', l: tx('List', 'فهرست'), icon: <List /> },
           { v: 'cards', l: tx('Cards', 'کارت'), icon: <LayoutGrid /> }, { v: 'gallery', l: tx('Gallery', 'گالری'), icon: <GalleryVertical /> },
         ]} />

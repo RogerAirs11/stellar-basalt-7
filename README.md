@@ -1,6 +1,10 @@
 # Horse Registry — current working source
 
+**Current state (24 December 2026):** live `equine-registry-live` (`https://equine-registry-live.rogerfires10.workers.dev`) runs app **0.101.0** / contract **2.35.0** in **`supabase_primary_with_read_failover`** mode (primary: Supabase Postgres via Hyperdrive, fallback: D1). Base revision before this integration: `9cfdd934f543d7336f6a002368a9069eaf4e1935`. Last observed `/api/health`: **91,286** horses, **91,286** search rows, `countsSource: "maintained"`, `searchReady: true`, **`analyticsReady: false`**, **`snapshotStale: true`**, `analyticsCountParity: false`. Release owner updates this section after every production deployment.
+
 **Start here:** [agent entrypoint](AGENT-START-HERE.md), [working memory](docs/continuity/MEMORY.md), [todo](docs/continuity/TODO.md), [worklog](docs/continuity/WORKLOG.md).
+
+**Historical notes (not current runtime truth):**
 
 **1 December 2026:** production `equine-registry-live` uses **D1 (`d1_full`)**. Supabase and Turso accept real SQL again, but their contents differ; they are not interchangeable synchronized copies. See the [fresh database/scrape audit](docs/audits/2026-12-01/REPORT.md) and its exact evidence. The release notes below are preserved history, not current provider/count assertions.
 

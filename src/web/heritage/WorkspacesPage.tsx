@@ -228,7 +228,7 @@ function WorkspaceActions({ platform,workspaceId,mayTask,mayManage,stale,refresh
  * the reload-and-retry story; the assignee must currently hold workspace
  * access (server-driven, never client-guessed).
  */
-function WorkspaceTaskAssignment({ platform, workspaceId, mayTask, staff, tasks, locale, L, refresh }: {
+function WorkspaceTaskAssignment({ platform, workspaceId, mayTask, staff, tasks, L, refresh }: {
   platform: PlatformClient; workspaceId: number; mayTask: boolean;
   staff: Array<{ user_id: string; actions: string[]; granted_at: string }>;
   tasks: WorkspaceTaskRecord[]; locale: UiLocale; L: (en: string, fa: string) => string; refresh: () => void;

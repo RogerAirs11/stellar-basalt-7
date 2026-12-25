@@ -1,6 +1,6 @@
 import "../styles/heritage.admin-workbenches.css";
 import React,{useRef,useState} from 'react';
-import type {MetadataDefinition,MetadataField,MetadataFieldDetail,MetadataValue,PlatformClient} from '../../contracts/platform';
+import type {MetadataDefinition,MetadataFieldDetail,MetadataValue,PlatformClient} from '../../contracts/platform';
 import {useDomainResource,usePlatformCommand} from '../../frontend-kit';
 import {uiText} from '../../shared/uiLocale';
 import {useI18n} from '../i18n';

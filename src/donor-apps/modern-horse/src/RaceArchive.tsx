@@ -66,7 +66,7 @@ export default function RaceArchive({ platform, raceId }: { platform: PlatformCl
     const { signal } = abort;
     const deadline = setTimeout(() => { setResult({ key, data: null }); abort.abort(); }, 18_000);
     const racing = platform.modules.racing;
-    const read = () => raceId
+    const read = (): Promise<RacingRacesResponse | RacingRaceDetailResponse> => raceId
       ? racing.race(raceId, { signal })
       : racing.races({
           offset: page * 20,

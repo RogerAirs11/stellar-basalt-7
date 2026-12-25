@@ -1,5 +1,5 @@
 import { type UiLocale, uiText, engineUiLocale} from "../../shared/uiLocale";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type {
   CompetitionResultRecord,
   HorseCompetitionsResponse,
@@ -114,7 +114,7 @@ function HorseGeneticsPanelForPrincipal(props: HorseGeneticsPanelProps & { scope
 }
 function HorseGeneticsReadPanel({ horseId, navigate, platform, user, permissions = [], revision }: HorseGeneticsPanelProps & { revision: number }) {
   const principalScope = usePrincipalScope(user, permissions);
-  const { locale, n } = useI18n();
+  const { locale } = useI18n();
   const L = (en: string, fa: string) => (uiText(locale, en, fa));
   const [genetics, setGenetics] = useState<HorseGeneticsResponse | null>(null);
   const [breedings, setBreedings] = useState<HorseBreedingsResponse | null>(null);

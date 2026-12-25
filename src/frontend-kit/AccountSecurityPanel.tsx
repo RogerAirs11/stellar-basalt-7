@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { PlatformClient } from "../contracts/platform";
 import type { MfaBeginResponse, MfaCommandResponse, MfaFactorCommandInput, MfaStatus } from "../contracts/mfa";
 import { uiText, type UiLocale } from "../shared/uiLocale";

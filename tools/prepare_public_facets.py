@@ -70,7 +70,7 @@ def prepare(source: Path, generated_at: str | None = None, max_rows: int = 200_0
         raise ValueError("max_rows must be between 1 and 1000000")
     # mode=ro rejects a nonexistent DB and never creates/updates canonical files.
     # No immutable=1: an actively changing local WAL must not be ignored.
-    with closing(sqlite3.connect(source.as_uri() + "?mode=ro")) as conn:
+    with closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)) as conn:
         return prepare_connection(conn, generated_at, max_rows)
 
 

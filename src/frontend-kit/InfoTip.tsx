@@ -1,4 +1,3 @@
-import React from "react";
 
 /**
  * R37 — shared hover-tooltip chip.

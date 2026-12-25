@@ -1,4 +1,4 @@
-import React,{useState,useEffect} from 'react';
+import {useState,useEffect} from 'react';
 import type {PlatformClient,RegistryAnalyticsResponse} from '../../contracts/platform';
 import {aggregateReport} from '../../frontend-kit/aggregateReport';
 import {useI18n} from '../i18n';

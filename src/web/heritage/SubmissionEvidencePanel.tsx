@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FileText, LockKeyhole, Upload } from "lucide-react";
 import type { PlatformClient, RegistrationEvidenceListResponse, RegistrationEvidenceRole, RegistrationEvidenceUploadInput } from "../../contracts/platform";
 import { uiText } from "../../shared/uiLocale";

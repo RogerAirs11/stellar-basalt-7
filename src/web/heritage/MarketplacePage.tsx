@@ -4,9 +4,9 @@ import { HERITAGE_DECORATION } from "../assetCatalog";
 import { type UiLocale, uiText } from "../../shared/uiLocale";
 import { horseSexLabel } from "../../frontend-kit/horseDisplay";
 import { localizeBreedLabel, localizeIranPlace } from "../../frontend-kit/iranPlaceLabels";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { MarketListingRecord, PlatformClient, PlatformUser } from "../../contracts/platform";
-import { listingLifecycleView, LISTING_LIFECYCLE, MARKETPLACE_DISCLOSURE, useMyMarketplace, useSentInquiries, useWatchlist, useMarketplaceLifecycleCommands, useInquiryConversation, conversationThread, usePrincipalScope, type ListingLifecycleView } from "../../frontend-kit";
+import { listingLifecycleView, LISTING_LIFECYCLE, MARKETPLACE_DISCLOSURE, useMyMarketplace, useSentInquiries, useWatchlist, useMarketplaceLifecycleCommands, useInquiryConversation, usePrincipalScope, type ListingLifecycleView } from "../../frontend-kit";
 import { useI18n } from "../i18n";
 import { localizedDigits } from "./presentationLocale";
 import { TrophyIcon, VerifyIcon, DocIcon } from "./icons";
@@ -285,7 +285,7 @@ function HeritageInquiryRow({ platform, inquiry, locale, L, commands, onDone, se
 
 /** The conversation panel mounts FRESH each time it opens (the hook's
  * reload key is per-mount); the reply form rides the versioned command. */
-function HeritageConversationPanel({ platform, inquiryId, closed, locale, L, commands, onDone }: {
+function HeritageConversationPanel({ platform, inquiryId, closed, L, commands, onDone }: {
   platform: { market: PlatformClient["modules"]["market"] } | null; inquiryId: string; closed: boolean; locale: UiLocale;
   L: (en: string, fa: string) => string; commands: ReturnType<typeof useMarketplaceLifecycleCommands>; onDone: () => void;
 }) {

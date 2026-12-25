@@ -78,8 +78,8 @@ export function Logo({ compact = false }: { compact?: boolean }) {
       <Emblem size={42} className="shrink-0 drop-shadow-[0_2px_6px_rgba(0,0,0,.25)]" />
       {!compact && (
         <div className="min-w-0 leading-tight">
-          <div className="font-display text-[14.5px] font-semibold tracking-tight sb-fg whitespace-nowrap">{tx('Equine Platform', 'پلتفرم ملی اسب')}</div>
-          <div className="mt-0.5 text-[11px] font-medium tracking-[0.12em] uppercase sb-fg3 whitespace-nowrap">{tx('Iran National', 'ثبت ملی ایران')}</div>
+          <div className="font-display text-[14.5px] font-semibold tracking-tight sb-fg whitespace-nowrap">{tx('Horse Registry', 'بانک اطلاعات اسب')}</div>
+          <div className="mt-0.5 text-[11px] font-medium tracking-[0.12em] uppercase sb-fg3 whitespace-nowrap">{tx('Iran · Demo', 'ایران · نسخهٔ نمایشی')}</div>
         </div>
       )}
     </div>
@@ -307,9 +307,9 @@ export const inputCls =
   'w-full rounded-xl border border-line bg-field px-3 py-2 text-sm text-fg-navy-900 outline-none transition placeholder:text-fg-navy-400 hover:border-fg-navy-400/50 focus:border-gold-400 focus:ring-4 focus:ring-gold-400/20';
 
 /* ---------- Segmented view switcher ---------- */
-export function Segmented<T extends string>({ value, onChange, items, phase = 'registry', label, iconOnly }: { value: T; onChange: (v: T) => void; items: { v: T; l: string; icon?: ReactNode }[]; phase?: PhaseKey; label: string; iconOnly?: boolean }) {
+export function Segmented<T extends string>({ value, onChange, items, phase = 'registry', label, iconOnly, className }: { value: T; onChange: (v: T) => void; items: { v: T; l: string; icon?: ReactNode }[]; phase?: PhaseKey; label: string; iconOnly?: boolean; className?: string }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex rounded-xl border border-line bg-surface-2 p-0.5">
+    <div role="group" aria-label={label} className={cn("inline-flex rounded-xl border border-line bg-surface-2 p-0.5", className)}>
       {items.map((i) => (
         <button
           key={i.v}

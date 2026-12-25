@@ -47,6 +47,10 @@ export function buildVars(sc: Scheme, dark: boolean, style: Style = 'modern'): R
   const nav = ramp(bh, bs, B_L, B_S), acc = ramp(ah, as_, A_L, A_S), cmp = ramp(ch, cs, A_L, A_S);
   const set = (k: string, val: string) => { v[k] = val; };
 
+  // Use separate ink and fill roles so light text never rides a bright gold gradient.
+  set('--action-fill', hsl(ah, 62, dark ? 74 : 25));
+  set('--action-hover', hsl(ah, 66, dark ? 81 : 21));
+  set('--action-ink', dark ? '#101925' : '#ffffff');
   // static "on-dark" tints — identical in both modes (used as text/bg on permanently dark surfaces)
   SH.forEach((s, i) => { if (s <= 400) { set(`--color-od-navy-${s}`, nav[i]); set(`--color-od-gold-${s}`, acc[i]); set(`--color-od-comp-${s}`, cmp[i]); } });
 
@@ -70,15 +74,15 @@ export function buildVars(sc: Scheme, dark: boolean, style: Style = 'modern'): R
       else { set(`--color-gold-${s}`, acc[i]); set(`--color-comp-${s}`, cmp[i]); }
     });
     ([[400, 66, 20], [500, 56, 30], [600, 48, 34], [700, 40, 36], [800, 34, 38], [900, 26, 40], [950, 12, 34]] as const).forEach(([s, l, sat]) => set(`--color-navy-${s}`, hsl(dh, sat, l)));
-    ([[300, 12, 54], [400, 12, 62]] as const).forEach(([s, sat, l]) => set(`--color-fg-navy-${s}`, hsl(dh, sat, l)));
-    ([[500, 12, 69], [600, 12, 77], [700, 11, 84], [800, 10, 90], [900, 8, 95.5], [950, 6, 98.5]] as const).forEach(([s, sat, l]) => set(`--color-fg-navy-${s}`, hsl(dh, sat, l)));
+    ([[300, 10, 63], [400, 12, 69]] as const).forEach(([s, sat, l]) => set(`--color-fg-navy-${s}`, hsl(dh, sat, l)));
+    ([[500, 12, 74], [600, 12, 81], [700, 11, 86], [800, 10, 90], [900, 8, 95.5], [950, 6, 98.5]] as const).forEach(([s, sat, l]) => set(`--color-fg-navy-${s}`, hsl(dh, sat, l)));
     ([[500, 48, 60], [600, 50, 66], [700, 52, 73], [800, 54, 80], [900, 56, 87], [950, 58, 93]] as const).forEach(([s, sat, l]) => set(`--color-fg-comp-${s}`, hsl(ch, Math.min(100, (sat * cs) / 52), l)));
     ([[500, 62, 62], [600, 64, 68], [700, 66, 75], [800, 68, 82], [900, 70, 89], [950, 72, 94]] as const).forEach(([s, sat, l]) => set(`--color-fg-gold-${s}`, hsl(ah, Math.min(100, (sat * as_) / 52), l)));
-    // Distinct 4.5% elevation steps: deep slate canvas -> crisp cards -> recessed headers/inputs -> sharp hairlines
-    set('--color-canvas', hsl(dh, 24, 5.2)); set('--color-surface', hsl(dh, 20, 8.6)); set('--color-surface-2', hsl(dh, 18, 12.6)); set('--color-line', hsl(dh, 16, 19.5));
+    // Separate canvas, panel, raised surface and divider tones. Fields sit below panels.
+    set('--color-canvas', hsl(dh, 32, 7)); set('--color-surface', hsl(dh, 26, 12)); set('--color-surface-2', hsl(dh, 22, 17)); set('--color-line', hsl(dh, 17, 28));
     set('--color-sidebar', hsl(dh, 26, 4.0)); set('--color-sidebar-2', hsl(dh, 30, 2.8));
     set('--tint-male', 'color-mix(in oklab, #60a5fa 18%, var(--color-surface))'); set('--tint-female', 'color-mix(in oklab, #fb7185 18%, var(--color-surface))');
-    set('--color-field', hsl(dh, 22, 6.4)); set('--shadow-rgb', '0 0 0'); set('--hl', 'rgba(255,255,255,.05)');
+    set('--color-field', hsl(dh, 30, 8.5)); set('--shadow-rgb', '0 0 0'); set('--hl', 'rgba(255,255,255,.05)');
   }
   // sidebar tokens (dark navy panel in Modern)
   // Subtle warm golden/ivory-gold tint on Modern sidebar labels to harmonize with the gold accent
