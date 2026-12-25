@@ -237,9 +237,9 @@ export function csvEscapeObservatoryCell(value: string | number | boolean | null
   return safe;
 }
 
-async function safeCatalog(db: D1Database, sql: string): Promise<Array<Record<string, unknown>>> {
+async function safeCatalog(db: D1Database, sql: string, params?: unknown[]): Promise<Array<Record<string, unknown>>> {
   try {
-    return (await querySupabaseCatalogReadOnly(db, sql)) ?? [];
+    return (await querySupabaseCatalogReadOnly(db, sql, params)) ?? [];
   } catch {
     return [];
   }
@@ -455,6 +455,401 @@ export async function exportDatabaseHealthCsv(request: Request, env: Observatory
       "content-disposition": 'attachment; filename="horse-db-health.csv"',
       "cache-control": "private, no-store",
       "referrer-policy": "no-referrer",
+    },
+  });
+}
+
+const SAFE_PG_IDENT = /^[a-z_][a-z0-9_]*$/;
+const SENSITIVE_COL_RE = /(password|secret|token|cipher|private_key|api_key|credential|recovery_code|totp|salt|hash|session_id|reset_code|otp)/i;
+
+const ALL_TABLES_SQL = `
+SELECT
+  t.table_name::text AS table_name,
+  COALESCE(s.n_live_tup, 0)::bigint AS live_tuples,
+  COALESCE(s.n_dead_tup, 0)::bigint AS dead_tuples,
+  COALESCE(ROUND(100.0 * COALESCE(s.n_dead_tup, 0) / NULLIF(COALESCE(s.n_live_tup, 0) + COALESCE(s.n_dead_tup, 0), 0), 2), 0)::float8 AS dead_pct,
+  COALESCE(pg_total_relation_size(c.oid), 0)::bigint AS total_bytes,
+  COALESCE(pg_relation_size(c.oid), 0)::bigint AS heap_bytes,
+  COALESCE(pg_indexes_size(c.oid), 0)::bigint AS index_bytes,
+  COALESCE(s.seq_scan, 0)::bigint AS seq_scan,
+  COALESCE(s.idx_scan, 0)::bigint AS idx_scan,
+  (SELECT count(*)::int FROM information_schema.columns ic WHERE ic.table_schema = 'public' AND ic.table_name = t.table_name) AS column_count
+FROM information_schema.tables t
+LEFT JOIN pg_class c ON c.relname = t.table_name AND c.relnamespace = 'public'::regnamespace
+LEFT JOIN pg_stat_user_tables s ON s.relid = c.oid
+WHERE t.table_schema = 'public' AND t.table_type = 'BASE TABLE'
+ORDER BY COALESCE(pg_total_relation_size(c.oid), 0) DESC, t.table_name ASC
+`;
+
+export function isSensitiveObservatoryColumn(columnName: string): boolean {
+  return SENSITIVE_COL_RE.test(columnName);
+}
+
+function quoteIdent(name: string): string {
+  return `"${name.replaceAll('"', '""')}"`;
+}
+
+function privateJson(data: unknown, status = 200): Response {
+  return json(data, {
+    status,
+    headers: {
+      "cache-control": "private, no-store",
+      "referrer-policy": "no-referrer",
+      "x-content-type-options": "nosniff",
+    },
+  });
+}
+
+async function resolvePublicTable(db: D1Database, rawName: string | null): Promise<string | null> {
+  if (!rawName || !SAFE_PG_IDENT.test(rawName)) return null;
+  const rows = await safeCatalog(
+    db,
+    `SELECT table_name::text AS table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name = $1 LIMIT 1`,
+    [rawName],
+  );
+  return rows.length > 0 ? String(rows[0].table_name) : null;
+}
+
+async function loadTableColumns(db: D1Database, tableName: string) {
+  const [cols, pks, fks] = await Promise.all([
+    safeCatalog(
+      db,
+      `SELECT
+        ordinal_position::int AS ordinal_position,
+        column_name::text AS column_name,
+        data_type::text AS data_type,
+        udt_name::text AS udt_name,
+        (is_nullable = 'YES') AS is_nullable,
+        column_default::text AS column_default,
+        character_maximum_length::int AS max_length
+      FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = $1
+      ORDER BY ordinal_position ASC`,
+      [tableName],
+    ),
+    safeCatalog(
+      db,
+      `SELECT kcu.column_name::text AS column_name
+      FROM information_schema.table_constraints tc
+      JOIN information_schema.key_column_usage kcu
+        ON tc.constraint_name = kcu.constraint_name AND tc.table_schema = kcu.table_schema
+      WHERE tc.constraint_type = 'PRIMARY KEY' AND tc.table_schema = 'public' AND tc.table_name = $1`,
+      [tableName],
+    ),
+    safeCatalog(
+      db,
+      `SELECT
+        kcu.column_name::text AS column_name,
+        ccu.table_name::text AS target_table,
+        ccu.column_name::text AS target_column,
+        rc.delete_rule::text AS delete_rule
+      FROM information_schema.table_constraints tc
+      JOIN information_schema.key_column_usage kcu
+        ON tc.constraint_name = kcu.constraint_name AND tc.table_schema = kcu.table_schema
+      JOIN information_schema.constraint_column_usage ccu
+        ON ccu.constraint_name = tc.constraint_name AND ccu.table_schema = tc.table_schema
+      JOIN information_schema.referential_constraints rc
+        ON rc.constraint_name = tc.constraint_name AND rc.constraint_schema = tc.table_schema
+      WHERE tc.constraint_type = 'FOREIGN KEY' AND tc.table_schema = 'public' AND tc.table_name = $1`,
+      [tableName],
+    ),
+  ]);
+
+  const pkSet = new Set(pks.map((p) => String(p.column_name)));
+  const fkMap = new Map<string, { target_table: string; target_column: string; delete_rule: string }>();
+  for (const fk of fks) {
+    fkMap.set(String(fk.column_name), {
+      target_table: String(fk.target_table ?? ""),
+      target_column: String(fk.target_column ?? ""),
+      delete_rule: String(fk.delete_rule ?? "NO ACTION"),
+    });
+  }
+
+  return cols.map((c) => {
+    const colName = String(c.column_name ?? "");
+    const fk = fkMap.get(colName) ?? null;
+    return {
+      ordinal_position: num(c.ordinal_position),
+      column_name: colName,
+      data_type: String(c.data_type ?? ""),
+      udt_name: String(c.udt_name ?? ""),
+      is_nullable: Boolean(c.is_nullable),
+      column_default: strOrNull(c.column_default),
+      max_length: c.max_length == null ? null : num(c.max_length),
+      is_pk: pkSet.has(colName),
+      fk_target_table: fk ? fk.target_table : null,
+      fk_target_column: fk ? fk.target_column : null,
+      fk_delete_rule: fk ? fk.delete_rule : null,
+      is_sensitive: isSensitiveObservatoryColumn(colName),
+    };
+  });
+}
+
+function serializeCell(val: unknown, sensitive: boolean): string | number | boolean | null {
+  if (val === null || val === undefined) return null;
+  if (sensitive) return "[REDACTED]";
+  if (typeof val === "number" || typeof val === "boolean") return val;
+  if (typeof val === "bigint") return val.toString();
+  if (typeof val === "string") return val.length > 2000 ? `${val.slice(0, 2000)}… [truncated]` : val;
+  if (val instanceof Date) return val.toISOString();
+  try {
+    const s = JSON.stringify(val);
+    return s.length > 2000 ? `${s.slice(0, 2000)}… [truncated]` : s;
+  } catch {
+    return String(val);
+  }
+}
+
+export async function listDatabaseTables(request: Request, env: ObservatoryEnv): Promise<Response> {
+  await requireAuth(env.DB, request, env.SESSION_COOKIE_NAME, "super_admin");
+  if (!isSupabaseD1Database(env.DB)) {
+    return privateJson({ provider: "d1_fallback", tables: [] });
+  }
+  const rows = await safeCatalog(env.DB, ALL_TABLES_SQL);
+  return privateJson({
+    provider: "supabase_postgres",
+    tables: rows.map((r) => ({
+      table_name: String(r.table_name ?? ""),
+      live_tuples: num(r.live_tuples),
+      dead_tuples: num(r.dead_tuples),
+      dead_pct: num(r.dead_pct),
+      total_bytes: num(r.total_bytes),
+      heap_bytes: num(r.heap_bytes),
+      index_bytes: num(r.index_bytes),
+      seq_scan: num(r.seq_scan),
+      idx_scan: num(r.idx_scan),
+      column_count: num(r.column_count),
+    })),
+  });
+}
+
+export async function getDatabaseTableSchema(request: Request, env: ObservatoryEnv): Promise<Response> {
+  await requireAuth(env.DB, request, env.SESSION_COOKIE_NAME, "super_admin");
+  if (!isSupabaseD1Database(env.DB)) {
+    return privateJson({ error: { code: "d1_fallback", message: "Schema inspector requires active PostgreSQL provider." } }, 503);
+  }
+  const url = new URL(request.url);
+  const tableName = await resolvePublicTable(env.DB, url.searchParams.get("table"));
+  if (!tableName) {
+    return privateJson({ error: { code: "invalid_table", message: "Table not found in public schema." } }, 404);
+  }
+
+  const [columns, indexes, checks, triggers, statRows] = await Promise.all([
+    loadTableColumns(env.DB, tableName),
+    safeCatalog(
+      env.DB,
+      `SELECT
+        pi.indexname::text AS index_name,
+        ix.indisprimary AS is_primary,
+        ix.indisunique AS is_unique,
+        COALESCE(ps.idx_scan, 0)::bigint AS idx_scan,
+        pg_size_pretty(pg_relation_size(ix.indexrelid))::text AS size_pretty,
+        pi.indexdef::text AS index_def
+      FROM pg_indexes pi
+      JOIN pg_class c ON c.relname = pi.indexname AND c.relnamespace = 'public'::regnamespace
+      JOIN pg_index ix ON ix.indexrelid = c.oid
+      LEFT JOIN pg_stat_user_indexes ps ON ps.indexrelid = ix.indexrelid
+      WHERE pi.schemaname = 'public' AND pi.tablename = $1
+      ORDER BY ix.indisprimary DESC, ix.indisunique DESC, pi.indexname ASC`,
+      [tableName],
+    ),
+    safeCatalog(
+      env.DB,
+      `SELECT
+        conname::text AS name,
+        pg_get_constraintdef(oid)::text AS definition
+      FROM pg_constraint
+      WHERE connamespace = 'public'::regnamespace
+        AND conrelid = (SELECT oid FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relname = $1 LIMIT 1)
+        AND contype = 'c'
+      ORDER BY conname ASC`,
+      [tableName],
+    ),
+    safeCatalog(
+      env.DB,
+      `SELECT
+        trigger_name::text AS name,
+        event_manipulation::text AS event,
+        action_timing::text AS timing
+      FROM information_schema.triggers
+      WHERE trigger_schema = 'public' AND event_object_table = $1
+      ORDER BY trigger_name ASC`,
+      [tableName],
+    ),
+    safeCatalog(
+      env.DB,
+      `SELECT
+        COALESCE(s.n_live_tup, 0)::bigint AS live_tuples,
+        COALESCE(s.n_dead_tup, 0)::bigint AS dead_tuples,
+        COALESCE(pg_total_relation_size(c.oid), 0)::bigint AS total_bytes,
+        COALESCE(pg_relation_size(c.oid), 0)::bigint AS heap_bytes,
+        COALESCE(pg_indexes_size(c.oid), 0)::bigint AS index_bytes,
+        COALESCE(s.seq_scan, 0)::bigint AS seq_scan,
+        COALESCE(s.idx_scan, 0)::bigint AS idx_scan
+      FROM pg_class c
+      LEFT JOIN pg_stat_user_tables s ON s.relid = c.oid
+      WHERE c.relnamespace = 'public'::regnamespace AND c.relname = $1
+      LIMIT 1`,
+      [tableName],
+    ),
+  ]);
+
+  const st = statRows[0] ?? null;
+  return privateJson({
+    provider: "supabase_postgres",
+    table: tableName,
+    stats: st
+      ? {
+          live_tuples: num(st.live_tuples),
+          dead_tuples: num(st.dead_tuples),
+          total_bytes: num(st.total_bytes),
+          heap_bytes: num(st.heap_bytes),
+          index_bytes: num(st.index_bytes),
+          seq_scan: num(st.seq_scan),
+          idx_scan: num(st.idx_scan),
+        }
+      : null,
+    columns,
+    indexes: indexes.map((i) => ({
+      index_name: String(i.index_name ?? ""),
+      is_primary: Boolean(i.is_primary),
+      is_unique: Boolean(i.is_unique),
+      idx_scan: num(i.idx_scan),
+      size_pretty: String(i.size_pretty ?? "0 B"),
+      index_def: String(i.index_def ?? ""),
+    })),
+    checks: checks.map((c) => ({
+      name: String(c.name ?? ""),
+      definition: String(c.definition ?? ""),
+    })),
+    triggers: triggers.map((tr) => ({
+      name: String(tr.name ?? ""),
+      event: String(tr.event ?? ""),
+      timing: String(tr.timing ?? ""),
+    })),
+  });
+}
+
+async function queryTableSlice(
+  db: D1Database,
+  tableName: string,
+  opts: { limit: number; offset: number; search: string; orderBy: string | null; orderDir: "asc" | "desc" },
+) {
+  const started = Date.now();
+  const columns = await loadTableColumns(db, tableName);
+  const colNames = columns.map((c) => c.column_name);
+  const safeSelect = colNames.map(quoteIdent).join(", ");
+  const sensitiveSet = new Set(columns.filter((c) => c.is_sensitive).map((c) => c.column_name));
+
+  const pkCol = columns.find((c) => c.is_pk)?.column_name ?? colNames[0] ?? null;
+  const validOrder = opts.orderBy && colNames.includes(opts.orderBy) ? opts.orderBy : pkCol;
+  const orderClause = validOrder ? ` ORDER BY ${quoteIdent(validOrder)} ${opts.orderDir.toUpperCase()} NULLS LAST` : "";
+
+  const params: unknown[] = [];
+  let whereClause = "";
+  const trimmedSearch = opts.search.trim();
+  if (trimmedSearch.length > 0) {
+    const searchableCols = columns
+      .filter((c) => !c.is_sensitive && /char|text|uuid|int|numeric/i.test(c.data_type))
+      .slice(0, 6)
+      .map((c) => c.column_name);
+    if (searchableCols.length > 0) {
+      params.push(`%${trimmedSearch.slice(0, 80)}%`);
+      whereClause = ` WHERE ${searchableCols.map((cn) => `CAST(${quoteIdent(cn)} AS text) ILIKE $1`).join(" OR ")}`;
+    }
+  }
+
+  const limitParam = params.length + 1;
+  const offsetParam = params.length + 2;
+  params.push(opts.limit + 1, opts.offset);
+
+  const sql = `SELECT ${safeSelect} FROM public.${quoteIdent(tableName)}${whereClause}${orderClause} LIMIT $${limitParam} OFFSET $${offsetParam}`;
+  const [rawRows, estRows] = await Promise.all([
+    safeCatalog(db, sql, params),
+    safeCatalog(
+      db,
+      `SELECT COALESCE(n_live_tup, 0)::bigint AS est FROM pg_stat_user_tables WHERE schemaname = 'public' AND relname = $1 LIMIT 1`,
+      [tableName],
+    ),
+  ]);
+
+  const hasMore = rawRows.length > opts.limit;
+  const slice = hasMore ? rawRows.slice(0, opts.limit) : rawRows;
+  const rows = slice.map((r) => {
+    const out: Record<string, string | number | boolean | null> = {};
+    for (const col of colNames) {
+      out[col] = serializeCell(r[col], sensitiveSet.has(col));
+    }
+    return out;
+  });
+
+  return {
+    columns,
+    rows,
+    totalEstimate: estRows[0] ? num(estRows[0].est) : rows.length,
+    hasMore,
+    orderBy: validOrder,
+    orderDir: opts.orderDir,
+    redactedColumns: Array.from(sensitiveSet),
+    durationMs: Date.now() - started,
+  };
+}
+
+export async function getDatabaseTableRows(request: Request, env: ObservatoryEnv): Promise<Response> {
+  await requireAuth(env.DB, request, env.SESSION_COOKIE_NAME, "super_admin");
+  if (!isSupabaseD1Database(env.DB)) {
+    return privateJson({ error: { code: "d1_fallback", message: "Row explorer requires active PostgreSQL provider." } }, 503);
+  }
+  const url = new URL(request.url);
+  const tableName = await resolvePublicTable(env.DB, url.searchParams.get("table"));
+  if (!tableName) {
+    return privateJson({ error: { code: "invalid_table", message: "Table not found in public schema." } }, 404);
+  }
+  const limit = Math.max(1, Math.min(100, Number(url.searchParams.get("limit") ?? 50) || 50));
+  const offset = Math.max(0, Math.min(50_000, Number(url.searchParams.get("offset") ?? 0) || 0));
+  const search = url.searchParams.get("search") ?? "";
+  const orderBy = url.searchParams.get("orderBy");
+  const orderDir: "asc" | "desc" = url.searchParams.get("orderDir") === "asc" ? "asc" : "desc";
+
+  const result = await queryTableSlice(env.DB, tableName, { limit, offset, search, orderBy, orderDir });
+  return privateJson({
+    provider: "supabase_postgres",
+    table: tableName,
+    limit,
+    offset,
+    ...result,
+  });
+}
+
+export async function exportDatabaseTableCsv(request: Request, env: ObservatoryEnv): Promise<Response> {
+  await requireAuth(env.DB, request, env.SESSION_COOKIE_NAME, "super_admin");
+  if (!isSupabaseD1Database(env.DB)) {
+    return privateJson({ error: { code: "d1_fallback", message: "Table export requires active PostgreSQL provider." } }, 503);
+  }
+  const url = new URL(request.url);
+  const tableName = await resolvePublicTable(env.DB, url.searchParams.get("table"));
+  if (!tableName) {
+    return privateJson({ error: { code: "invalid_table", message: "Table not found in public schema." } }, 404);
+  }
+  const limit = Math.max(1, Math.min(500, Number(url.searchParams.get("limit") ?? 500) || 500));
+  const offset = Math.max(0, Math.min(50_000, Number(url.searchParams.get("offset") ?? 0) || 0));
+  const search = url.searchParams.get("search") ?? "";
+  const orderBy = url.searchParams.get("orderBy");
+  const orderDir: "asc" | "desc" = url.searchParams.get("orderDir") === "asc" ? "asc" : "desc";
+
+  const result = await queryTableSlice(env.DB, tableName, { limit, offset, search, orderBy, orderDir });
+  const colNames = result.columns.map((c) => c.column_name);
+  const header = colNames.map(csvEscapeObservatoryCell).join(",");
+  const lines = result.rows.map((row) => colNames.map((cn) => csvEscapeObservatoryCell(row[cn])).join(","));
+
+  return new Response([header, ...lines].join("\n"), {
+    status: 200,
+    headers: {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": `attachment; filename="horse-db-${tableName}.csv"`,
+      "cache-control": "private, no-store",
+      "referrer-policy": "no-referrer",
+      "x-content-type-options": "nosniff",
     },
   });
 }

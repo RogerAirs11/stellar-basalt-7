@@ -2053,6 +2053,79 @@ export interface DatabaseObservatoryResponse {
   notes: string[];
 }
 
+export interface DatabaseTableInventoryItem {
+  table_name: string;
+  live_tuples: number;
+  dead_tuples: number;
+  dead_pct: number;
+  total_bytes: number;
+  heap_bytes: number;
+  index_bytes: number;
+  seq_scan: number;
+  idx_scan: number;
+  column_count: number;
+}
+
+export interface DatabaseTableInventoryResponse {
+  provider: "supabase_postgres" | "d1_fallback";
+  tables: DatabaseTableInventoryItem[];
+}
+
+export interface DatabaseTableColumnInfo {
+  ordinal_position: number;
+  column_name: string;
+  data_type: string;
+  udt_name: string;
+  is_nullable: boolean;
+  column_default: string | null;
+  max_length: number | null;
+  is_pk: boolean;
+  fk_target_table: string | null;
+  fk_target_column: string | null;
+  fk_delete_rule: string | null;
+  is_sensitive: boolean;
+}
+
+export interface DatabaseTableSchemaResponse {
+  provider: "supabase_postgres" | "d1_fallback";
+  table: string;
+  stats: {
+    live_tuples: number;
+    dead_tuples: number;
+    total_bytes: number;
+    heap_bytes: number;
+    index_bytes: number;
+    seq_scan: number;
+    idx_scan: number;
+  } | null;
+  columns: DatabaseTableColumnInfo[];
+  indexes: Array<{
+    index_name: string;
+    is_primary: boolean;
+    is_unique: boolean;
+    idx_scan: number;
+    size_pretty: string;
+    index_def: string;
+  }>;
+  checks: Array<{ name: string; definition: string }>;
+  triggers: Array<{ name: string; event: string; timing: string }>;
+}
+
+export interface DatabaseTableRowsResponse {
+  provider: "supabase_postgres" | "d1_fallback";
+  table: string;
+  limit: number;
+  offset: number;
+  columns: DatabaseTableColumnInfo[];
+  rows: Array<Record<string, string | number | boolean | null>>;
+  totalEstimate: number;
+  hasMore: boolean;
+  orderBy: string | null;
+  orderDir: "asc" | "desc";
+  redactedColumns: string[];
+  durationMs: number;
+}
+
 export interface AdminDashboardResponse {
   horses: number;
   people: number;
@@ -2653,6 +2726,10 @@ export interface PlatformClient {
     dashboard(options?: PlatformRequestOptions): Promise<AdminDashboardResponse>;
     databaseObservatory(options?: PlatformRequestOptions): Promise<DatabaseObservatoryResponse>;
     databaseObservatoryCsvUrl(): string;
+    databaseTables(options?: PlatformRequestOptions): Promise<DatabaseTableInventoryResponse>;
+    databaseTableSchema(table: string, options?: PlatformRequestOptions): Promise<DatabaseTableSchemaResponse>;
+    databaseTableRows(params: { table: string; limit?: number; offset?: number; search?: string; orderBy?: string; orderDir?: "asc" | "desc" }, options?: PlatformRequestOptions): Promise<DatabaseTableRowsResponse>;
+    databaseTableCsvUrl(params: { table: string; limit?: number; offset?: number; search?: string; orderBy?: string; orderDir?: "asc" | "desc" }): string;
     content: {
       list(params?: { kind?: ContentPostKind; status?: ContentPostStatus; limit?: number; offset?: number }, options?: PlatformRequestOptions): Promise<ContentListResponse>;
       create(input: ContentPostInput, options?: PlatformRequestOptions): Promise<{ post: ContentPost }>;

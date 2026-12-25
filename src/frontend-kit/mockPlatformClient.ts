@@ -640,6 +640,23 @@ export function createMockPlatformClient(options: MockPlatformOptions = {}): Pla
         };
       },
       databaseObservatoryCsvUrl: () => "#mock-horse-db-health.csv",
+      databaseTables: async () => ({ provider: "d1_fallback" as const, tables: [] }),
+      databaseTableSchema: async (table: string) => ({ provider: "d1_fallback" as const, table, stats: null, columns: [], indexes: [], checks: [], triggers: [] }),
+      databaseTableRows: async (params: { table: string; limit?: number; offset?: number; orderBy?: string; orderDir?: "asc" | "desc" }) => ({
+        provider: "d1_fallback" as const,
+        table: params.table,
+        limit: params.limit ?? 50,
+        offset: params.offset ?? 0,
+        columns: [],
+        rows: [],
+        totalEstimate: 0,
+        hasMore: false,
+        orderBy: params.orderBy ?? null,
+        orderDir: params.orderDir ?? "desc",
+        redactedColumns: [],
+        durationMs: 0,
+      }),
+      databaseTableCsvUrl: () => "#mock-table.csv",
       content: {
         list: async (params = {}) => {
           ensureAuthenticated();

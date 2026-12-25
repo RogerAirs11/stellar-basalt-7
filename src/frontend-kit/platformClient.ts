@@ -344,7 +344,7 @@ export function createPlatformClient(options: PlatformClientOptions): PlatformCl
     },
     registry: {
       browse(params = {}, request) {
-        return get<RegistryBrowseResponse>(`/api/horses?${queryString(params)}`, request);
+        return get<RegistryBrowseResponse>(`/api/horses?${queryString(params as unknown as Record<string, unknown>)}`, request);
       },
       facets: (request) => get<RegistryFacetsResponse>("/api/registry/facets", request),
     },
@@ -390,19 +390,19 @@ export function createPlatformClient(options: PlatformClientOptions): PlatformCl
     },
     people: {
       list(params = {}, request) {
-        return get<PeopleListResponse>(`/api/people?${queryString(params)}`, request);
+        return get<PeopleListResponse>(`/api/people?${queryString(params as unknown as Record<string, unknown>)}`, request);
       },
       get: (id, request) => get<PersonProfileResponse>(`/api/people/${positiveId(id)}`, request),
     },
     pedigree: {
       ancestors(id, params = {}, request) {
-        return get<AncestorPedigreeResponse>(`/api/horses/${positiveId(id)}/pedigree?${queryString(params)}`, request);
+        return get<AncestorPedigreeResponse>(`/api/horses/${positiveId(id)}/pedigree?${queryString(params as unknown as Record<string, unknown>)}`, request);
       },
       descendants(id, params = {}, request) {
         return get<DescendantPedigreeResponse>(`/api/horses/${positiveId(id)}/descendants?${queryString({ depth: params.depth, max: params.maxNodes })}`, request);
       },
       metrics(id, params = {}, request) {
-        return get<PedigreeMetricsResponse>(`/api/horses/${positiveId(id)}/pedigree/metrics?${queryString(params)}`, request);
+        return get<PedigreeMetricsResponse>(`/api/horses/${positiveId(id)}/pedigree/metrics?${queryString(params as unknown as Record<string, unknown>)}`, request);
       },
       descendantMetrics(id, params = {}, request) {
         return get<DescendantMetricsResponse>(`/api/horses/${positiveId(id)}/pedigree/descendant-metrics?${queryString({ depth: params.depth, max: params.maxNodes })}`, request);
@@ -449,7 +449,7 @@ export function createPlatformClient(options: PlatformClientOptions): PlatformCl
     },
     content: {
       list(params = {}, request) {
-        return get<ContentListResponse>(`/api/content/posts?${queryString(params)}`, request);
+        return get<ContentListResponse>(`/api/content/posts?${queryString(params as unknown as Record<string, unknown>)}`, request);
       },
       get(slug, request) {
         return get<{ post: ContentPost }>(`/api/content/posts/${encodeURIComponent(slug)}`, request);
@@ -505,9 +505,13 @@ export function createPlatformClient(options: PlatformClientOptions): PlatformCl
       dashboard: (request) => get<AdminDashboardResponse>("/api/admin/dashboard", request),
       databaseObservatory: (request) => get<import("../contracts/platform").DatabaseObservatoryResponse>("/api/admin/database-observatory", request),
       databaseObservatoryCsvUrl: () => "/api/admin/database-observatory/export-csv",
+      databaseTables: (request) => get<import("../contracts/platform").DatabaseTableInventoryResponse>("/api/admin/database-observatory/tables", request),
+      databaseTableSchema: (table, request) => get<import("../contracts/platform").DatabaseTableSchemaResponse>(`/api/admin/database-observatory/schema?table=${encodeURIComponent(table)}`, request),
+      databaseTableRows: (params, request) => get<import("../contracts/platform").DatabaseTableRowsResponse>(`/api/admin/database-observatory/rows?${queryString(params as unknown as Record<string, unknown>)}`, request),
+      databaseTableCsvUrl: (params) => `/api/admin/database-observatory/export-table-csv?${queryString(params as unknown as Record<string, unknown>)}`,
       content: {
         list(params = {}, request) {
-          return get<ContentListResponse>(`/api/admin/content/posts?${queryString(params)}`, request);
+          return get<ContentListResponse>(`/api/admin/content/posts?${queryString(params as unknown as Record<string, unknown>)}`, request);
         },
         create(input: ContentPostInput, request) {
           return write<{ post: ContentPost }>("/api/admin/content/posts", "POST", input, request);
@@ -523,7 +527,7 @@ export function createPlatformClient(options: PlatformClientOptions): PlatformCl
           return get<ContentPreviewResponse>(`/api/admin/content/posts/${encodeURIComponent(id)}/preview`, request);
         },
         comments(params = {}, request) {
-          return get<ContentAdminCommentsResponse>(`/api/admin/content/comments?${queryString(params)}`, request);
+          return get<ContentAdminCommentsResponse>(`/api/admin/content/comments?${queryString(params as unknown as Record<string, unknown>)}`, request);
         },
         moderateComment(commentId: string, action, request) {
           return write<{ ok: boolean }>(`/api/admin/content/comments/${encodeURIComponent(commentId)}/moderate`, "POST", { action }, request);
@@ -761,7 +765,7 @@ export function createPlatformClient(options: PlatformClientOptions): PlatformCl
           return get<DuplicateCandidatesResponse>(`/api/admin/duplicates?${queryString(query)}`, request);
         },
         check(params, request) {
-          return get<{ matches: import("../contracts/platform").DuplicateQuickMatch[] }>(`/api/admin/duplicates/check?${queryString(params)}`, request);
+          return get<{ matches: import("../contracts/platform").DuplicateQuickMatch[] }>(`/api/admin/duplicates/check?${queryString(params as unknown as Record<string, unknown>)}`, request);
         },
         mergePreview(keptHorseId, mergeHorseId, request) {
           return get<MergePreviewResponse>(`/api/admin/horses/${positiveId(keptHorseId)}/merge-preview?merge_horse_id=${positiveId(mergeHorseId)}`, request);

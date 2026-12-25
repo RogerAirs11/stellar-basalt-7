@@ -414,7 +414,7 @@ export function createSupabaseD1Database(
       });
       return result as T;
     },
-    async __horseDbQueryCatalog(sql: string) {
+    async __horseDbQueryCatalog(sql: string, params?: unknown[]) {
       assertReadOnlySql(sql);
       const masked = sqlCodeMask(sql).trim().replace(/;\s*$/, "");
       if (masked.includes(";")) {
@@ -425,7 +425,7 @@ export function createSupabaseD1Database(
         STATEMENT_DEADLINE_MS,
         true,
         async (active) => {
-          const result = await active.unsafe(sql);
+          const result = params && params.length > 0 ? await active.unsafe(sql, params) : await active.unsafe(sql);
           return normalizePostgresRows(result as Record<string, unknown>[], (result as { columns?: PostgresColumn[] }).columns ?? []);
         },
       );
@@ -463,15 +463,16 @@ export function isSupabaseFullModeDatabase(db: D1Database): boolean {
 export async function querySupabaseCatalogReadOnly(
   db: D1Database,
   sql: string,
+  params?: unknown[],
 ): Promise<Array<Record<string, unknown>> | null> {
   const candidate = db as unknown as {
     __horseDbProvider?: string;
-    __horseDbQueryCatalog?: (q: string) => Promise<Array<Record<string, unknown>>>;
+    __horseDbQueryCatalog?: (q: string, p?: unknown[]) => Promise<Array<Record<string, unknown>>>;
   };
   if (candidate.__horseDbProvider !== "supabase" || typeof candidate.__horseDbQueryCatalog !== "function") {
     return null;
   }
-  return candidate.__horseDbQueryCatalog(sql);
+  return candidate.__horseDbQueryCatalog(sql, params);
 }
 
 export async function closeSupabaseD1Database(db: D1Database): Promise<void> {

@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Link2, Minus, Plus, Sparkles, GitBranch, Orbit, Table2, AlignVerticalJustifyEnd } from 'lucide-react';
+import { Link2, Minus, Plus, Sparkles, GitBranch, Orbit, Table2, AlignVerticalJustifyEnd, ListTree, ChevronDown, ChevronRight } from 'lucide-react';
 import { COLOUR_HEX, COLOUR_L, horsePhotoSrc, type Colour, type Horse } from '../data';
 import { useI18n } from '../i18n';
 import { buildPedigree, flatten, layoutTree, positionLabel, repeatedKeys, type LNode, type PNode } from '../genetics';
@@ -8,7 +8,7 @@ import { useLineageVersion } from '../live';
 import { Segmented } from './ui';
 import { cn } from '../utils/cn';
 
-type View = 'tree' | 'vertical' | 'fan' | 'circle' | 'table';
+type View = 'stack' | 'tree' | 'vertical' | 'fan' | 'circle' | 'table';
 type Mode = 'line' | 'coat';
 interface Props { horse: Horse; depth?: number; compact?: boolean; controls?: boolean; fill?: boolean; meta?: React.ReactNode; dense?: boolean; minNode?: number }
 
@@ -41,7 +41,7 @@ export function Pedigree({ horse, depth: d0 = 4, compact = false, controls = fal
   const wide = useMedia('(min-width:1024px)');
   const isPhoneInit = typeof window !== 'undefined' && (window.innerWidth < 640 || (window.innerWidth < 768 && window.innerHeight > window.innerWidth));
   const userPickedView = useRef(false);
-  const [view, setView] = useState<View>(() => (isPhoneInit ? 'vertical' : 'tree'));
+  const [view, setView] = useState<View>(() => (isPhoneInit ? 'stack' : 'tree'));
   const [diagMode, setDiagMode] = useState<'auto' | 'on' | 'off'>('auto');
   const [depthSel, setDepthSel] = useState(() => (isPhoneInit ? Math.min(d0, 3) : d0));
   const [mode, setMode] = useState<Mode>('line');
@@ -54,10 +54,10 @@ export function Pedigree({ horse, depth: d0 = 4, compact = false, controls = fal
   // Auto-switch to vertical if container mounts/resizes to portrait phone width before user picks a view
   useEffect(() => {
     if (compact || userPickedView.current || !cw) return;
-    if (cw < 520 && view === 'tree') setView('vertical');
+    if (cw < 520 && (view === 'tree' || view === 'vertical')) setView('stack');
   }, [cw, compact, view]);
 
-  const maxD = view === 'vertical' ? 5 : view === 'tree' ? 5 : 7;
+  const maxD = view === 'stack' ? 5 : view === 'vertical' ? 5 : view === 'tree' ? 5 : 7;
   // Hysteresis prevents compact depth from oscillating when a vertical scrollbar toggles container width by ~12–17px.
   const compactDepthRef = useRef<{ horseId: string; depth: number; cw: number }>({ horseId: horse.id, depth: d0, cw: 0 });
   const rawFitDepth = (() => { if (!cw) return d0; let d = d0; while (d > 1 && (cw - 4 - d * 14) / (d + 1) < minNode) d--; return d; })();
@@ -159,22 +159,24 @@ export function Pedigree({ horse, depth: d0 = 4, compact = false, controls = fal
   );
 
   const body =
-    (view === 'fan' || view === 'circle') && !compact ? <FanChart span={view === 'circle' ? 'full' : 'half'} root={root} depth={depth} mode={mode} horse={horse} repeats={repeats} stateOf={stateOf} hover={setHover} select={(id) => setSel((s) => (s === id ? null : id))} sel={sel} key={replay + horse.id + view} />
-      : view === 'table' && !compact ? <ClassicTable root={root} depth={depth} mode={mode} horse={horse} repeats={repeats} stateOf={stateOf} hover={setHover} select={(id) => setSel((s) => (s === id ? null : id))} sel={sel} key={replay + horse.id + 'tbl'} />
-        : treeBox;
+    view === 'stack' && !compact ? <MobileStackTree root={root} depth={depth} mode={mode} horse={horse} repeats={repeats} stateOf={stateOf} hover={setHover} select={(id) => setSel((s) => (s === id ? null : id))} sel={sel} key={replay + horse.id + 'stk'} />
+      : (view === 'fan' || view === 'circle') && !compact ? <FanChart span={view === 'circle' ? 'full' : 'half'} root={root} depth={depth} mode={mode} horse={horse} repeats={repeats} stateOf={stateOf} hover={setHover} select={(id) => setSel((s) => (s === id ? null : id))} sel={sel} key={replay + horse.id + view} />
+        : view === 'table' && !compact ? <ClassicTable root={root} depth={depth} mode={mode} horse={horse} repeats={repeats} stateOf={stateOf} hover={setHover} select={(id) => setSel((s) => (s === id ? null : id))} sel={sel} key={replay + horse.id + 'tbl'} />
+          : treeBox;
 
   return (
     <div className={cn(!compact && 'panel flex flex-col overflow-hidden', fill && 'lg:min-h-0 lg:flex-1')} data-tint={!compact ? 'breeding' : undefined}>
       {controls && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-surface-2/60 px-2.5 py-2">
           <Segmented<View> label="View" value={view} onChange={(v) => { userPickedView.current = true; setView(v); }} phase="registry" items={[
+            { v: 'stack', l: tx('Outline', 'فهرستی'), icon: <ListTree /> },
             { v: 'tree', l: tx('Tree', 'درخت'), icon: <GitBranch /> },
             { v: 'vertical', l: tx('Vertical', 'عمودی'), icon: <AlignVerticalJustifyEnd /> },
             { v: 'fan', l: tx('Half-Circle', 'نیم‌دایره'), icon: <Orbit /> },
             { v: 'circle', l: tx('Circle 360°', 'دایره‌ای'), icon: <Orbit /> },
             { v: 'table', l: tx('Stud-book', 'جدول'), icon: <Table2 /> },
           ]} />
-          <Segmented<string> label="Generations" value={String(depth)} onChange={(v) => setDepthSel(+v)} phase="registry" items={(view === 'vertical' ? [2, 3, 4, 5] : [3, 4, 5, 6, 7]).filter((g) => g <= maxD).map((g) => ({ v: String(g), l: n(g) }))} />
+          <Segmented<string> label="Generations" value={String(depth)} onChange={(v) => setDepthSel(+v)} phase="registry" items={(view === 'vertical' || view === 'stack' ? [2, 3, 4, 5] : [3, 4, 5, 6, 7]).filter((g) => g <= maxD).map((g) => ({ v: String(g), l: n(g) }))} />
           <Segmented<Mode> label="Colour by" value={mode} onChange={setMode} phase="registry" items={[{ v: 'line', l: tx('Sex', 'جنس') }, { v: 'coat', l: tx('Coat', 'رنگ') }]} />
           {meta && <div className="ms-auto hidden items-center gap-5 xl:flex">{meta}</div>}
           <div className={cn('flex items-center gap-0.5', !meta && 'ms-auto')}>
@@ -331,6 +333,155 @@ const NodeCard = memo(function NodeCard({ l, w, h, vertical, angled = false, com
     </button>
   );
 });
+
+
+/* =====================================================================
+   Mobile-first full-width vertical outline tree (zero sideways scroll)
+   ===================================================================== */
+function MobileStackTree({ root, depth, mode, horse, repeats, stateOf, hover, select, sel }: AltProps) {
+  const { tr, tx, n } = useI18n();
+  const [collapsed, setCollapsed] = useState<Set<number>>(() => new Set());
+
+  const toggle = (id: number) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const renderCard = (node: PNode, compactRow = false) => {
+    const unknown = !node.name;
+    const st = stateOf(node.id);
+    const rep = repeats.get(node.key) || 0;
+    const accent = mode === 'coat' && node.colour ? COLOUR_HEX[node.colour] : sexHex(node);
+    const bg = unknown
+      ? 'var(--color-surface)'
+      : mode === 'coat' && node.colour
+        ? `${COLOUR_HEX[node.colour]}1f`
+        : node.sex === 'U'
+          ? 'var(--color-surface-2)'
+          : node.sex === 'M'
+            ? 'var(--tint-male)'
+            : 'var(--tint-female)';
+    const hasKids = !!node.parents && node.gen < depth;
+    const isClosed = collapsed.has(node.id);
+
+    return (
+      <div className="flex items-stretch gap-1">
+        <button
+          type="button"
+          onMouseEnter={() => hover(node.id)}
+          onClick={() => select(node.id)}
+          className={cn(
+            'flex min-w-0 flex-1 items-center gap-2 rounded-lg border px-2.5 text-start transition',
+            compactRow ? 'min-h-[42px] py-1.5' : 'min-h-[48px] py-2',
+            sel === node.id ? 'border-gold-500 ring-2 ring-gold-300/60' : unknown ? 'border-dashed border-line' : 'border-line',
+            st === 'dim' && 'opacity-35',
+          )}
+          style={{
+            background: bg,
+            borderInlineStartWidth: 3.5,
+            borderInlineStartColor: unknown ? 'var(--color-line)' : accent,
+          }}
+        >
+          <span
+            className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold text-white"
+            style={{ background: unknown ? 'var(--color-od-navy-300)' : accent }}
+          >
+            {node.sex === 'U' ? '—' : node.sex === 'M' ? '♂' : '♀'}
+          </span>
+          <span className="min-w-0 flex-1 leading-tight">
+            <span className="block truncate text-[12.5px] font-bold text-fg-navy-900">
+              {unknown ? tx('Unknown ancestor', 'نیای نامشخص') : tr(node.name!)}
+            </span>
+            <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10.5px] text-fg-navy-500">
+              <span className="font-semibold uppercase tracking-wide">{positionLabel(node.id, tx)}</span>
+              {!unknown && node.year != null && <span>{n(String(node.year))}</span>}
+              {!unknown && node.colour && <span>{tr(COLOUR_L[node.colour])}</span>}
+            </span>
+          </span>
+          {rep > 0 && (
+            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-gold-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+              <Link2 className="h-2.5 w-2.5" />
+              {n(rep)}×
+            </span>
+          )}
+        </button>
+        {hasKids && (
+          <button
+            type="button"
+            onClick={() => toggle(node.id)}
+            aria-expanded={!isClosed}
+            aria-label={isClosed ? tx('Expand lineage', 'باز کردن شجره') : tx('Collapse lineage', 'بستن شجره')}
+            className="grid w-9 shrink-0 place-items-center rounded-lg border border-line bg-surface text-fg-navy-600 transition hover:bg-surface-2"
+          >
+            {isClosed ? <ChevronRight className="h-4 w-4 rtl:rotate-180" /> : <ChevronDown className="h-4 w-4" />}
+          </button>
+        )}
+      </div>
+    );
+  };
+
+  const renderBranch = (node: PNode): React.ReactNode => {
+    const isClosed = collapsed.has(node.id);
+    return (
+      <div key={node.id} className="space-y-1.5">
+        {renderCard(node, node.gen >= 2)}
+        {node.parents && node.gen < depth && !isClosed && (
+          <div className="ms-3 space-y-1.5 border-s-2 border-line/80 ps-2.5">
+            {renderBranch(node.parents[0])}
+            {renderBranch(node.parents[1])}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const parents = root.parents;
+
+  return (
+    <div className="space-y-2.5 p-2.5">
+      {/* Subject Horse Hero */}
+      <div className="flex items-center gap-2.5 rounded-xl border-2 border-od-gold-400 bg-navy-900 px-3 py-2.5 text-white">
+        <img
+          src={horsePhotoSrc(horse, 96, 96)}
+          alt=""
+          className="h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-od-gold-300/70"
+          style={{ objectPosition: horse.pos }}
+        />
+        <div className="min-w-0 flex-1">
+          <div className="truncate font-display text-[13.5px] font-bold">{tr(horse.name)}</div>
+          <div className="text-[11px] text-od-gold-200">
+            {tx('Generation depth', 'عمق شجره')}: {n(depth)} · {tx('Tap any ancestor to inspect', 'برای جزئیات روی هر نیا بزنید')}
+          </div>
+        </div>
+      </div>
+
+      {/* Generation 1 side-by-side (uses full phone width cleanly) */}
+      {parents ? (
+        <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
+          <div className="space-y-1.5">
+            <div className="px-1 text-[10.5px] font-bold uppercase tracking-wider text-fg-blue-600">
+              {tx('Sire line (♂)', 'خط پدری (♂)')}
+            </div>
+            {renderBranch(parents[0])}
+          </div>
+          <div className="space-y-1.5">
+            <div className="px-1 text-[10.5px] font-bold uppercase tracking-wider text-fg-rose-600">
+              {tx('Dam line (♀)', 'خط مادری (♀)')}
+            </div>
+            {renderBranch(parents[1])}
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-lg border border-dashed border-line p-4 text-center text-xs text-fg-navy-500">
+          {tx('No parent lineage recorded yet.', 'اطلاعات والدین ثبت نشده است.')}
+        </div>
+      )}
+    </div>
+  );
+}
 
 /* =====================================================================
    Fan chart

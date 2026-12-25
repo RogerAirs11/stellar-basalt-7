@@ -459,7 +459,7 @@ describe("N10 D. PlatformClient contract inventory fixture", () => {
       "blocks", "bootstrap", "breeds", "browse", "bulkHorses", "cancelEnrollment", "cancelOrder", "candidates", "capabilities", "catalog", "certificateUrl",
       "challenge", "changeRequests", "cities", "claims", "closeOwnInquiry", "coefficients", "colors", "comments", "commonAncestors", "completeTask", "conflict",
       "consent", "conversation", "correct", "create", "createDocument", "createLifecycleEvent", "createOrder", "createOwnershipPeriod",
-      "createRole", "createUser", "custody", "dashboard", "databaseObservatory", "databaseObservatoryCsvUrl", "decideRedaction", "deleteKey", "deleteRole", "demoAdmin", "demoPersona", "descendantMetrics", "descendants",
+      "createRole", "createUser", "custody", "dashboard", "databaseObservatory", "databaseObservatoryCsvUrl", "databaseTableCsvUrl", "databaseTableRows", "databaseTableSchema", "databaseTables", "decideRedaction", "deleteKey", "deleteRole", "demoAdmin", "demoPersona", "descendantMetrics", "descendants",
       "detail", "directory", "disable", "disclosureHistory", "document", "documents", "duplicateCheck", "entitlements", "evidenceSummary",
       "exactIdentifier", "export", "exportUrl", "extract", "facets", "fileUrl", "filter", "foalingCheck", "fulfillRedaction",
       "generate", "get", "getSettings", "grant", "health", "history", "horse", "horseActions",

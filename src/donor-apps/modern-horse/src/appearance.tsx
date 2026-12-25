@@ -163,10 +163,47 @@ export function zoomFor(d: Density, w: number, h: number): number {
 }
 export function applyDensity(d: Density) { document.documentElement.style.setProperty('--ui-zoom', String(zoomFor(d, window.innerWidth, window.innerHeight))); }
 
-/** call once before first render so there is no flash */
-export const initAppearance = () => { applyAppearance(readScheme(), readMode(), readStyle()); applyDensity(readDensity()); };
 
-interface Ctx { scheme: SchemeKey; mode: Mode; style: Style; dark: boolean; density: Density; zoom: number; setScheme: (s: SchemeKey) => void; setMode: (m: Mode) => void; setStyle: (s: Style) => void; setDensity: (d: Density) => void }
+/* ---------- display tone calibration: brightness, contrast, gamma, saturation ---------- */
+export interface ToneSettings { brightness: number; contrast: number; gamma: number; saturation: number }
+export const DEFAULT_TONE: ToneSettings = { brightness: 100, contrast: 100, gamma: 100, saturation: 100 };
+const KEY_T = 'eq-tone';
+const clampTone = (v: number, lo: number, hi: number) => Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : 100;
+export const normalizeTone = (raw?: Partial<ToneSettings> | null): ToneSettings => ({
+  brightness: clampTone(raw?.brightness ?? 100, 75, 130),
+  contrast: clampTone(raw?.contrast ?? 100, 75, 135),
+  gamma: clampTone(raw?.gamma ?? 100, 75, 135),
+  saturation: clampTone(raw?.saturation ?? 100, 0, 180),
+});
+const readTone = (): ToneSettings => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(KEY_T) || 'null') as Partial<ToneSettings> | null;
+    return normalizeTone(parsed);
+  } catch {
+    return DEFAULT_TONE;
+  }
+};
+export const isDefaultTone = (t: ToneSettings) =>
+  t.brightness === 100 && t.contrast === 100 && t.gamma === 100 && t.saturation === 100;
+export function applyTone(t: ToneSettings) {
+  const el = document.documentElement;
+  if (isDefaultTone(t)) {
+    el.style.filter = '';
+    return;
+  }
+  const parts = [
+    `brightness(${t.brightness}%)`,
+    `contrast(${t.contrast}%)`,
+    `saturate(${t.saturation}%)`,
+  ];
+  if (t.gamma !== 100) parts.push('url(#eq-tone-gamma)');
+  el.style.filter = parts.join(' ');
+}
+
+/** call once before first render so there is no flash */
+export const initAppearance = () => { applyAppearance(readScheme(), readMode(), readStyle()); applyDensity(readDensity()); applyTone(readTone()); };
+
+interface Ctx { scheme: SchemeKey; mode: Mode; style: Style; dark: boolean; density: Density; zoom: number; tone: ToneSettings; setScheme: (s: SchemeKey) => void; setMode: (m: Mode) => void; setStyle: (s: Style) => void; setDensity: (d: Density) => void; setTone: (t: ToneSettings) => void }
 const C = createContext<Ctx | null>(null);
 
 export function AppearanceProvider({ children }: { children: ReactNode }) {
@@ -174,6 +211,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   const [mode, setModeS] = useState<Mode>(readMode);
   const [style, setStyleS] = useState<Style>(readStyle);
   const [density, setDensityS] = useState<Density>(readDensity);
+  const [tone, setToneS] = useState<ToneSettings>(readTone);
   const [sys, setSys] = useState(sysDark);
   const [vp, setVp] = useState({ w: window.innerWidth, h: window.innerHeight });
   useEffect(() => {
@@ -186,14 +224,32 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => { applyAppearance(scheme, mode, style); }, [scheme, mode, style, sys]);
   useEffect(() => { applyDensity(density); }, [density, vp]);
+  useEffect(() => { applyTone(tone); }, [tone]);
   const v = useMemo<Ctx>(() => ({
-    scheme, mode, style, density, dark: mode === 'system' ? sys : mode === 'dark', zoom: zoomFor(density, vp.w, vp.h),
+    scheme, mode, style, density, tone, dark: mode === 'system' ? sys : mode === 'dark', zoom: zoomFor(density, vp.w, vp.h),
     setScheme: (s) => { try { localStorage.setItem(KEY_S, s); } catch { /* ignore */ } setSchemeS(s); },
     setMode: (m) => { try { localStorage.setItem(KEY_M, m); } catch { /* ignore */ } setModeS(m); },
     setStyle: (st) => { try { localStorage.setItem(KEY_ST, st); } catch { /* ignore */ } setStyleS(st); },
     setDensity: (d) => { try { localStorage.setItem(KEY_D, d); } catch { /* ignore */ } setDensityS(d); },
-  }), [scheme, mode, style, density, sys, vp]);
-  return <C.Provider value={v}>{children}</C.Provider>;
+    setTone: (next) => { const norm = normalizeTone(next); try { localStorage.setItem(KEY_T, JSON.stringify(norm)); } catch { /* ignore */ } setToneS(norm); },
+  }), [scheme, mode, style, density, tone, sys, vp]);
+  const gammaExp = +(100 / Math.max(75, Math.min(135, tone.gamma))).toFixed(3);
+  return (
+    <C.Provider value={v}>
+      <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute', pointerEvents: 'none' }}>
+        <defs>
+          <filter id="eq-tone-gamma" colorInterpolationFilters="sRGB">
+            <feComponentTransfer>
+              <feFuncR type="gamma" exponent={gammaExp} />
+              <feFuncG type="gamma" exponent={gammaExp} />
+              <feFuncB type="gamma" exponent={gammaExp} />
+            </feComponentTransfer>
+          </filter>
+        </defs>
+      </svg>
+      {children}
+    </C.Provider>
+  );
 }
 
 export function useAppearance() {

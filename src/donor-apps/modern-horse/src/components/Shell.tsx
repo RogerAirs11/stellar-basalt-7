@@ -5,7 +5,7 @@ import {
   ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Home as HomeIcon, Menu, SlidersHorizontal, SwatchBook, Sun, Moon, Monitor, Search, X, CalendarDays, Check,
 } from 'lucide-react';
 import { horseById, horsePhotoSrc } from '../data';
-import { SCHEMES, swatch, useAppearance, type Mode, type Style } from '../appearance';
+import { DEFAULT_TONE, isDefaultTone, SCHEMES, swatch, useAppearance, type Mode, type Style, type ToneSettings } from '../appearance';
 import { useLiveSearch } from '../live';
 import { L, useI18n } from '../i18n';
 import { getNav, groupOfPath, horseFromPath, horseTabs, type NavGroup } from '../nav';
@@ -283,7 +283,7 @@ function KeyContent() {
 
 function AppearanceMenu({ inSheet }: { inSheet?: boolean } = {}) {
   const { tx, tr, cal, toggleCal } = useI18n();
-  const { scheme, setScheme, mode, setMode, style, setStyle, density, setDensity, zoom } = useAppearance();
+  const { scheme, setScheme, mode, setMode, style, setStyle, density, setDensity, zoom, tone, setTone } = useAppearance();
   const [open, setOpen] = useState(false);
   const [key, setKey] = useState(false);
   const cur = SCHEMES.find((x) => x.key === scheme)!;
@@ -298,6 +298,45 @@ function AppearanceMenu({ inSheet }: { inSheet?: boolean } = {}) {
         <>
           <div className={cn('fixed inset-0', inSheet ? 'z-[65]' : 'z-40')} onClick={() => setOpen(false)} />
           <div className={cn('thin-scroll animate-enter overflow-y-auto rounded-xl border border-line bg-surface p-3 shadow-lg shadow-black/12 max-sm:fixed max-sm:start-2 max-sm:end-2 max-sm:top-14 max-sm:mt-0 max-sm:w-auto max-sm:max-h-[78dvh]', inSheet ? 'z-[70]' : 'absolute end-0 top-full z-50 mt-2 max-h-[82vh] w-[min(340px,92vw)]')}>
+            <div className="mb-2.5 rounded-lg border border-line bg-surface-2/70 p-2">
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="text-[10.5px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Picture tune', 'تنظیم تصویر')}</span>
+                {!isDefaultTone(tone) && (
+                  <button
+                    type="button"
+                    onClick={() => setTone(DEFAULT_TONE)}
+                    className="rounded px-1.5 py-0.5 text-[10px] font-bold text-fg-navy-700 hover:bg-line"
+                  >
+                    {tx('Reset', 'بازنشانی')}
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-x-2.5 gap-y-1.5">
+                {([
+                  ['brightness', tx('Bright', 'روشنایی'), 75, 130],
+                  ['contrast', tx('Contrast', 'کنتراست'), 75, 135],
+                  ['gamma', tx('Gamma', 'گاما'), 75, 135],
+                  ['saturation', tx('Sat', 'اشباع'), 0, 180],
+                ] as Array<[keyof ToneSettings, string, number, number]>).map(([k, lbl, min, max]) => (
+                  <label key={k} className="grid gap-0.5">
+                    <span className="flex items-center justify-between text-[10.5px] font-semibold text-fg-navy-700">
+                      <span>{lbl}</span>
+                      <span className="tabular-nums text-fg-navy-500">{tone[k]}%</span>
+                    </span>
+                    <input
+                      type="range"
+                      min={min}
+                      max={max}
+                      step={1}
+                      value={tone[k]}
+                      aria-label={lbl}
+                      onChange={(e) => setTone({ ...tone, [k]: Number(e.target.value) })}
+                      className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-line accent-[var(--color-navy-700)]"
+                    />
+                  </label>
+                ))}
+              </div>
+            </div>
                         <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-fg-navy-500">{tx('Interface style', 'سبک رابط')}</div>
             <div role="radiogroup" aria-label={tx('Interface style', 'سبک رابط')} className="grid grid-cols-2 gap-1.5">
               {([['modern', tx('Modern', 'مدرن'), tx('Data-rich, app-like', 'پرجزئیات و شبیه اپلیکیشن')], ['classic', tx('Classic', 'کلاسیک'), tx('Quiet, editorial, hand-set', 'آرام، ادبی و سنتی')]] as [Style, string, string][]).map(([k, l, d]) => (

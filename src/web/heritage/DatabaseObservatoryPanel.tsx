@@ -21,8 +21,10 @@ import {
 import { uiText } from "../../shared/uiLocale";
 import { useI18n } from "../i18n";
 import type { DatabaseObservatoryResponse as ObservatoryResponse, PlatformClient } from "../../contracts/platform";
+import { DatabaseSchematicInfographic } from "./DatabaseSchematicInfographic";
+import { DatabaseDataExplorer } from "./DatabaseDataExplorer";
 
-type ObservatorySubTab = "overview" | "architecture" | "tables" | "export";
+type ObservatorySubTab = "overview" | "explorer" | "architecture" | "tables" | "export";
 type TableSortKey = "size" | "dead_pct" | "seq_scan" | "live_tuples";
 
 const EXCEL_ROW_LIMIT = 1_048_576;
@@ -203,6 +205,11 @@ export function DatabaseObservatoryPanel({ platform, onOpenQueue }: DatabaseObse
   const [tableSort, setTableSort] = useState<TableSortKey>("size");
   const [expandedTable, setExpandedTable] = useState<string | null>(null);
   const [fkFilter, setFkFilter] = useState<string>("all");
+  const [explorerTable, setExplorerTable] = useState<string>("horses");
+  const inspectInExplorer = useCallback((table: string) => {
+    setExplorerTable(table);
+    setSubTab("explorer");
+  }, []);
 
   const loadSnapshot = useCallback(async () => {
     setLoading(true);
@@ -321,6 +328,16 @@ export function DatabaseObservatoryPanel({ platform, onOpenQueue }: DatabaseObse
         >
           <Activity className="as-icon-sm" />
           <span>{L("Overview & Health", "خلاصه و سلامت")}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subTab === "explorer"}
+          className={`as-btn sm${subTab === "explorer" ? " is-db-active" : ""}`}
+          onClick={() => setSubTab("explorer")}
+        >
+          <Table2 className="as-icon-sm" />
+          <span>{L("Data Explorer", "مرورگر زنده داده")}</span>
         </button>
         <button
           type="button"
@@ -614,47 +631,30 @@ export function DatabaseObservatoryPanel({ platform, onOpenQueue }: DatabaseObse
         </div>
       )}
 
+      {/* SUB-TAB: LIVE ENGINEER DATA EXPLORER (Modern online .xlsx alternative) */}
+      {subTab === "explorer" && (
+        <div className="as-db-stack">
+          <DatabaseDataExplorer
+            platform={platform}
+            initialTable={explorerTable}
+            onTableChange={setExplorerTable}
+            L={L}
+            n={n}
+            formatBytes={formatBytes}
+          />
+        </div>
+      )}
+
       {/* SUB-TAB 2: ARCHITECTURE & LINKS */}
       {data && subTab === "architecture" && (
         <div className="as-db-stack">
-          <div className="as-subsection" data-tint="teal">
-            <div className="as-subsection-head">
-              <h3>{L("Production Request & Storage Pipeline", "مسیر زنده درخواست‌ها و لایه‌های ذخیره‌سازی")}</h3>
-            </div>
-            <div className="as-subsection-body">
-              <div className="as-db-flow" role="list">
-                <div className="as-db-flow-node" role="listitem">
-                  <span className="as-db-flow-step">1</span>
-                  <strong>{L("Web App / Admin Studio", "وب‌سایت و استودیو مدیریت")}</strong>
-                  <small>{L("Session cookie + MFA", "نشست کاربری و تأیید دومرحله‌ای")}</small>
-                </div>
-                <ArrowRight className="as-db-flow-arrow" aria-hidden="true" />
-                <div className="as-db-flow-node" role="listitem">
-                  <span className="as-db-flow-step">2</span>
-                  <strong>{L("Cloudflare Worker API", "سرویس API کلودفلر")}</strong>
-                  <small>{L("RBAC + read-only guard", "کنترل دسترسی و گارد فقط‌خواندنی")}</small>
-                </div>
-                <ArrowRight className="as-db-flow-arrow" aria-hidden="true" />
-                <div className="as-db-flow-node" role="listitem">
-                  <span className="as-db-flow-step">3</span>
-                  <strong>{L("Hyperdrive Connection Pool", "استخر اتصال Hyperdrive")}</strong>
-                  <small>{L("Edge pooling + deadlines", "کاهش تأخیر اتصال و زمان‌سنج")}</small>
-                </div>
-                <ArrowRight className="as-db-flow-arrow" aria-hidden="true" />
-                <div className="as-db-flow-node is-primary" role="listitem">
-                  <span className="as-db-flow-step">4</span>
-                  <strong>{L("Supabase PostgreSQL 17", "پایگاه داده اصلی Supabase")}</strong>
-                  <small>{L("Primary authoritative DB", "منبع اصلی و مرجع داده")}</small>
-                </div>
-              </div>
-              <p className="as-db-muted-sm">
-                {L(
-                  "Fallback layer: Cloudflare D1 holds an emergency read-only mirror pinned to registry_state.analytics_source_revision. When active, heavy catalog scans are automatically skipped to avoid exhausting D1's daily free-tier read quota.",
-                  "لایه پشتیبان: Cloudflare D1 یک نسخه اضطراری فقط‌خواندنی منطبق با پین registry_state.analytics_source_revision نگه می‌دارد تا در صورت قطع موقت، خواندن‌های اصلی ادامه یابد.",
-                )}
-              </p>
-            </div>
-          </div>
+          <DatabaseSchematicInfographic
+            data={data}
+            L={L}
+            n={n}
+            formatBytes={formatBytes}
+            onInspectTable={inspectInExplorer}
+          />
 
           <div className="as-subsection" data-tint="indigo">
             <div className="as-subsection-head">
@@ -795,7 +795,16 @@ export function DatabaseObservatoryPanel({ platform, onOpenQueue }: DatabaseObse
                         onClick={() => setExpandedTable(isOpen ? null : t.table_name)}
                       >
                         <td>
-                          <code>{t.table_name}</code>
+                          <button
+                            type="button"
+                            className="as-db-link-btn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              inspectInExplorer(t.table_name);
+                            }}
+                          >
+                            <code>{t.table_name}</code>
+                          </button>
                         </td>
                         <td className="num">{n(t.live_tuples)}</td>
                         <td className={`num${t.dead_pct >= 10 ? " is-bad" : t.dead_pct >= 5 ? " is-warn" : ""}`}>

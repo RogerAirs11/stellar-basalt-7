@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { D1Database } from "@cloudflare/workers-types";
 import workerDefault from "../../src/worker";
-import { csvEscapeObservatoryCell } from "../../src/api/modules/databaseObservatory";
+import { csvEscapeObservatoryCell, isSensitiveObservatoryColumn } from "../../src/api/modules/databaseObservatory";
 import { querySupabaseCatalogReadOnly } from "../../src/db/supabaseCompat";
 import { authedRequest, makeSession, openRealDatabase, seedUser } from "../helpers/realDatabase";
 
@@ -76,5 +76,55 @@ describe("Database Observatory (super_admin)", () => {
     expect(csvOk.status).toBe(200);
     expect(csvOk.headers.get("content-type")).toContain("text/csv");
     expect(await csvOk.text()).toContain("table_name,live_tuples");
+  });
+
+  it("flags sensitive auth/secret columns for redaction and guards new explorer routes", async () => {
+    expect(isSensitiveObservatoryColumn("password_hash")).toBe(true);
+    expect(isSensitiveObservatoryColumn("token_hash")).toBe(true);
+    expect(isSensitiveObservatoryColumn("secret_ciphertext")).toBe(true);
+    expect(isSensitiveObservatoryColumn("recovery_code_hash")).toBe(true);
+    expect(isSensitiveObservatoryColumn("name_latin")).toBe(false);
+    expect(isSensitiveObservatoryColumn("horse_id")).toBe(false);
+
+    const db: D1Database = await openRealDatabase();
+    await seedUser(db, "admin-2", "admin");
+    await seedUser(db, "super-2", "super_admin");
+    const adminSession = await makeSession(db, "admin-2");
+    const superSession = await makeSession(db, "super-2");
+
+    const env = {
+      DB: db,
+      DB_PROVIDER_MODE: "d1_only",
+      APP_ENV: "production",
+      SESSION_COOKIE_NAME: "hr_session",
+      ASSETS: { fetch: async () => new Response("<html>") },
+      PUBLIC_RATE_LIMITER: { limit: async () => ({ success: true }) },
+      AUTH_RATE_LIMITER: { limit: async () => ({ success: true }) },
+      AI_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    };
+
+    const unauthTables = await worker.fetch(authedRequest("/api/admin/database-observatory/tables", undefined), env);
+    expect(unauthTables.status).toBe(401);
+
+    const forbiddenRows = await worker.fetch(
+      authedRequest("/api/admin/database-observatory/rows?table=horses", undefined, { session: adminSession }),
+      env,
+    );
+    expect(forbiddenRows.status).toBe(403);
+
+    const d1Tables = await worker.fetch(
+      authedRequest("/api/admin/database-observatory/tables", undefined, { session: superSession }),
+      env,
+    );
+    expect(d1Tables.status).toBe(200);
+    const body = (await d1Tables.json()) as { provider: string; tables: unknown[] };
+    expect(body.provider).toBe("d1_fallback");
+    expect(body.tables).toEqual([]);
+
+    const d1Schema = await worker.fetch(
+      authedRequest("/api/admin/database-observatory/schema?table=horses", undefined, { session: superSession }),
+      env,
+    );
+    expect(d1Schema.status).toBe(503);
   });
 });
