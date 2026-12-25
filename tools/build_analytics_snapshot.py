@@ -14,6 +14,8 @@ from bisect import bisect_left, bisect_right
 
 SNAPSHOT_KEY = "registry-overview"
 RUNTIME_SNAPSHOT_KEY = "registry-runtime"
+PUBLIC_SNAPSHOT_KEY = "registry-public-v1"
+PUBLIC_AUDIENCE_POLICY = "public-active-v1"
 SCHEMA_VERSION = "2.2.0"
 ALGORITHM_VERSION = "2.2.0"
 
@@ -1552,21 +1554,100 @@ def ensure_snapshot(path: Path, if_stale: bool = False, generated_at_override: s
         conn.close()
 
 
+
+def build_public_active_snapshot(
+    source_conn: sqlite3.Connection,
+    canonical_revision: int = 0,
+    generated_at_override: str | None = None,
+) -> dict:
+    """Build an isolated public-active-v1 projection without mutating the source DB.
+
+    Copies the source database into memory, excludes deleted/inactive horses and
+    clears parent references to hidden horses before computing any edges or
+    aggregates, excludes resolved and hidden/orphan-linked quality issues, and
+    strips internal runtimeSummary fields.
+    """
+    mem = sqlite3.connect(":memory:")
+    mem.row_factory = sqlite3.Row
+    try:
+        source_conn.backup(mem)
+        mem.execute("PRAGMA foreign_keys=OFF")
+        hidden_sql = "SELECT id FROM horses WHERE deleted_at IS NOT NULL OR COALESCE(is_active,0)<>1"
+        mem.execute(f"UPDATE horses SET father_id=NULL WHERE father_id IN ({hidden_sql})")
+        mem.execute(f"UPDATE horses SET mother_id=NULL WHERE mother_id IN ({hidden_sql})")
+        tables = {
+            str(r[0])
+            for r in mem.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+        }
+        for tbl in tables:
+            if tbl in ("horses", "data_quality_issues", "sqlite_sequence"):
+                continue
+            cols = {str(c[1]) for c in mem.execute(f'PRAGMA table_info("{tbl}")').fetchall()}
+            if "horse_id" in cols:
+                mem.execute(f'DELETE FROM "{tbl}" WHERE horse_id IN ({hidden_sql})')
+        if "data_quality_issues" in tables:
+            mem.execute(
+                """DELETE FROM data_quality_issues
+                   WHERE resolved_at IS NOT NULL
+                      OR (horse_id IS NOT NULL AND horse_id NOT IN (
+                          SELECT id FROM horses WHERE deleted_at IS NULL AND is_active=1
+                      ))"""
+            )
+        if "people" in tables and "horse_people" in tables:
+            mem.execute("DELETE FROM horse_people WHERE person_id IN (SELECT id FROM people WHERE deleted_at IS NOT NULL)")
+            mem.execute("DELETE FROM people WHERE deleted_at IS NOT NULL")
+        mem.execute(f"DELETE FROM horses WHERE deleted_at IS NOT NULL OR COALESCE(is_active,0)<>1")
+        mem.commit()
+
+        revision, horse_count = source_revision(mem)
+        payload, _ = build_payload(mem, revision, horse_count, generated_at_override)
+        payload.pop("runtimeSummary", None)
+        payload["audiencePolicy"] = PUBLIC_AUDIENCE_POLICY
+        payload["canonicalRevision"] = int(canonical_revision)
+        payload["sourceRevision"] = revision
+        payload["horseCount"] = horse_count
+        return {
+            "key": PUBLIC_SNAPSHOT_KEY,
+            "audiencePolicy": PUBLIC_AUDIENCE_POLICY,
+            "schemaVersion": SCHEMA_VERSION,
+            "algorithmVersion": ALGORITHM_VERSION,
+            "canonicalRevision": int(canonical_revision),
+            "sourceRevision": revision,
+            "horseCount": horse_count,
+            "generatedAt": payload["generatedAt"],
+            "payload": payload,
+        }
+    finally:
+        mem.close()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build/reuse the disposable Horse DB registry analytics snapshot.")
     parser.add_argument("sqlite", type=Path)
     parser.add_argument("--if-stale", action="store_true", help="Reuse the current snapshot when its source revision and analytics versions still match.")
     parser.add_argument("--print-payload", action="store_true")
+    parser.add_argument("--public-only", action="store_true", help="Build a dry-run public-active-v1 JSON projection without modifying the database.")
+    parser.add_argument("--canonical-revision", type=int, default=0, help="Expected canonical_revision to stamp onto --public-only output.")
     args = parser.parse_args()
     if not args.sqlite.exists():
         parser.error(f"SQLite database not found: {args.sqlite}")
-    result = ensure_snapshot(args.sqlite, if_stale=args.if_stale)
-    if args.print_payload:
-        conn = sqlite3.connect(args.sqlite)
-        row = conn.execute("SELECT payload_json FROM analytics_snapshots WHERE key=?", (SNAPSHOT_KEY,)).fetchone()
-        conn.close()
-        if row:
-            result["payload"] = json.loads(row[0])
+    if args.public_only:
+        conn = sqlite3.connect(f"file:{args.sqlite.resolve()}?mode=ro", uri=True)
+        conn.row_factory = sqlite3.Row
+        try:
+            result = build_public_active_snapshot(conn, canonical_revision=args.canonical_revision)
+        finally:
+            conn.close()
+        if not args.print_payload:
+            result.pop("payload", None)
+    else:
+        result = ensure_snapshot(args.sqlite, if_stale=args.if_stale)
+        if args.print_payload:
+            conn = sqlite3.connect(args.sqlite)
+            row = conn.execute("SELECT payload_json FROM analytics_snapshots WHERE key=?", (SNAPSHOT_KEY,)).fetchone()
+            conn.close()
+            if row:
+                result["payload"] = json.loads(row[0])
     print(json.dumps(result, indent=2, ensure_ascii=False))
     return 0
 

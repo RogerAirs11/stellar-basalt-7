@@ -45,7 +45,7 @@ def main():
     assert 'no-store' in headers.get('Cache-Control','')
     status, headers, body = read('/api/registry/facets')
     assert status == 200 and 'no-store' in headers.get('Cache-Control','')
-    assert headers.get('x-registry-facet-source') in ('published','live-public-sql')
+    assert headers.get('x-registry-facet-source') in ('published','published-pg','live-public-sql')
     status, headers, body = read('/api/analytics/registry')
     assert status == 200 and 'no-store' in headers.get('Cache-Control','')
     snapshot = json.loads(body)

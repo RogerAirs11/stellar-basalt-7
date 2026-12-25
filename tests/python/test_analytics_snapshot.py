@@ -248,5 +248,40 @@ class AnalyticsSnapshotTests(unittest.TestCase):
             self.assertEqual(reused["action"],"reuse")
 
 
+
+    def test_public_active_snapshot_excludes_hidden_inactive_and_runtime_summary(self):
+        with tempfile.TemporaryDirectory() as td:
+            db = Path(td) / "mixed.sqlite"
+            sqlite3.connect(db).close()
+            schema.apply_migrations(db)
+            conn = sqlite3.connect(db)
+            conn.execute("INSERT INTO horses(id,name_latin,is_active,birth_year,sex_desc,breed_desc) VALUES(1,'HIDDEN SIRE',0,2000,'Stallion','Arabian')")
+            conn.execute("INSERT INTO horses(id,name_latin,father_id,is_active,birth_year,sex_desc,breed_desc) VALUES(2,'ACTIVE FOAL',1,1,2018,'Mare','Arabian')")
+            conn.execute("INSERT INTO horses(id,name_latin,is_active,deleted_at,birth_year,sex_desc,breed_desc) VALUES(3,'DELETED HORSE',1,'2026-01-01T00:00:00Z',2015,'Stallion','Arabian')")
+            conn.execute("INSERT INTO horses(id,name_latin,is_active,birth_year,sex_desc,breed_desc) VALUES(4,'ACTIVE SOLO',1,2019,'Stallion','Arabian')")
+            conn.execute("INSERT INTO data_quality_issues(id,horse_id,issue_code,severity,message) VALUES(1,1,'HIDDEN_ISSUE','warning','hidden')")
+            conn.execute("INSERT INTO data_quality_issues(id,horse_id,issue_code,severity,message) VALUES(2,2,'ACTIVE_ISSUE','warning','active')")
+            conn.execute("INSERT INTO data_quality_issues(id,horse_id,issue_code,severity,message) VALUES(3,NULL,'GLOBAL_ISSUE','info','global')")
+            conn.execute("INSERT INTO data_quality_issues(id,horse_id,issue_code,severity,message,resolved_at) VALUES(4,2,'RESOLVED_ISSUE','info','resolved','2026-01-01T00:00:00Z')")
+            conn.commit()
+            result = snapshot.build_public_active_snapshot(conn, canonical_revision=7, generated_at_override="2026-12-25T00:00:00Z")
+            # Source DB must remain untouched
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM horses").fetchone()[0], 4)
+            self.assertEqual(conn.execute("SELECT father_id FROM horses WHERE id=2").fetchone()[0], 1)
+            conn.close()
+            self.assertEqual(result["key"], "registry-public-v1")
+            self.assertEqual(result["audiencePolicy"], "public-active-v1")
+            self.assertEqual(result["canonicalRevision"], 7)
+            self.assertEqual(result["horseCount"], 2)
+            payload = result["payload"]
+            self.assertNotIn("runtimeSummary", payload)
+            self.assertEqual(payload["audiencePolicy"], "public-active-v1")
+            self.assertEqual(payload["activity"]["active"]["count"], 2)
+            # Hidden sire must not appear as a parent edge for active foal
+            self.assertEqual(payload["parentage"]["noParents"], 2)
+            self.assertEqual(payload["parentage"]["oneParent"], 0)
+            # Only ACTIVE_ISSUE + GLOBAL_ISSUE remain open
+            self.assertEqual(payload["quality"]["openIssues"], 2)
+
 if __name__ == "__main__":
     unittest.main()

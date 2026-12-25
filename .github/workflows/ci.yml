@@ -38,6 +38,10 @@ jobs:
 
       - name: Typecheck (tsc --noEmit)
         run: npm run typecheck
+      - name: Modern strict TypeScript check
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund --prefix src/donor-apps/modern-horse
+          src/donor-apps/modern-horse/node_modules/.bin/tsc --noEmit -p src/donor-apps/modern-horse/tsconfig.json
 
       - name: Tests (vitest, real SQLite)
         run: npx vitest run --maxWorkers=4

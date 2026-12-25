@@ -2,6 +2,7 @@ import type { HorseCompetitionsResponse, HorsePersonLink, HorseRacingResponse } 
 import { registryRole, type RegistryRole } from '../../../frontend-kit/horsePeople';
 import { checkedHorseHistory, fetchPublicProfileJson } from '../../../frontend-kit/publicHorseReads';
 import {readWindow} from './readWindow';
+import {composeAbortSignal, boundedMapSet} from './abortCompat';
 import {WINDOW_SIZE, registryWindow, normalizePublicQuery} from './registryWindow';
 import { parseRegistryDate } from '../../../registry/dates';
 import { coatColorEncoding } from '../../../frontend-kit/registryEncoding';
@@ -221,8 +222,9 @@ let metaStarted = false;
 async function hydrateMeta(): Promise<void> {
   if (metaStarted) return;
   metaStarted = true;
+  const metaAbort = composeAbortSignal(15000);
   try {
-    const res = await fetch('/api/platform/meta', { signal: AbortSignal.timeout(15000), headers: { accept: 'application/json' } });
+    const res = await fetch('/api/platform/meta', { signal: metaAbort.signal, headers: { accept: 'application/json' } });
     if (!res.ok) { metaStarted = false; return; }
     const body = await res.json() as { stats?: Record<string, number> };
     const s = body.stats;
@@ -233,7 +235,7 @@ async function hydrateMeta(): Promise<void> {
     };
     if (platformMeta.horses > 0) setRegistryTotal(platformMeta.horses);
     metaSubs.forEach((fn) => fn());
-  } catch { metaStarted = false; /* Leave the public count unavailable until next retry. */ }
+  } catch { metaStarted = false; /* Leave the public count unavailable until next retry. */ } finally { metaAbort.cleanup(); }
 }
 export function usePlatformMeta(): PlatformMeta | null {
   const [v, setV] = useState<PlatformMeta | null>(platformMeta);
@@ -317,8 +319,9 @@ export function useLineageVersion(): number {
  * later attempt retries instead of poisoning the session with an empty tree. */
 export async function fetchAncestorTree(id: string, depth = 5, onTick?: () => void, signal?: AbortSignal): Promise<boolean> {
   if ((ancestorTreesFetched.get(id)??0)>=depth) return true;
+  const ancAbort = composeAbortSignal(18000, signal);
   try {
-    const res = await fetch(`/api/horses/${encodeURIComponent(id)}/pedigree?depth=${depth}`, {credentials:'omit',cache:'no-store',signal:signal ? AbortSignal.any([signal, AbortSignal.timeout(18000)]) : AbortSignal.timeout(18000), headers: { accept: 'application/json' } });
+    const res = await fetch(`/api/horses/${encodeURIComponent(id)}/pedigree?depth=${depth}`, {credentials:'omit',cache:'no-store',signal:ancAbort.signal, headers: { accept: 'application/json' } });
     if (!res.ok) return false;
     const body = await res.json() as { tree?: AncestorNode };
     if (signal?.aborted || !body.tree || String(body.tree.horse?.id)!==id) return false;
@@ -333,14 +336,14 @@ export async function fetchAncestorTree(id: string, depth = 5, onTick?: () => vo
       added++;
     };
     walk(body.tree);
-    ancestorTreesFetched.set(id,Math.max(depth,ancestorTreesFetched.get(id)??0));
+    boundedMapSet(ancestorTreesFetched, id, Math.max(depth,ancestorTreesFetched.get(id)??0), 192);
     if (added) {
       lineageVersion++;
       lineageSubs.forEach((f) => f());
       onTick?.();
     }
     return true;
-  } catch { return false; /* the pedigree stays with whatever the hydrated slice knows */ }
+  } catch { return false; /* the pedigree stays with whatever the hydrated slice knows */ } finally { ancAbort.cleanup(); }
 }
 
 /** Live lineage for the horse-detail views: pulls the platform's real ancestor
@@ -448,18 +451,19 @@ export function useLiveHorse(id: string | null): Horse | undefined {
    ===================================================================== */
 
 async function getJSON<T>(url: string): Promise<T | null> {
+  const reqAbort = composeAbortSignal(15000);
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(15000), headers: { accept: 'application/json' } });
+    const res = await fetch(url, { signal: reqAbort.signal, headers: { accept: 'application/json' } });
     if (!res.ok) return null;
     return (await res.json()) as T;
-  } catch { return null; }
+  } catch { return null; } finally { reqAbort.cleanup(); }
 }
 
 export type LiveHorseExtra = { deceased:boolean };
 const liveExtras=new Map<string,LiveHorseExtra>();
 export const liveExtraOf=(id:string)=>liveExtras.get(id)??null;
 function noteExtras(row:RegistryRow){
- if(row.id!=null && row.is_dead!=null)liveExtras.set(String(row.id),{deceased:row.is_dead===1||row.is_dead===true});
+ if(row.id!=null && row.is_dead!=null)boundedMapSet(liveExtras, String(row.id), {deceased:row.is_dead===1||row.is_dead===true}, 512);
 }
 
 /* ---------------- people directory (live) ---------------- */
