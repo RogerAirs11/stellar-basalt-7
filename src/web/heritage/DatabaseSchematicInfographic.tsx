@@ -17,7 +17,7 @@ import type { DatabaseObservatoryResponse } from "../../contracts/platform";
 interface SchematicProps {
   data: DatabaseObservatoryResponse;
   L: (en: string, fa: string) => string;
-  n: (v: number | string) => string;
+  n: (v: number) => string;
   formatBytes: (b: number) => string;
   onInspectTable: (table: string) => void;
 }

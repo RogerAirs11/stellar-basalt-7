@@ -29,7 +29,7 @@ interface ExplorerProps {
   initialTable: string;
   onTableChange?: (table: string) => void;
   L: (en: string, fa: string) => string;
-  n: (v: number | string) => string;
+  n: (v: number) => string;
   formatBytes: (b: number) => string;
 }
 
