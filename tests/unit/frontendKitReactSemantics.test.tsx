@@ -451,6 +451,7 @@ describe("N10 D. PlatformClient contract inventory fixture", () => {
     // admin.fieldClaims (queue/horse/select/reject/revertDecision — retained
     // competing values with explicit decisions and reversal).
     // Reviewed admin.rbac bootstrap and role/staff lifecycle methods.
+    // Super-Admin Database Observatory adds admin.databaseObservatory / databaseObservatoryCsvUrl.
     expect(methods).toEqual([
       "access", "activate", "addCredential", "addCustody", "addHorse", "addKey", "addTask", "addTest", "adminBatchPreview",
       "adminCreateResult", "adminReviewReport", "adminReviewRow", "adminUpdateEvent", "adminUpdateResult", "amend", "ancestors", "appointOfficial",
@@ -458,7 +459,7 @@ describe("N10 D. PlatformClient contract inventory fixture", () => {
       "blocks", "bootstrap", "breeds", "browse", "bulkHorses", "cancelEnrollment", "cancelOrder", "candidates", "capabilities", "catalog", "certificateUrl",
       "challenge", "changeRequests", "cities", "claims", "closeOwnInquiry", "coefficients", "colors", "comments", "commonAncestors", "completeTask", "conflict",
       "consent", "conversation", "correct", "create", "createDocument", "createLifecycleEvent", "createOrder", "createOwnershipPeriod",
-      "createRole", "createUser", "custody", "dashboard", "decideRedaction", "deleteKey", "deleteRole", "demoAdmin", "demoPersona", "descendantMetrics", "descendants",
+      "createRole", "createUser", "custody", "dashboard", "databaseObservatory", "databaseObservatoryCsvUrl", "decideRedaction", "deleteKey", "deleteRole", "demoAdmin", "demoPersona", "descendantMetrics", "descendants",
       "detail", "directory", "disable", "disclosureHistory", "document", "documents", "duplicateCheck", "entitlements", "evidenceSummary",
       "exactIdentifier", "export", "exportUrl", "extract", "facets", "fileUrl", "filter", "foalingCheck", "fulfillRedaction",
       "generate", "get", "getSettings", "grant", "health", "history", "horse", "horseActions",
