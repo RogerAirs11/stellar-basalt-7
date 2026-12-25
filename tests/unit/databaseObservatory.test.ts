@@ -44,7 +44,7 @@ describe("Database Observatory (super_admin)", () => {
       AI_RATE_LIMITER: { limit: async () => ({ success: true }) },
     };
 
-    const unauth = await worker.fetch(authedRequest("/api/admin/database-observatory"), env);
+    const unauth = await worker.fetch(authedRequest("/api/admin/database-observatory", undefined), env);
     expect(unauth.status).toBe(401);
 
     const forbidden = await worker.fetch(
