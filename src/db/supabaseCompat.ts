@@ -426,7 +426,7 @@ export function createSupabaseD1Database(
         true,
         async (active) => {
           const result = await active.unsafe(sql);
-          return normalizePostgresRows(result as Record<string, unknown>[], (result as { columns?: PostgresColumn[] }).columns);
+          return normalizePostgresRows(result as Record<string, unknown>[], (result as { columns?: PostgresColumn[] }).columns ?? []);
         },
       );
     },
