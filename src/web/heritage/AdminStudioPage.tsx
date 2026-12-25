@@ -6,6 +6,7 @@ import {
   Award,
   Check,
   CheckSquare,
+  Database,
   ExternalLink,
   Eye,
   KeyRound,
@@ -64,8 +65,11 @@ const HeritageDuplicateWorkbench = React.lazy(() =>
 const HeritagePrivacyRedactionPanel = React.lazy(() =>
   import("./PrivacyRedactionPanel").then((m) => ({ default: m.HeritagePrivacyRedactionPanel })),
 );
+const DatabaseObservatoryPanel = React.lazy(() =>
+  import("./DatabaseObservatoryPanel").then((m) => ({ default: m.DatabaseObservatoryPanel })),
+);
 
-type StudioZone = "overview" | "horses" | "humans" | "queue" | "content" | "access" | "tools";
+type StudioZone = "overview" | "horses" | "humans" | "queue" | "content" | "access" | "tools" | "database";
 
 type PermMeta = {
   key: PlatformPermission;
@@ -293,7 +297,8 @@ export function AdminStudioPage({
     value === "queue" ||
     value === "content" ||
     value === "access" ||
-    value === "tools"
+    value === "tools" ||
+    (value === "database" && user.role === "super_admin")
       ? value
       : "overview";
 
@@ -301,7 +306,7 @@ export function AdminStudioPage({
   const [internalZone, updateZone] = useState<StudioZone>(() => {
     if (typeof window === "undefined") return "overview";
     const z = initialZone ?? new URLSearchParams(window.location.search).get("zone");
-    if (z === "horses" || z === "humans" || z === "queue" || z === "content" || z === "access" || z === "tools") return z;
+    if (z === "horses" || z === "humans" || z === "queue" || z === "content" || z === "access" || z === "tools" || (z === "database" && user.role === "super_admin")) return z;
     if (initialHorseId || parseHorseIdFromUrl()) return "horses";
     return "overview";
   });
@@ -390,6 +395,7 @@ export function AdminStudioPage({
   const permSet = useMemo(() => new Set(activePermissions), [activePermissions]);
   const can = useCallback((p: PlatformPermission) => permSet.has(p), [permSet]);
   const isRealSuperAdmin = user.role === "super_admin" || permissions.includes("role.manage");
+  const isStrictSuperAdmin = user.role === "super_admin" && !previewStaff;
 
   // Horses Studio (Emerald) state
   const [horseQuery, setHorseQuery] = useState("");
@@ -1180,6 +1186,11 @@ export function AdminStudioPage({
       title: L("Audit Trail & Advanced Operations", "ممیزی و ابزارهای پیشرفته"),
       sub: L("Audit history, duplicate merger, AI settings, MFA security, and maintenance", "تاریخچه تغییرات، ادغام تکراری‌ها، هوش مصنوعی، امنیت و نگهداری"),
     },
+    database: {
+      icon: <Database className="as-icon" />,
+      title: L("Database Observatory", "رصدخانه پایگاه داده"),
+      sub: L("Super-Admin live schema, health, foreign keys, and offline export tools", "وضعیت زنده ساختار، سلامت، کلیدهای خارجی و ابزارهای خروجی آفلاین"),
+    },
   };
 
   const scope = principalScopeKey(user, activePermissions);
@@ -1210,6 +1221,27 @@ export function AdminStudioPage({
           </div>
         </div>
         <div className="as-topbar-actions">
+          {zone === "horses" && can("horse.create") && (
+            <button
+              type="button"
+              className="as-btn emerald"
+              onClick={() => {
+                setCreatingHorse(true);
+                setSelectedHorse(null);
+                setHorseFormDirty(false);
+                setHorseMobilePane("detail");
+              }}
+            >
+              <Plus className="as-icon-sm" />
+              <span>{L("Add Horse", "افزودن اسب جدید")}</span>
+            </button>
+          )}
+          {zone === "humans" && can("person.create") && (
+            <button type="button" className="as-btn indigo" onClick={startCreateHuman}>
+              <Plus className="as-icon-sm" />
+              <span>{L("Add Person", "افزودن شخص جدید")}</span>
+            </button>
+          )}
           {isRealSuperAdmin && staffUsers.length > 0 && (
             <select
               className="as-preview-select"
@@ -1270,6 +1302,11 @@ export function AdminStudioPage({
         <button type="button" className={`as-tab-btn${zone === "tools" ? " is-active" : ""}`} data-zone="tools" onClick={() => setZone("tools")}>
           <span className="as-tab-dot" /> {L("Audit & Tools", "ممیزی و ابزارها")}
         </button>
+        {isStrictSuperAdmin && (
+          <button type="button" className={`as-tab-btn${zone === "database" ? " is-active" : ""}`} data-zone="database" onClick={() => setZone("database")}>
+            <span className="as-tab-dot" /> {L("Database", "پایگاه داده")}
+          </button>
+        )}
       </nav>
 
       {toast && (
@@ -1347,6 +1384,21 @@ export function AdminStudioPage({
                 </span>
               </div>
             </button>
+
+            {isStrictSuperAdmin && (
+              <button type="button" className="as-domain-card" data-zone="database" onClick={() => setZone("database")}>
+                <div className="as-domain-card-head">
+                  <span>{L("Database Health", "سلامت پایگاه داده")}</span>
+                  <Database className="as-icon-sm" />
+                </div>
+                <div className="as-domain-card-body">
+                  <strong className="as-domain-card-num">{L("Live", "زنده")}</strong>
+                  <span className="as-domain-card-meta">
+                    {L("Schema · Indexes · Offline export", "ساختار · ایندکس · خروجی آفلاین")}
+                  </span>
+                </div>
+              </button>
+            )}
           </section>
 
           <AdminAttentionWarnings
@@ -1481,7 +1533,7 @@ export function AdminStudioPage({
                   }}
                 >
                   <Plus className="as-icon-sm" />
-                  <span>{L("New Horse", "اسب جدید")}</span>
+                  <span>{L("Add Horse", "افزودن اسب جدید")}</span>
                 </button>
               ) : (
                 <span className="as-btn"><Lock className="as-icon-sm" /> {L("Create Locked", "ثبت قفل است")}</span>
@@ -1953,7 +2005,7 @@ export function AdminStudioPage({
                     </div>
                   )}
 
-                  <div className="as-topbar-actions">
+                  <div className="as-topbar-actions as-sticky-form-actions">
                     {(creatingHuman ? can("person.create") : can("person.edit")) ? (
                       <button type="submit" className="as-btn indigo" disabled={humanBusy}>
                         {humanBusy ? L("Saving…", "در حال ذخیره…") : creatingHuman ? L("Create Person", "ثبت شخص") : L("Save Changes", "ذخیره تغییرات")}
@@ -2737,6 +2789,13 @@ export function AdminStudioPage({
         </div>
       )}
 
+      {/* ZONE 8: SLATE — DATABASE OBSERVATORY (STRICT SUPER_ADMIN ONLY) */}
+      {zone === "database" && isStrictSuperAdmin && (
+        <React.Suspense fallback={<div className="as-empty-state">{L("Loading Database Observatory…", "در حال بارگذاری رصدخانه پایگاه داده…")}</div>}>
+          <DatabaseObservatoryPanel platform={platform} onOpenQueue={() => setZone("queue")} />
+        </React.Suspense>
+      )}
+
       {/* IN-STUDIO MODAL DECISION / CONFIRMATION DIALOG */}
       {dialog && (
         <div
@@ -2867,6 +2926,16 @@ export function AdminStudioPage({
             <Wrench className="as-icon-sm" />
             <span>{L("Audit & Tools", "ممیزی و ابزارها")}</span>
           </button>
+          {isStrictSuperAdmin && (
+            <button
+              type="button"
+              className={`as-btn${zone === "database" ? " slate" : ""}`}
+              onClick={() => setZone("database")}
+            >
+              <Database className="as-icon-sm" />
+              <span>{L("Database", "پایگاه داده")}</span>
+            </button>
+          )}
         </div>
         </>
       )}
@@ -2895,7 +2964,7 @@ export function AdminStudioPage({
         </button>
         <button
           type="button"
-          className={`as-dock-btn${zone === "content" || zone === "tools" || mobileMoreOpen ? " is-active" : ""}`}
+          className={`as-dock-btn${zone === "content" || zone === "tools" || zone === "database" || mobileMoreOpen ? " is-active" : ""}`}
           data-zone="more"
           aria-expanded={mobileMoreOpen}
           onClick={() => setMobileMoreOpen((v) => !v)}

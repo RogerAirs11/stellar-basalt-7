@@ -398,6 +398,7 @@ export function createSupabaseD1Database(
         const scoped = {
           ...db,
           __horseDbWithAiReservation: undefined,
+          __horseDbQueryCatalog: undefined,
           prepare(sql: string) { return new SupabasePreparedStatement(executeReservationStatement, mode, sql); },
           async batch(statements: SupabasePreparedStatement[]) {
             const results: D1Result[] = [];
@@ -412,6 +413,22 @@ export function createSupabaseD1Database(
         return work(scoped as unknown as D1Database);
       });
       return result as T;
+    },
+    async __horseDbQueryCatalog(sql: string) {
+      assertReadOnlySql(sql);
+      const masked = sqlCodeMask(sql).trim().replace(/;\s*$/, "");
+      if (masked.includes(";")) {
+        throw new Error("Catalog queries must be a single read-only SELECT statement");
+      }
+      return withDeadline(
+        `catalog read ${sql.slice(0, 48).replaceAll(/\s+/g, " ")}`,
+        STATEMENT_DEADLINE_MS,
+        true,
+        async (active) => {
+          const result = await active.unsafe(sql);
+          return normalizePostgresRows(result as unknown[], (result as { columns?: PostgresColumn[] }).columns);
+        },
+      );
     },
     async exec(_sql: string) {
       throw new Error("Supabase exec() is not exposed through the D1 compatibility adapter");
@@ -437,6 +454,24 @@ export function isSupabaseD1Database(db: D1Database): boolean {
 export function isSupabaseFullModeDatabase(db: D1Database): boolean {
   const candidate = db as unknown as { __horseDbProvider?: string; __horseDbMode?: string };
   return candidate.__horseDbProvider === "supabase" && candidate.__horseDbMode === "full";
+}
+
+/**
+ * Executes a single hardcoded read-only PostgreSQL catalog SELECT query directly
+ * on the active Hyperdrive/Supabase adapter. Returns null on non-Supabase DBs.
+ */
+export async function querySupabaseCatalogReadOnly(
+  db: D1Database,
+  sql: string,
+): Promise<Array<Record<string, unknown>> | null> {
+  const candidate = db as unknown as {
+    __horseDbProvider?: string;
+    __horseDbQueryCatalog?: (q: string) => Promise<Array<Record<string, unknown>>>;
+  };
+  if (candidate.__horseDbProvider !== "supabase" || typeof candidate.__horseDbQueryCatalog !== "function") {
+    return null;
+  }
+  return candidate.__horseDbQueryCatalog(sql);
 }
 
 export async function closeSupabaseD1Database(db: D1Database): Promise<void> {

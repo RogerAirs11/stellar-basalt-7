@@ -620,6 +620,26 @@ export function createMockPlatformClient(options: MockPlatformOptions = {}): Pla
     },
     admin: {
       dashboard: async () => { ensure("admin"); ensureAuthenticated(); return { horses: horses.length, people: people.length, openIssues: 0, changesLast7Days: 0, reindexJobs: 0, pendingMutations: 0 }; },
+      databaseObservatory: async () => {
+        ensure("admin");
+        ensureAuthenticated();
+        return {
+          provider: "d1_fallback" as const,
+          runtimeActive: "mock",
+          runtimeMode: "mock",
+          capturedAt: new Date().toISOString(),
+          catalog: null,
+          stats: null,
+          registryState: { canonicalRevision: 1, analyticsStale: false, analyticsSourceRevision: null, updatedAt: new Date().toISOString() },
+          auditCounts: { personMerges: 0, personAliases: 0, ownerSplitBackups: 0, superAdmins: 1, totalUsers: 1 },
+          tables: [],
+          unusedIndexes: [],
+          foreignKeys: [],
+          reviewQueue: [],
+          notes: ["Mock platform client response for local preview."],
+        };
+      },
+      databaseObservatoryCsvUrl: () => "#mock-horse-db-health.csv",
       content: {
         list: async (params = {}) => {
           ensureAuthenticated();

@@ -73,6 +73,14 @@ export function Registry({ tab, query }: { tab: 'search' | 'register'; query: UR
       fill
       title={tx('Search, Register & Verify', 'جست‌وجو، ثبت و تأیید')}
       subtitle={tx('Search by name or registry ID and review the available records.', 'با نام یا شناسهٔ اسب جست‌وجو کنید و سوابق موجود را ببینید.')}
+      actions={
+        <a
+          className="btn-gold inline-flex min-h-10 items-center justify-center rounded-xl px-3.5 text-sm font-semibold whitespace-nowrap"
+          href="#/dashboard/requests/submit"
+        >
+          {tx('Add Horse', 'ثبت اسب جدید')}
+        </a>
+      }
       tabs={tabs}
     >
       {tab === 'search' ? ((browseState === 'ready' || normalizePublicQuery(query.get('q') || '').length >= 2) ? <Explorer qParam={query.get('q') || ''} /> : (

@@ -43,6 +43,7 @@ import { capabilitiesForRole } from "../auth/capabilities";
 import { resolveUserPermissions } from "../auth/rbac";
 import { requirePermission } from "../auth/guards";
 import { routeAdminRbac } from "./modules/adminRbac";
+import { exportDatabaseHealthCsv, getDatabaseObservatory } from "./modules/databaseObservatory";
 import { assertJsonEvidenceComplexity } from "../security/jsonComplexity";
 import { listPublicContent, getPublicContent, listPublicComments, createPublicComment, listAdminComments, moderateAdminComment, listAdminContent, createAdminContent, updateAdminContent, generateAdminContent, previewAdminContent, publishAdminContent, retractAdminContent, listAdminContentRevisions } from "../content/api";
 import { CHANGE_REQUEST_ITEMS_MAX, PLATFORM_APPLICATION_VERSION, PLATFORM_CONTRACT_VERSION, REGISTRY_EXPORT_ROWS_MAX, buildPlatformFeatureCatalog, type PlatformCapabilities } from "../contracts/platform";
@@ -1030,6 +1031,8 @@ export async function routeApi(request: Request, env: Env): Promise<Response> {
   if (path === "/api/horses" && method === "GET") return browseHorses(env.DB, url);
   if (path === "/api/horses" && method === "POST") return createHorse(request, env);
   if (path === "/api/admin/dashboard" && method === "GET") return adminDashboard(request, env);
+  if (path === "/api/admin/database-observatory" && method === "GET") return getDatabaseObservatory(request, env);
+  if (path === "/api/admin/database-observatory/export-csv" && method === "GET") return exportDatabaseHealthCsv(request, env);
   if (path === "/api/admin/audit" && method === "GET") return auditFeed(request, env);
 
   // R152: Granular Multi-Admin RBAC, Custom Roles, Staff Overrides & Humans Directory CRUD

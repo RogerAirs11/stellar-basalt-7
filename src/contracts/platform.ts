@@ -1968,6 +1968,91 @@ export interface AiContentGenerateResponse {
   attempts?: string[];
 }
 
+export interface DatabaseObservatoryTableRow {
+  table_name: string;
+  live_tuples: number;
+  dead_tuples: number;
+  dead_pct: number;
+  total_bytes: number;
+  heap_bytes: number;
+  index_bytes: number;
+  seq_scan: number;
+  idx_scan: number;
+  last_vacuum: string | null;
+  last_autovacuum: string | null;
+  last_autoanalyze: string | null;
+}
+
+export interface DatabaseObservatoryUnusedIndexRow {
+  table_name: string;
+  index_name: string;
+  size_bytes: number;
+  size_pretty: string;
+  idx_scan: number;
+}
+
+export interface DatabaseObservatoryFkRow {
+  source_table: string;
+  source_column: string;
+  target_table: string;
+  delete_rule: string;
+}
+
+export interface DatabaseObservatoryReviewQueueRow {
+  status: string;
+  reason: string;
+  cnt: number;
+}
+
+export interface DatabaseObservatoryResponse {
+  provider: "supabase_postgres" | "d1_fallback";
+  runtimeActive: string;
+  runtimeMode: string;
+  capturedAt: string;
+  catalog: {
+    dbName: string;
+    pgVersion: string;
+    totalBytes: number;
+    totalSizePretty: string;
+    tableCount: number;
+    indexCount: number;
+    unusedIndexCount: number;
+    fkCount: number;
+    checkCount: number;
+    uniqueCount: number;
+  } | null;
+  stats: {
+    numBackends: number;
+    xactCommit: number;
+    xactRollback: number;
+    blksHit: number;
+    blksRead: number;
+    cacheHitPct: number;
+    deadlocks: number;
+    tempFiles: number;
+    tempSizePretty: string;
+    statsResetAt: string | null;
+  } | null;
+  registryState: {
+    canonicalRevision: number | null;
+    analyticsStale: boolean | null;
+    analyticsSourceRevision: string | null;
+    updatedAt: string | null;
+  };
+  auditCounts: {
+    personMerges: number | null;
+    personAliases: number | null;
+    ownerSplitBackups: number | null;
+    superAdmins: number | null;
+    totalUsers: number | null;
+  };
+  tables: DatabaseObservatoryTableRow[];
+  unusedIndexes: DatabaseObservatoryUnusedIndexRow[];
+  foreignKeys: DatabaseObservatoryFkRow[];
+  reviewQueue: DatabaseObservatoryReviewQueueRow[];
+  notes: string[];
+}
+
 export interface AdminDashboardResponse {
   horses: number;
   people: number;
@@ -2566,6 +2651,8 @@ export interface PlatformClient {
   };
   admin: {
     dashboard(options?: PlatformRequestOptions): Promise<AdminDashboardResponse>;
+    databaseObservatory(options?: PlatformRequestOptions): Promise<DatabaseObservatoryResponse>;
+    databaseObservatoryCsvUrl(): string;
     content: {
       list(params?: { kind?: ContentPostKind; status?: ContentPostStatus; limit?: number; offset?: number }, options?: PlatformRequestOptions): Promise<ContentListResponse>;
       create(input: ContentPostInput, options?: PlatformRequestOptions): Promise<{ post: ContentPost }>;

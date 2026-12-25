@@ -503,6 +503,8 @@ export function createPlatformClient(options: PlatformClientOptions): PlatformCl
     },
     admin: {
       dashboard: (request) => get<AdminDashboardResponse>("/api/admin/dashboard", request),
+      databaseObservatory: (request) => get<import("../contracts/platform").DatabaseObservatoryResponse>("/api/admin/database-observatory", request),
+      databaseObservatoryCsvUrl: () => "/api/admin/database-observatory/export-csv",
       content: {
         list(params = {}, request) {
           return get<ContentListResponse>(`/api/admin/content/posts?${queryString(params)}`, request);
