@@ -75,7 +75,7 @@ export function Registry({ tab, query }: { tab: 'search' | 'register'; query: UR
       subtitle={tx('Search by name or registry ID and review the available records.', 'با نام یا شناسهٔ اسب جست‌وجو کنید و سوابق موجود را ببینید.')}
       tabs={tabs}
     >
-      {tab === 'search' ? (browseState === 'ready' ? <Explorer qParam={query.get('q') || ''} /> : (
+      {tab === 'search' ? ((browseState === 'ready' || normalizePublicQuery(query.get('q') || '').length >= 2) ? <Explorer qParam={query.get('q') || ''} /> : (
         <section className="panel space-y-3 p-4" role="status" aria-busy={browseState === 'loading'}>
           {browseState === 'loading' ? (
             <>
@@ -216,6 +216,12 @@ function Explorer({ qParam }: { qParam: string }) {
   const liveFieldQuery = [f.owner && `owner:"${f.owner.replace(/"/g, '')}"`, f.breeder && `breeder:"${f.breeder.replace(/"/g, '')}"`, f.sire && `sire:"${f.sire.replace(/"/g, '')}"`, f.dam && `dam:"${f.dam.replace(/"/g, '')}"`].filter(Boolean).join(' ');
   const live = useLiveSearch([f.q.trim(), liveFieldQuery].filter(Boolean).join(' '));
   const hydrated = useHydratedTick(); // re-render when the live registry replaces the demo slice
+  const browseState = useBrowseState();
+  useEffect(() => {
+    if (browseState === 'loading' && normalizePublicQuery(f.q).length < 2 && !liveFieldQuery) {
+      void hydrateRegistry();
+    }
+  }, [browseState, f.q, liveFieldQuery]);
   const { style } = useAppearance();
   const [view, setView] = useState<View>(() => (window.innerWidth < 640 ? 'list' : style === 'classic' ? 'cards' : 'table'));
   const [sort, setSort] = useState<SortKey>('completeness');
@@ -256,10 +262,10 @@ function Explorer({ qParam }: { qParam: string }) {
       for (const k of f.rec) if (!recOk(h, k)) return false;
       return true;
     };
-    const list = HORSES.filter((h) => {
+    const list = browseState === 'ready' ? HORSES.filter((h) => {
       if (f.q.trim()) { const v = matchVia(h, f.q, tr); if (!v) return false; via.set(h.id, v); }
       return facetOk(h);
-    });
+    }) : [];
     // LIVE WIRING: the platform's forgiving search runs on the full national
     // registry, so its answers join the local matches (deduped, same facets).
     if (live.rows) {
@@ -299,7 +305,7 @@ function Explorer({ qParam }: { qParam: string }) {
     else if(sort==='recent')list.sort((a,b)=>(Number(b.id)-Number(a.id))*dir);
     else if(dir===-1)list.reverse();
     return { results: list, via, searching: live.loading };
-  }, [f, sort, dir, tr, live, hydrated]);
+  }, [f, sort, dir, tr, live, hydrated, browseState]);
 
   const viaL = (id: string) => { const v = via.get(id); return v ? tx(...(VIA[v] as [string, string])) : undefined; };
   const active = (f.q.trim() ? 1 : 0) + f.breed.length + f.sex.length + f.colour.length + f.trust.length + f.life.length + f.disc.length + f.age.length + f.rec.length + [f.owner, f.breeder, f.sire, f.dam].filter(Boolean).length;

@@ -63,6 +63,15 @@ jobs:
 
       - name: Build (cloudflare bundle, anti-theft minified)
         run: npm run build
+      - name: Modern browser smoke checks (6 scripts, disk download enabled)
+        run: |
+          src/donor-apps/modern-horse/node_modules/.bin/playwright install --with-deps chromium
+          set -e
+          cd src/donor-apps/modern-horse
+          for test in welcome core-boot request-budget search registration public-integrity; do
+            echo "--- check-${test}.mjs ---"
+            node "check-${test}.mjs"
+          done
 
   # B01/TEST-01: automated both-provider parity gate. The quality job covers the
   # SQLite side (vitest + python migration smoke run there and on main deploys);

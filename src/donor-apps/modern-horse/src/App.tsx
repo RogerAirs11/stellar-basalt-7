@@ -1,4 +1,5 @@
 import { hydrateRegistry } from './live';
+import { normalizePublicQuery } from './registryWindow';
 import { Component, lazy, Suspense, type ReactNode, useEffect, useRef, useState } from 'react';
 import { I18nProvider, useI18n } from './i18n';
 import { BreedingProvider } from './store';
@@ -36,11 +37,12 @@ function Shell() {
   useEffect(() => { if(wide)setDrawer(false); }, [wide]);
   const main = useRef<HTMLElement>(null);
 
+  const searchDeepLink = path === '/horses' && normalizePublicQuery(query.get('q') || '').length >= 2;
   useEffect(() => {
-    if(path==='/horses'||path==='/breeding'||path.startsWith('/breeding/'))void hydrateRegistry();
+    if((path==='/horses' && !searchDeepLink)||path==='/breeding'||path.startsWith('/breeding/'))void hydrateRegistry();
     setDrawer(false);
     main.current?.scrollTo({ top: 0 });
-  }, [path]);
+  }, [path, searchDeepLink]);
   useEffect(() => {try{localStorage.setItem('rail', collapsed ? '1' : '0')}catch{/* optional preference */}}, [collapsed]);
 
   let page;
