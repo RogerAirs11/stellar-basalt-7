@@ -1676,7 +1676,14 @@ export interface HorseLifecycleResponse {
   events: HorseLifecycleEventRecord[];
 }
 
-/** T12: one historical title period (co-ownership shares optional). */
+export type OwnershipTransitionType =
+  | "initial"
+  | "acquisition"
+  | "transfer"
+  | "share_change"
+  | "legacy_import"
+  | "correction";
+
 export interface HorseOwnershipPeriodRecord {
   id: number;
   owner_person_id: number;
@@ -1689,21 +1696,87 @@ export interface HorseOwnershipPeriodRecord {
   end_precision: string | null;
   end_calendar: string | null;
   share_percent: number | null;
+  transition_type?: OwnershipTransitionType | string | null;
+  superseded_by_period_id?: number | null;
+  evidence_note?: string | null;
+  source?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  is_current?: boolean;
+  previous_share_percent?: number | null;
+  share_delta_percent?: number | null;
+}
+
+export interface HorseOwnershipSummary {
+  total_periods: number;
+  current_count: number;
+  former_count: number;
+  unique_owner_count: number;
+  declared_current_share_percent: number;
+  has_unreported_current_share: boolean;
+  share_complete_100: boolean;
+  has_timeline: boolean;
+}
+
+export interface HorseOwnershipCoOwnerSnapshot {
+  id: number;
+  person_id: number | null;
+  owner_name_latin: string | null;
+  owner_name_native: string | null;
+  share_percent: number | null;
+  share_status: string | null;
+  is_current: boolean;
 }
 
 export interface HorseOwnershipResponse {
   horse_id: number;
   periods: HorseOwnershipPeriodRecord[];
+  summary?: HorseOwnershipSummary;
+  current_co_owners?: HorseOwnershipCoOwnerSnapshot[];
 }
 
-/** T12: input for a staff-curated ownership period. */
 export interface OwnershipPeriodCreateInput {
   owner_person_id: number;
   start: RegistryDateInput;
   end?: RegistryDateInput | null;
   share_percent?: number | null;
+  transition_type?: OwnershipTransitionType | null;
   evidence_note?: string | null;
   source?: string | null;
+}
+
+export type OwnershipPeriodPatchInput =
+  | {
+      mode: "close";
+      end: RegistryDateInput;
+      transition_type?: OwnershipTransitionType | null;
+      evidence_note?: string | null;
+      source?: string | null;
+    }
+  | {
+      mode: "change_share";
+      effective_date: RegistryDateInput;
+      new_share_percent: number;
+      transition_type?: OwnershipTransitionType | null;
+      evidence_note?: string | null;
+      source?: string | null;
+    }
+  | {
+      mode: "edit";
+      owner_person_id?: number;
+      start?: RegistryDateInput;
+      end?: RegistryDateInput | null;
+      share_percent?: number | null;
+      transition_type?: OwnershipTransitionType | null;
+      evidence_note?: string | null;
+      source?: string | null;
+    };
+
+export interface OwnershipPeriodMutationResponse {
+  period: HorseOwnershipPeriodRecord | null;
+  superseded_period?: HorseOwnershipPeriodRecord | null;
+  possible_overlap_period_ids: number[];
+  summary?: HorseOwnershipSummary;
 }
 
 /** T12: input for a staff-recorded lifecycle event. */
@@ -2807,8 +2880,14 @@ export interface PlatformClient {
       create(input: HorseCurationInput, options?: PlatformRequestOptions): Promise<{ horse: AdminHorseRecord }>;
       update(id: number, expectedRowVersion: number, changes: Partial<Omit<HorseCurationInput, "id">>, options?: PlatformRequestOptions): Promise<{ horse: AdminHorseRecord }>;
       archive(id: number, options?: PlatformRequestOptions): Promise<{ ok: true; horseId: number }>;
-      /** T12: record a historical ownership period (overlap + share guarded). */
-      createOwnershipPeriod(id: number, input: OwnershipPeriodCreateInput, options?: PlatformRequestOptions): Promise<{ period: HorseOwnershipPeriodRecord | null; possible_overlap_period_ids: number[] }>;
+      /** 0135: list staff-curated ownership timeline periods including notes/sources. */
+      listOwnershipPeriods(id: number, options?: PlatformRequestOptions): Promise<HorseOwnershipResponse>;
+      /** T12 + 0135: record a historical/current ownership period (concurrent co-owner + share guarded). */
+      createOwnershipPeriod(id: number, input: OwnershipPeriodCreateInput, options?: PlatformRequestOptions): Promise<OwnershipPeriodMutationResponse>;
+      /** 0135: close, adjust share %, or edit an existing ownership period. */
+      updateOwnershipPeriod(id: number, periodId: number, input: OwnershipPeriodPatchInput, options?: PlatformRequestOptions): Promise<OwnershipPeriodMutationResponse>;
+      /** 0135: delete an erroneous ownership period and resync current owner links. */
+      deleteOwnershipPeriod(id: number, periodId: number, options?: PlatformRequestOptions): Promise<{ ok: true; horse_id: number; deleted_period_id: number; summary?: HorseOwnershipSummary }>;
       /** T12: record a lifecycle event; death/castration also update the canonical typed date. */
       createLifecycleEvent(id: number, input: LifecycleEventCreateInput, options?: PlatformRequestOptions): Promise<{ events: HorseLifecycleEventRecord[]; canonical_field_updated: string | null }>;
     };

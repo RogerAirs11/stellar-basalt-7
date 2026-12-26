@@ -459,12 +459,12 @@ describe("N10 D. PlatformClient contract inventory fixture", () => {
       "blocks", "bootstrap", "breeds", "browse", "bulkHorses", "cancelEnrollment", "cancelOrder", "candidates", "capabilities", "catalog", "certificateUrl",
       "challenge", "changeRequests", "cities", "claims", "closeOwnInquiry", "coefficients", "colors", "comments", "commonAncestors", "completeTask", "conflict",
       "consent", "conversation", "correct", "create", "createDocument", "createLifecycleEvent", "createOrder", "createOwnershipPeriod",
-      "createRole", "createUser", "custody", "dashboard", "databaseObservatory", "databaseObservatoryCsvUrl", "databaseTableCsvUrl", "databaseTableRows", "databaseTableSchema", "databaseTables", "decideRedaction", "deleteKey", "deleteRole", "demoAdmin", "demoPersona", "descendantMetrics", "descendants",
+      "createRole", "createUser", "custody", "dashboard", "databaseObservatory", "databaseObservatoryCsvUrl", "databaseTableCsvUrl", "databaseTableRows", "databaseTableSchema", "databaseTables", "decideRedaction", "deleteKey", "deleteOwnershipPeriod", "deleteRole", "demoAdmin", "demoPersona", "descendantMetrics", "descendants",
       "detail", "directory", "disable", "disclosureHistory", "document", "documents", "duplicateCheck", "entitlements", "evidenceSummary",
       "exactIdentifier", "export", "exportUrl", "extract", "facets", "fileUrl", "filter", "foalingCheck", "fulfillRedaction",
       "generate", "get", "getSettings", "grant", "health", "history", "horse", "horseActions",
       "horseHistory", "horseInsights", "horses", "importTasks", "inbox", "inquire", "interpret", "invite", "inviteStaff",
-      "issue", "issueCertificate", "issueExtract", "keys", "lifecycle", "list", "listHorseAttestations", "listIssuers",
+      "issue", "issueCertificate", "issueExtract", "keys", "lifecycle", "list", "listHorseAttestations", "listIssuers", "listOwnershipPeriods",
       "login", "logout", "managed", "managedProfile", "me", "merge", "mergeHistory", "mergePreview",
       "meta", "metrics", "mine", "models", "moderateComment", "myClaims", "myGrants", "myInvites",
       "myOrders", "newVersion", "offers", "optimize", "order", "organizations", "otpRequest", "otpVerify",
@@ -478,7 +478,7 @@ describe("N10 D. PlatformClient contract inventory fixture", () => {
       "save", "secret", "select", "sentInquiries", "setDisclosure", "setInquiryStatus", "setPublication", "setStaffRole",
       "setStatus", "staff", "status", "strParentage", "stream", "submit", "submitClaim", "submitComment",
       "summary", "supersede", "surfaces", "switch", "table", "tasks", "testKey", "transition",
-      "unblock", "unmerge", "unwatch", "update", "updateDocument", "updateKey", "updateRole", "updateSettings", "updateUser", "upload",
+      "unblock", "unmerge", "unwatch", "update", "updateDocument", "updateKey", "updateOwnershipPeriod", "updateRole", "updateSettings", "updateUser", "upload",
       "upsertProfile", "verify", "verifyExtract", "watch", "watchlist", "withdraw", "withdrawConsent", "workspaces",
     ]);
   });

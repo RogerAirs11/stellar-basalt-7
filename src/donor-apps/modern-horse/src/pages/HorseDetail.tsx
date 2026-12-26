@@ -4,9 +4,10 @@ import { raceMeetingDate } from '../../../../frontend-kit/racingPresentation';
 import { competitionDisciplineLabel } from '../../../../frontend-kit/racingLabels';
 import { isLatinOnlyText, localizeIranPlace } from '../../../../frontend-kit/iranPlaceLabels';
 import { useHorseSection, type HorseSection } from '../../../../frontend-kit/useHorseSection';
-import type { HorseCompetitionsResponse, HorseRacingResponse } from '../../../../contracts/platform';
+import type { HorseCompetitionsResponse, HorseOwnershipResponse, HorseRacingResponse } from '../../../../contracts/platform';
 import type { RegistryRole } from '../../../../frontend-kit/horsePeople';
 import {PublicEvidence} from '../components/PublicEvidence';
+import { OwnershipTimeline } from '../components/OwnershipTimeline';
 import { formatRegistryDate } from '../../../../registry/dates';
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import {
@@ -25,13 +26,14 @@ import { buildPedigree, completeness, flatten, repeatedKeys } from '../genetics'
 import { horseTabs } from '../nav';
 import { useBreeding } from '../store';
 import { go, useMedia } from '../lib';
-import { useLiveHorseState, useHydratedTick, useLineage, fetchDescendants, fetchHorseCompetitions, fetchHorseRacing, fetchCoefficients, liveExtraOf, useLiveFetch, type LiveOffspringRecord, type LiveHorseStatus } from '../live';
+import { useLiveHorseState, useHydratedTick, useLineage, fetchDescendants, fetchHorseCompetitions, fetchHorseRacing, fetchHorseOwnership, fetchCoefficients, liveExtraOf, useLiveFetch, type LiveOffspringRecord, type LiveHorseStatus } from '../live';
 import { CompetitionsTab, DocumentsTab, Empty, GeneticsTab, HealthTab, HistoryTab, OffspringTab, isLiveRecord } from './HorseTabs';
 import { cn } from '../utils/cn';
 
 
 type ProfileSections = {
   racing: HorseSection<HorseRacingResponse>;
+  ownership: HorseSection<HorseOwnershipResponse>;
   competitions: HorseSection<HorseCompetitionsResponse>;
   offspring: HorseSection<LiveOffspringRecord>;
   notes: ReturnType<typeof useSourceNotes>;
@@ -52,6 +54,7 @@ export function HorseDetail({ id, tab }: { id: string; tab: string }) {
   const needOverview = !tab || tab === 'overview';
   const sections: ProfileSections = {
     racing: useHorseSection(needOverview || tab === 'racing' ? horseId : null, fetchHorseRacing),
+    ownership: useHorseSection(needOverview || tab === 'ownership' ? horseId : null, fetchHorseOwnership),
     competitions: useHorseSection(needOverview || tab === 'competitions' ? horseId : null, fetchHorseCompetitions),
     offspring: useHorseSection(needOverview || tab === 'offspring' ? horseId : null, fetchDescendants),
     notes: useSourceNotes(needOverview ? horseId : null),
@@ -130,6 +133,7 @@ export function HorseDetail({ id, tab }: { id: string; tab: string }) {
             : tab === 'genetics' ? (isLiveRecord(horse.id) ? <><a className="inline-flex min-h-11 items-center px-3 underline" href={`#/dashboard/genetics/${horse.id}`}>{tx('Open authorized genetics workspace','ورود به فضای مجاز ژنتیک')}</a><PublicEvidence key={horse.id} id={horse.id} kind="genetics" /></> : <GeneticsTab horse={horse} />)
               : tab === 'racing' && isLiveRecord(horse.id) ? <div className="panel min-w-0"><HorseRacingRecord read={sections.racing} locale={lang} calendar={cal} raceHref={raceId => `#/sport/sources/${encodeURIComponent(raceId)}`} /></div>
                 : tab === 'competitions' ? (isLiveRecord(horse.id) ? <LiveCompetitionsTab horse={horse} read={sections.competitions} /> : <CompetitionsTab horse={horse} />)
+                : tab === 'ownership' && isLiveRecord(horse.id) ? <OwnershipTimeline read={sections.ownership} />
                 : tab === 'documents' ? (isLiveRecord(horse.id) ? <section className="panel flex flex-wrap gap-3 p-4"><a className="btn-gold inline-flex min-h-11 items-center rounded-xl px-4" href={`#/dashboard/documents/${horse.id}`}>{tx('Photos and private documents','عکس‌ها و مدارک خصوصی')}</a><a className="inline-flex min-h-11 items-center rounded-xl border border-line px-4" href={`#/dashboard/evidence/${horse.id}`}>{tx('Issuer credentials and scope','گواهی‌ها و دامنه اعتبار')}</a></section> : <DocumentsTab horse={horse} />)
                   : tab === 'history' ? (isLiveRecord(horse.id) ? <PublicEvidence key={horse.id} id={horse.id} kind="attestations" /> : <HistoryTab horse={horse} />)
                     : <Overview horse={horse} sections={sections} roles={liveState.roles} />}
@@ -310,7 +314,7 @@ function Overview({ horse, sections, roles }: { horse: Horse; sections: ProfileS
           {latinOnly && <span className="mh-latin-tag" title={tx('Persian name is not recorded in the registry', 'نام فارسی در پروندهٔ ثبت موجود نیست')}>EN</span>}
         </span>;
       })()],
-      [<Building2 key="i" />, (live ? tx('Owner on registry record', 'مالک در پروندهٔ ثبت') : tx('Owner', 'مالک')), live ? <RegistryRoleNames value={roles?.owner} /> : tr(horse.owner)],
+      [<Building2 key="i" />, (live ? tx('Owner on registry record', 'مالک در پروندهٔ ثبت') : tx('Owner', 'مالک')), live ? <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5"><RegistryRoleNames value={roles?.owner} /><a href={`#/horses/${horse.id}/ownership`} className="text-[11px] font-semibold text-fg-sky-700 underline underline-offset-2">{sections.ownership.data?.periods?.length ? tx(`Timeline (${n(sections.ownership.data.periods.length)})`, `تاریخچه (${n(sections.ownership.data.periods.length)})`) : tx('Timeline', 'تاریخچه')}</a></span> : tr(horse.owner)],
       [<House key="j" />, tx('Breeder', 'پرورش‌دهنده'), live ? <RegistryRoleNames value={roles?.breeder} /> : tr(horse.breeder)],
     ] },
   ];

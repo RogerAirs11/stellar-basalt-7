@@ -416,7 +416,11 @@ export function createMockPlatformClient(options: MockPlatformOptions = {}): Pla
       ownership: async (id) => {
         ensure("horse_profiles");
         requireHorse(horses, id);
-        return { horse_id: id, periods: [] };
+        return {
+          horse_id: id, periods: [],
+          summary: { total_periods: 0, current_count: 0, former_count: 0, unique_owner_count: 0, declared_current_share_percent: 0, has_unreported_current_share: false, share_complete_100: false, has_timeline: false },
+          current_co_owners: [],
+        };
       },
     },
     people: {
@@ -805,6 +809,17 @@ export function createMockPlatformClient(options: MockPlatformOptions = {}): Pla
             possible_overlap_period_ids: [],
           };
         },
+        listOwnershipPeriods: async (id) => {
+          ensure("curation"); ensureAuthenticated();
+          requireHorse(horses, id);
+          return {
+            horse_id: id, periods: [],
+            summary: { total_periods: 0, current_count: 0, former_count: 0, unique_owner_count: 0, declared_current_share_percent: 0, has_unreported_current_share: false, share_complete_100: false, has_timeline: false },
+            current_co_owners: [],
+          };
+        },
+        updateOwnershipPeriod: async () => { ensure("curation"); ensureAuthenticated(); throw new Error("Offline demo cannot modify ownership timeline periods."); },
+        deleteOwnershipPeriod: async () => { ensure("curation"); ensureAuthenticated(); throw new Error("Offline demo cannot delete ownership timeline periods."); },
         createLifecycleEvent: async (id, input) => {
           ensure("curation"); ensureAuthenticated();
           const horse = requireHorse(horses, id);

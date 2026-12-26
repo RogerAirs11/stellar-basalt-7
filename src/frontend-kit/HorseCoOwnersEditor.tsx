@@ -7,6 +7,7 @@ import type {
 } from "../contracts/platform";
 import type { UiLocale } from "../shared/uiLocale";
 import { isCompoundOwnerName, splitSharesEqually } from "../registry/coOwners";
+import { OwnershipTimelineEditor } from "./OwnershipTimelineEditor";
 
 const hasPersianScript = (value: string) => /[\u0600-\u06FF]/.test(value);
 const hasLatinLetters = (value: string) => /[A-Za-z]/.test(value);
@@ -553,6 +554,7 @@ export function HorseCoOwnersEditor({
           })}
         </div>
       )}
+      {!isDraftMode && horseId != null && <OwnershipTimelineEditor horseId={horseId} platform={platform} locale={locale} canEdit={canEdit} onChanged={() => void load()} />}
     </section>
   );
 }

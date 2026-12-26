@@ -1,4 +1,4 @@
-import type { HorseCompetitionsResponse, HorsePersonLink, HorseRacingResponse } from '../../../contracts/platform';
+import type { HorseCompetitionsResponse, HorseOwnershipResponse, HorsePersonLink, HorseRacingResponse } from '../../../contracts/platform';
 import { registryRole, type RegistryRole } from '../../../frontend-kit/horsePeople';
 import { checkedHorseHistory, fetchPublicProfileJson } from '../../../frontend-kit/publicHorseReads';
 import {readWindow} from './readWindow';
@@ -530,6 +530,12 @@ export async function fetchHorseCompetitions(id: number, signal: AbortSignal): P
 export async function fetchHorseRacing(id: number, signal: AbortSignal): Promise<HorseRacingResponse> {
   const data = await fetchPublicProfileJson<HorseRacingResponse>(`/api/horses/${id}/racing`, signal);
   return checkedHorseHistory(id, data);
+}
+
+export async function fetchHorseOwnership(id: number, signal: AbortSignal): Promise<HorseOwnershipResponse> {
+  const data = await fetchPublicProfileJson<HorseOwnershipResponse>(`/api/horses/${id}/ownership`, signal);
+  if (Number(data?.horse_id) !== id) throw new Error('Invalid or mismatched ownership response');
+  return data;
 }
 
 /* ---------------- descendants / offspring (live) ---------------- */

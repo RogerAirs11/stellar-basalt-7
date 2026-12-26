@@ -43,7 +43,6 @@ import {
   type HorseSearchResponse,
   type HorseLifecycleEventRecord,
   type HorseLifecycleResponse,
-  type HorseOwnershipPeriodRecord,
   type HorseOwnershipResponse,
   type PeopleListResponse,
   type PedigreeMetricsResponse,
@@ -726,8 +725,17 @@ export function createPlatformClient(options: PlatformClientOptions): PlatformCl
         archive(id, request) {
           return write<{ ok: true; horseId: number }>(`/api/horses/${positiveId(id)}`, "DELETE", undefined, request);
         },
+        listOwnershipPeriods(id, request) {
+          return get<HorseOwnershipResponse>(`/api/admin/horses/${positiveId(id)}/ownership-periods`, request);
+        },
         createOwnershipPeriod(id, input, request) {
-          return write<{ period: HorseOwnershipPeriodRecord | null; possible_overlap_period_ids: number[] }>(`/api/admin/horses/${positiveId(id)}/ownership-periods`, "POST", input, request);
+          return write<import("../contracts/platform").OwnershipPeriodMutationResponse>(`/api/admin/horses/${positiveId(id)}/ownership-periods`, "POST", input, request);
+        },
+        updateOwnershipPeriod(id, periodId, input, request) {
+          return write<import("../contracts/platform").OwnershipPeriodMutationResponse>(`/api/admin/horses/${positiveId(id)}/ownership-periods/${positiveId(periodId)}`, "PATCH", input, request);
+        },
+        deleteOwnershipPeriod(id, periodId, request) {
+          return write<{ ok: true; horse_id: number; deleted_period_id: number; summary?: import("../contracts/platform").HorseOwnershipSummary }>(`/api/admin/horses/${positiveId(id)}/ownership-periods/${positiveId(periodId)}`, "DELETE", undefined, request);
         },
         createLifecycleEvent(id, input, request) {
           return write<{ events: HorseLifecycleEventRecord[]; canonical_field_updated: string | null }>(`/api/admin/horses/${positiveId(id)}/lifecycle-events`, "POST", input, request);

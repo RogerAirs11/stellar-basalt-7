@@ -155,6 +155,7 @@ const HeritageWorkspacesPage=React.lazy(()=>import("./heritage/WorkspacesPage").
 const HeritageServiceRequestsPage=React.lazy(()=>import("./heritage/ServiceRequestsPage").then(m=>({default:m.HeritageServiceRequestsPage})));
 const HeritageAuthPage=React.lazy(()=>import("./heritage/AuthPage").then(m=>({default:m.HeritageAuthPage})));
 const HorseAttestationsPanel = React.lazy(() => import("./heritage/HorseModulesPanels").then(m => ({ default: m.HorseAttestationsPanel })));
+const OwnershipTimelinePanel = React.lazy(() => import("./heritage/OwnershipTimelinePanel").then(m => ({ default: m.OwnershipTimelinePanel })));
 const HorseCompetitionPanel = React.lazy(() => import("./heritage/HorseModulesPanels").then(m => ({ default: m.HorseCompetitionPanel })));
 const HorseRacingPanel = React.lazy(() => import("./heritage/HorseModulesPanels").then(m => ({ default: m.HorseRacingPanel })));
 const HorseGeneticsPanel = React.lazy(() => import("./heritage/HorseModulesPanels").then(m => ({ default: m.HorseGeneticsPanel })));
@@ -1253,6 +1254,7 @@ function HorsePage({id,navigate,platform,platformMeta,user,permissions}:{id:numb
       {(workspace==="all"||recordPane==="summary"||recordPane==="record")&&<React.Suspense fallback={null}><SupplementaryValues key={h.id} platform={platform} horseId={h.id}/></React.Suspense>}
       {(workspace==="all"||recordPane==="claims")&&<React.Suspense fallback={<section className="panel" aria-busy="true">{uiText(locale, "Loading…", "در حال بارگذاری…")}</section>}><HeritageClaimPanel horse={h} platform={platform} platformMeta={platformMeta} user={user} permissions={permissions}/></React.Suspense>}
       {/* Master-Ai plan T05: who checked what, when, in which scope + limitations. */}
+      {(workspace==="all"||recordPane==="summary"||recordPane==="claims")&&<React.Suspense fallback={null}><OwnershipTimelinePanel horseId={h.id} platform={platform} navigate={navigate}/></React.Suspense>}
       {(workspace==="all"||recordPane==="claims")&&<React.Suspense fallback={<section className="panel" aria-busy="true">{uiText(locale, "Loading…", "در حال بارگذاری…")}</section>}><HorseAttestationsPanel horseId={h.id} platform={platform} platformMeta={platformMeta} user={user}/></React.Suspense>}
     </section>}
     {(workspace==="relationships"||workspace==="all")&&<ComparePanel horse={h} navigate={navigate} platform={platform}/>}

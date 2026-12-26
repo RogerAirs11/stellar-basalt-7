@@ -74,6 +74,13 @@ import { adminGetGeneticTestDisclosureHistory } from "./modules/genetics";
 import { adminDuplicateCandidates, adminMergeHistory, adminQuickDuplicateCheck } from "./modules/duplicates";
 import { adminQualityQueue, adminQualityIssueDetail, adminAssignQualityIssue, adminResolveQualityIssue, adminReopenQualityIssue, adminQualityIssueNote, adminBulkResolveQualityIssues, adminQualityScan, adminQualitySummary, adminIdentifierConflicts, adminResolveIdentifierConflict, adminCreateQualityFlag, adminHorseQualityFlags } from "./modules/qualityQueue";
 import { adminListHorseCoOwners, adminReplaceHorseCoOwners, assertCoOwnerPeopleExist, buildCoOwnerSyncStatements } from "./modules/coOwners";
+import {
+  adminCreateOwnershipPeriodHandler,
+  adminDeleteOwnershipPeriodHandler,
+  adminListOwnershipPeriods,
+  adminUpdateOwnershipPeriodHandler,
+  publicHorseOwnership,
+} from "./modules/ownershipTimeline";
 import { CANONICAL_PERSON_ROLE_SET, validateCoOwners } from "../registry/coOwners";
 import { adminTransliterateName, userTransliterateName } from "./modules/transliterate";
 import { publicEvidenceSummary } from "./modules/evidenceSummary";
@@ -103,17 +110,12 @@ import {
 } from "../registry/submissions";
 import { parseRegistryDate, type RegistryDate } from "../registry/dates";
 import {
-  detectOwnershipOverlaps,
   lifecycleEventInsertStatement,
-  ownershipPeriodInsertStatement,
-  ownershipShareSumExceeded,
   PARENT_CORRECTION_SCHEMA as PARENT_CORRECTION_INPUT_SCHEMA,
   parentCorrectionAutoSummary,
   parseStoredParentCorrection,
   validateLifecycleEventInput,
-  validateOwnershipPeriodInput,
   validateParentCorrectionInput,
-  type OwnershipPeriodRow,
   type ParentCorrection,
 } from "../registry/relations";
 import { revokeExtract, verifyExtractEndpoint } from "../trust/extracts";
@@ -1021,10 +1023,14 @@ export async function routeApi(request: Request, env: Env): Promise<Response> {
   // probes refuse; miss is indistinguishable from concealed).
   if (path === "/api/search/exact-identifier" && method === "GET") return exactIdentifierLookup(request, env);
   const horseOwnershipMatch = path.match(/^\/api\/horses\/(\d+)\/ownership$/);
-  if (horseOwnershipMatch && method === "GET") return horseOwnership(env.DB, Number(horseOwnershipMatch[1]));
-  // T12: staff-curated temporal facts (guarded, precision-checked).
+  if (horseOwnershipMatch && method === "GET") return publicHorseOwnership(env.DB, Number(horseOwnershipMatch[1]));
+  // T12 + 0135: staff-curated ownership timeline (concurrent co-owner + share-history guarded).
   const adminOwnershipPeriodMatch = path.match(/^\/api\/admin\/horses\/(\d+)\/ownership-periods$/);
-  if (adminOwnershipPeriodMatch && method === "POST") return adminCreateOwnershipPeriod(request, env, Number(adminOwnershipPeriodMatch[1]));
+  if (adminOwnershipPeriodMatch && method === "GET") return adminListOwnershipPeriods(request, env, Number(adminOwnershipPeriodMatch[1]));
+  if (adminOwnershipPeriodMatch && method === "POST") return adminCreateOwnershipPeriodHandler(request, env, Number(adminOwnershipPeriodMatch[1]));
+  const adminOwnershipPeriodItemMatch = path.match(/^\/api\/admin\/horses\/(\d+)\/ownership-periods\/(\d+)$/);
+  if (adminOwnershipPeriodItemMatch && method === "PATCH") return adminUpdateOwnershipPeriodHandler(request, env, Number(adminOwnershipPeriodItemMatch[1]), Number(adminOwnershipPeriodItemMatch[2]));
+  if (adminOwnershipPeriodItemMatch && method === "DELETE") return adminDeleteOwnershipPeriodHandler(request, env, Number(adminOwnershipPeriodItemMatch[1]), Number(adminOwnershipPeriodItemMatch[2]));
   const adminLifecycleEventMatch = path.match(/^\/api\/admin\/horses\/(\d+)\/lifecycle-events$/);
   if (adminLifecycleEventMatch && method === "POST") return adminCreateLifecycleEvent(request, env, Number(adminLifecycleEventMatch[1]));
 
@@ -2017,118 +2023,6 @@ async function horseLifecycle(db: D1Database, id: number): Promise<Response> {
   ]);
   if (!exists.results?.length) return error(404, "not_found", "Horse not found");
   return json({ horse_id: id, events: events.results });
-}
-
-// Master-Ai plan T12: public historical ownership periods (title facts, not
-// permissions — grants live in horse_access_grants, T10 doctrine).
-async function horseOwnership(db: D1Database, id: number): Promise<Response> {
-  // R132 PERFORMANCE: existence + periods in one ordered batch (one Hyperdrive
-  // round trip instead of two sequential ones).
-  const [exists, periods] = await db.batch([
-    db.prepare("SELECT id FROM horses WHERE id=? AND deleted_at IS NULL AND is_active=1").bind(id),
-    db.prepare(`
-      SELECT o.id,o.owner_person_id,p.name_latin AS owner_name_latin,p.name_native AS owner_name_native,
-        o.start_value,o.start_precision,o.start_calendar,o.end_value,o.end_precision,o.end_calendar,o.share_percent
-      FROM horse_ownership_periods o
-      JOIN people p ON p.id=o.owner_person_id
-      WHERE o.horse_id=? AND p.deleted_at IS NULL
-      ORDER BY o.start_value DESC,o.id DESC
-    `).bind(id),
-  ]);
-  if (!exists.results?.length) return error(404, "not_found", "Horse not found");
-  return json({ horse_id: id, periods: periods.results });
-}
-
-// T12: staff-curated ownership period with precision-aware overlap and
-// co-ownership share-sum guards. A DEFINITE overlap is a conflict (409); a
-// POSSIBLE overlap (year-precision ambiguity) is allowed but reported, because
-// the stored facts cannot prove the two periods truly intersect.
-async function adminCreateOwnershipPeriod(request: Request, env: Env, horseId: number): Promise<Response> {
-  const auth = await requireAuth(env.DB, request, env.SESSION_COOKIE_NAME, "editor");
-  requireCsrf(request, auth);
-  const raw = await readJson<unknown>(request, 16 * 1024);
-  const validated = validateOwnershipPeriodInput(raw);
-  if (!validated.ok) {
-    throw new HttpError(422, "invalid_ownership_period", "The ownership period failed validation", { issues: validated.issues.map((issue) => issue.message) });
-  }
-  const payload = (typeof raw === "object" && raw !== null ? raw : {}) as { owner_person_id?: unknown; share_percent?: unknown; evidence_note?: unknown; source?: unknown };
-  const ownerPersonId = Number(payload.owner_person_id);
-  const sharePercent = payload.share_percent == null ? null : Number(payload.share_percent);
-  const horse = await env.DB.prepare("SELECT id,row_version FROM horses WHERE id=? AND deleted_at IS NULL").bind(horseId).first<{ id: number; row_version: number }>();
-  if (!horse) return error(404, "not_found", "Horse not found");
-  const person = await env.DB.prepare("SELECT id FROM people WHERE id=? AND deleted_at IS NULL").bind(ownerPersonId).first();
-  if (!person) throw new HttpError(422, "unknown_owner_person", "The owner person record does not exist");
-  const existing = await env.DB.prepare(`
-    SELECT id,owner_person_id,start_value,start_precision,start_calendar,end_value,end_precision,end_calendar,share_percent
-    FROM horse_ownership_periods WHERE horse_id=?
-  `).bind(horseId).all<OwnershipPeriodRow>();
-  const candidate: OwnershipPeriodRow = {
-    id: -1,
-    owner_person_id: ownerPersonId,
-    start_value: validated.period.start.value,
-    start_precision: validated.period.start.precision,
-    start_calendar: validated.period.start.calendar,
-    end_value: validated.period.end ? validated.period.end.value : null,
-    end_precision: validated.period.end ? validated.period.end.precision : null,
-    end_calendar: validated.period.end ? validated.period.end.calendar : null,
-    share_percent: sharePercent,
-  };
-  const overlaps = detectOwnershipOverlaps(existing.results, candidate);
-  const definite = overlaps.filter((finding) => finding.kind === "definite");
-  if (definite.length) {
-    throw new HttpError(409, "ownership_overlap", "This period definitely overlaps an existing ownership period for this horse", {
-      overlapping_period_ids: definite.map((finding) => finding.periodId),
-    });
-  }
-  if (ownershipShareSumExceeded(overlaps, existing.results, sharePercent)) {
-    throw new HttpError(409, "ownership_share_sum_exceeded", "The co-ownership shares of the overlapping periods exceed 100 percent of the horse");
-  }
-  const evidenceNote = typeof payload.evidence_note === "string" ? payload.evidence_note.trim().slice(0, 2000) : null;
-  const source = typeof payload.source === "string" ? payload.source.trim().slice(0, 500) : null;
-  const mutationId = crypto.randomUUID();
-  const reqId = requestId(request);
-  const batchResults = await env.DB.batch([
-    canonicalMutationIntentStatement(env.DB, {
-      id: mutationId, actorUserId: auth.user.id, action: "ownership_period.create", entityType: "horse", entityId: String(horseId),
-      requested: raw, requestId: reqId, searchStatus: "not_applicable",
-    }),
-    env.DB.prepare(`UPDATE horses SET row_version=row_version+1,last_mutation_id=? WHERE id=? AND deleted_at IS NULL AND row_version=?
-      AND EXISTS(SELECT 1 FROM users WHERE id=? AND is_active=1 AND role IN ('editor','admin','super_admin'))
-      AND EXISTS(SELECT 1 FROM people WHERE id=? AND deleted_at IS NULL)`)
-      .bind(mutationId, horseId, horse.row_version, auth.user.id, ownerPersonId),
-    ownershipPeriodInsertStatement(env.DB, {
-      horseId,
-      ownerPersonId,
-      period: validated.period,
-      sharePercent,
-      evidenceNote,
-      source,
-      createdByUserId: auth.user.id,
-      mutationId,
-    }),
-  ]);
-  // Every ownership acceptance advances the horse version. Concurrent
-  // proposals that read the same periods cannot both pass this CAS, and the
-  // period insert is conditioned on this transaction's successful marker.
-  if (Number(batchResults[1]?.meta.changes ?? 0) !== 1 || Number(batchResults[2]?.meta.changes ?? 0) !== 1) {
-    try { await abortCanonicalMutation(env.DB, mutationId, "ownership acceptance precondition changed"); } catch {}
-    throw new HttpError(409, "ownership_conflict", "The horse or ownership history changed; reload and review the periods");
-  }
-  const insertedPeriodId = Number(batchResults[2]?.meta.last_row_id ?? 0);
-  if (!insertedPeriodId) {
-    throw new HttpError(503, "ownership_receipt_unavailable", "The period may have been committed; read the ownership history before retrying");
-  }
-  const period = await env.DB.prepare(`
-    SELECT o.id,o.owner_person_id,p.name_latin AS owner_name_latin,p.name_native AS owner_name_native,
-      o.start_value,o.start_precision,o.start_calendar,o.end_value,o.end_precision,o.end_calendar,o.share_percent,o.evidence_note,o.source,o.created_at
-    FROM horse_ownership_periods o JOIN people p ON p.id=o.owner_person_id
-    WHERE o.id=? AND p.deleted_at IS NULL
-  `).bind(insertedPeriodId).first();
-  await settleWorkflowMutation(env.DB, mutationId, String(horseId), auth.user.id, "ownership_period.create", "horse", null, period, reqId);
-  return json({
-    period,
-    possible_overlap_period_ids: overlaps.filter((finding) => finding.kind === "possible").map((finding) => finding.periodId),
-  }, { status: 201 });
 }
 
 // T12: staff-recorded lifecycle event (history) — a death or castration event
