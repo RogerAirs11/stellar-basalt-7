@@ -6,6 +6,9 @@ import { managedProfile } from "../../directory/profileView";
 import { credentialDay, credentialPeriod } from "../../directory/credentialPolicy";
 import { reviewClaim, writeProfile, reviewCredential, createClaim, createCredential } from "../../directory/commands";
 import type { D1Database } from "@cloudflare/workers-types";
+import { isSupabaseD1Database } from "../../db/supabaseCompat";
+import { normalizeText } from "../../search/normalize";
+import { sqlPersianFoldExpr } from "../../search/peopleSearch";
 
 /**
  * R88 agent plan P11 — the professional directory.
@@ -90,8 +93,13 @@ export async function listDirectoryPersons(db: D1Database, url: URL): Promise<Re
     binds.push(`%${city}%`);
   }
   if (name) {
-    where.push("(p.name_latin LIKE ? COLLATE NOCASE OR p.name_native LIKE ?)");
-    binds.push(`%${name}%`, `%${name}%`);
+    const isPgDir = isSupabaseD1Database(db);
+    const normName = normalizeText(name);
+    const needle = `%${normName || name.trim().toLowerCase()}%`;
+    const latExpr = sqlPersianFoldExpr("p.name_latin", isPgDir);
+    const natExpr = sqlPersianFoldExpr("p.name_native", isPgDir);
+    where.push(`(${latExpr} LIKE ? OR ${natExpr} LIKE ?)`);
+    binds.push(needle, needle);
   }
   const rows = await db.prepare(`
     SELECT dp.id, dp.person_id, p.name_latin, p.name_native, dp.service_categories, dp.province_code, dp.province_code_scheme, dp.city,

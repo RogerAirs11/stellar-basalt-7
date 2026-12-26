@@ -209,8 +209,11 @@ export async function searchHorses(db: D1Database, query: string, limit = 25, op
         for (const token of fuzzyTokens) {
           const first2 = truncateUtf8(token, 48);
           if (postgres) {
-            wave2.push(collect(db.prepare(`SELECT horse_id AS id FROM horse_search_source WHERE to_tsvector('simple',all_text) @@ to_tsquery('simple', ?) ORDER BY horse_id LIMIT 120`)
-              .bind(`${first2}:*`).all<{ id: number }>()));
+            const safeFirst2 = first2.replace(/[&|!():*'\\<>]/g, "").trim();
+            if (safeFirst2) {
+              wave2.push(collect(db.prepare(`SELECT horse_id AS id FROM horse_search_source WHERE to_tsvector('simple',all_text) @@ to_tsquery('simple', ?) ORDER BY horse_id LIMIT 120`)
+                .bind(`${safeFirst2}:*`).all<{ id: number }>()));
+            }
           } else {
             wave2.push(collect(db.prepare(`SELECT rowid AS id FROM horse_search_fts WHERE horse_search_fts MATCH ? ORDER BY rank LIMIT 120`)
               .bind(`all_text:"${first2}"*`).all<{ id: number }>()));
@@ -284,7 +287,8 @@ export async function searchHorses(db: D1Database, query: string, limit = 25, op
 
 export function postgresPrefixTsQuery(parsed: ParsedQuery): string | null {
   const searchableFields = ["name", "father", "mother", "owner", "breeder", "importer", "passportReceiver", "breed", "place", "color", "strain", "imported"] as const;
-  const phrase = (value: string) => tokens(value).map(token => `${token}:*`).join(" & ");
+  const safeTok = (token: string) => token.replace(/[&|!():*'\\<>]/g, "").trim();
+  const phrase = (value: string) => tokens(value).map(safeTok).filter(Boolean).map(token => `${token}:*`).join(" & ");
   const clauses = parsed.freeTokens.map(phrase).filter(Boolean);
   for (const field of searchableFields) {
     const alternatives = (parsed.fields[field] ?? []).map(phrase).filter(Boolean);

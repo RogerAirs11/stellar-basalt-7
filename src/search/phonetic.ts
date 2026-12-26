@@ -27,9 +27,14 @@ export function phoneticSkeletonToken(raw: string): string {
   let s = "";
   for (let i = 0; i < norm.length; i += 1) {
     const ch = norm[i]!;
+    const prev = i > 0 ? (norm[i - 1] ?? "") : "";
     const next = norm[i + 1] ?? "";
     if (ch === "و") {
-      if (i === 0 || next === "ا" || next === "آ" || next === "ی") s += "v";
+      // Treat و as consonantal 'v' at word start, before vowels (ا/آ/ی), or
+      // after long alef (داود/داوود/کاوه/کاووس/سیاوش) while keeping یوسف/محمود/مسعود vocalic.
+      if (i === 0 || next === "ا" || next === "آ" || next === "ی" || ((prev === "ا" || prev === "آ") && next !== "")) {
+        s += "v";
+      }
       continue;
     }
     if (ch === "ی") {
@@ -61,10 +66,11 @@ export function phoneticSkeletonToken(raw: string): string {
 
   s = s.replace(/[aeiou]/g, "");
 
-  if (s.length > 2) {
-    if (!isPersian) s = s.replace(/(?<=.)y$/g, "");
-    if (s.endsWith("h")) s = s.slice(0, -1);
-  }
+  // Drop non-initial 'y' in Latin so Seyed/Sayed/Seyyed↔سید, Heydari↔حیدری,
+  // Teymour↔تیمور, Meysam↔میثم, Keivan↔کیوان, Shahriar↔شهریار match identically.
+  // Leading 'y' (Yousef, Yazd, Yorit, Yaser, Yasin) is preserved.
+  if (!isPersian) s = s.replace(/(?<=.)y/g, "");
+  if (s.length > 2 && s.endsWith("h")) s = s.slice(0, -1);
   s = s.replace(/([a-z])\1+/g, "$1");
   return s;
 }

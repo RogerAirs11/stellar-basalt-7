@@ -22,7 +22,8 @@ import { clearSessionCookie, createSession, getAuth, isSecureRequest, sessionCoo
 import { requireAuth, requireCsrf } from "../auth/guards";
 import { searchHorses } from "../search/service";
 import { evaluateDamFoalingInterval, type DamFoalSummary, type ParentSearchSex } from "../registry/parentageRules";
-import { normalizeText, quoteFtsPhrase, tokens } from "../search/normalize";
+import { compactText, normalizeText, quoteFtsPhrase, tokens } from "../search/normalize";
+import { expandShortBilingualToken, phoneticLatinRegex, phoneticPersianRegex, scorePersonCandidate, sqlPersianFoldExpr, type PersonSearchCandidate } from "../search/peopleSearch";
 import { phoneticSkeletonToken } from "../search/phonetic";
 import { processSearchReindexQueue, refreshHorseSearch } from "../search/refresh";
 import { abortCanonicalMutation, canonicalMutationIntentStatement, finalizeCanonicalMutation, markMutationAuditComplete, reconcilePendingMutationAudits, recordMutationPendingError } from "../audit/mutationJournal";
@@ -1719,27 +1720,185 @@ async function listPeople(db: D1Database, url: URL): Promise<Response> {
       } catch {}
     }
   }
-  const where = q ? "p.deleted_at IS NULL AND (p.name_latin LIKE ? COLLATE NOCASE OR REPLACE(REPLACE(p.name_native,'ي','ی'),'ك','ک') LIKE ?)" : "p.deleted_at IS NULL";
-  const like = q ? d1ContainsLikePattern(q, "q") : null;
-  const bindings = like ? [like, like] : [];
+  const latFold = (col: string) => sqlPersianFoldExpr(col, isPg);
+  const natFold = (col: string) => sqlPersianFoldExpr(col, isPg);
+  const qTokens = q ? tokens(q).slice(0, 6) : [];
+  const qCompact = q ? compactText(q) : "";
+  const buildTokenFilter = (latCol: string, natCol: string, idCol: string, includeAlias: boolean) => {
+    if (!q) return { sql: "1=1", binds: [] as Array<string | number> };
+    const lf = latFold(latCol);
+    const nf = natFold(natCol);
+    const clauses: string[] = [];
+    const filterBinds: Array<string | number> = [];
+    for (const tok of qTokens) {
+      const variants = expandShortBilingualToken(tok);
+      const sub: string[] = [];
+      for (const v of variants) {
+        const pat = d1ContainsLikePattern(v, "q");
+        sub.push(`${lf} LIKE ?`, `${nf} LIKE ?`);
+        filterBinds.push(pat, pat);
+      }
+      clauses.push(`(${sub.join(" OR ")})`);
+    }
+    const tokenAndSql = clauses.length ? `(${clauses.join(" AND ")})` : "1=0";
+    const orBranches: string[] = [tokenAndSql];
+    if (qCompact.length >= 3 && qTokens.length >= 2) {
+      const cPat = d1ContainsLikePattern(qCompact, "q");
+      orBranches.push(`(replace(${lf}, ' ', '') LIKE ? OR replace(${nf}, ' ', '') LIKE ?)`);
+      filterBinds.push(cPat, cPat);
+    }
+    if (includeAlias) {
+      const aLat = latFold("pa.alias_latin");
+      const aNat = natFold("pa.alias_native");
+      const aClause = qTokens.map(() => `(${aLat} LIKE ? OR ${aNat} LIKE ? OR pa.alias_latin_norm LIKE ? OR pa.alias_native_norm LIKE ?)`).join(" AND ");
+      orBranches.push(`EXISTS (SELECT 1 FROM person_aliases pa WHERE pa.person_id = ${idCol} AND (${aClause}))`);
+      for (const tok of qTokens) {
+        const pat = d1ContainsLikePattern(tok, "q");
+        filterBinds.push(pat, pat, pat, pat);
+      }
+    }
+    return { sql: `(${orBranches.join(" OR ")})`, binds: filterBinds };
+  };
+
+  // Helper: fetch bounded cross-script phonetic + trigram fuzzy candidates on Postgres
+  // when exact/multi-token/alias search returns few rows (handles Finglish <-> Persian,
+  // spelling variants like Hosein/Hossein/حسین, Seyed/Sayed/سید, Davoud/داوود, typos).
+  const loadPhoneticFallback = async (usePublicPeople: boolean, roleFilter: string | null): Promise<Array<PersonSearchCandidate & { score?: number }>> => {
+    if (!q || !isPg || offset > 0) return [];
+    const roleClause = roleFilter === "breeder"
+      ? (usePublicPeople ? "AND ps.breeder_count > 0" : "AND ps.breeder_count > 0")
+      : roleFilter
+        ? `AND EXISTS(SELECT 1 FROM person_roles pr WHERE pr.person_id = ${usePublicPeople ? "ps.person_id" : "p.id"} AND pr.role = ?)`
+        : "";
+    const roleBind = roleFilter && roleFilter !== "breeder" ? [roleFilter] : [];
+    const baseSelect = usePublicPeople
+      ? `SELECT ps.person_id AS id, ps.name_latin, ps.name_native, ps.owner_count, ps.breeder_count, ps.importer_count, ps.passport_receiver_count, ps.horse_count, ps.has_name FROM registry_public_people_stats ps WHERE 1=1 ${roleClause}`
+      : `SELECT p.id, p.name_latin, p.name_native, ps.owner_count, ps.breeder_count, ps.importer_count, ps.passport_receiver_count, ps.horse_count, 1 AS has_name FROM people p LEFT JOIN person_registry_stats ps ON ps.person_id = p.id JOIN registry_state rs ON rs.id = 1 AND ps.source_revision = rs.analytics_source_revision WHERE p.deleted_at IS NULL ${roleClause}`;
+    const latCol = usePublicPeople ? "ps.name_latin" : "p.name_latin";
+    const natCol = usePublicPeople ? "ps.name_native" : "p.name_native";
+    const idCol = usePublicPeople ? "ps.person_id" : "p.id";
+    const seen = new Map<number, PersonSearchCandidate>();
+    const aliasHits = new Set<number>();
+    const tasks: Array<Promise<void>> = [];
+
+    // 1. Trigram fuzzy similarity (handles typos in Latin or Persian via GIN pg_trgm index)
+    if (q.length >= 3) {
+      const trgmCol = usePublicPeople ? "ps" : "p";
+      tasks.push(
+        db.prepare(`
+          SELECT ${idCol} AS id, ${latCol} AS name_latin, ${natCol} AS name_native,
+                 ps.owner_count, ps.breeder_count, ps.importer_count, ps.passport_receiver_count, ps.horse_count,
+                 ${usePublicPeople ? "ps.has_name" : "1 AS has_name"}
+          FROM ${usePublicPeople ? "registry_public_people_stats ps" : "people p LEFT JOIN person_registry_stats ps ON ps.person_id = p.id JOIN registry_state rs ON rs.id = 1 AND ps.source_revision = rs.analytics_source_revision"}
+          WHERE ${usePublicPeople ? "1=1" : "p.deleted_at IS NULL"} ${roleClause}
+            AND (${trgmCol}.name_latin % ? OR ${trgmCol}.name_native % ?)
+          ORDER BY GREATEST(similarity(COALESCE(${trgmCol}.name_latin,''), ?), similarity(COALESCE(${trgmCol}.name_native,''), ?)) DESC, ps.horse_count DESC
+          LIMIT 160
+        `).bind(...roleBind, q, q, q, q).all<PersonSearchCandidate>().then((res) => {
+          for (const row of res.results) seen.set(Number(row.id), row);
+        }).catch(() => {}),
+      );
+    }
+
+    // 2. Cross-script phonetic skeleton regexes (English/Finglish <-> Persian/Arabic)
+    const phToks = qTokens.filter((t) => t.length >= 2 && !/^\d+$/.test(t)).slice(0, 3);
+    const regexClauses: string[] = [];
+    const regexBinds: Array<string | number> = [];
+    for (const tok of phToks) {
+      const latRe = phoneticLatinRegex(tok);
+      const faRe = phoneticPersianRegex(tok);
+      const branches: string[] = [];
+      if (latRe) { branches.push(`${latCol} ~* ?`); regexBinds.push(latRe); }
+      if (faRe) { branches.push(`${natFold(natCol)} ~ ?`); regexBinds.push(faRe); }
+      if (branches.length) regexClauses.push(`(${branches.join(" OR ")})`);
+    }
+    // Also try joined 2-word phonetic skeleton ("ali reza" -> "alireza"/"علیرضا")
+    let joinedClause = "";
+    const joinedBinds: Array<string | number> = [];
+    if (qTokens.length === 2) {
+      const jLat = phoneticLatinRegex(qTokens[0]! + qTokens[1]!);
+      const jFa = phoneticPersianRegex(qTokens[0]! + qTokens[1]!);
+      const jb: string[] = [];
+      if (jLat) { jb.push(`${latCol} ~* ?`); joinedBinds.push(jLat); }
+      if (jFa) { jb.push(`${natFold(natCol)} ~ ?`); joinedBinds.push(jFa); }
+      if (jb.length) joinedClause = `(${jb.join(" OR ")})`;
+    }
+    if (regexClauses.length || joinedClause) {
+      const combinedRe = joinedClause && regexClauses.length
+        ? `((${regexClauses.join(" AND ")}) OR ${joinedClause})`
+        : joinedClause || regexClauses.join(" AND ");
+      const bindsAll = [...roleBind, ...regexBinds, ...joinedBinds];
+      tasks.push(
+        db.prepare(`${baseSelect} AND ${combinedRe} ORDER BY ps.horse_count DESC, ${idCol} ASC LIMIT 160`)
+          .bind(...bindsAll).all<PersonSearchCandidate>()
+          .then((res) => { for (const row of res.results) seen.set(Number(row.id), row); })
+          .catch(() => {}),
+      );
+    }
+
+    // 3. Alias matches (so merged duplicates/backups/variant spellings resolve)
+    if (q.length >= 2) {
+      const aPat = d1ContainsLikePattern(q, "q");
+      tasks.push(
+        db.prepare(`SELECT DISTINCT person_id FROM person_aliases WHERE ${latFold("alias_latin")} LIKE ? OR ${natFold("alias_native")} LIKE ? OR alias_latin_norm LIKE ? OR alias_native_norm LIKE ? LIMIT 80`)
+          .bind(aPat, aPat, aPat, aPat).all<{ person_id: number }>()
+          .then(async (res) => {
+            const ids = res.results.map((r) => Number(r.person_id)).filter((n) => Number.isFinite(n) && n > 0);
+            if (!ids.length) return;
+            for (const id of ids) aliasHits.add(id);
+            const ph = ids.map(() => "?").join(",");
+            const rowsRes = await db.prepare(`${baseSelect} AND ${idCol} IN (${ph}) LIMIT 80`)
+              .bind(...roleBind, ...ids).all<PersonSearchCandidate>();
+            for (const row of rowsRes.results) seen.set(Number(row.id), row);
+          }).catch(() => {}),
+      );
+    }
+
+    await Promise.all(tasks);
+    return [...seen.values()]
+      .map((row) => ({ ...row, _score: scorePersonCandidate(row, q, aliasHits) }))
+      .filter((row) => row._score > 0)
+      .sort((a, b) => b._score - a._score || Number(b.horse_count ?? 0) - Number(a.horse_count ?? 0) || String(a.name_latin ?? "").localeCompare(String(b.name_latin ?? "")) || Number(a.id) - Number(b.id))
+      .map((item) => {
+        const { _score: _unused, ...rest } = item;
+        void _unused;
+        return rest;
+      });
+  };
+
   if (await readPublicPeopleReady(db)) {
-    const fastWhere = like ? "(ps.name_latin LIKE ? COLLATE NOCASE OR REPLACE(REPLACE(ps.name_native,'ي','ی'),'ك','ک') LIKE ?)" : "1=1";
     const fastRoleClause = role === "breeder"
       ? "AND ps.breeder_count > 0"
       : role
         ? "AND EXISTS(SELECT 1 FROM person_roles pr WHERE pr.person_id = ps.person_id AND pr.role = ?)"
         : "";
-    const fastBindings = role && role !== "breeder" ? [...bindings, role] : bindings;
+    const filter = buildTokenFilter("ps.name_latin", "ps.name_native", "ps.person_id", Boolean(q));
+    const fastBindings = role && role !== "breeder" ? [...filter.binds, role] : filter.binds;
     const fastRows = await db.prepare(`
       SELECT ps.person_id AS id,ps.name_latin,ps.name_native,
         ps.owner_count,ps.breeder_count,ps.importer_count,ps.passport_receiver_count,ps.horse_count
       FROM registry_public_people_stats ps
-      WHERE ${fastWhere} ${fastRoleClause}
+      WHERE ${filter.sql} ${fastRoleClause}
       ORDER BY ps.has_name DESC,ps.horse_count DESC,ps.name_latin COLLATE NOCASE,ps.person_id
       LIMIT ? OFFSET ?
-    `).bind(...fastBindings, limit + 1, offset).all();
+    `).bind(...fastBindings, limit + 1, offset).all<PersonSearchCandidate>();
+    if (q && isPg && offset === 0 && fastRows.results.length < limit + 1) {
+      const fb = await loadPhoneticFallback(true, role);
+      const merged = new Map<number, PersonSearchCandidate>();
+      for (const r of fastRows.results) merged.set(Number(r.id), r);
+      for (const r of fb) if (!merged.has(Number(r.id))) merged.set(Number(r.id), r);
+      const ranked = [...merged.values()]
+        .map((r) => ({ row: r, s: scorePersonCandidate(r, q) }))
+        .sort((a, b) => b.s - a.s || Number(b.row.horse_count ?? 0) - Number(a.row.horse_count ?? 0) || String(a.row.name_latin ?? "").localeCompare(String(b.row.name_latin ?? "")) || Number(a.row.id) - Number(b.row.id))
+        .map((x) => x.row);
+      return page(ranked.slice(0, limit + 1));
+    }
     return page(fastRows.results);
   }
+
+  const pFilter = buildTokenFilter("p.name_latin", "p.name_native", "p.id", false);
+  const where = q ? `p.deleted_at IS NULL AND ${pFilter.sql}` : "p.deleted_at IS NULL";
+  const bindings = pFilter.binds;
 
   // Normal deployment precomputes role counts once. This removes a 26k-person /
   // 110k-link GROUP BY from every people-page request while returning identical
@@ -1761,7 +1920,16 @@ async function listPeople(db: D1Database, url: URL): Promise<Response> {
       LIMIT ? OFFSET ?
     `).bind(...bindings, ...(role && role !== "breeder" ? [role] : []), limit+1, offset),
   ]);
-  if (ready.results.length) return page(materialized.results);
+  if (ready.results.length) {
+    if (q && isPg && offset === 0 && materialized.results.length < limit + 1) {
+      const fb = await loadPhoneticFallback(false, role);
+      const merged = new Map<number, PersonSearchCandidate>();
+      for (const r of materialized.results as PersonSearchCandidate[]) merged.set(Number(r.id), r);
+      for (const r of fb) if (!merged.has(Number(r.id))) merged.set(Number(r.id), r);
+      return page([...merged.values()].slice(0, limit + 1));
+    }
+    return page(materialized.results);
+  }
 
   const rows = await db.prepare(`
     SELECT p.id,p.name_latin,p.name_native,

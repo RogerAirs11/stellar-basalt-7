@@ -118,6 +118,20 @@ export function toPhoneticFtsExpression(parsed: ParsedQuery): string | null {
     if (phrase) clauses.push(`all_text:${phrase}`);
     if (clauses.length >= 6) break;
   }
+  // When a 2-word free query splits a compound name (e.g. "ali reza" / "علی رضا"
+  // or "khorram abad"), add its joined skeleton so it finds "Alireza" / "خرم‌آباد".
+  if (parsed.freeTokens.length === 2 && clauses.length < 6) {
+    const joined = phoneticSkeletonToken(parsed.freeTokens[0]! + parsed.freeTokens[1]!);
+    if (joined.length >= 3 && !seen.has(joined)) {
+      const phrase = quoteFtsPhrase(`ph_${joined}`);
+      if (phrase) {
+        if (clauses.length === 0) clauses.push(`all_text:${phrase}`);
+        else if (parsed.freeTokens.some((t) => phoneticSkeletonToken(t).length < 2)) {
+          return `all_text:${phrase}`;
+        }
+      }
+    }
+  }
   return clauses.length ? clauses.join(" AND ") : null;
 }
 
@@ -138,6 +152,16 @@ export function toPhoneticPostgresTsQuery(parsed: ParsedQuery): string | null {
     seen.add(sk);
     parts.push(`ph_${sk}`);
     if (parts.length >= 6) break;
+  }
+  // Same 2-word joined skeleton support on PostgreSQL tsquery ("ali reza" -> ph_lrz).
+  if (parsed.freeTokens.length === 2 && parts.length < 6) {
+    const joined = phoneticSkeletonToken(parsed.freeTokens[0]! + parsed.freeTokens[1]!).replace(/[^a-z0-9]/g, "");
+    if (joined.length >= 3 && !seen.has(joined)) {
+      if (parts.length === 0) parts.push(`ph_${joined}`);
+      else if (parsed.freeTokens.some((t) => phoneticSkeletonToken(t).replace(/[^a-z0-9]/g, "").length < 2)) {
+        return `(${parts.join(" & ")}) | ph_${joined}`;
+      }
+    }
   }
   return parts.length ? parts.join(" & ") : null;
 }
