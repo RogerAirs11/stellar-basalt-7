@@ -69,7 +69,7 @@ export function phoneticSkeletonToken(raw: string): string {
   // Drop non-initial 'y' in Latin so Seyed/Sayed/Seyyed↔سید, Heydari↔حیدری,
   // Teymour↔تیمور, Meysam↔میثم, Keivan↔کیوان, Shahriar↔شهریار match identically.
   // Leading 'y' (Yousef, Yazd, Yorit, Yaser, Yasin) is preserved.
-  if (!isPersian) s = s.replace(/(?<=.)y/g, "");
+  s = s.replace(/(?<=.)y/g, "");
   if (s.length > 2 && s.endsWith("h")) s = s.slice(0, -1);
   s = s.replace(/([a-z])\1+/g, "$1");
   return s;
